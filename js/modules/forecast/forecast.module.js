@@ -1,19 +1,19 @@
-import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r259';
-import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r259';
-import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r259';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r259';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r259';
-import { events } from '../../core/events.js?v=2.9.2-r259';
-import { storage } from '../../core/storage.js?v=2.9.2-r259';
-import { store } from '../../core/store.js?v=2.9.2-r259';
-import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r259';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r259';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r259';
-import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r259';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r259';
-import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r259';
-import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r259';
-import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME } from '../../core/telegram.js?v=2.9.2-r259';
+import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r260';
+import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r260';
+import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r260';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r260';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r260';
+import { events } from '../../core/events.js?v=2.9.2-r260';
+import { storage } from '../../core/storage.js?v=2.9.2-r260';
+import { store } from '../../core/store.js?v=2.9.2-r260';
+import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r260';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r260';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r260';
+import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r260';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r260';
+import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r260';
+import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r260';
+import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME } from '../../core/telegram.js?v=2.9.2-r260';
 /**
  * Список морских, проходных и полупроходных видов, которые заходят в пресные реки
  * (big_river, small_river) и эстуарии (sea_gulf) при нересте, сезонных миграциях или приливах/отливах.
@@ -1357,11 +1357,11 @@ export function openTripChecklistModal() {
         <div style="font-weight:900;font-size:13px;color:var(--accent);width:100%;padding:2px 0;">
           Снасти, оснастка и приманки (${escapeHtml(fish.name)})
         </div>
-        ${gearItems.map(item => `
-          <label class="klev-checklist-row" style="display:flex;align-items:flex-start;gap:10px;padding:9px 11px;background:var(--card);border:1px solid var(--border);border-radius:12px;cursor:pointer;font-size:12px;line-height:1.4;">
-            <input type="checkbox" class="klev-check-box" checked>
+        ${gearItems.map((item, idx) => `
+          <div class="klev-checklist-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;background:var(--card);border:1px solid var(--border);border-radius:12px;font-size:12px;line-height:1.4;">
             <span style="flex:1;min-width:0;">${item}</span>
-          </label>
+            <label class="klev-switch"><input type="checkbox" data-tackle-check="${idx}" class="klev-check-box" checked><span class="klev-switch-slider"></span></label>
+          </div>
         `).join('')}
       </div>
 
@@ -1369,11 +1369,11 @@ export function openTripChecklistModal() {
         <div style="font-weight:900;font-size:13px;color:var(--good);width:100%;padding:2px 0;">
           ${isWinterIce ? 'Зимняя экипировка, лёд и обогрев' : 'Сезонная экипировка, защита от гнуса и быт'}
         </div>
-        ${seasonItems.map(item => `
-          <label class="klev-checklist-row" style="display:flex;align-items:flex-start;gap:10px;padding:9px 11px;background:var(--card);border:1px solid var(--border);border-radius:12px;cursor:pointer;font-size:12px;line-height:1.4;">
-            <input type="checkbox" class="klev-check-box" checked>
+        ${seasonItems.map((item, idx) => `
+          <div class="klev-checklist-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;background:var(--card);border:1px solid var(--border);border-radius:12px;font-size:12px;line-height:1.4;">
             <span style="flex:1;min-width:0;">${item}</span>
-          </label>
+            <label class="klev-switch"><input type="checkbox" data-tackle-check="s_${idx}" class="klev-check-box" checked><span class="klev-switch-slider"></span></label>
+          </div>
         `).join('')}
       </div>
 
@@ -1381,11 +1381,11 @@ export function openTripChecklistModal() {
         <div style="font-weight:900;font-size:13px;color:var(--warn);width:100%;padding:2px 0;">
           Региональная безопасность, дикая природа и связь
         </div>
-        ${safetyItems.map(item => `
-          <label class="klev-checklist-row" style="display:flex;align-items:flex-start;gap:10px;padding:9px 11px;background:var(--card);border:1px solid var(--border);border-radius:12px;cursor:pointer;font-size:12px;line-height:1.4;">
-            <input type="checkbox" class="klev-check-box" checked>
+        ${safetyItems.map((item, idx) => `
+          <div class="klev-checklist-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;background:var(--card);border:1px solid var(--border);border-radius:12px;font-size:12px;line-height:1.4;">
             <span style="flex:1;min-width:0;">${item}</span>
-          </label>
+            <label class="klev-switch"><input type="checkbox" data-tackle-check="safe_${idx}" class="klev-check-box" checked><span class="klev-switch-slider"></span></label>
+          </div>
         `).join('')}
       </div>
     </div>
@@ -2311,11 +2311,14 @@ export function renderWeek(container) {
           const score = calcDayBest(fish, d, s.method, s.water, s.depth, s.normPress, s.iceState);
           const isPriority = idx === 2 || idx === 3;
           const col = d.isArchive ? '#94a3b8' : (score >= 60 ? 'var(--good)' : (score >= 38 ? 'var(--warn)' : 'var(--bad)'));
+          const isSelected = idx === s.dayIdx;
+          const selStyle = isSelected ? 'border:2px solid var(--accent);background:linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(14, 165, 233, 0.08));box-shadow:0 0 0 1px rgba(56, 189, 248, 0.35), 0 8px 20px rgba(2, 132, 199, 0.18);' : '';
+          const selBadge = isSelected ? '<span class="pill pill-ice" style="font-size:10px;padding:1px 6px;font-weight:900;border-color:var(--accent);color:var(--accent);">ВЫБРАНО</span>' : '';
           if (d.isArchive) {
             return `
-              <div class="day-card archive-day ${idx === s.dayIdx ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="1">
+              <div class="day-card archive-day ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="1" style="${selStyle}">
                 <div class="day-status-stripe" style="background:${col};"></div>
-                <div style="font-weight:800;font-size:11.5px;color:var(--muted);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="rgba(56,189,248,0.16)" stroke="currentColor" stroke-width="1.8"/><path d="M9 7h6M9 11h6M9 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> ${d.relTitle}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:800;font-size:11.5px;color:var(--muted);"><span><svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="rgba(56,189,248,0.16)" stroke="currentColor" stroke-width="1.8"/><path d="M9 7h6M9 11h6M9 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> ${d.relTitle}</span>${selBadge}</div>
                 <div style="font-weight:700;font-size:12px;">${d.label}</div>
                 <div style="font-size:var(--fs-sm);font-weight:800;">${d.tDay > 0 ? '+' + d.tDay : d.tDay}° / ${d.tNight > 0 ? '+' + d.tNight : d.tNight}°C</div>
                 <div style="font-size:11px;color:var(--muted);line-height:1.3;">
@@ -2335,11 +2338,11 @@ export function renderWeek(container) {
                 : (d.relTitle ? `<span style="font-size:var(--fs-xs);color:var(--accent);font-weight:700;">${d.relTitle}</span>` : ''));
           const bestWindow = isPriority ? getBestBiteWindowText(fish, d, s.method, s.water, s.depth, s.normPress, s.iceState) : '';
           return `
-            <div class="day-card ${isPriority ? 'priority-day' : ''} ${idx === s.dayIdx ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="${idx === 2 ? '0' : '1'}">
+            <div class="day-card ${isPriority ? 'priority-day' : ''} ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="${idx === 2 ? '0' : '1'}" style="${selStyle}">
               <div class="day-status-stripe" style="background:${col};"></div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
                 <span style="font-weight:800;font-size:var(--fs-xs);">${d.label}</span>
-                ${topBadge}
+                <span style="display:inline-flex;align-items:center;gap:4px;">${selBadge}${topBadge}</span>
               </div>
               <div style="font-size:var(--fs-md);font-weight:800;">${d.tDay > 0 ? '+' + d.tDay : d.tDay}° / ${d.tNight > 0 ? '+' + d.tNight : d.tNight}°C</div>
               <div style="font-size:var(--fs-xs);color:var(--muted);line-height:1.38;">
@@ -2641,6 +2644,35 @@ let _sliderDragActive = false;
 
 let _activeForecastSubTab = 'overview';
 let _openWaterCarpPreview = false;
+let _lastForecastDayIdx = null;
+
+function _scrollForecastToTopAndHighlight() {
+  if (typeof window !== 'undefined') {
+    try {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (_e) {
+      window.scrollTo(0, 0);
+    }
+  }
+  if (typeof document !== 'undefined') {
+    if (document.scrollingElement) {
+      try {
+        document.scrollingElement.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (_e) {
+        document.scrollingElement.scrollTop = 0;
+      }
+    }
+    const appContent = document.querySelector('.app-content');
+    if (appContent) {
+      try {
+        appContent.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (_e) {
+        appContent.scrollTop = 0;
+      }
+    }
+  }
+  flashHighlightElement(['#bentoSwipeHeroCard', '.bento-top-species-strip'], { scroll: false, delayMs: 80 });
+}
 let _heroSonarAnimId = null;
 let _heroSonarSweepAngle = 0;
 let _heroSonarTargetScore = 75;
@@ -3296,15 +3328,21 @@ function renderMobileRedesignForecast(container) {
   const daysCardsHtml = daysArr.map((d, idx) => {
     const dIce = _normalizeWarmDayIce(d, s.iceState);
     const sc = calcDayBest(fish, d, s.method, s.water, s.depth, s.normPress, dIce);
-    const isAct = idx === s.dayIdx;
+    const isSelected = idx === s.dayIdx;
     const dayHeader = `${d.relTitle ? d.relTitle + ' • ' : ''}${d.label}${d.isArchive ? ' (Архив)' : ''}`;
     const tDayS = `${d.tDay > 0 ? '+' + d.tDay : d.tDay}°C`;
     const tWatS = `${d.waterTemp > 0 ? '+' + d.waterTemp : d.waterTemp}°C`;
     const scColor = sc >= 65 ? 'var(--good)' : (sc >= 42 ? 'var(--accent)' : 'var(--warn)');
+    const cardBorder = isSelected ? '2px solid var(--accent)' : '1.5px solid var(--border)';
+    const cardBg = isSelected ? 'background:linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(14, 165, 233, 0.08));' : '';
+    const cardShadow = isSelected ? 'box-shadow:0 0 0 1px rgba(56, 189, 248, 0.35), 0 8px 20px rgba(2, 132, 199, 0.18);' : '';
     return `
-      <div class="glass-panel klev-day-row-card ${isAct ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="${idx === 2 ? '0' : '1'}" style="padding:10px 13px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;border:1.5px solid ${isAct ? 'var(--accent)' : 'var(--border)'};">
+      <div class="glass-panel klev-day-row-card ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="${idx === 2 ? '0' : '1'}" style="padding:10px 13px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;border:${cardBorder};${cardBg}${cardShadow}">
         <div style="min-width:0;flex:1;">
-          <div style="font-size:13.5px;font-weight:800;color:var(--text);">${dayHeader}</div>
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+            <span style="font-size:13.5px;font-weight:800;color:var(--text);">${dayHeader}</span>
+            ${isSelected ? `<span class="pill pill-ice" style="font-size:10px;font-weight:900;padding:2px 7px;border-color:var(--accent);color:var(--accent);letter-spacing:0.3px;">ВЫБРАНО</span>` : ''}
+          </div>
           <div style="font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.35;">
             Воздух ${tDayS} • Вода ${tWatS} • ${d.pressAvg} мм (${fmtDeltaPress(d.dP)}) • ${d.windDir} ${d.windMax} м/с
           </div>
@@ -3508,10 +3546,24 @@ function renderMobileRedesignForecast(container) {
               ${buildSpecializedTacticalHtml(fish, s, activeDayForTackle, effWaterTempForTackle, showCarpSwimBlock ? 'open_water' : effIceForTackle)}
             </div>
 
+            <div class="bento-card" style="padding:11px 13px;display:flex;flex-direction:column;gap:7px;">
+              <div style="font-size:13px;font-weight:800;color:var(--text);">Быстрый контроль снастей на выезд</div>
+              ${[
+                `Основная снасть: ${shortMethodName} (${rigTop.weight})`,
+                `Рабочая насадка: ${activeBaitTop}`,
+                `Глубомер / клипса под горизонт ${s.depth.toFixed(1)} м`
+              ].map((lbl, idx) => `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:10px;background:var(--card);border:1px solid var(--border);font-size:12px;">
+                  <span style="flex:1;min-width:0;font-weight:700;">${escapeHtml(lbl)}</span>
+                  <label class="klev-switch"><input type="checkbox" data-tackle-check="${idx}" checked><span class="klev-switch-slider"></span></label>
+                </div>
+              `).join('')}
+            </div>
+
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
-              <button type="button" class="pill-btn" id="fcOpenRigGuideBtn" style="min-height:42px;font-weight:800;font-size:12px;">Монтажи и узлы</button>
-              <button type="button" class="pill-btn" id="fcOpenChecklistBtn" style="min-height:42px;font-weight:800;font-size:12px;">Чек-лист</button>
-              <button type="button" class="pill-btn" id="fcShareForecastTgBtn" style="min-height:42px;font-weight:800;font-size:12px;">Поделиться</button>
+              <button type="button" class="pill-btn" id="fcOpenRigGuideBtn" style="min-height:42px;font-weight:800;white-space:nowrap;font-size:clamp(11px, 2.8vw, 12.5px);padding:7px 6px;">Монтажи и узлы</button>
+              <button type="button" class="pill-btn" id="fcOpenChecklistBtn" style="min-height:42px;font-weight:800;white-space:nowrap;font-size:clamp(11px, 2.8vw, 12.5px);padding:7px 6px;">Чек-лист</button>
+              <button type="button" class="pill-btn" id="fcShareForecastTgBtn" style="min-height:42px;font-weight:800;white-space:nowrap;font-size:clamp(11px, 2.8vw, 12.5px);padding:7px 6px;">Поделиться</button>
             </div>
           </div>
 
@@ -3868,12 +3920,15 @@ function bindForecastEvents(container) {
       selectedArchiveDateOverride = null;
       const strip = container.querySelector('.week-strip');
       const savedStripLeft = strip ? strip.scrollLeft : 0;
+      const prevIdx = store.getState().dayIdx;
       store.dispatch({ type: 'SET_DAY', payload: idx });
       requestAnimationFrame(() => {
         const nextStrip = container.querySelector('.week-strip');
         if (nextStrip && savedStripLeft > 0) nextStrip.scrollLeft = savedStripLeft;
       });
-      flashHighlightElement(['#bentoSwipeHeroCard', '#bentoWaveChartCard', '#fcHourlyBox'], { scroll: false, delayMs: 70 });
+      if (idx === prevIdx) {
+        _scrollForecastToTopAndHighlight();
+      }
       return;
     }
     const hourBtn = target.closest('[data-scrub-hour]');
@@ -4430,6 +4485,7 @@ function bindForecastEvents(container) {
 let unsub = null;
 let _fcNeedsRender = false;
 export function init(container) {
+  _lastForecastDayIdx = store.getState().dayIdx;
   render(container);
   unsub = store.subscribe(
     s => ({
@@ -4484,26 +4540,29 @@ export function init(container) {
           next.proFactorWeights === prev.proFactorWeights) {
         if (container) {
           const isDesktopWeb = typeof document !== 'undefined' && document.documentElement.getAttribute('data-desktop-web') === '1';
+          const dayChanged = (_lastForecastDayIdx !== null && next.dayIdx !== _lastForecastDayIdx) || (prev && next.dayIdx !== prev.dayIdx);
+          _lastForecastDayIdx = next.dayIdx;
           if (!isDesktopWeb) {
-            if (next.dayIdx === prev.dayIdx && next.selectedHour !== prev.selectedHour) {
+            if (!dayChanged && next.dayIdx === prev.dayIdx && next.selectedHour !== prev.selectedHour) {
               updateMobileSelectedHourInPlace(container);
               return;
             }
             const savedWinY = typeof window !== 'undefined' ? window.scrollY : 0;
             renderMobileRedesignForecast(container);
-            if (typeof window !== 'undefined' && savedWinY > 0 && Math.abs(window.scrollY - savedWinY) > 4) {
+            if (dayChanged) {
+              _scrollForecastToTopAndHighlight();
+            } else if (typeof window !== 'undefined' && savedWinY > 0 && Math.abs(window.scrollY - savedWinY) > 4) {
               window.scrollTo({ top: savedWinY, behavior: 'instant' });
             }
             return;
           }
           const savedWinY = typeof window !== 'undefined' ? window.scrollY : 0;
-          container.querySelectorAll('[data-week-day]').forEach(cd => {
-            const d = parseInt(cd.getAttribute('data-week-day'), 10);
-            cd.classList.toggle('active', d === next.dayIdx);
-          });
+          renderWeek(container.querySelector('#fcWeekBox'));
           renderExpress(container.querySelector('#fcExpressBox'));
           renderHourly(container.querySelector('#fcHourlyBox'));
-          if (typeof window !== 'undefined' && savedWinY > 0 && Math.abs(window.scrollY - savedWinY) > 4) {
+          if (dayChanged) {
+            _scrollForecastToTopAndHighlight();
+          } else if (typeof window !== 'undefined' && savedWinY > 0 && Math.abs(window.scrollY - savedWinY) > 4) {
             window.scrollTo({ top: savedWinY, behavior: 'instant' });
           }
           return;

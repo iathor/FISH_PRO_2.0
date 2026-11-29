@@ -668,17 +668,17 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "2.9.2-r259";
+            return "2.9.2-r260";
         }
 
         @JavascriptInterface
         public int getAppBuildNumber() {
-            return 259;
+            return 260;
         }
 
         @JavascriptInterface
         public String getAppRevision() {
-            return "r259";
+            return "r260";
         }
 
         private boolean isTelegramUri(Uri uri) {
@@ -1086,7 +1086,7 @@ public class MainActivity extends Activity {
             webView.clearCache(true);
         } catch (Exception ignored) {}
         String baseUa = ws.getUserAgentString();
-        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.2-r259");
+        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.2-r260");
 
         webView.addJavascriptInterface(new NativeBridge(this), "AndroidBridge");
 
@@ -1742,7 +1742,7 @@ public class MainActivity extends Activity {
             }
         }
         String entryHtml = getPackageName().contains("admin") ? "kp-control-89.html" : "index.html";
-        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.2_r259_" + System.currentTimeMillis();
+        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.2_r260_" + System.currentTimeMillis();
         if (intent != null && intent.getData() != null) {
             Uri data = intent.getData();
             String q = data.getEncodedQuery();

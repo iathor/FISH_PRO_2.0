@@ -1,6 +1,6 @@
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r259';
-import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r259';
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r259';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r260';
+import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r260';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r260';
 import {
   ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -14,7 +14,7 @@ import {
   parseTrackTimestampMs,
   extractKmlFromKmzBuffer,
   parseTrackFromExternalFileText
-} from './geo.routing.js?v=2.9.2-r259';
+} from './geo.routing.js?v=2.9.2-r260';
 
 export {
   cleanTrackNameFromFileName,
@@ -33,20 +33,20 @@ import {
   _estimateSatellitesFromAccuracy,
   _gpsFilterIngest as _gpsFilterIngestImpl,
   computeGpsTelemetryStep
-} from './geo.gps.js?v=2.9.2-r259';
+} from './geo.gps.js?v=2.9.2-r260';
 import {
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
   prepareOverlayMarkerLists
-} from './geo.overlays.js?v=2.9.2-r259';
-import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r259';
-import { router } from '../../core/router.js?v=2.9.2-r259';
-import { store } from '../../core/store.js?v=2.9.2-r259';
-import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r259';
-import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r259';
-import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r259';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r259';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r259';
+} from './geo.overlays.js?v=2.9.2-r260';
+import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r260';
+import { router } from '../../core/router.js?v=2.9.2-r260';
+import { store } from '../../core/store.js?v=2.9.2-r260';
+import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r260';
+import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r260';
+import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r260';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r260';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r260';
 import {
   RUSSIA_CITIES,
   RUSSIA_WATERS,
@@ -54,10 +54,10 @@ import {
   getNearestRussianSettlements,
   getNearestRussianWaters,
   getWaterTypeShortTag
-} from '../../data/russia-waters.js?v=2.9.2-r259';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r259';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r259';
-import { routeBoatRobust } from './boat-router.js?v=2.9.2-r259';
+} from '../../data/russia-waters.js?v=2.9.2-r260';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r260';
+import { routeOnGrid } from './grid-router.js?v=2.9.2-r260';
+import { routeBoatRobust } from './boat-router.js?v=2.9.2-r260';
 import {
   isVoiceGuidanceScreenEnabled,
   isVoiceGuidanceBackgroundEnabled,
@@ -69,7 +69,7 @@ import {
   formatSpokenRouteDistanceRu as _ttsFormatSpokenRouteDistanceRu,
   _normalizeDistanceTokensForSpeechRu,
   speakRouteGuidanceRu
-} from './geo.tts.js?v=2.9.2-r259';
+} from './geo.tts.js?v=2.9.2-r260';
 import {
   COMPASS_DEADBAND_DEG,
   COMPASS_ROT_DEADBAND_DEG,
@@ -82,11 +82,11 @@ import {
   computeMapRotationStep,
   stabilizeOverlayElement,
   stabilizeMapOverlaysInBox
-} from './geo.compass.js?v=2.9.2-r259';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r259';
-import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r259';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r259';
-import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r259';
+} from './geo.compass.js?v=2.9.2-r260';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r260';
+import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r260';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r260';
+import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r260';
 // ============================================================================
 // АВТОНОМНОЕ ЯДРО, РЕПРОЕКТОР EPSG:3395 И ИНСПЕКТОР ПРОВЕРКИ ОФЛАЙН-КАРТ (ФАЗА 1 • v2)
 // Хранение в формате инлайн-DataURL (100% сохранность после перезапуска Android WebView)
@@ -4026,7 +4026,7 @@ export async function getNearbyWatersAndPlaces(lat, lon, customRadiusKm = null, 
   overpassLoading = false;
   return offlineWaters;
 }
-export async function saveSpot(customName = '', category = 'bite') {
+export async function saveSpot(customName = '', category = 'bite', showOnMainMap = true) {
   const s = store.getState();
   const ident = getCurrentFisherIdentity(s);
   const wTitle = s.selectedWaterName || WATER_PROFILES[s.water]?.shortName || s.water;
@@ -4045,6 +4045,7 @@ export async function saveSpot(customName = '', category = 'bite') {
     au: ident.callsign,
     did: storage.getDeviceId ? storage.getDeviceId() : "dev_local",
     visibility: 'private',
+    showOnMainMap: Boolean(showOnMainMap),
     createdAt: new Date().toISOString()
   };
   await storage.putToStore('spots', spot);
@@ -4081,6 +4082,10 @@ export function openSaveSpotModal(defaultCat = 'bite') {
         <label for="saveSpotCustomNameInp" style="display:block;font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:4px;">2. НАЗВАНИЕ ТОЧКИ / ОРИЕНТИР:</label>
         <input type="text" id="saveSpotCustomNameInp" class="input" value="${escapeHtml(defName)}" maxlength="64" placeholder="Например: Бровка у коряги, Слип у моста...">
       </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;">
+        <span style="font-size:12px;font-weight:800;color:var(--text);">Показывать точку на основной карте</span>
+        <label class="klev-switch"><input type="checkbox" id="spotShowOnMainMapInp" checked><span class="klev-switch-slider"></span></label>
+      </div>
       <button type="button" class="btn btn-good" id="saveSpotConfirmModalBtn" style="width:100%;min-height:44px;font-weight:900;">
         <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> Сохранить точку на карте
       </button>
@@ -4097,7 +4102,8 @@ export function openSaveSpotModal(defaultCat = 'bite') {
     });
     bodyEl.querySelector('#saveSpotConfirmModalBtn')?.addEventListener('click', async () => {
       const customTitle = bodyEl.querySelector('#saveSpotCustomNameInp')?.value || defName;
-      await saveSpot(customTitle, chosenCat);
+      const showOnMain = bodyEl.querySelector('#spotShowOnMainMapInp') ? Boolean(bodyEl.querySelector('#spotShowOnMainMapInp').checked) : true;
+      await saveSpot(customTitle, chosenCat, showOnMain);
       closeModal();
     });
   });
@@ -7557,23 +7563,36 @@ export function renderMap(mapBoxEl) {
     // Одновременное перемещение (pan), зум и вращение карты двумя пальцами без срыва координат
     if (!mapBoxEl.__klevPinchRotateBound) {
       mapBoxEl.__klevPinchRotateBound = true;
+      const PINCH_ROTATE_LOCK_DEG = 12;
+      const PINCH_ROTATE_WHILE_ZOOM_LOCK_DEG = 22;
+      const MIN_PINCH_FINGER_DIST_PX = 48;
       let _p2Active = false;
       let _p2LastDist = 0;
       let _p2LastAng = 0;
+      let _p2StartAng = 0;
       let _p2LastCx = 0;
       let _p2LastCy = 0;
       let _p2TotalPanPx = 0;
       let _p2StartZoom = 14;
       let _p2BaseDist = 0;
+      let _p2RotateLocked = false;
+      let _p2StartMidX = 0;
+      let _p2StartMidY = 0;
+      let _p2MaxDistDeltaPx = 0;
+      let _p2MaxPanDeltaPx = 0;
 
       const getTouchMetrics = (t1, t2) => {
         const dx = t2.clientX - t1.clientX;
         const dy = t2.clientY - t1.clientY;
+        const midX = (t1.clientX + t2.clientX) / 2;
+        const midY = (t1.clientY + t2.clientY) / 2;
         return {
           dist: Math.max(10, Math.hypot(dx, dy)),
           ang: (Math.atan2(dy, dx) * 180) / Math.PI,
-          cx: (t1.clientX + t2.clientX) / 2,
-          cy: (t1.clientY + t2.clientY) / 2
+          cx: midX,
+          cy: midY,
+          midX,
+          midY
         };
       };
 
@@ -7583,11 +7602,17 @@ export function renderMap(mapBoxEl) {
         if (ev.touches && ev.touches.length === 2 && mapInstance) {
           const m = getTouchMetrics(ev.touches[0], ev.touches[1]);
           _p2Active = true;
+          _p2RotateLocked = false;
           _p2LastDist = m.dist;
           _p2BaseDist = m.dist;
+          _p2StartAng = m.ang;
           _p2LastAng = m.ang;
           _p2LastCx = m.cx;
           _p2LastCy = m.cy;
+          _p2StartMidX = m.midX;
+          _p2StartMidY = m.midY;
+          _p2MaxDistDeltaPx = 0;
+          _p2MaxPanDeltaPx = 0;
           _p2TotalPanPx = 0;
           _p2StartZoom = mapInstance.getZoom() || 14;
           try { mapInstance.touchZoom.disable(); } catch (_e) {}
@@ -7622,17 +7647,7 @@ export function renderMap(mapBoxEl) {
           }
         }
 
-        // 2. Двухпальцевое вращение карты
-        let dAng = m.ang - _p2LastAng;
-        if (dAng > 180) dAng -= 360;
-        if (dAng < -180) dAng += 360;
-        if (Math.abs(dAng) > 0.35) {
-          _userManualRotatedMap = true;
-          _applyLiveMapCanvasCompassRotation(dAng, true);
-        }
-        _p2LastAng = m.ang;
-
-        // 3. Двухпальцевый щипок (масштабирование)
+        // 2. Двухпальцевый щипок (масштабирование)
         if (_p2BaseDist > 0 && Math.abs(m.dist - _p2LastDist) > 6) {
           const zDelta = Math.log2(m.dist / _p2BaseDist);
           const nextIntZoom = Math.round(clamp(_p2StartZoom + zDelta, 4, 18));
@@ -7648,6 +7663,37 @@ export function renderMap(mapBoxEl) {
             _p2LastDist = m.dist;
           }
         }
+
+        // 3. Двухпальцевое вращение карты с защитным замком от паразитного поворота при зуме/сдвиге
+        if (m.dist < MIN_PINCH_FINGER_DIST_PX) {
+          _p2LastAng = m.ang;
+          return;
+        }
+        const distDeltaFromStart = Math.abs(m.dist - _p2BaseDist);
+        const panDeltaFromStart = Math.hypot(m.midX - _p2StartMidX, m.midY - _p2StartMidY);
+        if (distDeltaFromStart > _p2MaxDistDeltaPx) _p2MaxDistDeltaPx = distDeltaFromStart;
+        if (panDeltaFromStart > _p2MaxPanDeltaPx) _p2MaxPanDeltaPx = panDeltaFromStart;
+
+        if (!_p2RotateLocked) {
+          const totalAngFromStart = Math.abs(shortestAngleDeltaDeg(_p2StartAng, m.ang));
+          const reqDeg = (distDeltaFromStart > 28 || panDeltaFromStart > 36 || _p2MaxDistDeltaPx > 28 || _p2MaxPanDeltaPx > 36)
+            ? PINCH_ROTATE_WHILE_ZOOM_LOCK_DEG
+            : PINCH_ROTATE_LOCK_DEG;
+          if (totalAngFromStart < reqDeg) {
+            _p2LastAng = m.ang;
+            return;
+          }
+          _p2RotateLocked = true;
+          _p2LastAng = m.ang;
+          return;
+        }
+
+        const dAng = shortestAngleDeltaDeg(_p2LastAng, m.ang);
+        _p2LastAng = m.ang;
+        if (Math.abs(dAng) > 0.25 && Math.abs(dAng) < 45) {
+          _userManualRotatedMap = true;
+          _applyLiveMapCanvasCompassRotation(dAng, true);
+        }
       }, { passive: true });
 
       const endPinchRotate = (ev) => {
@@ -7657,6 +7703,7 @@ export function renderMap(mapBoxEl) {
         }
         if (_p2Active && (!ev.touches || ev.touches.length < 2)) {
           _p2Active = false;
+          _p2RotateLocked = false;
           if (ev.touches && ev.touches.length === 1 && mapInstance && mapInstance.dragging && mapInstance.dragging._draggable) {
             const dr = mapInstance.dragging._draggable;
             const t0 = ev.touches[0];
@@ -8013,6 +8060,8 @@ let _compassNativePollTimer = null;
 const _hdgSamples = {};
 const _HDG_PRIORITY = ['gps', 'native', 'sensor_api', 'abs', 'rel'];
 let _mapRotCur = 0;
+let _mapRotTarget = 0;
+let _lastRotFrameTs = 0;
 let _mapRotSizeKey = '';
 let _compassOrientationSensor = null;
 let _compassOrientationAbsHandler = null;
@@ -8177,7 +8226,6 @@ function _ensureSquareMapCanvasSize(stage, box) {
 }
 
 function _commitLiveMapRotationToDom() {
-  _mapRotRafId = 0;
   if (typeof window !== 'undefined') {
     window.__KLEV_MAP_ROT_CUR_DEG__ = _mapRotCur;
   }
@@ -8191,7 +8239,92 @@ function _commitLiveMapRotationToDom() {
   } else {
     box.querySelectorAll('.leaflet-popup').forEach(pop => stabilizeOverlayElement(pop, _mapRotCur));
   }
+  const btnNeedle = document.querySelector('#arcBtnGpsCompass svg[data-compass-needle="1"]');
+  if (btnNeedle) {
+    btnNeedle.style.transform = `rotate(${Math.round(_mapRotCur)}deg)`;
+  }
   _syncCompassResetButtonUi();
+}
+
+function _applyMapRotation(deg) {
+  _mapRotCur = Number.isFinite(Number(deg)) ? Number(deg) : 0;
+  _commitLiveMapRotationToDom();
+}
+
+function _scheduleCompassRotationUpdate(instant = false) {
+  if (typeof document === 'undefined') return;
+  const compassActive = _arcGpsCompassState === 'compass' && _isMapCenteredOnUser && _compassHasSample && !_userManualRotatedMap && !_isMapGestureActive;
+  if (compassActive) {
+    _mapRotTarget = -((Number(_arcCompassHeadingDeg) || 0) % 360);
+  }
+  const targetDeg = _mapRotTarget;
+
+  if (instant || typeof requestAnimationFrame !== 'function') {
+    if (_mapRotRafId) {
+      try { cancelAnimationFrame(_mapRotRafId); } catch (_e) {}
+      _mapRotRafId = 0;
+    }
+    _lastRotFrameTs = 0;
+    const stepInstant = computeMapRotationStep({
+      currentDeg: _mapRotCur,
+      targetDeg,
+      instant: true
+    });
+    _applyMapRotation(Number.isFinite(stepInstant.nextRotDeg) ? stepInstant.nextRotDeg : stepInstant.deg);
+    return;
+  }
+
+  if (_mapRotRafId) return;
+
+  const stepFrame = (ts) => {
+    _mapRotRafId = 0;
+    if (_isMapGestureActive) {
+      _lastRotFrameTs = 0;
+      return;
+    }
+    const now = Number(ts) || (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const dtMs = _lastRotFrameTs > 0 ? Math.max(8, Math.min(64, now - _lastRotFrameTs)) : 16;
+    _lastRotFrameTs = now;
+
+    const liveCompassActive = _arcGpsCompassState === 'compass' && _isMapCenteredOnUser && _compassHasSample && !_userManualRotatedMap && !_isMapGestureActive;
+    if (liveCompassActive) {
+      _mapRotTarget = -((Number(_arcCompassHeadingDeg) || 0) % 360);
+    }
+    const curTargetDeg = _mapRotTarget;
+    const stepRes = computeMapRotationStep({
+      currentDeg: _mapRotCur,
+      targetDeg: curTargetDeg,
+      instant: false,
+      dtMs
+    });
+    _mapRotCur = Number.isFinite(stepRes.nextRotDeg) ? stepRes.nextRotDeg : stepRes.deg;
+    _applyMapRotation(_mapRotCur);
+
+    if (!stepRes.settled && Math.abs(shortestAngleDeltaDeg(_mapRotCur, curTargetDeg)) > 0.25) {
+      _mapRotRafId = requestAnimationFrame(stepFrame);
+    } else {
+      const snappedDeg = Math.abs(curTargetDeg % 360) <= 0.25 ? 0 : (_mapRotCur + shortestAngleDeltaDeg(_mapRotCur, curTargetDeg));
+      _lastRotFrameTs = 0;
+      _applyMapRotation(snappedDeg);
+    }
+  };
+
+  _mapRotRafId = requestAnimationFrame(stepFrame);
+}
+
+function _setCompassRotateMode(enabled, instant = false) {
+  if (enabled) {
+    _arcGpsCompassState = 'compass';
+    _userManualRotatedMap = false;
+    if (_compassHasSample) {
+      _mapRotTarget = -((Number(_arcCompassHeadingDeg) || 0) % 360);
+    }
+  } else {
+    _arcGpsCompassState = _isMapCenteredOnUser ? 'centered' : 'off';
+    _userManualRotatedMap = false;
+    _mapRotTarget = 0;
+  }
+  _scheduleCompassRotationUpdate(instant);
 }
 
 function _applyLiveMapCanvasCompassRotation(manualDegDelta = null, instant = false) {
@@ -8202,26 +8335,45 @@ function _applyLiveMapCanvasCompassRotation(manualDegDelta = null, instant = fal
 
   // По журналу доработки (r243/r244): при ручном сдвиге карты (_isMapCenteredOnUser === false) компас перестаёт вращать карту, сохраняя текущий угол _mapRotCur
   const compassActive = _arcGpsCompassState === 'compass' && _isMapCenteredOnUser && _compassHasSample && !_userManualRotatedMap && !_isMapGestureActive;
-  const rotStep = computeMapRotationStep({
-    curRotDeg: _mapRotCur,
-    headingDeg: _arcCompassHeadingDeg,
-    compassActive,
-    manualDegDelta,
-    instant,
-    userManualRotatedMap: _userManualRotatedMap,
-    isCompassMode: _arcGpsCompassState === 'compass'
-  });
-  if (compassActive && !rotStep.changed) return;
-  _mapRotCur = rotStep.nextRotDeg;
 
-  if (instant || typeof requestAnimationFrame !== 'function') {
+  if (manualDegDelta !== null) {
     if (_mapRotRafId) {
       try { cancelAnimationFrame(_mapRotRafId); } catch (_e) {}
       _mapRotRafId = 0;
     }
-    _commitLiveMapRotationToDom();
-  } else if (!_mapRotRafId) {
-    _mapRotRafId = requestAnimationFrame(_commitLiveMapRotationToDom);
+    _lastRotFrameTs = 0;
+    const rotStep = computeMapRotationStep({
+      curRotDeg: _mapRotCur,
+      headingDeg: _arcCompassHeadingDeg,
+      compassActive,
+      manualDegDelta,
+      instant: true,
+      userManualRotatedMap: _userManualRotatedMap,
+      isCompassMode: _arcGpsCompassState === 'compass'
+    });
+    _mapRotCur = rotStep.nextRotDeg;
+    _mapRotTarget = _mapRotCur;
+    _applyMapRotation(_mapRotCur);
+    return;
+  }
+
+  if (compassActive) {
+    _mapRotTarget = -((Number(_arcCompassHeadingDeg) || 0) % 360);
+    if (!instant && Math.abs(shortestAngleDeltaDeg(_mapRotCur, _mapRotTarget)) < COMPASS_ROT_DEADBAND_DEG && !_mapRotRafId) {
+      return;
+    }
+    _scheduleCompassRotationUpdate(instant);
+    return;
+  }
+
+  if (_arcGpsCompassState !== 'compass' && !_userManualRotatedMap) {
+    _mapRotTarget = 0;
+    _scheduleCompassRotationUpdate(instant);
+    return;
+  }
+
+  if (instant) {
+    _applyMapRotation(_mapRotCur);
   }
 }
 
@@ -11380,16 +11532,13 @@ function bindArcMobileMapEvents(container) {
     e.stopPropagation();
     const isTilted = isMapTiltedDeg(_mapRotCur, 1.5);
     if (_arcGpsCompassState === 'compass' || _userManualRotatedMap || isTilted) {
-      _arcGpsCompassState = _isMapCenteredOnUser ? 'centered' : 'off';
-      _userManualRotatedMap = false;
-      _mapRotCur = 0;
-      _applyLiveMapCanvasCompassRotation(null, true);
+      _setCompassRotateMode(false, false);
+      _applyLiveMapCanvasCompassRotation(null, false);
       updateLiveUserGpsMarkerOnMap();
       _syncArcGpsCompassButtonsUi();
       showToast('Карта ориентирована на Север', 'info');
     } else {
-      _arcGpsCompassState = 'compass';
-      _userManualRotatedMap = false;
+      _setCompassRotateMode(true, false);
       if (typeof window !== 'undefined' && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         try { await DeviceOrientationEvent.requestPermission(); } catch (_e) {}
       }
@@ -11400,7 +11549,7 @@ function bindArcMobileMapEvents(container) {
         if (Number.isFinite(dNow) && dNow >= 0) _applyNewCompassHeading(dNow, 'native');
         else if (Number.isFinite(_liveGpsFix?.headingDeg) && _liveGpsFix.headingDeg >= 0) _applyNewCompassHeading(_liveGpsFix.headingDeg, 'gps');
       } catch (_e) {}
-      _applyLiveMapCanvasCompassRotation(null, true);
+      _applyLiveMapCanvasCompassRotation(null, false);
       updateLiveUserGpsMarkerOnMap();
       _syncArcGpsCompassButtonsUi();
       showToast(_compassHasSample
@@ -11434,11 +11583,12 @@ function bindArcMobileMapEvents(container) {
     const keepUserZoom = mapInstance && Number.isFinite(mapInstance.getZoom())
       ? mapInstance.getZoom()
       : 14;
+    const targetInitialZoom = keepUserZoom < 15 ? 17 : keepUserZoom;
     const distStoreKm = (Number.isFinite(s.lat) && Number.isFinite(s.lon))
       ? calcHaversineKm(s.lat, s.lon, realPos.lat, realPos.lon)
       : 9999;
     if (distStoreKm > 0.25) {
-      setLocation(realPos.lat, realPos.lon, false, keepUserZoom);
+      setLocation(realPos.lat, realPos.lon, false, targetInitialZoom);
     }
     if (typeof navigator !== 'undefined' && navigator.geolocation && (!_liveGpsFix?.hasRealFix || (Date.now() - (_liveGpsFix.ts || 0)) > 15000)) {
       navigator.geolocation.getCurrentPosition(pos => {
@@ -11447,34 +11597,47 @@ function bindArcMobileMapEvents(container) {
         const gLon = Number(pos.coords.longitude);
         if (Number.isFinite(gLat) && Number.isFinite(gLon)) {
           const curZ = mapInstance && Number.isFinite(mapInstance.getZoom()) ? mapInstance.getZoom() : keepUserZoom;
-          setLocation(gLat, gLon, false, curZ);
-          if (mapInstance) mapInstance.panTo([gLat, gLon], { animate: true });
+          const nextZ = curZ < 15 ? 17 : curZ;
+          setLocation(gLat, gLon, false, nextZ);
+          if (mapInstance) {
+            if (mapInstance.getZoom() < 15) {
+              _isProgrammaticAutoZoom = true;
+              mapInstance.setView([gLat, gLon], 17, { animate: true });
+            } else {
+              mapInstance.panTo([gLat, gLon], { animate: true });
+            }
+          }
         }
       }, () => {}, { enableHighAccuracy: true, timeout: 7000, maximumAge: 10000 });
     }
     // Утверждённый алгоритм r243/r244:
-    // 1) Если карта была сдвинута (!_isMapCenteredOnUser) — нажатие на GPS только центрирует карту (с сохранением зума; если компас был включён, возобновляет вращение вокруг пользователя).
+    // 1) Если карта была сдвинута (!_isMapCenteredOnUser) — нажатие на GPS только центрирует карту (с авто-зумом Z17 при curZoom < 15; если компас был включён, возобновляет вращение вокруг пользователя).
     // 2) Повторное нажатие на уже отцентрованной карте (_isMapCenteredOnUser && _arcGpsCompassState !== 'compass') включает режим компаса и показывает кнопку Компаса рядом.
-    // 3) Третье нажатие (или нажатие на кнопку Компаса) возвращает ориентацию на Север.
+    // 3) Третье нажатие (или нажатие на кнопку Компаса) плавно возвращает ориентацию на Север.
     if (!_isMapCenteredOnUser) {
       _isMapCenteredOnUser = true;
       _userManualRotatedMap = false;
       if (mapInstance) {
-        mapInstance.panTo([realPos.lat, realPos.lon], { animate: true });
+        const curZoom = mapInstance.getZoom();
+        if (curZoom < 15) {
+          _isProgrammaticAutoZoom = true;
+          mapInstance.setView([realPos.lat, realPos.lon], 17, { animate: true });
+        } else {
+          mapInstance.panTo([realPos.lat, realPos.lon], { animate: true });
+        }
       }
       if (_arcGpsCompassState === 'compass') {
         if (_isUserMoving && Number.isFinite(_liveGpsFix?.headingDeg) && _liveGpsFix.headingDeg >= 0) {
           _applyNewCompassHeading(_liveGpsFix.headingDeg, 'gps');
         }
-        _applyLiveMapCanvasCompassRotation(null, true);
+        _applyLiveMapCanvasCompassRotation(null, false);
         showToast('Карта отцентрована по вашему GPS (компас активен)', 'info');
       } else {
         _arcGpsCompassState = 'centered';
         showToast('Карта отцентрована по вашему GPS', 'info');
       }
     } else if (_arcGpsCompassState !== 'compass') {
-      _arcGpsCompassState = 'compass';
-      _userManualRotatedMap = false;
+      _setCompassRotateMode(true, false);
       if (typeof window !== 'undefined' && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         try { await DeviceOrientationEvent.requestPermission(); } catch (_e) {}
       }
@@ -11486,20 +11649,31 @@ function bindArcMobileMapEvents(container) {
         else if (Number.isFinite(_liveGpsFix?.headingDeg) && _liveGpsFix.headingDeg >= 0) _applyNewCompassHeading(_liveGpsFix.headingDeg, 'gps');
       } catch (_e) {}
       if (mapInstance) {
-        mapInstance.panTo([realPos.lat, realPos.lon], { animate: true });
+        const curZoom = mapInstance.getZoom();
+        if (curZoom < 15) {
+          _isProgrammaticAutoZoom = true;
+          mapInstance.setView([realPos.lat, realPos.lon], 17, { animate: true });
+        } else {
+          mapInstance.panTo([realPos.lat, realPos.lon], { animate: true });
+        }
       }
       showToast(_compassHasSample
         ? 'Компас включён: карта вращается по курсу'
         : 'Компас включён: ожидание данных датчика...', 'info');
     } else {
-      _arcGpsCompassState = 'centered';
-      _userManualRotatedMap = false;
-      _mapRotCur = 0;
+      _setCompassRotateMode(false, false);
+      if (mapInstance) {
+        const curZoom = mapInstance.getZoom();
+        if (curZoom < 15) {
+          _isProgrammaticAutoZoom = true;
+          mapInstance.setView([realPos.lat, realPos.lon], 17, { animate: true });
+        }
+      }
       showToast('Режим GPS: карта ориентирована на Север', 'info');
     }
     updateLiveUserGpsMarkerOnMap();
     _syncArcGpsCompassButtonsUi();
-    _applyLiveMapCanvasCompassRotation(null, true);
+    _applyLiveMapCanvasCompassRotation(null, false);
   });
 
   // П. 2.7: Кнопка Точка (плитка 2x3 -> переход в окно «Добавить точку на карту» с выбранным типом точки)

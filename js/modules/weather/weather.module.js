@@ -1,11 +1,11 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r259';
-import { events } from '../../core/events.js?v=2.9.2-r259';
-import { storage } from '../../core/storage.js?v=2.9.2-r259';
-import { store } from '../../core/store.js?v=2.9.2-r259';
-import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r259';
-import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r259';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r259';
-import { createPill, showToast } from '../../ui/components.js?v=2.9.2-r259';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r260';
+import { events } from '../../core/events.js?v=2.9.2-r260';
+import { storage } from '../../core/storage.js?v=2.9.2-r260';
+import { store } from '../../core/store.js?v=2.9.2-r260';
+import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r260';
+import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r260';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r260';
+import { createPill, showToast } from '../../ui/components.js?v=2.9.2-r260';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -1407,9 +1407,93 @@ if (typeof window !== 'undefined') {
   };
 }
 
+let _lastWeatherStripScrollLeft = null;
+
+function bindEvents(container, savedStripScrollLeft) {
+  if (!container) return;
+  const strip = container.querySelector('#weatherDaysStrip');
+  if (strip) {
+    if (savedStripScrollLeft !== null && savedStripScrollLeft !== undefined) {
+      strip.scrollLeft = savedStripScrollLeft;
+      const activeBtn = strip.querySelector('.w-chip.active, [data-weather-day].active, [data-weather-pick-day].active');
+      if (activeBtn) {
+        const stripWidth = strip.clientWidth || 0;
+        if (stripWidth > 0) {
+          const btnLeft = activeBtn.offsetLeft;
+          const btnRight = btnLeft + activeBtn.offsetWidth;
+          const viewLeft = strip.scrollLeft;
+          const viewRight = viewLeft + stripWidth;
+          const pad = 10;
+          if (btnLeft < viewLeft + pad) {
+            strip.scrollLeft = Math.max(0, btnLeft - pad);
+          } else if (btnRight > viewRight - pad) {
+            strip.scrollLeft = Math.max(0, btnRight - stripWidth + pad);
+          }
+        }
+      }
+      _lastWeatherStripScrollLeft = strip.scrollLeft;
+    } else {
+      const activeBtn = strip.querySelector('.w-chip.active, [data-weather-day].active, [data-weather-pick-day].active');
+      if (activeBtn && strip.clientWidth > 0) {
+        const centerOffset = activeBtn.offsetLeft - (strip.clientWidth / 2) + (activeBtn.offsetWidth / 2);
+        strip.scrollLeft = Math.max(0, Math.round(centerOffset));
+      }
+      _lastWeatherStripScrollLeft = strip.scrollLeft;
+    }
+    strip.addEventListener('scroll', () => {
+      _lastWeatherStripScrollLeft = strip.scrollLeft;
+    }, { passive: true });
+  }
+
+  container.querySelector('#weatherStickyBackToMapBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (typeof window !== 'undefined' && typeof window.__KLEV_HANDLE_BACK__ === 'function') {
+      if (window.__KLEV_HANDLE_BACK__('ui_back_btn')) return;
+    }
+    if (typeof window !== 'undefined' && typeof window.__KLEV_NAVIGATE_SECTION__ === 'function') {
+      window.__KLEV_NAVIGATE_SECTION__('forecast');
+    }
+  });
+
+  container.querySelectorAll('[data-weather-day], [data-weather-pick-day]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (strip) {
+        _lastWeatherStripScrollLeft = strip.scrollLeft;
+      }
+      const rawIdx = btn.getAttribute('data-weather-day') ?? btn.getAttribute('data-weather-pick-day');
+      const idx = parseInt(rawIdx, 10);
+      if (idx !== 2 && typeof window !== 'undefined' && typeof window.__KLEV_IS_MOBILE_GUEST__ === 'function' && window.__KLEV_IS_MOBILE_GUEST__()) {
+        if (typeof window.__KLEV_PROMPT_GUEST_AUTH__ === 'function') {
+          window.__KLEV_PROMPT_GUEST_AUTH__('При временном ID погода доступна только на сегодня. Войдите в аккаунт для просмотра прогноза на 10 дней.');
+        }
+        return;
+      }
+      if (Number.isFinite(idx)) {
+        store.dispatch({ type: 'SET_DAY', payload: idx });
+      }
+    });
+  });
+
+  const refreshNowBtn = container.querySelector('#weatherHeroRefreshBtn');
+  if (refreshNowBtn) {
+    refreshNowBtn.addEventListener('click', async () => {
+      if (strip) {
+        _lastWeatherStripScrollLeft = strip.scrollLeft;
+      }
+      const stNow = store.getState();
+      refreshNowBtn.disabled = true;
+      refreshNowBtn.textContent = 'Обновление...';
+      await fetchWeather(stNow.lat, stNow.lon, true);
+      render(container);
+    });
+  }
+}
+
 export function render(container) {
   if (typeof window !== 'undefined') { window.__KLEV_RENDER_WEATHER__ = render; }
   if (!container) return;
+  const prevStrip = container.querySelector('#weatherDaysStrip');
+  const savedStripScrollLeft = prevStrip ? prevStrip.scrollLeft : _lastWeatherStripScrollLeft;
   if (typeof window !== 'undefined' && typeof window.__KLEV_IS_MOBILE_GUEST__ === 'function' && window.__KLEV_IS_MOBILE_GUEST__()) {
     if (store.getState().dayIdx !== 2) {
       store.dispatch({ type: 'SET_DAY', payload: 2 });
@@ -1536,29 +1620,31 @@ export function render(container) {
   const wTempStr = `${day.waterTemp > 0 ? '+' + day.waterTemp : day.waterTemp}°C`;
   container.innerHTML = `
     <div class="bento-dashboard-wrap">
-      ${!isInsideArcModal ? `
-        <div class="weather-sticky-back-bar subscreen-nav-bar" style="position:sticky;top:0;z-index:940;display:flex;align-items:center;justify-content:space-between;padding:6px 0 8px;background:var(--bg);">
-          <button type="button" class="pill-btn" id="weatherStickyBackToMapBtn" data-klev-smart-back="1" style="height:36px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:12.5px;cursor:pointer;">
-            <svg class="k-ico" viewBox="0 0 24 24" fill="none"><polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>Назад</span>
-          </button>
-          <span style="font-size:14.5px;font-weight:800;">Погода и Гидрология</span>
-          <span style="width:36px;"></span>
-        </div>
-      ` : ''}
-      <!-- Горизонтальная лента быстрого выбора дня прямо во вкладке Погода -->
-      <div class="chip-scroll-row" id="weatherDaysStrip" style="padding-bottom:2px;">
-        ${days.map((d, idx) => {
-          const isAct = idx === dayIdx;
-          const dTitle = idx === 2 ? 'Сегодня' : (idx === 3 ? 'Завтра' : (d.relTitle || d.label));
-          const dTemp = `${d.tDay > 0 ? '+' + d.tDay : d.tDay}°`;
-          return `
-            <button type="button" class="w-chip ${isAct ? 'active' : ''}" data-weather-pick-day="${idx}" style="padding:5px 11px;min-height:36px;white-space:nowrap;">
-              <span>${dTitle}</span>
-              <span style="opacity:0.85;font-weight:800;">${dTemp}</span>
+      <div class="weather-sticky-back-bar weather-sticky-header" style="position:sticky;top:0;z-index:940;background:var(--bg-card, rgba(13, 22, 35, 0.94));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
+        ${!isInsideArcModal ? `
+          <div class="subscreen-nav-bar" style="display:flex;align-items:center;justify-content:space-between;padding:6px 0 2px;">
+            <button type="button" class="pill-btn" id="weatherStickyBackToMapBtn" data-klev-smart-back="1" style="height:36px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:12.5px;cursor:pointer;">
+              <svg class="k-ico" viewBox="0 0 24 24" fill="none"><polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Назад</span>
             </button>
-          `;
-        }).join('')}
+            <span style="font-size:14.5px;font-weight:800;">Погода и Гидрология</span>
+            <span style="width:36px;"></span>
+          </div>
+        ` : ''}
+        <!-- Горизонтальная лента быстрого выбора дня прямо в закреплённой шапке Погоды -->
+        <div class="chip-scroll-row" id="weatherDaysStrip" style="padding-bottom:2px;">
+          ${days.map((d, idx) => {
+            const isAct = idx === dayIdx;
+            const dTitle = idx === 2 ? 'Сегодня' : (idx === 3 ? 'Завтра' : (d.relTitle || d.label));
+            const dTemp = `${d.tDay > 0 ? '+' + d.tDay : d.tDay}°`;
+            return `
+              <button type="button" class="w-chip ${isAct ? 'active' : ''}" data-weather-day="${idx}" data-weather-pick-day="${idx}" style="padding:5px 11px;min-height:36px;white-space:nowrap;">
+                <span>${dTitle}</span>
+                <span style="opacity:0.85;font-weight:800;">${dTemp}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
       </div>
       <!-- КАРТОЧКА 1 (Bento Hero): Компактный сезонный режим водоёма -->
       <div class="bento-card bento-hero-card" style="padding:10px 12px;">
@@ -1813,39 +1899,7 @@ export function render(container) {
       </div>
     </div>
   `;
-  container.querySelector('#weatherStickyBackToMapBtn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (typeof window !== 'undefined' && typeof window.__KLEV_HANDLE_BACK__ === 'function') {
-      if (window.__KLEV_HANDLE_BACK__('ui_back_btn')) return;
-    }
-    if (typeof window !== 'undefined' && typeof window.__KLEV_NAVIGATE_SECTION__ === 'function') {
-      window.__KLEV_NAVIGATE_SECTION__('forecast');
-    }
-  });
-  container.querySelectorAll('[data-weather-pick-day]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const idx = parseInt(btn.getAttribute('data-weather-pick-day'), 10);
-      if (idx !== 2 && typeof window !== 'undefined' && typeof window.__KLEV_IS_MOBILE_GUEST__ === 'function' && window.__KLEV_IS_MOBILE_GUEST__()) {
-        if (typeof window.__KLEV_PROMPT_GUEST_AUTH__ === 'function') {
-          window.__KLEV_PROMPT_GUEST_AUTH__('При временном ID погода доступна только на сегодня. Войдите в аккаунт для просмотра прогноза на 10 дней.');
-        }
-        return;
-      }
-      if (Number.isFinite(idx)) {
-        store.dispatch({ type: 'SET_DAY', payload: idx });
-      }
-    });
-  });
-  const refreshNowBtn = container.querySelector('#weatherHeroRefreshBtn');
-  if (refreshNowBtn) {
-    refreshNowBtn.addEventListener('click', async () => {
-      const stNow = store.getState();
-      refreshNowBtn.disabled = true;
-      refreshNowBtn.textContent = 'Обновление...';
-      await fetchWeather(stNow.lat, stNow.lon, true);
-      render(container);
-    });
-  }
+  bindEvents(container, savedStripScrollLeft);
 }
 let unsub = null;
 export function init(container) {

@@ -187,13 +187,13 @@ select {
   font-weight: 800;
   text-overflow: ellipsis;
 }
-input[type="checkbox"], input[type="radio"] {
-  width: 18px !important;
-  height: 18px !important;
-  min-width: 18px !important;
-  min-height: 18px !important;
-  flex: 0 0 18px !important;
-  padding: 0 !important;
+input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  flex: 0 0 18px;
+  padding: 0;
   margin: 0;
   accent-color: var(--accent);
   cursor: pointer;
@@ -564,7 +564,9 @@ input[type="checkbox"], input[type="radio"] {
   flex: 1;
   min-width: 0;
   line-height: 1.35;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 .toast-close-btn {
   width: 26px;
@@ -685,7 +687,7 @@ input[type="checkbox"], input[type="radio"] {
   max-width: 100%;
   min-width: 0;
   overflow-x: hidden;
-  padding-bottom: 4px;
+  padding-bottom: 24px;
 }
 .modal-box .w-chip,
 .modal-chip-wrap .w-chip {
@@ -696,7 +698,9 @@ input[type="checkbox"], input[type="radio"] {
   text-align: left;
   height: auto;
   line-height: 1.28;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
   padding: 6px 10px;
 }
 .modal-box .chip-scroll-row .w-chip,
@@ -769,7 +773,9 @@ input[type="checkbox"], input[type="radio"] {
   white-space: normal;
   text-align: center;
   line-height: 1.2;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 
 /* Шапка переключения 4 раздельных зон настроек (Вход и ID | Рыбалка | Параметры | Уведомления) */
@@ -849,7 +855,9 @@ input[type="checkbox"], input[type="radio"] {
   font-size: 11.5px;
   color: var(--muted);
   line-height: 1.35;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 .settings-hub-card-arrow {
   font-size: 20px;
@@ -1842,19 +1850,28 @@ html[data-theme="light"] .seg-bar {
 }
 
 /* Тумблер-переключатель (.klev-switch + глобальная замена всех чекбоксов на переключатель) */
-.klev-switch {
+.klev-switch,
+label.klev-switch,
+span.klev-switch {
   position: relative;
   display: inline-block;
   width: 44px;
   height: 24px;
   flex-shrink: 0;
+  vertical-align: middle;
   cursor: pointer;
 }
-.klev-switch input {
+.klev-switch input,
+label.klev-switch input,
+span.klev-switch input {
   opacity: 0;
-  width: 0;
-  height: 0;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
   position: absolute;
+  margin: 0;
+  padding: 0;
 }
 .klev-switch-slider {
   position: absolute;
@@ -2276,4 +2293,49 @@ html[data-liquid-glass="0"]:not([data-desktop-web="1"]):not([data-admin-contour=
   -webkit-backdrop-filter: none !important;
   border-top: 1px solid var(--border) !important;
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.25) !important;
+}
+
+
+/* Пункт 5: Полная блокировка прокрутки основного экрана под открытыми модалками, шторками и всплывашками */
+html.klev-overlay-scroll-locked,
+body.klev-overlay-scroll-locked,
+html:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsentModalContainer.active, #userAgreementModalContainer.active, #fishLightboxContainer.active, #klevCustomSelectBackdrop.active, #klevCompactMenuBackdrop.active, #circleLightbox.active, .klev-modal-overlay.active, #appModalBackdrop.open, #appModalBackdrop.active, #klevConfirmDeleteBackdrop.active, #klevGeoConsentBackdrop.active, #klevUserAgreementBackdrop.active, #fishImageLightbox.open, #fishImageLightbox.active, #klevCustomSelectBackdrop.open, #klevCompactMenuBackdrop.open),
+body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsentModalContainer.active, #userAgreementModalContainer.active, #fishLightboxContainer.active, #klevCustomSelectBackdrop.active, #klevCompactMenuBackdrop.active, #circleLightbox.active, .klev-modal-overlay.active, #appModalBackdrop.open, #appModalBackdrop.active, #klevConfirmDeleteBackdrop.active, #klevGeoConsentBackdrop.active, #klevUserAgreementBackdrop.active, #fishImageLightbox.open, #fishImageLightbox.active, #klevCustomSelectBackdrop.open, #klevCompactMenuBackdrop.open) {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+.modal-dynamic-body,
+.modal-box,
+.klev-select-sheet-list,
+.klev-select-list,
+#klevCompactMenuSheet,
+.compact-menu-popover,
+.klev-popover-menu,
+.fish-modal-scroll,
+#uaScrollTextContainer {
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Пункт 7: Адаптивное правило для 3-колоночных сеток кнопок (320px..430px) */
+[style*="grid-template-columns: repeat(3, 1fr)"] > .pill-btn,
+[style*="grid-template-columns: repeat(3, 1fr)"] > .btn,
+[style*="grid-template-columns:repeat(3,1fr)"] > .pill-btn,
+[style*="grid-template-columns:repeat(3,1fr)"] > .btn,
+[style*="grid-template-columns:repeat(3,minmax(0,1fr))"] > .pill-btn,
+[style*="grid-template-columns:repeat(3,minmax(0,1fr))"] > .btn,
+[style*="grid-template-columns: repeat(3, minmax(0, 1fr))"] > .pill-btn,
+[style*="grid-template-columns: repeat(3, minmax(0, 1fr))"] > .btn,
+.circle-chats-hub-bar > .pill-btn,
+.circle-chats-hub-bar > .btn,
+.circle-spot-add-grid > .pill-btn,
+.circle-spot-add-grid > .btn {
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 8px;
+  font-size: clamp(11px, 2.85vw, 12.5px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

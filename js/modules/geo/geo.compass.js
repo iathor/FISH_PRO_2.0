@@ -1,4 +1,4 @@
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r259';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r260';
 
 export const COMPASS_DEADBAND_DEG = 1.8;
 export const COMPASS_ROT_DEADBAND_DEG = 1.2;
@@ -7,8 +7,8 @@ export function normalizeAngleDeg(deg) {
   return (((Number(deg) || 0) % 360) + 360) % 360;
 }
 
-export function shortestAngleDeltaDeg(targetDeg, currentDeg) {
-  return ((((Number(targetDeg) || 0) - (Number(currentDeg) || 0)) % 360) + 540) % 360 - 180;
+export function shortestAngleDeltaDeg(fromDeg, toDeg) {
+  return ((((Number(toDeg) || 0) - (Number(fromDeg) || 0)) % 360) + 540) % 360 - 180;
 }
 
 export function computeHeadingAngularDiffDeg(aDeg, bDeg) {
@@ -55,32 +55,76 @@ export function stepCompassLowPass(state, rawDeg, sourceTag = 'rel', currentHead
 }
 
 export function computeMapRotationStep({
+  currentDeg,
+  targetDeg,
   curRotDeg,
   headingDeg = 0,
   compassActive = false,
   manualDegDelta = null,
   instant = false,
   userManualRotatedMap = false,
-  isCompassMode = false
-}) {
+  isCompassMode = false,
+  dtMs = 0,
+  smoothing = 0.18
+} = {}) {
   return safeModuleRun('geo:compass', () => {
-    const cur = Number(curRotDeg) || 0;
-    if (manualDegDelta !== null) {
-      return { changed: true, nextRotDeg: cur + (Number(manualDegDelta) || 0) };
+    const hasDirectTarget = currentDeg !== undefined || targetDeg !== undefined;
+    const cur = Number(currentDeg !== undefined ? currentDeg : curRotDeg) || 0;
+
+    if (manualDegDelta !== null && !hasDirectTarget) {
+      const nextManual = cur + (Number(manualDegDelta) || 0);
+      return {
+        changed: true,
+        settled: true,
+        deg: normalizeAngleDeg(nextManual),
+        nextRotDeg: nextManual,
+        delta: Number(manualDegDelta) || 0
+      };
     }
-    if (compassActive) {
-      const target = -((Number(headingDeg) || 0) % 360);
-      const delta = ((((target - cur) % 360) + 540) % 360) - 180;
-      if (!instant && Math.abs(delta) < COMPASS_ROT_DEADBAND_DEG) {
-        return { changed: false, nextRotDeg: cur };
-      }
-      return { changed: true, nextRotDeg: cur + (instant ? delta : delta * 0.35) };
+
+    let resolvedTarget = cur;
+    if (targetDeg !== undefined && targetDeg !== null) {
+      resolvedTarget = Number(targetDeg) || 0;
+    } else if (compassActive) {
+      resolvedTarget = -((Number(headingDeg) || 0) % 360);
+    } else if (!isCompassMode && !userManualRotatedMap) {
+      resolvedTarget = 0;
     }
-    if (!isCompassMode && !userManualRotatedMap && Math.abs(cur % 360) <= 1.5) {
-      return { changed: true, nextRotDeg: 0 };
+
+    const normTarget = normalizeAngleDeg(resolvedTarget);
+    const delta = shortestAngleDeltaDeg(cur, resolvedTarget);
+
+    if (instant || Math.abs(delta) <= 0.25) {
+      const snapped = cur + delta;
+      const finalDeg = (Math.abs(normTarget) <= 0.25 || Math.abs(normTarget - 360) <= 0.25) ? 0 : snapped;
+      return {
+        settled: true,
+        deg: normTarget,
+        nextRotDeg: finalDeg,
+        changed: Math.abs(delta) > 0.001 || (instant && cur !== finalDeg),
+        delta: 0
+      };
     }
-    return { changed: false, nextRotDeg: cur };
-  }, { changed: false, nextRotDeg: Number(curRotDeg) || 0 });
+
+    const alpha = dtMs
+      ? (1 - Math.exp(-Math.max(8, Math.min(64, dtMs)) / 110))
+      : (Number.isFinite(smoothing) ? smoothing : 0.18);
+    const next = cur + delta * alpha;
+
+    return {
+      settled: false,
+      deg: normalizeAngleDeg(next),
+      nextRotDeg: next,
+      changed: true,
+      delta
+    };
+  }, {
+    settled: true,
+    deg: normalizeAngleDeg(currentDeg !== undefined ? currentDeg : curRotDeg),
+    changed: false,
+    nextRotDeg: Number(currentDeg !== undefined ? currentDeg : curRotDeg) || 0,
+    delta: 0
+  });
 }
 
 export function stabilizeOverlayElement(el, rotDeg) {

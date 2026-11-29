@@ -2539,3 +2539,26 @@ html[data-scroll-compact="1"]:not([data-arc-map-active="1"]) .bottom-nav {
   gap: 8px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
+
+
+/* Пункт 7: Авто-подгон ширины кнопок в 3-колоночных сетках под экраны 320px–430px */
+[style*="grid-template-columns: repeat(3, 1fr)"] > .pill-btn,
+[style*="grid-template-columns: repeat(3, 1fr)"] > .btn,
+[style*="grid-template-columns:repeat(3,1fr)"] > .pill-btn,
+[style*="grid-template-columns:repeat(3,1fr)"] > .btn,
+[style*="grid-template-columns:repeat(3,minmax(0,1fr))"] > .pill-btn,
+[style*="grid-template-columns:repeat(3,minmax(0,1fr))"] > .btn,
+[style*="grid-template-columns: repeat(3, minmax(0, 1fr))"] > .pill-btn,
+[style*="grid-template-columns: repeat(3, minmax(0, 1fr))"] > .btn,
+.circle-chats-hub-bar > .pill-btn,
+.circle-chats-hub-bar > .btn,
+.circle-spot-add-grid > .pill-btn,
+.circle-spot-add-grid > .btn {
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 8px;
+  font-size: clamp(11px, 2.85vw, 12.5px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

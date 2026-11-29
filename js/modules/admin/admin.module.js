@@ -2,11 +2,11 @@
  * @file admin.module.js
  * @description Изолированный админ-контур (UI консоли Супер-Админа #secAdmin, аудит 7 факторов, управление D1).
  */
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r259';
-import { store } from '../../core/store.js?v=2.9.2-r259';
-import { storage } from '../../core/storage.js?v=2.9.2-r259';
-import { router } from '../../core/router.js?v=2.9.2-r259';
-import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION } from '../../core/config.js?v=2.9.2-r259';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r260';
+import { store } from '../../core/store.js?v=2.9.2-r260';
+import { storage } from '../../core/storage.js?v=2.9.2-r260';
+import { router } from '../../core/router.js?v=2.9.2-r260';
+import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION } from '../../core/config.js?v=2.9.2-r260';
 import {
   escapeHtml,
   showToast,
@@ -19,8 +19,8 @@ import {
   parsePolicySectionsFromEditableText,
   formatPolicySectionsToEditableText,
   DEFAULT_POLICY_SECTIONS
-} from '../../ui/components.js?v=2.9.2-r259';
-import { RELAY_WORKER_URL, getTelegramUser, openBotChatInTelegram } from '../../core/telegram.js?v=2.9.2-r259';
+} from '../../ui/components.js?v=2.9.2-r260';
+import { RELAY_WORKER_URL, getTelegramUser, openBotChatInTelegram } from '../../core/telegram.js?v=2.9.2-r260';
 import {
   OWNER_BOUND_FISHER_ID,
   OWNER_SECONDARY_FISHER_ID,
@@ -31,7 +31,7 @@ import {
   isOwnerAdmin,
   isOwnerFisherId,
   getServerAdminSessionToken
-} from './admin.auth.js?v=2.9.2-r259';
+} from './admin.auth.js?v=2.9.2-r260';
 import {
   DB_GATEWAY_CATALOG,
   DEFAULT_ADMIN_IDS,
@@ -75,7 +75,7 @@ import {
   syncAdminWhitelistWithCloud,
   syncCurrentProfileToCloudIfLoggedIn,
   workerFetch
-} from '../circle/circle.module.js?v=2.9.2-r259';
+} from '../circle/circle.module.js?v=2.9.2-r260';
 
 const SECURITY_AUDIT_LOCAL_KEY = 'klev_pro_security_audit_v1';
 let _adminSecurityFactorFilter = 'all';
@@ -297,9 +297,9 @@ export function renderAdminSection(customContainer = null) {
           <label for="admDirectPassInput" style="font-size:11.5px;font-weight:800;color:var(--muted);">СЕРВЕРНЫЙ МАСТЕР-ПАРОЛЬ (ADMIN_SECRET_PASSWORD):</label>
           <input type="password" id="admDirectPassInput" class="input" value="${escapeHtml(prefPass)}" placeholder="Введите мастер-пароль..." style="min-height:42px;font-weight:800;">
         </div>
-        <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;padding:8px 10px;background:rgba(16,185,129,0.08);border:1px solid var(--border);border-radius:8px;">
-          <input type="checkbox" id="admDirectRememberChk" checked style="width:18px;height:18px;accent-color:#10b981;">
-          <span><b>Сохранить логин и пароль в памяти приложения</b> (вход без повторного запроса)</span>
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;cursor:pointer;padding:8px 10px;background:rgba(16,185,129,0.08);border:1px solid var(--border);border-radius:8px;">
+          <span style="min-width:0;flex:1;"><b>Сохранить логин и пароль в памяти приложения</b> (вход без повторного запроса)</span>
+          <span class="klev-switch"><input type="checkbox" id="admDirectRememberChk" checked><span class="klev-switch-slider"></span></span>
         </label>
         <button type="button" class="btn btn-good" id="admDirectSignInSubmitBtn" style="width:100%;min-height:44px;font-size:14px;font-weight:900;justify-content:center;">
           Войти в консоль Супер-Админа

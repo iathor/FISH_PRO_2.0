@@ -9,13 +9,13 @@
  * - Выделенная вкладка « Чаты» на нижней панели навигации + отправка карточки улова прямо в чат.
  * - Закрытый режим Супер-Админа (только для Владельца + управляемая База Администраторов с синхронизацией).
  */
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r259';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r260';
 import {
   isCircleItemMine as _ownershipIsCircleItemMine,
   isCircleItemHidden,
   canUserAccessCrewItem,
   filterCircleItemsByOwnership
-} from './circle.ownership.js?v=2.9.2-r259';
+} from './circle.ownership.js?v=2.9.2-r260';
 import {
   DB_GATEWAY_CATALOG,
   getCustomDbRelayBridgeUrl,
@@ -30,23 +30,23 @@ import {
   pullRelayPackets,
   runAdminGatewayDatabaseDiagnostics,
   syncNearbyCirclePointsFromServer
-} from './circle.api.js?v=2.9.2-r259';
+} from './circle.api.js?v=2.9.2-r260';
 import {
   formatCleanPeerTitle,
   renderChatsSubView,
   renderFullScreenChatWindowHtml,
   mountFullScreenChatOverlayPortal,
   renderChatsSection as _renderChatsSectionImpl
-} from './circle.chat.js?v=2.9.2-r259';
-import { store } from '../../core/store.js?v=2.9.2-r259';
-import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r259';
-import { router } from '../../core/router.js?v=2.9.2-r259';
-import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r259';
-import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r259';
-import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r259';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r259';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r259';
-import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r259';
+} from './circle.chat.js?v=2.9.2-r260';
+import { store } from '../../core/store.js?v=2.9.2-r260';
+import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r260';
+import { router } from '../../core/router.js?v=2.9.2-r260';
+import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r260';
+import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r260';
+import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r260';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r260';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r260';
+import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r260';
 import {
   RELAY_WORKER_URL,
   buildShareUrls,
@@ -59,7 +59,7 @@ import {
   syncToTelegramCloud,
   readFromTelegramCloud,
   triggerHaptic
-} from '../../core/telegram.js?v=2.9.2-r259';
+} from '../../core/telegram.js?v=2.9.2-r260';
 import {
   OWNER_BOUND_LOGIN,
   OWNER_BOUND_PIN_HASH,
@@ -77,9 +77,9 @@ import {
   getServerAdminSessionToken,
   setServerAdminSessionToken,
   setAdminAuthRequired
-} from '../admin/admin.auth.js?v=2.9.2-r259';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r259';
-import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r259';
+} from '../admin/admin.auth.js?v=2.9.2-r260';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r260';
+import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r260';
 export const CREW_TTL_MS = 72 * 60 * 60 * 1000;
 /**
  * Вычисляет точное время окончания действия ссылки на длинную экспедицию:
@@ -4581,27 +4581,27 @@ export function openNotificationsModal(onBackToHub = null) {
           <div style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">КАТЕГОРИИ ОПОВЕЩЕНИЙ (РАЗДЕЛЬНАЯ НАСТРОЙКА):</div>
           <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;">
             <span style="min-width:0;line-height:1.3;"><b>Сигналы SOS на воде</b> (экстренно всем рыбакам в регионе)</span>
-            <input type="checkbox" data-notif-toggle="sos" ${prefs.sos !== false ? 'checked' : ''} style="flex-shrink:0;">
+            <span class="klev-switch"><input type="checkbox" data-notif-toggle="sos" ${prefs.sos !== false ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
           </label>
           <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;">
             <span style="min-width:0;line-height:1.3;"><b>Экипаж и сообщения чата Экипажа</b> (по вашим ключам)</span>
-            <input type="checkbox" data-notif-toggle="crew" ${prefs.crew !== false ? 'checked' : ''} style="flex-shrink:0;">
+            <span class="klev-switch"><input type="checkbox" data-notif-toggle="crew" ${prefs.crew !== false ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
           </label>
           <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;">
             <span style="min-width:0;line-height:1.3;"><b>Сводки Круга на карте рядом</b> (в радиусе 50 / 120 км)</span>
-            <input type="checkbox" data-notif-toggle="circle" ${prefs.circle !== false ? 'checked' : ''} style="flex-shrink:0;">
+            <span class="klev-switch"><input type="checkbox" data-notif-toggle="circle" ${prefs.circle !== false ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
           </label>
           <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;">
             <span style="min-width:0;line-height:1.3;"><b>Новые оснастки в Мастерской снастей</b></span>
-            <input type="checkbox" data-notif-toggle="workshop" ${prefs.workshop !== false ? 'checked' : ''} style="flex-shrink:0;">
+            <span class="klev-switch"><input type="checkbox" data-notif-toggle="workshop" ${prefs.workshop !== false ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
           </label>
           <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;">
             <span style="min-width:0;line-height:1.3;"><b>Личные сообщения в чатах рыбаков</b> (1-на-1 по ID)</span>
-            <input type="checkbox" data-notif-toggle="dm" ${prefs.dm !== false ? 'checked' : ''} style="flex-shrink:0;">
+            <span class="klev-switch"><input type="checkbox" data-notif-toggle="dm" ${prefs.dm !== false ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
           </label>
           <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;padding-top:6px;border-top:1px dashed var(--border);">
             <span style="min-width:0;line-height:1.3;"><b>Звуковые оповещения и вибрация</b></span>
-            <input type="checkbox" data-notif-toggle="sound" ${prefs.sound !== false ? 'checked' : ''} style="flex-shrink:0;">
+            <span class="klev-switch"><input type="checkbox" data-notif-toggle="sound" ${prefs.sound !== false ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
           </label>
           <div style="padding-top:6px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:6px;">
             <div style="font-size:11.5px;font-weight:800;color:var(--accent);">Тип звукового сигнала уведомлений:</div>

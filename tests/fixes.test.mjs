@@ -76,8 +76,8 @@ test('3.3 Регулярка шлюз тайлов блокирует чужие
 
 test('3.4 & 4.8 Единый источник версии VERSION (2.9.0 r240) синхронизирован во всех файлах и ссылка на APK валидна', () => {
   assert.equal(verData.version, '2.9.2');
-  assert.equal(verData.revision, 'r259');
-  assert.equal(verData.versionCode, 293259);
+  assert.equal(verData.revision, 'r260');
+  assert.equal(verData.versionCode, 293260);
 
   const vJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const apkVJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apk/apk-version.json'), 'utf8'));
@@ -376,7 +376,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
 
-  assert.equal(verJson.fullVersion, '2.9.2-r259', 'В VERSION должен быть fullVersion 2.9.2-r259');
+  assert.equal(verJson.fullVersion, '2.9.2-r260', 'В VERSION должен быть fullVersion 2.9.2-r260');
   assert.equal(rtSrc, bundleSrc, 'app-runtime.js и js/app.bundle.js должны быть идентичны');
   for (const sym of ['transform-origin:14px 27px;', 'fcWeatherRoadStormCard', 'fcWeatherHourlyWaveCard', '_klevTouchStart', '__KLEV_STARTUP_GPS_SYNCED__']) {
     assert.ok(rtSrc.includes(sym), `В скомпилированном app-runtime.js отсутствует ${sym}`);
@@ -385,7 +385,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   assert.ok(layoutCss.includes('img.leaflet-marker-icon') && idxHtml.includes('img.leaflet-marker-icon'), 'Синий дефолтный img.leaflet-marker-icon должен скрываться на мобильных через CSS');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(idxHtml), 'В index.html не должно быть transform: none для #mapBox');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(kpHtml), 'В kp-control-89.html не должно быть transform: none для #mapBox');
-  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r259"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
+  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r260"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
   assert.ok(stringsXml.includes('Клёв ПРО 2.0'), 'В strings.xml должно быть имя Клёв ПРО 2.0');
   assert.ok(mainJava.includes('compassWanted = true') && mainJava.includes('TYPE_MAGNETIC_FIELD'), 'В MainActivity.java должен быть включён компас с резервом TYPE_MAGNETIC_FIELD');
   assert.ok(wf.includes('/tmp/klev-android-user') && wf.includes('/tmp/klev-android-admin'), 'Workflow должен собирать User и Admin APK в изолированных директориях');
@@ -588,10 +588,10 @@ test('r255: закрытие всех 9 пунктов глубокой инсп
   assert.ok(adminJs.includes('setChatUiState') && adminJs.includes('setChatUiState({ isFullScreenChatOpen: false })'), 'В admin.module.js должен вызываться сеттер setChatUiState');
 
   // 3. Синхронизация buildNumber === 255 и getAppBuildNumber() -> 255
-  assert.equal(verJson.buildNumber, 259, 'buildNumber в version.json должен быть 259');
-  assert.equal(apkVerJson.buildNumber, 259, 'buildNumber в apk/apk-version.json должен быть 259');
-  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 259;') && configJs.includes('"buildNumber": 259'), 'В config.js должен быть APP_BUILD_NUMBER = 259');
-  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+259;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 259');
+  assert.equal(verJson.buildNumber, 260, 'buildNumber в version.json должен быть 260');
+  assert.equal(apkVerJson.buildNumber, 260, 'buildNumber в apk/apk-version.json должен быть 260');
+  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 260;') && configJs.includes('"buildNumber": 260'), 'В config.js должен быть APP_BUILD_NUMBER = 259');
+  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+260;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 259');
   assert.ok(gatewayJava.includes('KlevPro/2.9.2'), 'В LocalGatewayClient.java должен быть User-Agent KlevPro/2.9.2');
 
   // 4. prevUserPos и remMeters <= 25 в geo.module.js
@@ -755,11 +755,11 @@ test('r259: защита ключей GEMINI_CONFIG_V2 / GEMINI_KEYS_VAULT_V2 в
 
   // Побайтовая идентичность корневого воркера и bot/cloudflare-worker-bot.js + синхронизация Android assets/www
   assert.equal(workerJs, botWorkerJs, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
-  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r259";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
-  assert.ok(wwwIdx.includes('2.9.2-r259'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.fullVersion, '2.9.2-r259', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.buildNumber, 259, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 259');
-  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 259;') && wwwCfg.includes('2.9.2-r259'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
+  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r260";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
+  assert.ok(wwwIdx.includes('2.9.2-r260'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.fullVersion, '2.9.2-r260', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.buildNumber, 260, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 259');
+  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 260;') && wwwCfg.includes('2.9.2-r260'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
 
   // 1. Защита и восстановление всех 3 слотов apiKeys в applyParsedGeminiConfigToStore, syncFreshGeminiConfigFromD1 и persistSystemMeta
   assert.ok(
@@ -889,8 +889,8 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
   const basinsJs = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
 
   assert.ok(mainJava.includes('webView.clearCache(true);'), 'В MainActivity.java должен вызываться webView.clearCache(true) для сброса HTTP/JS-байткод кэша WebView');
-  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r259_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r259_clean');
-  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r259_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r259_clean');
+  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r260_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r260_clean');
+  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r260_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r260_clean');
   assert.ok(wfYml.includes('find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip"'), 'В build-android-apk.yml должна работать динамическая распаковка любых архивов FISH_PRO_2.0*.zip');
   assert.ok(storeJs.includes('const validSavedFish = FISH_DB.some(') && storeJs.includes('const initPinnedDays ='), 'В store.js должны быть защитные проверки сохраненного состояния');
   assert.ok(basinsJs.includes("filter(item => item && typeof item === 'object'"), 'В basins.js должна быть фильтрация некорректных элементов в rankSpeciesWithUserPriority');
@@ -910,3 +910,114 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
     assert.ok(!/async\s+function\s+Un\([^)]*\)\{\s*const\s+s=calcPolarSunTimes/.test(bTxt), `В ${bRel} не должно быть поврежденного заголовка async function Un`);
   }
 });
+
+test('r260: закрытие всех 9 пунктов FISHING/BUGS (замок вращения карты, авто-зум GPS Z17, плавный 60 FPS компас, Журнал с мультифильтрами и кнопкой Резервная копия, блокировка фонового скролла, тумблеры .klev-switch, пиксельное центрирование заставки iOS, автоскролл 10 дней прогноза и sticky лента дат в Погоде)', async () => {
+  const geoJs = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+  const compassJs = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.compass.js'), 'utf8');
+  const logJs = fs.readFileSync(path.join(ROOT, 'js/modules/log/log.module.js'), 'utf8');
+  const fcJs = fs.readFileSync(path.join(ROOT, 'js/modules/forecast/forecast.module.js'), 'utf8');
+  const wxJs = fs.readFileSync(path.join(ROOT, 'js/modules/weather/weather.module.js'), 'utf8');
+  const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
+  const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
+  const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
+  const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
+
+  // Пункт 1: Замок вращения карты при 2-пальцевом зуме/сдвиге
+  assert.ok(
+    geoJs.includes('PINCH_ROTATE_LOCK_DEG = 12') &&
+    geoJs.includes('PINCH_ROTATE_WHILE_ZOOM_LOCK_DEG = 22') &&
+    geoJs.includes('MIN_PINCH_FINGER_DIST_PX = 48') &&
+    geoJs.includes('_p2RotateLocked'),
+    'В geo.module.js должен быть реализован замок жеста вращения карты при зуме/сдвиге 2 пальцами (12/22 град)'
+  );
+
+  // Пункт 2: Авто-зум Z17 по кнопке GPS при отдаленной карте (curZoom < 15)
+  assert.ok(
+    geoJs.includes('curZoom < 15') &&
+    geoJs.includes('_isProgrammaticAutoZoom = true') &&
+    geoJs.includes('mapInstance.setView([realPos.lat, realPos.lon], 17, { animate: true })'),
+    'В geo.module.js кнопка GPS должна приближать карту до Z17 при curZoom < 15'
+  );
+
+  // Пункт 3: Плавное 60 FPS вращение компаса и плавный возврат на Север без скачков
+  const toDataMod = (code) => 'data:text/javascript;base64,' + Buffer.from(code, 'utf8').toString('base64');
+  const eventsStub = toDataMod('export function safeModuleRun(_tag, fn, fb) { try { return fn(); } catch (_e) { return fb; } }');
+  const compassClean = compassJs.replace(/from\s+['"]\.\.\/\.\.\/core\/events\.js(?:\?[^'"]*)?['"]/g, `from '${eventsStub}'`);
+  const compassMod = await import(toDataMod(compassClean));
+  const step1 = compassMod.computeMapRotationStep({ currentDeg: 0, targetDeg: 90, instant: false, dtMs: 16 });
+  assert.ok(step1.deg > 3 && step1.deg < 25 && step1.settled === false, `Плавный шаг компаса за 16 мс должен быть частичным (получено ${step1.deg})`);
+  const stepNorth = compassMod.computeMapRotationStep({ currentDeg: 85, targetDeg: 0, instant: false, dtMs: 16 });
+  assert.ok(stepNorth.deg < 85 && stepNorth.deg > 50 && stepNorth.settled === false, `Плавный возврат компаса на Север за 16 мс должен быть частичным (получено ${stepNorth.deg})`);
+  assert.ok(
+    geoJs.includes('_setCompassRotateMode(false, false)') &&
+    geoJs.includes('_mapRotTarget = 0;'),
+    'В geo.module.js отключение компаса и возврат на Север должны идти плавно через _mapRotTarget = 0 с instant = false'
+  );
+
+  // Пункт 4: Журнал — кнопка По фото (ИИ) без иконки, чистая дата без Сегодня/Вчера, компактная карточка (дата в 1-й строке, рыба во 2-й), 3 мультифильтра и единая кнопка Резервная копия и перенос
+  assert.ok(
+    logJs.includes('id="logOpenAiScannerBtn"') &&
+    !logJs.match(/id="logOpenAiScannerBtn"[^>]*>[\s\S]{0,120}<svg/),
+    'Кнопка По фото (ИИ) в Журнале не должна содержать SVG-иконку камеры'
+  );
+  assert.ok(
+    logJs.includes('export function cleanCatchDateLabel(') &&
+    logJs.includes('catch-item-row1-date') &&
+    logJs.includes('catch-item-row2-fish') &&
+    logJs.indexOf('catch-item-row1-date') < logJs.indexOf('catch-item-row2-fish'),
+    'В Журнале должна быть очистка дат от Сегодня/Вчера и компактная карточка с датой в первой строке и названием рыбы во второй'
+  );
+  assert.ok(
+    logJs.includes('data-log-filter-menu="fish"') &&
+    logJs.includes('data-log-filter-menu="tackle"') &&
+    logJs.includes('data-log-filter-menu="season"') &&
+    logJs.includes('id="logBackupMenuBtn"') &&
+    logJs.includes('Резервная копия и перенос'),
+    'В Журнале должны быть 3 выпадающих мультифильтра (Рыбы, Снасть, Сезон) и единая кнопка меню Резервная копия и перенос'
+  );
+
+  // Пункт 5: Блокировка фонового скролла под открытыми модалками и шторками
+  assert.ok(
+    compJs.includes('function syncGlobalOverlayScrollLock()') &&
+    compJs.includes('window.__klevSyncOverlayScrollLock = syncGlobalOverlayScrollLock') &&
+    compCss.includes('klev-overlay-scroll-locked') &&
+    idxHtml.includes('klev-overlay-scroll-locked'),
+    'В components.js, components.css и index.html должна работать блокировка фонового скролла под модалками и шторками'
+  );
+
+  // Пункт 6: Удаление конфликтующего CSS-хака чекбоксов и перевод на эталонный .klev-switch
+  assert.ok(
+    !idxHtml.includes('transform: translateX(18px);') &&
+    fishJs.includes('id="notifBitePush"') &&
+    fishJs.includes('class="klev-switch-slider"') &&
+    circleJs.includes('class="klev-switch-slider"'),
+    'Все чекбоксы настроек и модалок должны использовать единый тумблер .klev-switch без конфликтующего translateX(18px)'
+  );
+
+  // Пункт 7: Пиксельное центрирование заставки #klevSplashPikeHero на iOS и адаптация ширины
+  assert.ok(
+    idxHtml.includes('const pikeLeft = Math.round(cx - pikeDiam / 2);') &&
+    idxHtml.includes('const pikeTop = Math.round(cy - pikeDiam / 2);') &&
+    idxHtml.includes('50% { transform: translate3d(0, -5px, 0); }') &&
+    compCss.includes('padding-bottom: 24px;'),
+    'Заставка #klevSplashPikeHero должна центрироваться в пикселях от getBoundingClientRect() без translate(-50%, -50%), а .modal-dynamic-body иметь padding-bottom: 24px'
+  );
+
+  // Пункт 8: Прогноз на 10 дней — акцент выбранного дня и автоскролл наверх
+  assert.ok(
+    fcJs.includes('_scrollForecastToTopAndHighlight') &&
+    fcJs.includes('_lastForecastDayIdx') &&
+    fcJs.includes('ВЫБРАНО'),
+    'В Прогнозе на 10 дней выбранная дата должна выделяться плашкой ВЫБРАНО и плавно скроллить страницу наверх'
+  );
+
+  // Пункт 9: Экран Погоды — сохранение позиции ленты дат и закрепление sticky вверху
+  assert.ok(
+    wxJs.includes('_lastWeatherStripScrollLeft') &&
+    wxJs.includes('savedStripScrollLeft') &&
+    wxJs.includes('weather-sticky-header'),
+    'На экране Погоды лента дат #weatherDaysStrip должна сохранять scrollLeft и быть закреплена в sticky-шапке'
+  );
+});
+

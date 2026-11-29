@@ -1,4 +1,4 @@
-import { svgIcon } from './icons.js?v=2.9.2-r259';
+import { svgIcon } from './icons.js?v=2.9.2-r260';
 /**
  * Экранирует пользовательские строки перед вставкой в HTML (защита от DOM XSS и инъекций тегов)
  */
@@ -322,7 +322,7 @@ export function openModal(title, contentHtml, onMount = null, canClose = true, o
   backdrop.innerHTML = `
     <div class="modal-box ${footerHtml ? 'modal-has-sticky-footer' : ''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(cleanModalTitleText.replace(/<[^>]+>/g, '').trim())}">
       <div class="section-head" style="margin-bottom:10px;">
-        <h3 class="unified-modal-title" style="font-size:var(--fs-md);font-weight:800;line-height:1.25;min-width:0;word-break:break-word;margin:0;">${cleanModalTitleText}</h3>
+        <h3 class="unified-modal-title" style="font-size:var(--fs-md);font-weight:800;line-height:1.25;min-width:0;word-break:normal;overflow-wrap:break-word;hyphens:none;margin:0;">${cleanModalTitleText}</h3>
         ${headerRightHtml}
       </div>
       <div id="modalDynamicBody" class="modal-dynamic-body">${contentHtml}</div>
@@ -330,6 +330,8 @@ export function openModal(title, contentHtml, onMount = null, canClose = true, o
     </div>
   `;
   backdrop.classList.add('open');
+  backdrop.classList.add('active');
+  syncGlobalOverlayScrollLock();
   if (typeof window !== 'undefined' && typeof window.__KLEV_PUSH_BACK_GUARD__ === 'function') {
     window.__KLEV_PUSH_BACK_GUARD__('modal');
   }
@@ -356,9 +358,16 @@ export function closeModal() {
     window.__KLEV_MODAL_BACK_FN__ = null;
   }
   const lb = document.getElementById('fishImageLightbox');
-  if (lb) lb.classList.remove('open');
+  if (lb) {
+    lb.classList.remove('open');
+    lb.classList.remove('active');
+  }
   const backdrop = document.getElementById('appModalBackdrop');
-  if (backdrop) backdrop.classList.remove('open');
+  if (backdrop) {
+    backdrop.classList.remove('open');
+    backdrop.classList.remove('active');
+  }
+  syncGlobalOverlayScrollLock();
 }
 /**
  * Универсальное модальное окно подтверждения удаления (для Супер-Админа, Журнала уловов, Чатов, Карты и Круга).
@@ -383,10 +392,14 @@ export function openConfirmDeleteModal({
     document.body.appendChild(overlay);
   }
   const closeConfirm = () => {
+    overlay.classList.remove('active');
     overlay.style.display = 'none';
     overlay.innerHTML = '';
+    syncGlobalOverlayScrollLock();
   };
   overlay.style.display = 'flex';
+  overlay.classList.add('active');
+  syncGlobalOverlayScrollLock();
   overlay.innerHTML = `
     <div class="card" role="alertdialog" aria-modal="true" style="max-width:420px;width:100%;background:var(--panel);border:2px solid var(--bad);border-radius:var(--r-md);padding:16px;box-shadow:0 16px 40px rgba(0,0,0,0.65);display:flex;flex-direction:column;gap:12px;">
       <div style="font-size:var(--fs-md);font-weight:900;color:var(--bad);line-height:1.3;">
@@ -396,9 +409,9 @@ export function openConfirmDeleteModal({
         ${message}
       </div>
       ${extraCheckboxLabel ? `
-        <label style="display:flex;align-items:flex-start;gap:8px;padding:9px 10px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);font-size:var(--fs-xs);cursor:pointer;line-height:1.38;">
-          <input type="checkbox" id="klevConfirmExtraChk" ${extraCheckboxDefault ? 'checked' : ''} style="margin-top:2px;flex-shrink:0;">
-          <span>${extraCheckboxLabel}</span>
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);font-size:var(--fs-xs);cursor:pointer;line-height:1.38;">
+          <span style="min-width:0;flex:1;">${extraCheckboxLabel}</span>
+          <span class="klev-switch"><input type="checkbox" id="klevConfirmExtraChk" ${extraCheckboxDefault ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
         </label>
       ` : ''}
       <div style="display:flex;gap:8px;margin-top:4px;">
@@ -634,6 +647,8 @@ export function ensureGeoDistributionConsent(actionLabel = 'отправки г�
     document.body.appendChild(overlay);
   }
   overlay.style.display = 'flex';
+  overlay.classList.add('active');
+  syncGlobalOverlayScrollLock();
   overlay.innerHTML = `
     <div class="card" role="dialog" aria-modal="true" style="max-width:500px;width:100%;background:var(--panel);border:1.5px solid var(--accent);border-radius:var(--r-md);padding:15px;display:flex;flex-direction:column;gap:11px;box-shadow:0 20px 50px rgba(0,0,0,0.82);">
       <div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);padding-bottom:8px;">
@@ -647,13 +662,13 @@ export function ensureGeoDistributionConsent(actionLabel = 'отправки г�
         Вы собираетесь передать данные о своём местоположении (координаты точки или водоёма) на сервер «Клёв ПРО 2.0» для отображения другим пользователям в выбранном разделе («Круг», «Экипаж», «Слипы/Точки», «Чаты» или «SOS»).<br><br>
         Вы можете в любой момент <b>отозвать это согласие</b> в профиле или на карте — при отзыве все ранее переданные вами геоданные и точки будут автоматически удалены из чатов, кругов и базы данных.
       </div>
-      <label style="display:flex;align-items:flex-start;gap:9px;padding:9px 10px;background:var(--accent-soft-bg);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;line-height:1.4;">
-        <input type="checkbox" id="geoConsentChk1" style="margin-top:2px;width:18px;height:18px;accent-color:#10b981;flex-shrink:0;">
-        <span>Разрешаю приложению определить и использовать мои координаты GPS/ГЛОНАСС для выполнения операции.</span>
+      <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;background:var(--accent-soft-bg);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;line-height:1.4;">
+        <span style="min-width:0;flex:1;">Разрешаю приложению определить и использовать мои координаты GPS/ГЛОНАСС для выполнения операции.</span>
+        <span class="klev-switch"><input type="checkbox" id="geoConsentChk1" data-geo-consent-checkbox="1"><span class="klev-switch-slider"></span></span>
       </label>
-      <label style="display:flex;align-items:flex-start;gap:9px;padding:9px 10px;background:rgba(16,185,129,0.08);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;line-height:1.4;">
-        <input type="checkbox" id="geoConsentChk2" style="margin-top:2px;width:18px;height:18px;accent-color:#10b981;flex-shrink:0;">
-        <span><b>Даю согласие на распространение моих геоданных в сети Интернет</b> в рамках выбранного мною раздела приложения (ст. 10.1 ФЗ № 152-ФЗ).</span>
+      <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;background:rgba(16,185,129,0.08);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;line-height:1.4;">
+        <span style="min-width:0;flex:1;"><b>Даю согласие на распространение моих геоданных в сети Интернет</b> в рамках выбранного мною раздела приложения (ст. 10.1 ФЗ № 152-ФЗ).</span>
+        <span class="klev-switch"><input type="checkbox" id="geoConsentChk2" data-geo-consent-checkbox="2"><span class="klev-switch-slider"></span></span>
       </label>
       <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px;margin-top:2px;">
         <button type="button" class="btn" id="geoConsentCancelBtn" style="min-height:40px;font-weight:800;">Отмена</button>
@@ -674,14 +689,18 @@ export function ensureGeoDistributionConsent(actionLabel = 'отправки г�
   chk1?.addEventListener('change', syncBtn);
   chk2?.addEventListener('change', syncBtn);
   overlay.querySelector('#geoConsentCancelBtn')?.addEventListener('click', () => {
+    overlay.classList.remove('active');
     overlay.style.display = 'none';
     overlay.innerHTML = '';
+    syncGlobalOverlayScrollLock();
   });
   confirmBtn?.addEventListener('click', () => {
     if (!chk1?.checked || !chk2?.checked) return;
     setGeoDistributionConsentState(true);
+    overlay.classList.remove('active');
     overlay.style.display = 'none';
     overlay.innerHTML = '';
+    syncGlobalOverlayScrollLock();
     showToast('Согласие на передачу геоданных подтверждено', 'good');
     if (typeof window !== 'undefined' && typeof window.__KLEV_ON_GEO_CONSENT_CHANGED__ === 'function') {
       try { window.__KLEV_ON_GEO_CONSENT_CHANGED__(true); } catch (e) {}
@@ -690,6 +709,7 @@ export function ensureGeoDistributionConsent(actionLabel = 'отправки г�
   });
   return false;
 }
+export const openGeoConsentModal = ensureGeoDistributionConsent;
 
 export const USER_AGREEMENT_MIN_READ_SECONDS = 15;
 export function isUserAgreementAccepted() {
@@ -718,14 +738,18 @@ export function openUserAgreementModal({
     document.body.appendChild(overlay);
   }
   overlay.style.cssText = 'position:fixed;inset:0;z-index:12400;background:rgba(4,9,20,0.88);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:8px 10px;box-sizing:border-box;';
+  overlay.classList.add('active');
+  syncGlobalOverlayScrollLock();
 
   let timerInterval = null;
   let secondsLeft = requireVerification ? USER_AGREEMENT_MIN_READ_SECONDS : 0;
   let scrolledToBottom = !requireVerification;
   const cleanupAndClose = () => {
     if (timerInterval) clearInterval(timerInterval);
+    overlay.classList.remove('active');
     overlay.style.display = 'none';
     overlay.innerHTML = '';
+    syncGlobalOverlayScrollLock();
     if (typeof onClose === 'function') onClose();
   };
 
@@ -778,13 +802,13 @@ export function openUserAgreementModal({
       </div>
       ${needCheckboxes ? `
         <div style="flex-shrink:0;display:flex;flex-direction:column;gap:4px;font-size:11px;">
-          <label style="display:flex;align-items:flex-start;gap:7px;padding:5px 8px;background:var(--accent-soft-bg);border:1px solid var(--border);border-radius:7px;cursor:pointer;line-height:1.26;">
-            <input type="checkbox" id="uaChkPrivacy" checked style="margin-top:1px;width:15px;height:15px;accent-color:#10b981;flex-shrink:0;">
-            <span>Я ознакомился(лась) и принимаю Политику конфиденциальности (ФЗ № 152-ФЗ)</span>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;background:var(--accent-soft-bg);border:1px solid var(--border);border-radius:7px;cursor:pointer;line-height:1.26;">
+            <span style="min-width:0;flex:1;">Я ознакомился(лась) и принимаю Политику конфиденциальности (ФЗ № 152-ФЗ)</span>
+            <span class="klev-switch"><input type="checkbox" id="uaChkPrivacy" data-ua-accept-checkbox="1" checked><span class="klev-switch-slider"></span></span>
           </label>
-          <label style="display:flex;align-items:flex-start;gap:7px;padding:5px 8px;background:rgba(16,185,129,0.08);border:1px solid var(--border);border-radius:7px;cursor:pointer;line-height:1.26;">
-            <input type="checkbox" id="uaChkTerms" checked style="margin-top:1px;width:15px;height:15px;accent-color:#10b981;flex-shrink:0;">
-            <span>Я ознакомился(лась) и принимаю Пользовательское соглашение, условия Бета-теста и правила безопасности на воде</span>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;background:rgba(16,185,129,0.08);border:1px solid var(--border);border-radius:7px;cursor:pointer;line-height:1.26;">
+            <span style="min-width:0;flex:1;">Я ознакомился(лась) и принимаю Пользовательское соглашение, условия Бета-теста и правила безопасности на воде</span>
+            <span class="klev-switch"><input type="checkbox" id="uaChkTerms" data-ua-accept-checkbox="2" checked><span class="klev-switch-slider"></span></span>
           </label>
         </div>
       ` : ''}
@@ -939,12 +963,16 @@ export function openFishLightbox(fishTitle, latinTitle, visualHtml, fishId = nul
     </div>
   `;
   lb.classList.add('open');
+  lb.classList.add('active');
+  syncGlobalOverlayScrollLock();
   if (typeof window !== 'undefined' && typeof window.__KLEV_PUSH_BACK_GUARD__ === 'function') {
     window.__KLEV_PUSH_BACK_GUARD__('lightbox');
   }
   const closeLb = (e) => {
     if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
     lb.classList.remove('open');
+    lb.classList.remove('active');
+    syncGlobalOverlayScrollLock();
   };
   lb.onclick = (e) => {
     if (e.target === lb) closeLb(e);
@@ -1180,17 +1208,21 @@ export function openCustomSelectSheet(selectEl) {
           <input type="search" class="input" id="klevSelectSearchInp" placeholder="Быстрый поиск по списку..." style="min-height:36px;font-size:12.5px;">
         </div>
       ` : ""}
-      <div class="klev-select-list" id="klevSelectListBox">
+      <div class="klev-select-list klev-select-sheet-list" id="klevSelectListBox">
         ${renderOptionsHtml("")}
       </div>
     </div>
   `;
 
   backdrop.classList.add("open");
+  backdrop.classList.add("active");
+  syncGlobalOverlayScrollLock();
 
   const closeSheet = () => {
     backdrop.classList.remove("open");
+    backdrop.classList.remove("active");
     backdrop.innerHTML = "";
+    syncGlobalOverlayScrollLock();
   };
 
   backdrop.onclick = (e) => {
@@ -1258,9 +1290,11 @@ if (typeof document !== "undefined" && !window.__KLEV_CUSTOM_SELECT_BOUND__) {
       }
     } else if (e.key === "Escape") {
       const bd = document.getElementById("klevCustomSelectBackdrop");
-      if (bd && bd.classList.contains("open")) {
+      if (bd && (bd.classList.contains("open") || bd.classList.contains("active"))) {
         bd.classList.remove("open");
+        bd.classList.remove("active");
         bd.innerHTML = "";
+        syncGlobalOverlayScrollLock();
       }
     }
   }, true);
@@ -1320,3 +1354,151 @@ if (typeof window !== 'undefined') {
   window.__KLEV_FLASH_HIGHLIGHT__ = flashHighlightElement;
 }
 
+
+
+/**
+ * Пункт 5: Глобальная синхронизация блокировки фонового скролла при открытии любой модалки, шторки или лайтбокса.
+ */
+const KLEV_OVERLAY_LOCK_SELECTORS = [
+  '#modalContainer.active',
+  '#confirmDeleteModalContainer.active',
+  '#geoConsentModalContainer.active',
+  '#userAgreementModalContainer.active',
+  '#fishLightboxContainer.active',
+  '#klevCustomSelectBackdrop.active',
+  '#klevCompactMenuBackdrop.active',
+  '#circleLightbox.active',
+  '.klev-modal-overlay.active',
+  '#appModalBackdrop.open',
+  '#appModalBackdrop.active',
+  '#klevConfirmDeleteBackdrop.active',
+  '#klevGeoConsentBackdrop.active',
+  '#klevUserAgreementBackdrop.active',
+  '#fishImageLightbox.open',
+  '#fishImageLightbox.active',
+  '#klevCustomSelectBackdrop.open',
+  '#klevCompactMenuBackdrop.open'
+];
+
+const KLEV_SCROLLABLE_INNER_SELECTOR = [
+  '.modal-dynamic-body',
+  '.modal-box',
+  '.klev-select-sheet-list',
+  '.klev-select-list',
+  '#klevCompactMenuSheet',
+  '.compact-menu-popover',
+  '.klev-popover-menu',
+  '.fish-modal-scroll',
+  '#uaScrollTextContainer',
+  '#favModalList'
+].join(', ');
+
+function isAnyOverlayCurrentlyOpen() {
+  if (typeof document === 'undefined') return false;
+  try {
+    if (document.querySelector(KLEV_OVERLAY_LOCK_SELECTORS.join(', '))) {
+      return true;
+    }
+    const inlineOverlays = [
+      document.getElementById('klevConfirmDeleteBackdrop'),
+      document.getElementById('klevGeoConsentBackdrop'),
+      document.getElementById('klevUserAgreementBackdrop')
+    ];
+    for (const el of inlineOverlays) {
+      if (el && el.style && el.style.display && el.style.display !== 'none') {
+        return true;
+      }
+    }
+  } catch (_e) {}
+  return false;
+}
+
+export function syncGlobalOverlayScrollLock() {
+  if (typeof document === 'undefined') return false;
+  const locked = isAnyOverlayCurrentlyOpen();
+  const root = document.documentElement;
+  const body = document.body;
+  if (root) root.classList.toggle('klev-overlay-scroll-locked', locked);
+  if (body) body.classList.toggle('klev-overlay-scroll-locked', locked);
+  return locked;
+}
+
+if (typeof window !== 'undefined') {
+  window.__klevSyncOverlayScrollLock = syncGlobalOverlayScrollLock;
+}
+
+if (typeof document !== 'undefined' && typeof window !== 'undefined' && !window.__KLEV_OVERLAY_SCROLL_LOCK_BOUND__) {
+  window.__KLEV_OVERLAY_SCROLL_LOCK_BOUND__ = true;
+  let _touchStartY = 0;
+  let _touchStartX = 0;
+
+  document.addEventListener('touchstart', (e) => {
+    if (!e.touches || e.touches.length !== 1) return;
+    _touchStartY = e.touches[0].clientY;
+    _touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!isAnyOverlayCurrentlyOpen()) return;
+    if (!e.touches || e.touches.length !== 1) return;
+
+    const target = e.target && e.target.nodeType === 1 ? e.target : null;
+    if (target && (target.tagName === 'INPUT' && target.type === 'range')) {
+      return;
+    }
+    if (target && target.closest && target.closest('#klevHybridSosTrack')) {
+      return;
+    }
+
+    const dy = e.touches[0].clientY - _touchStartY;
+    const dx = e.touches[0].clientX - _touchStartX;
+
+    // Ищем ближайший внутренний реально скроллящийся контейнер внутри оверлея
+    let scrollEl = null;
+    let cur = target;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      if (cur.matches && cur.matches(KLEV_SCROLLABLE_INNER_SELECTOR)) {
+        if (cur.scrollHeight > cur.clientHeight + 1) {
+          scrollEl = cur;
+          break;
+        }
+      }
+      cur = cur.parentElement;
+    }
+
+    if (!scrollEl) {
+      // Палец движется по подложке или нескроллящемуся блоку модалки — блокируем прокрутку фона
+      if (e.cancelable) e.preventDefault();
+      return;
+    }
+
+    // Если движение преимущественно вертикальное, проверяем верхний и нижний упоры
+    if (Math.abs(dy) >= Math.abs(dx)) {
+      const atTop = scrollEl.scrollTop <= 0;
+      const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 1;
+      if ((dy > 0 && atTop) || (dy < 0 && atBottom)) {
+        if (e.cancelable) e.preventDefault();
+      }
+    }
+  }, { passive: false });
+
+  const setupOverlayMutationObserver = () => {
+    if (!document.body || typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(() => {
+      syncGlobalOverlayScrollLock();
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style']
+    });
+    syncGlobalOverlayScrollLock();
+  };
+
+  if (document.body) {
+    setupOverlayMutationObserver();
+  } else {
+    document.addEventListener('DOMContentLoaded', setupOverlayMutationObserver, { once: true });
+  }
+}

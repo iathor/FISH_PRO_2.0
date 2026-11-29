@@ -1,15 +1,15 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r259';
-import { events } from '../../core/events.js?v=2.9.2-r259';
-import { store } from '../../core/store.js?v=2.9.2-r259';
-import { router } from '../../core/router.js?v=2.9.2-r259';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r259';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r259';
-import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r259';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r259';
-import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r259';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r259';
-import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r259';
-import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r259';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r260';
+import { events } from '../../core/events.js?v=2.9.2-r260';
+import { store } from '../../core/store.js?v=2.9.2-r260';
+import { router } from '../../core/router.js?v=2.9.2-r260';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r260';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r260';
+import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r260';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r260';
+import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r260';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r260';
+import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r260';
+import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r260';
 import {
   openAuthAndBackupModal,
   openNotificationsModal,
@@ -21,11 +21,11 @@ import {
   syncCurrentProfileToCloudIfLoggedIn,
   renderSettingsZoneTabsHtml,
   bindSettingsZoneTabs
-} from '../circle/circle.module.js?v=2.9.2-r259';
-import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r259';
-import { checkForReleaseUpdate, isAndroidWebsiteVisitor, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r259';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r259';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r259';
+} from '../circle/circle.module.js?v=2.9.2-r260';
+import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r260';
+import { checkForReleaseUpdate, isAndroidWebsiteVisitor, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r260';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r260';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r260';
 /**
  * Региональные приоритетные виды для каждого бассейна РФ,
  * чтобы самые популярные и характерные для региона виды (например, Елец и Пелядь/Сырок в Новом Уренгое)
@@ -343,8 +343,8 @@ export function openFavoritesEditorModal() {
     bodyEl.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:10px;font-size:var(--fs-sm);">
         <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--panel);border:1.5px solid ${s.onlyFavoritesFilter ? 'var(--accent)' : 'var(--border)'};border-radius:var(--r-sm);cursor:pointer;">
-          <span style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;color:var(--text);">
-            <input type="checkbox" id="favModalOnlyFavCheckbox" ${s.onlyFavoritesFilter ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer;">
+          <span style="display:flex;align-items:center;gap:10px;font-weight:800;font-size:13px;color:var(--text);min-width:0;flex:1;">
+            <span class="klev-switch"><input type="checkbox" id="favModalOnlyFavCheckbox" ${s.onlyFavoritesFilter ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
             <span>Отображать только избранное</span>
           </span>
           <span class="pill ${s.onlyFavoritesFilter ? 'pill-good' : 'pill-neutral'}" id="favSelectedCountPill">Выбрано: ${favSet.size}</span>
@@ -372,9 +372,9 @@ export function openFavoritesEditorModal() {
             const qNorm = normalizeSearchText(searchQuery);
             const isHidden = qNorm && !searchStr.includes(qNorm);
             return `
-              <label class="fav-item-label" data-fav-id="${f.id}" data-fav-name="${searchStr}" style="display:${isHidden ? "none" : "flex"};align-items:center;gap:8px;padding:8px 10px;background:var(--card);border:1.5px solid ${checked ? "var(--accent)" : "var(--border)"};border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-xs);font-weight:700;">
-                <input type="checkbox" value="${f.id}" class="fav-edit-chk" ${checked ? "checked" : ""}>
-                <span class="fav-item-title">${checked ? '<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"#fbbf24\" stroke=\"#f59e0b\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></svg> ' : '<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"none\" stroke=\"rgba(251,191,36,0.82)\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg> '}${f.name}</span>
+              <label class="fav-item-label" data-fav-id="${f.id}" data-fav-name="${searchStr}" style="display:${isHidden ? "none" : "flex"};align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--card);border:1.5px solid ${checked ? "var(--accent)" : "var(--border)"};border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-xs);font-weight:700;">
+                <span class="fav-item-title" style="min-width:0;flex:1;">${checked ? '<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"#fbbf24\" stroke=\"#f59e0b\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></svg> ' : '<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"none\" stroke=\"rgba(251,191,36,0.82)\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg> '}${f.name}</span>
+                <span class="klev-switch"><input type="checkbox" value="${f.id}" class="fav-edit-chk" ${checked ? "checked" : ""}><span class="klev-switch-slider"></span></span>
               </label>
             `;
           }).join("")}
@@ -533,29 +533,29 @@ export function openAppParamsModal(onBackToHub = null) {
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:6px;font-size:12px;">
-            <label style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;">
+            <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;">
               <span>Сигналы SOS на воде</span>
-              <input type="checkbox" data-app-notif-toggle="sos" ${prefs.sos !== false ? 'checked' : ''}>
+              <span class="klev-switch"><input type="checkbox" id="notifBitePush" data-app-notif-toggle="sos" ${prefs.sos !== false ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
             </label>
-            <label style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;">
+            <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;">
               <span>Экипажи и чат экипажа</span>
-              <input type="checkbox" data-app-notif-toggle="crew" ${prefs.crew !== false ? 'checked' : ''}>
+              <span class="klev-switch"><input type="checkbox" id="notifShockPush" data-app-notif-toggle="crew" ${prefs.crew !== false ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
             </label>
-            <label style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;">
+            <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;">
               <span>Сводки Круга рядом</span>
-              <input type="checkbox" data-app-notif-toggle="circle" ${prefs.circle !== false ? 'checked' : ''}>
+              <span class="klev-switch"><input type="checkbox" id="notifWindAlert" data-app-notif-toggle="circle" ${prefs.circle !== false ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
             </label>
-            <label style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;">
+            <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;">
               <span>Мастерская снастей</span>
-              <input type="checkbox" data-app-notif-toggle="workshop" ${prefs.workshop !== false ? 'checked' : ''}>
+              <span class="klev-switch"><input type="checkbox" id="notifReportReply" data-app-notif-toggle="workshop" ${prefs.workshop !== false ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
             </label>
-            <label style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;">
+            <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;">
               <span>Личные чаты рыбаков</span>
-              <input type="checkbox" data-app-notif-toggle="dm" ${prefs.dm !== false ? 'checked' : ''}>
+              <span class="klev-switch"><input type="checkbox" id="notifDailyDigest" data-app-notif-toggle="dm" ${prefs.dm !== false ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
             </label>
-            <label style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;">
+            <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;">
               <span>Звук сонара и вибро</span>
-              <input type="checkbox" data-app-notif-toggle="sound" ${prefs.sound !== false ? 'checked' : ''}>
+              <span class="klev-switch"><input type="checkbox" id="notifSmartMute" data-app-notif-toggle="sound" ${prefs.sound !== false ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
             </label>
           </div>
         </div>

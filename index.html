@@ -71,7 +71,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob: https://klevpro.ru https://www.klevpro.ru https://xn--b1apdneg0j.xn--p1ai https://api.github.com https://klevprohbot.thorantony82.workers.dev https://*.workers.dev https://generativelanguage.googleapis.com https://text.pollinations.ai https://ia-thor.github.io https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://allorigins.hexlet.app https://*.hexlet.app https://corsproxy-seven.vercel.app https://every-origin.vercel.app https://*.vercel.app https://script.google.com https://script.googleusercontent.com https://*.yandexcloud.net https://maps.mail.ru https://overpass.kumi.systems https://overpass.private.coffee https://overpass-api.de https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co https://raw.githubusercontent.com https://github.com https://*.githubusercontent.com https://appassets.androidplatform.net;">
-    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-4XlsPft42cae761JOPNBeP1B8w9ullnkWdhOtKEef8k=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-Q/auiEQiE8rU0ewycQaOnEtBXLOMe6wEDXa95O6E7oI='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
+    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-1uQF09AZTC589TANQtXiFLZBeHhqhowwko6AVchWzDM=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-aLM3Yt4j1taDGWMVSOAB/XTI3/ssW0lvSuMYGbpZFDY='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <meta name="mobile-web-app-capable" content="yes">
@@ -108,7 +108,7 @@
     "applicationCategory": "SportsApplication",
     "operatingSystem": "Android, iOS, Windows, Web",
     "inLanguage": "ru-RU",
-    "softwareVersion": "2.9.2-r259",
+    "softwareVersion": "2.9.2-r260",
     "contentRating": "12+",
     "image": "https://klevpro.ru/icon-512.png",
     "downloadUrl": "https://klevpro.ru/apk/klev-pro-v2.9.2.apk",
@@ -120,9 +120,9 @@
   }
   </script>
   <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__KLEV_ON_TG_SDK_LOAD__&&window.__KLEV_ON_TG_SDK_LOAD__()"></script>
-  <link rel="manifest" href="manifest.json?v=2.9.2-r259">
-  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.9.2-r259">
-  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r259">
+  <link rel="manifest" href="manifest.json?v=2.9.2-r260">
+  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.9.2-r260">
+  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r260">
   <script>
     window.__KLEV_ADMIN_CONTOUR__ = false;
     (function() {
@@ -176,7 +176,7 @@
             regs.forEach(function(r) { r.unregister(); });
           }).catch(function() {});
         }
-        var MIGRATION_KEY = 'klev_pro_migrated_v292_r259_clean';
+        var MIGRATION_KEY = 'klev_pro_migrated_v292_r260_clean';
         var needCleanMigration = localStorage.getItem(MIGRATION_KEY) !== '1';
         if (localStorage.getItem(MIGRATION_KEY) !== '1') {
           try {
@@ -203,7 +203,7 @@
         if ((inApkNow || localStorage.getItem(MIGRATION_KEY) !== '1') && 'caches' in window) {
           caches.keys().then(function(keys) {
             return Promise.all(
-              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r259-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
+              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r260-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
             );
           }).then(function() {
             localStorage.setItem(MIGRATION_KEY, '1');
@@ -212,10 +212,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r259">
-  <link rel="stylesheet" href="css/base.css?v=2.9.2-r259">
-  <link rel="stylesheet" href="css/components.css?v=2.9.2-r259">
-  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r259">
+  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r260">
+  <link rel="stylesheet" href="css/base.css?v=2.9.2-r260">
+  <link rel="stylesheet" href="css/components.css?v=2.9.2-r260">
+  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r260">
   <style id="klevCoreBundledCss">
 :root,
 [data-theme="dark"] {
@@ -620,13 +620,13 @@ select {
   font-weight: 800;
   text-overflow: ellipsis;
 }
-input[type="checkbox"], input[type="radio"] {
-  width: 18px !important;
-  height: 18px !important;
-  min-width: 18px !important;
-  min-height: 18px !important;
-  flex: 0 0 18px !important;
-  padding: 0 !important;
+input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  flex: 0 0 18px;
+  padding: 0;
   margin: 0;
   accent-color: var(--accent);
   cursor: pointer;
@@ -997,7 +997,9 @@ input[type="checkbox"], input[type="radio"] {
   flex: 1;
   min-width: 0;
   line-height: 1.35;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 .toast-close-btn {
   width: 26px;
@@ -1118,7 +1120,7 @@ input[type="checkbox"], input[type="radio"] {
   max-width: 100%;
   min-width: 0;
   overflow-x: hidden;
-  padding-bottom: 4px;
+  padding-bottom: 24px;
 }
 .modal-box .w-chip,
 .modal-chip-wrap .w-chip {
@@ -1129,7 +1131,9 @@ input[type="checkbox"], input[type="radio"] {
   text-align: left;
   height: auto;
   line-height: 1.28;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
   padding: 6px 10px;
 }
 .modal-box .chip-scroll-row .w-chip,
@@ -1202,7 +1206,9 @@ input[type="checkbox"], input[type="radio"] {
   white-space: normal;
   text-align: center;
   line-height: 1.2;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 
 /* Шапка переключения 4 раздельных зон настроек (Вход и ID | Рыбалка | Параметры | Уведомления) */
@@ -1282,7 +1288,9 @@ input[type="checkbox"], input[type="radio"] {
   font-size: 11.5px;
   color: var(--muted);
   line-height: 1.35;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
 }
 .settings-hub-card-arrow {
   font-size: 20px;
@@ -2275,19 +2283,28 @@ html[data-theme="light"] .seg-bar {
 }
 
 /* Тумблер-переключатель (.klev-switch + глобальная замена всех чекбоксов на переключатель) */
-.klev-switch {
+.klev-switch,
+label.klev-switch,
+span.klev-switch {
   position: relative;
   display: inline-block;
   width: 44px;
   height: 24px;
   flex-shrink: 0;
+  vertical-align: middle;
   cursor: pointer;
 }
-.klev-switch input {
+.klev-switch input,
+label.klev-switch input,
+span.klev-switch input {
   opacity: 0;
-  width: 0;
-  height: 0;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
   position: absolute;
+  margin: 0;
+  padding: 0;
 }
 .klev-switch-slider {
   position: absolute;
@@ -5563,19 +5580,28 @@ html[data-theme="light"] .seg-bar {
 }
 
 /* Тумблер-переключатель (.klev-switch + глобальная замена всех чекбоксов на переключатель) */
-.klev-switch {
+.klev-switch,
+label.klev-switch,
+span.klev-switch {
   position: relative;
   display: inline-block;
   width: 44px;
   height: 24px;
   flex-shrink: 0;
+  vertical-align: middle;
   cursor: pointer;
 }
-.klev-switch input {
+.klev-switch input,
+label.klev-switch input,
+span.klev-switch input {
   opacity: 0;
-  width: 0;
-  height: 0;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
   position: absolute;
+  margin: 0;
+  padding: 0;
 }
 .klev-switch-slider {
   position: absolute;
@@ -5603,41 +5629,6 @@ html[data-theme="light"] .seg-bar {
 }
 .klev-switch input:checked + .klev-switch-slider::before {
   transform: translateX(20px);
-  background: var(--accent);
-}
-
-input[type="checkbox"]:not(.klev-switch input) {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 40px !important;
-  height: 22px !important;
-  border-radius: 999px !important;
-  background: rgba(148, 163, 184, 0.28) !important;
-  border: 1px solid var(--border) !important;
-  position: relative !important;
-  cursor: pointer !important;
-  flex-shrink: 0 !important;
-  vertical-align: middle !important;
-  transition: all 0.2s ease !important;
-}
-input[type="checkbox"]:not(.klev-switch input)::before {
-  content: "";
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  left: 2px;
-  top: 2px;
-  border-radius: 50%;
-  background: #E2E8F0;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
-}
-input[type="checkbox"]:not(.klev-switch input):checked {
-  background: rgba(56, 189, 248, 0.32) !important;
-  border-color: var(--accent) !important;
-}
-input[type="checkbox"]:not(.klev-switch input):checked::before {
-  transform: translateX(18px);
   background: var(--accent);
 }
 
@@ -5822,6 +5813,50 @@ input[type="checkbox"]:not(.klev-switch input):checked::before {
     width: 196px !important;
     height: 196px !important;
   }
+}
+
+/* Пункт 5: Полная блокировка прокрутки основного экрана под открытыми модалками, шторками и всплывашками */
+html.klev-overlay-scroll-locked,
+body.klev-overlay-scroll-locked,
+html:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsentModalContainer.active, #userAgreementModalContainer.active, #fishLightboxContainer.active, #klevCustomSelectBackdrop.active, #klevCompactMenuBackdrop.active, #circleLightbox.active, .klev-modal-overlay.active, #appModalBackdrop.open, #appModalBackdrop.active, #klevConfirmDeleteBackdrop.active, #klevGeoConsentBackdrop.active, #klevUserAgreementBackdrop.active, #fishImageLightbox.open, #fishImageLightbox.active, #klevCustomSelectBackdrop.open, #klevCompactMenuBackdrop.open),
+body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsentModalContainer.active, #userAgreementModalContainer.active, #fishLightboxContainer.active, #klevCustomSelectBackdrop.active, #klevCompactMenuBackdrop.active, #circleLightbox.active, .klev-modal-overlay.active, #appModalBackdrop.open, #appModalBackdrop.active, #klevConfirmDeleteBackdrop.active, #klevGeoConsentBackdrop.active, #klevUserAgreementBackdrop.active, #fishImageLightbox.open, #fishImageLightbox.active, #klevCustomSelectBackdrop.open, #klevCompactMenuBackdrop.open) {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+.modal-dynamic-body,
+.modal-box,
+.klev-select-sheet-list,
+.klev-select-list,
+#klevCompactMenuSheet,
+.compact-menu-popover,
+.klev-popover-menu,
+.fish-modal-scroll,
+#uaScrollTextContainer {
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Пункт 7: Адаптивное правило для 3-колоночных сеток кнопок (320px..430px) */
+[style*="grid-template-columns: repeat(3, 1fr)"] > .pill-btn,
+[style*="grid-template-columns: repeat(3, 1fr)"] > .btn,
+[style*="grid-template-columns:repeat(3,1fr)"] > .pill-btn,
+[style*="grid-template-columns:repeat(3,1fr)"] > .btn,
+[style*="grid-template-columns:repeat(3,minmax(0,1fr))"] > .pill-btn,
+[style*="grid-template-columns:repeat(3,minmax(0,1fr))"] > .btn,
+[style*="grid-template-columns: repeat(3, minmax(0, 1fr))"] > .pill-btn,
+[style*="grid-template-columns: repeat(3, minmax(0, 1fr))"] > .btn,
+.circle-chats-hub-bar > .pill-btn,
+.circle-chats-hub-bar > .btn,
+.circle-spot-add-grid > .pill-btn,
+.circle-spot-add-grid > .btn {
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 8px;
+  font-size: clamp(11px, 2.85vw, 12.5px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
   </style>
@@ -6815,7 +6850,8 @@ input[type="checkbox"]:not(.klev-switch input):checked::before {
       position: absolute;
       z-index: 10;
       pointer-events: none;
-      transform: translate(-50%, -50%);
+      transform: translate3d(0, 0, 0);
+      margin: 0 !important;
       will-change: transform;
       animation: klevSplashPikeFloat 3.6s ease-in-out infinite;
     }
@@ -6833,8 +6869,8 @@ input[type="checkbox"]:not(.klev-switch input):checked::before {
       filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.82)) contrast(1.06) saturate(1.08);
     }
     @keyframes klevSplashPikeFloat {
-      0%, 100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
-      50% { transform: translate(-50%, calc(-50% - 5px)) scale(1.02) rotate(-1.2deg); }
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -5px, 0); }
     }
     .klev-splash-brand-box {
       position: absolute;
@@ -7133,8 +7169,11 @@ input[type="checkbox"]:not(.klev-switch input):checked::before {
         splashEl.setAttribute('data-app-splash-theme', themeObj.id);
         splashEl.setAttribute('data-splash-orient', orient);
 
-        var w = window.innerWidth || 390;
-        var h = window.innerHeight || 844;
+        const splashRect = splashEl.getBoundingClientRect();
+        const vw = Math.max(280, Math.round(splashRect.width || window.innerWidth || 360));
+        const vh = Math.max(420, Math.round(splashRect.height || window.innerHeight || 640));
+        var w = vw;
+        var h = vh;
         var dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
@@ -7159,12 +7198,16 @@ input[type="checkbox"]:not(.klev-switch input):checked::before {
         vpState.orient = orient;
         vpState.themeObj = themeObj;
 
-        if (pikeEl) {
-          var pikeDiam = R * 1.54 * (PIKE_SCALE_PCT / 100);
-          pikeEl.style.left = cx + 'px';
-          pikeEl.style.top = cy + 'px';
-          pikeEl.style.width = pikeDiam + 'px';
-          pikeEl.style.height = pikeDiam + 'px';
+        var pikeHero = pikeEl;
+        if (pikeHero) {
+          var pikeDiam = Math.round(R * 1.54 * (PIKE_SCALE_PCT / 100));
+          const pikeLeft = Math.round(cx - pikeDiam / 2);
+          const pikeTop = Math.round(cy - pikeDiam / 2);
+          pikeHero.style.width = pikeDiam + 'px';
+          pikeHero.style.height = pikeDiam + 'px';
+          pikeHero.style.left = pikeLeft + 'px';
+          pikeHero.style.top = pikeTop + 'px';
+          pikeHero.style.margin = '0';
         }
       }
 
@@ -7515,6 +7558,8 @@ input[type="checkbox"]:not(.klev-switch input):checked::before {
 
       syncSplashLayout();
       window.addEventListener('resize', syncSplashLayout, { passive: true });
+      window.visualViewport?.addEventListener('resize', syncSplashLayout, { passive: true });
+      window.visualViewport?.addEventListener('scroll', syncSplashLayout, { passive: true });
       window.addEventListener('orientationchange', function() {
         setTimeout(syncSplashLayout, 50);
       }, { passive: true });
@@ -7596,11 +7641,11 @@ input[type="checkbox"]:not(.klev-switch input):checked::before {
   <main id="app" class="app-main">
     <div id="androidApkSiteBanner" class="bento-card" style="display:none;background:rgba(16,185,129,0.12);border:1.5px solid var(--good);padding:9px 12px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
       <div style="min-width:0;flex:1;">
-        <div id="androidApkBannerTitle" style="font-weight:800;font-size:var(--fs-xs);color:var(--good);">Приложение «Клёв ПРО 2.0» для Android (v2.9.2 r259)</div>
+        <div id="androidApkBannerTitle" style="font-weight:800;font-size:var(--fs-xs);color:var(--good);">Приложение «Клёв ПРО 2.0» для Android (v2.9.2 r260)</div>
         <div style="font-size:11px;color:var(--muted);">Установите автономное приложение (.APK) на ваш смартфон</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-        <button type="button" class="btn btn-sm btn-good" id="androidApkBannerDownloadBtn" style="min-height:32px;padding:4px 10px;font-size:11.5px;font-weight:800;">Скачать APK (v2.9.2 r259)</button>
+        <button type="button" class="btn btn-sm btn-good" id="androidApkBannerDownloadBtn" style="min-height:32px;padding:4px 10px;font-size:11.5px;font-weight:800;">Скачать APK (v2.9.2 r260)</button>
         <button type="button" class="btn btn-sm" id="androidApkBannerCloseBtn" title="Скрыть плашку" aria-label="Закрыть плашку загрузки APK" style="min-height:32px;padding:4px 8px;font-size:12px;">Закрыть</button>
       </div>
     </div>
@@ -7632,7 +7677,7 @@ input[type="checkbox"]:not(.klev-switch input):checked::before {
       </article>
     </noscript>
     <div id="appLegalScannerMeta" style="display:none;" aria-hidden="true">
-      © 2025–2026 «Клёв ПРО 2.0: Круг» (версия 2.9.2 r259) • Возрастная маркировка: 12+ (ст. 6 ФЗ № 436-ФЗ).
+      © 2025–2026 «Клёв ПРО 2.0: Круг» (версия 2.9.2 r260) • Возрастная маркировка: 12+ (ст. 6 ФЗ № 436-ФЗ).
       Правообладатель программы для ЭВМ, базы данных и графических иллюстраций (ст. 1259, 1260, 1261, 1334 ГК РФ): Тхор Антон Сергеевич (Тхор А. С.) • Контакт для обращений (ст. 10 и ст. 10.2-2 ФЗ № 149-ФЗ): i@athor.ru.
       Правовой статус: бесплатный некоммерческий информационно-справочный проект (возмездные услуги и торговая деятельность не осуществляются; реквизиты ИНН / ОГРН / ОГРНИП по ст. 9 ЗоЗПП РФ не применяются).
       Политика конфиденциальности (ФЗ № 152-ФЗ ст. 3, 12, 18.1, 22): архитектура Zero-PII с вымышленными рыболовными позывными без сбора ФИО, телефонов и e-mail. При фоновом прогнозе координаты обрабатываются локально на устройстве; при публикации в «Круг» размываются гексагоном ±5..10 км; передача точных координат точки осуществляется только при добровольной публикации пользователем в «Экипаж (72 ч)», «Слипы/Точки», личный диалог или при активации вспомогательного сигнала «SOS на воде».
@@ -7683,7 +7728,7 @@ input[type="checkbox"]:not(.klev-switch input):checked::before {
 
   <!-- КОМПАКТНОЕ ВСПЛЫВАЮЩЕЕ МЕНЮ v2.9.1 (5 РАЗДЕЛОВ БЕЗ ДУБЛЕЙ + ГИБРИДНЫЙ ПОЛЗУНОК SOS) -->
   <div class="compact-menu-backdrop" id="klevCompactMenuBackdrop" role="dialog" aria-label="Быстрое меню инструментов">
-    <div class="compact-menu-popover">
+    <div class="compact-menu-popover" id="klevCompactMenuSheet">
       <div class="sheet-grabber"></div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <span style="font-size:13px;font-weight:800;letter-spacing:0.4px;">ИНСТРУМЕНТЫ И РАЗДЕЛЫ</span>
@@ -7749,6 +7794,6 @@ input[type="checkbox"]:not(.klev-switch input):checked::before {
     </div>
   </div>
 
-  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r259"></script>
+  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r260"></script>
 </body>
 </html>

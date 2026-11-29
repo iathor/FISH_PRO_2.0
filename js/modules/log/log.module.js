@@ -99,24 +99,158 @@ function downloadPhotoCrossPlatform(filename, dataUrl) {
   }
 }
 
-import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r259';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r259';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r259';
-import { events } from '../../core/events.js?v=2.9.2-r259';
-import { router } from '../../core/router.js?v=2.9.2-r259';
-import { storage } from '../../core/storage.js?v=2.9.2-r259';
-import { store } from '../../core/store.js?v=2.9.2-r259';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r259';
-import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r259';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r259';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r259';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r259';
+import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r260';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r260';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r260';
+import { events } from '../../core/events.js?v=2.9.2-r260';
+import { router } from '../../core/router.js?v=2.9.2-r260';
+import { storage } from '../../core/storage.js?v=2.9.2-r260';
+import { store } from '../../core/store.js?v=2.9.2-r260';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r260';
+import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r260';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r260';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r260';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r260';
 const escHtml = escapeHtml;
 let activeLogTab = 'active'; // 'active' | 'trash'
-import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r259';
-import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r259';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r259';
-let currentFilter = { fishId: 'all', cond: 'all' };
+import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r260';
+import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r260';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r260';
+
+const expandedEntryIds = new Set();
+const filterState = {
+  fishIds: new Set(),
+  tackles: new Set(),
+  seasons: new Set(),
+  fishId: 'all',
+  cond: 'all'
+};
+let currentFilter = filterState;
+let activeLogDropdownMenu = null; // 'fish' | 'tackle' | 'season' | null
+let isLogBackupMenuOpen = false;
+
+const LOG_TACKLE_CATEGORIES = [
+  'Спиннинг',
+  'Фидер / Донка',
+  'Поплавок',
+  'Карпфишинг',
+  'Зимняя снасть',
+  'Нахлыст / Другое'
+];
+
+const LOG_SEASON_CATEGORIES = [
+  'Весна',
+  'Лето',
+  'Осень',
+  'Зима'
+];
+
+/**
+ * Очищает подпись даты от старых относительных префиксов «Сегодня (...)», «Вчера (...)», «Позавчера (...)», «N дн. назад (...)»
+ */
+export function cleanCatchDateLabel(rawLabel, entry = null) {
+  let str = String(rawLabel || '').trim();
+  if (str) {
+    str = str
+      .replace(/^(?:Сегодня|Вчера|Позавчера|\d+\s*дн\.?\s*назад)\s*\(([^)]+)\)/i, '$1')
+      .replace(/^(?:Сегодня|Вчера|Позавчера|\d+\s*дн\.?\s*назад)\s*[,•\-–]?\s*/i, '')
+      .replace(/\s*\(\d{4}-\d{2}-\d{2}\)\s*$/, '')
+      .trim();
+  }
+  if (!str && entry) {
+    const rawDate = entry.date || entry.dateISO || '';
+    if (/^\d{4}-\d{2}-\d{2}/.test(rawDate)) {
+      const dt = new Date(rawDate.slice(0, 10) + 'T00:00:00');
+      if (!Number.isNaN(dt.getTime())) {
+        str = `${RU.daysShort[dt.getDay()]}, ${dt.getDate()} ${RU.monthsGen[dt.getMonth()]}`;
+      } else {
+        str = rawDate.slice(0, 10);
+      }
+    } else if (Number.isFinite(entry.timestamp)) {
+      const dt = new Date(entry.timestamp);
+      str = `${RU.daysShort[dt.getDay()]}, ${dt.getDate()} ${RU.monthsGen[dt.getMonth()]}`;
+    }
+  }
+  return str || 'Дата улова';
+}
+
+function classifyCatchTackleCategory(entry) {
+  if (!entry) return 'Нахлыст / Другое';
+  const raw = `${entry.tackle || ''} ${entry.method || ''} ${entry.bait || ''}`.toLowerCase();
+  if (raw.includes('карп') || raw.includes('бойл') || raw.includes('флэт') || raw.includes('метод') || raw.includes('волосян')) {
+    return 'Карпфишинг';
+  }
+  if (raw.includes('winter_') || raw.includes('зимн') || raw.includes('мормыш') || raw.includes('балансир') || raw.includes('жерлиц') || raw.includes('стукалк') || raw.includes('гирлянд') || raw.includes('лёд') || raw.includes('лед')) {
+    return 'Зимняя снасть';
+  }
+  if (raw.includes('spin') || raw.includes('спиннинг') || raw.includes('джиг') || raw.includes('воблер') || raw.includes('блесн')) {
+    return 'Спиннинг';
+  }
+  if (raw.includes('bottom') || raw.includes('фидер') || raw.includes('донк') || raw.includes('кормушк')) {
+    return 'Фидер / Донка';
+  }
+  if (raw.includes('float') || raw.includes('поплав') || raw.includes('махов') || raw.includes('матч') || raw.includes('болон')) {
+    return 'Поплавок';
+  }
+  return 'Нахлыст / Другое';
+}
+
+function classifyCatchSeasonCategory(entry) {
+  if (!entry) return 'Лето';
+  const condStr = String(entry.cond || entry.season || '').toLowerCase();
+  if (condStr.includes('весн') || condStr === 'spring') return 'Весна';
+  if (condStr.includes('лет') || condStr === 'summer') return 'Лето';
+  if (condStr.includes('осен') || condStr === 'autumn' || condStr === 'fall') return 'Осень';
+  if (condStr.includes('зим') || condStr === 'winter') return 'Зима';
+
+  let monthIdx = null;
+  const isoStr = String(entry.date || entry.dateISO || '').trim();
+  const isoMatch = isoStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    monthIdx = parseInt(isoMatch[2], 10) - 1;
+  }
+  if (monthIdx === null && entry.dateLabel) {
+    const lbl = String(entry.dateLabel).toLowerCase();
+    const mMap = [
+      ['янв', 0], ['фев', 1], ['мар', 2], ['апр', 3], ['ма', 4], ['июн', 5],
+      ['июл', 6], ['авг', 7], ['сен', 8], ['окт', 9], ['ноя', 10], ['дек', 11]
+    ];
+    for (const [prefix, idx] of mMap) {
+      if (lbl.includes(prefix)) {
+        monthIdx = idx;
+        break;
+      }
+    }
+  }
+  if (monthIdx === null && Number.isFinite(entry.timestamp)) {
+    monthIdx = new Date(entry.timestamp).getMonth();
+  }
+  if (monthIdx === 2 || monthIdx === 3 || monthIdx === 4) return 'Весна';
+  if (monthIdx === 5 || monthIdx === 6 || monthIdx === 7) return 'Лето';
+  if (monthIdx === 8 || monthIdx === 9 || monthIdx === 10) return 'Осень';
+  return 'Зима';
+}
+
+function getMethodDisplayLabel(methodVal) {
+  const map = {
+    spin_micro: 'Микроджиг / Мормышинг',
+    spin_jig: 'Спиннинг (Джиг)',
+    spin_lure: 'Спиннинг (Блесна / Воблер)',
+    bottom: 'Фидер / Донка',
+    float: 'Поплавочная снасть',
+    fly: 'Нахлыст / Бомбарда',
+    winter_jig: 'Зимняя мормышка',
+    winter_lure: 'Зимний балансир / Виб',
+    winter_livebait: 'Жерлица (Живец)',
+    winter_stuka: 'Зимняя стукалка',
+    winter_cisco: 'Зимняя гирлянда',
+    sea_rock: 'Морской рокфишинг',
+    sea_surf: 'Морская донка',
+    sea_boat: 'Морской лов с лодки'
+  };
+  return map[methodVal] || methodVal || 'Снасть по сезону';
+}
+
 /**
  * Биологические верхние пределы веса (кг) для защиты от накрутки и опечаток
  */
@@ -308,11 +442,10 @@ export async function logCatch(catchData) {
   const predScore = day.hours ? calcHourly(fish, day, hr, catchData.method || s.method, s.water, s.depth, s.normPress, s.iceState) : 50;
   const waterTitle = catchData.waterName || s.selectedWaterName || WATER_PROFILES[s.water]?.shortName || s.locLabel;
   const dt = new Date((day.date || new Date().toISOString().slice(0, 10)) + 'T00:00:00');
-  const todayDt = new Date();
-  todayDt.setHours(0, 0, 0, 0);
-  const diffDays = Math.round((dt.getTime() - todayDt.getTime()) / 86400000);
-  const relPrefix = diffDays === 0 ? 'Сегодня' : (diffDays === -1 ? 'Вчера' : (diffDays === -2 ? 'Позавчера' : (diffDays < 0 && diffDays >= -5 ? `${Math.abs(diffDays)} дн. назад` : '')));
-  const formattedLabel = day.label || `${RU.daysShort[dt.getDay()]}, ${dt.getDate()} ${RU.monthsGen[dt.getMonth()]}`;
+  const dayLabel = cleanCatchDateLabel(
+    catchData.dateLabel || day.label || `${RU.daysShort[dt.getDay()]}, ${dt.getDate()} ${RU.monthsGen[dt.getMonth()]}`,
+    { date: day.date }
+  );
   const rawWeight = Math.max(0, parseFloat(catchData.weightKg) || 0);
   const maxBioWeight = getBiologicalMaxWeightKg(fish);
   const validatedWeight = rawWeight > maxBioWeight ? maxBioWeight : rawWeight;
@@ -342,10 +475,11 @@ export async function logCatch(catchData) {
     fid: up.fisherId || "",
     au: up.callsign || "Рыболов",
     date: day.date || new Date().toISOString().slice(0, 10),
-    dateLabel: relPrefix ? `${relPrefix} (${formattedLabel})` : `${formattedLabel} (${day.date})`,
+    dateLabel: dayLabel,
     hour: hr.hour,
     fishId: fish.id,
-    fishName: fish.name,
+    fishName: catchData.fishName || fish.name,
+    isBlankTrip: Boolean(catchData.isBlankTrip),
     weightKg: validatedWeight,
     lengthCm: parseFloat(catchData.lengthCm) || 0,
     method: catchData.method || s.method,
@@ -354,7 +488,8 @@ export async function logCatch(catchData) {
     photoDataUrl: cleanPhoto,
     photoHash: photoHash,
     exifStripped: Boolean(cleanPhoto),
-    locLabel: `${s.locLabel} • ${waterTitle}`,
+    locLabel: catchData.locLabel || `${s.locLabel} • ${waterTitle}`,
+    waterName: waterTitle,
     lat: s.lat,
     lon: s.lon,
     water: s.water,
@@ -411,13 +546,30 @@ export async function deleteCatch(id, removeSharedFromCircle = true) {
     events.emit('circle:deleteSharedCatchItem', { catchObj: existing });
   }
 }
-export function getCatches(filter = {}) {
+export function getCatches(filter = filterState) {
   const list = (store.getState().catches || []).filter(c => c && !c.markedForDeletion);
+  const fObj = filter || filterState;
+  const fishSet = fObj.fishIds instanceof Set ? fObj.fishIds : new Set();
+  const tackleSet = fObj.tackles instanceof Set ? fObj.tackles : new Set();
+  const seasonSet = fObj.seasons instanceof Set ? fObj.seasons : new Set();
+
   return list.filter(c => {
-    if (filter.fishId && filter.fishId !== 'all' && c.fishId !== filter.fishId) return false;
-    if (filter.cond === 'press_drop' && c.dP >= -1) return false;
-    if (filter.cond === 'full_moon' && (c.moonDay < 14 || c.moonDay > 17)) return false;
-    if (filter.cond === 'wind_strong' && c.wind <= 5) return false;
+    if (fishSet.size > 0 && !fishSet.has(c.fishId)) return false;
+    if (fishSet.size === 0 && fObj.fishId && fObj.fishId !== 'all' && c.fishId !== fObj.fishId) return false;
+
+    if (tackleSet.size > 0) {
+      const cat = classifyCatchTackleCategory(c);
+      if (!tackleSet.has(cat)) return false;
+    }
+
+    if (seasonSet.size > 0) {
+      const sCat = classifyCatchSeasonCategory(c);
+      if (!seasonSet.has(sCat)) return false;
+    }
+
+    if (fObj.cond === 'press_drop' && c.dP >= -1) return false;
+    if (fObj.cond === 'full_moon' && (c.moonDay < 14 || c.moonDay > 17)) return false;
+    if (fObj.cond === 'wind_strong' && c.wind <= 5) return false;
     return true;
   });
 }
@@ -426,6 +578,11 @@ export async function logBlankTrip(customFishId = '') {
   const fish = FISH_DB.find(f => f.id === (customFishId || s.fishId)) || FISH_DB[0];
   const day = s.weatherDays?.[s.dayIdx] || s.weatherDays?.[2] || s.weatherDays?.[0] || {};
   const wTitle = s.selectedWaterName || WATER_PROFILES[s.water]?.shortName || s.locLabel;
+  const dt = new Date((day.date || new Date().toISOString().slice(0, 10)) + 'T00:00:00');
+  const cleanDayLbl = cleanCatchDateLabel(
+    day.label || `${RU.daysShort[dt.getDay()]}, ${dt.getDate()} ${RU.monthsGen[dt.getMonth()]}`,
+    { date: day.date }
+  );
   const rec = await logCatch({
     fishId: fish.id,
     fishName: `${fish.name} (Выезд без улова • 0 поклёвок)`,
@@ -437,7 +594,7 @@ export async function logBlankTrip(customFishId = '') {
     water: s.water,
     locLabel: `${s.locLabel} (${wTitle})`,
     date: day.date,
-    dateLabel: day.label || 'Сегодня',
+    dateLabel: cleanDayLbl,
     dayIdx: s.dayIdx ?? 2,
     hour: s.selectedHour ?? 12,
     matchedForecast: false
@@ -933,7 +1090,6 @@ export function openCatchWizard(prefill = {}) {
                 aiBadgeEl.style.background = 'rgba(239,68,68,0.12)';
                 aiBadgeEl.innerHTML = `<b style="color:var(--bad);">ВНИМАНИЕ (ИИ ${top.confidence}%): ${escapeHtml(top.fish.name)} — КРАСНАЯ КНИГА!</b><br>Вид запрещён к изъятию (поймал — отпусти).`;
               } else if (isDiffFromCurrent) {
-                // Если рыба на фото отличается от выбранной в форме: НЕ подставляем автоматически, а вежливо спрашиваем рыбака!
                 aiBadgeEl.style.borderColor = 'var(--warn)';
                 aiBadgeEl.style.background = 'rgba(245,158,11,0.12)';
                 aiBadgeEl.innerHTML = `
@@ -959,7 +1115,6 @@ export function openCatchWizard(prefill = {}) {
                 `;
               }
 
-              // Подстановка выполняется ТОЛЬКО при явном нажатии кнопки пользователем!
               aiBadgeEl.querySelector('#cwApplyAiDetectedBtn')?.addEventListener('click', () => {
                 if (fishSel) {
                   if (!Array.from(fishSel.options).some(o => o.value === top.fishId)) {
@@ -989,7 +1144,7 @@ export function openCatchWizard(prefill = {}) {
         reader.readAsDataURL(file);
       });
     }
-        const openAttachedViewer = () => {
+    const openAttachedViewer = () => {
       if (!photoDataUrl) return;
       const curFishObj = FISH_DB.find(x => x.id === (fishSel?.value || currentFish.id)) || currentFish;
       openCatchPhotoViewerModal({
@@ -1049,6 +1204,116 @@ if (typeof window !== 'undefined') {
   window.__KLEV_OPEN_CATCH_WIZARD__ = openCatchWizard;
   window.__KLEV_RENDER_LOG__ = renderLog;
 }
+
+function buildCatchFilterPopoverHtml(menuKey, activeRecords) {
+  if (!menuKey) return '';
+  if (menuKey === 'fish') {
+    const caughtIds = new Set(activeRecords.map(c => c.fishId).filter(Boolean));
+    const mainIds = ['pike', 'zander', 'perch', 'bream', 'crucian', 'carp', 'roach', 'burbot', 'chub', 'asp', 'tench', 'catfish', 'trout', 'grayling', 'whitefish', 'peled'];
+    const fishOptions = [];
+    const seen = new Set();
+    FISH_DB.forEach(f => {
+      if (caughtIds.has(f.id) && !seen.has(f.id)) {
+        seen.add(f.id);
+        const cnt = activeRecords.filter(c => c.fishId === f.id).length;
+        fishOptions.push({ id: f.id, label: `${f.name} (${cnt})` });
+      }
+    });
+    mainIds.forEach(fid => {
+      if (!seen.has(fid)) {
+        const f = FISH_DB.find(x => x.id === fid);
+        if (f) {
+          seen.add(f.id);
+          fishOptions.push({ id: f.id, label: f.name });
+        }
+      }
+    });
+    return `
+      <div class="glass-panel" id="logFilterPopoverBox" style="padding:10px 12px;margin-bottom:10px;border:1.5px solid var(--accent);border-radius:14px;background:var(--panel);display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12.5px;font-weight:900;color:var(--accent);">Фильтр по видам рыб</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="pill-btn" data-filter-select-all="fish" style="padding:4px 9px;font-size:11px;">Выбрать все</button>
+            <button type="button" class="pill-btn" data-filter-clear="fish" style="padding:4px 9px;font-size:11px;">Сбросить</button>
+            <button type="button" class="pill-btn active" data-filter-done="1" style="padding:4px 10px;font-size:11px;font-weight:800;">Готово</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;max-height:230px;overflow-y:auto;padding-right:2px;">
+          ${fishOptions.map(opt => {
+            const isChecked = filterState.fishIds.has(opt.id);
+            return `
+              <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:10px;background:var(--card);border:1px solid ${isChecked ? 'var(--accent)' : 'var(--border)'};cursor:pointer;font-size:12px;">
+                <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(opt.label)}</span>
+                <span class="klev-switch" style="flex-shrink:0;">
+                  <input type="checkbox" data-log-filter-item="fish" value="${escHtml(opt.id)}" ${isChecked ? 'checked' : ''}>
+                  <span class="klev-switch-slider"></span>
+                </span>
+              </label>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+  if (menuKey === 'tackle') {
+    return `
+      <div class="glass-panel" id="logFilterPopoverBox" style="padding:10px 12px;margin-bottom:10px;border:1.5px solid var(--accent);border-radius:14px;background:var(--panel);display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12.5px;font-weight:900;color:var(--accent);">Фильтр по снасти</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="pill-btn" data-filter-select-all="tackle" style="padding:4px 9px;font-size:11px;">Выбрать все</button>
+            <button type="button" class="pill-btn" data-filter-clear="tackle" style="padding:4px 9px;font-size:11px;">Сбросить</button>
+            <button type="button" class="pill-btn active" data-filter-done="1" style="padding:4px 10px;font-size:11px;font-weight:800;">Готово</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;">
+          ${LOG_TACKLE_CATEGORIES.map(tName => {
+            const isChecked = filterState.tackles.has(tName);
+            return `
+              <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:10px;background:var(--card);border:1px solid ${isChecked ? 'var(--accent)' : 'var(--border)'};cursor:pointer;font-size:12px;">
+                <span style="font-weight:700;">${escapeHtml(tName)}</span>
+                <span class="klev-switch" style="flex-shrink:0;">
+                  <input type="checkbox" data-log-filter-item="tackle" value="${escHtml(tName)}" ${isChecked ? 'checked' : ''}>
+                  <span class="klev-switch-slider"></span>
+                </span>
+              </label>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+  if (menuKey === 'season') {
+    return `
+      <div class="glass-panel" id="logFilterPopoverBox" style="padding:10px 12px;margin-bottom:10px;border:1.5px solid var(--accent);border-radius:14px;background:var(--panel);display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12.5px;font-weight:900;color:var(--accent);">Фильтр по сезону</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="pill-btn" data-filter-select-all="season" style="padding:4px 9px;font-size:11px;">Выбрать все</button>
+            <button type="button" class="pill-btn" data-filter-clear="season" style="padding:4px 9px;font-size:11px;">Сбросить</button>
+            <button type="button" class="pill-btn active" data-filter-done="1" style="padding:4px 10px;font-size:11px;font-weight:800;">Готово</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+          ${LOG_SEASON_CATEGORIES.map(sName => {
+            const isChecked = filterState.seasons.has(sName);
+            return `
+              <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:10px;background:var(--card);border:1px solid ${isChecked ? 'var(--accent)' : 'var(--border)'};cursor:pointer;font-size:12px;">
+                <span style="font-weight:700;">${escapeHtml(sName)}</span>
+                <span class="klev-switch" style="flex-shrink:0;">
+                  <input type="checkbox" data-log-filter-item="season" value="${escHtml(sName)}" ${isChecked ? 'checked' : ''}>
+                  <span class="klev-switch-slider"></span>
+                </span>
+              </label>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+  return '';
+}
+
 export function renderLog(container) {
   if (!container) return;
   const s = store.getState();
@@ -1056,26 +1321,28 @@ export function renderLog(container) {
   const allRecords = Array.isArray(s.catches) ? s.catches : [];
   const activeRecords = allRecords.filter(c => c && !c.markedForDeletion);
   const trashRecords = allRecords.filter(c => c && c.markedForDeletion);
-  const filtered = getCatches(currentFilter);
+  const filtered = getCatches(filterState);
   const isDesktopViewOnly = isDesktopLogViewOnlyMode();
   if (isDesktopViewOnly && activeLogTab === 'trash') {
     activeLogTab = 'active';
   }
   const statsAll = getPersonalStats('all');
   const statsFish = getPersonalStats(activeFish.id);
+
+  const fishCount = filterState.fishIds.size;
+  const tackleCount = filterState.tackles.size;
+  const seasonCount = filterState.seasons.size;
+  const hasAnyFilter = fishCount > 0 || tackleCount > 0 || seasonCount > 0 || (filterState.fishId && filterState.fishId !== 'all') || (filterState.cond && filterState.cond !== 'all');
+
   container.innerHTML = `
     <div class="card">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <h2 style="font-size:22px;font-weight:900;margin:0;letter-spacing:-0.4px;">Журнал</h2>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="pill-btn" id="logOpenAiScannerBtn" title="Определить вид рыбы и вес по фотографии">
-            <svg class="k-svg" style="width:16px;height:16px;"><use href="#ui-camera"></use></svg>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;margin-bottom:10px;">
+        <h2 style="font-size:clamp(18px,4.8vw,22px);font-weight:900;margin:0;letter-spacing:-0.4px;white-space:nowrap;flex-shrink:0;">Журнал</h2>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;flex-shrink:0;">
+          <button type="button" class="pill-btn" id="logOpenAiScannerBtn" style="padding:7px 11px;font-size:clamp(11.5px,3vw,13px);white-space:nowrap;flex-shrink:0;" title="Определить вид рыбы и вес по фотографии">
             <span>По фото (ИИ)</span>
           </button>
-          <button type="button" class="pill-btn" id="logBlankTripBtn" title="Зафиксировать выезд без поклёвок">
-            <span>0 поклёвок</span>
-          </button>
-          <button type="button" class="pill-btn active" id="logOpenWizardBtn">
+          <button type="button" class="pill-btn active" id="logOpenWizardBtn" style="padding:7px 11px;font-size:clamp(11.5px,3vw,13px);white-space:nowrap;flex-shrink:0;">
             <span>+ Запись</span>
           </button>
         </div>
@@ -1106,8 +1373,8 @@ export function renderLog(container) {
         `;
       })()}
 
-      <!-- Панель вкладок Активные / Корзина и резервного копирования (.JSON, .CSV) -->
-      <div class="glass-panel" style="padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;">
+      <!-- Панель вкладок Активные / Корзина и единой кнопки меню «Резервная копия и перенос ▾» -->
+      <div class="glass-panel" style="padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;position:relative;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="pill-btn ${activeLogTab === 'active' ? 'active' : ''}" style="padding:5px 11px;font-size:11.5px;" id="logTabActiveBtn">
@@ -1116,21 +1383,40 @@ export function renderLog(container) {
             <button type="button" class="pill-btn ${activeLogTab === 'trash' ? 'active' : ''}" style="padding:5px 11px;font-size:11.5px;" id="logTabTrashBtn">
               Корзина (${trashRecords.length})
             </button>
+            <button type="button" class="pill-btn" id="logBlankTripBtn" style="padding:5px 10px;font-size:11.5px;" title="Зафиксировать выезд без поклёвок">
+              0 поклёвок
+            </button>
             ${activeLogTab === 'trash' && trashRecords.length > 0 ? `
               <button type="button" class="pill-btn" id="logPurgeAllTrashBtn" style="padding:5px 11px;font-size:11.5px;color:var(--bad);border-color:var(--bad);">
                 Очистить корзину
               </button>
             ` : ''}
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="pill-btn" style="padding:5px 10px;font-size:11.5px;" id="logExportJsonBtn">Архив .JSON</button>
-            <button type="button" class="pill-btn" style="padding:5px 10px;font-size:11.5px;" id="logExportCsvBtn">Экспорт .CSV</button>
-            <label class="pill-btn" id="logImportFileLabel" style="padding:5px 10px;font-size:11.5px;cursor:pointer;margin:0;">
-              <span>Загрузить</span>
-              <input type="file" id="logImportFileInput" accept=".json,.csv,application/json,text/csv,*/*" style="display:none;">
-            </label>
+          <div style="position:relative;">
+            <button type="button" class="pill-btn ${isLogBackupMenuOpen ? 'active' : ''}" style="padding:5px 11px;font-size:11.5px;font-weight:800;white-space:nowrap;" id="logBackupMenuBtn">
+              Резервная копия и перенос ▾
+            </button>
           </div>
         </div>
+
+        <!-- Выпадающее меню (поповер) резервного копирования -->
+        <div id="logBackupMenuPopover" style="display:${isLogBackupMenuOpen ? 'flex' : 'none'};flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:var(--card);border:1.5px solid var(--accent);margin-top:2px;">
+          <button type="button" class="btn btn-sm" id="logExportBtn" data-log-export-json="1" style="width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;text-align:left;min-height:44px;">
+            <span id="logExportJsonBtn" style="font-weight:800;font-size:12.5px;color:var(--text);">Сохранить резервную копию (.JSON)</span>
+            <span style="font-size:11px;color:var(--muted);font-weight:500;">Все уловы, фото, точки и маршруты для переноса на другое устройство</span>
+          </button>
+          <button type="button" class="btn btn-sm" id="logExportCsvBtn" style="width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;text-align:left;min-height:44px;">
+            <span style="font-weight:800;font-size:12.5px;color:var(--text);">Выгрузить таблицу для Excel (.CSV)</span>
+            <span style="font-size:11px;color:var(--muted);font-weight:500;">Таблица уловов для анализа на компьютере</span>
+          </button>
+          <button type="button" class="btn btn-sm" id="logImportBtn" style="width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;text-align:left;min-height:44px;">
+            <span id="logImportFileLabel" style="font-weight:800;font-size:12.5px;color:var(--accent);">Восстановить данные из файла</span>
+            <span style="font-size:11px;color:var(--muted);font-weight:500;">Загрузить ранее сохранённую копию .JSON или .CSV</span>
+          </button>
+          <input type="file" id="logImportInput" data-log-import-input="1" accept=".json,.csv,application/json,text/csv,*/*" style="display:none;">
+          <input type="file" id="logImportFileInput" data-log-import-input="1" accept=".json,.csv,application/json,text/csv,*/*" style="display:none;">
+        </div>
+
         ${statsAll.top3Baits.length > 0 ? `
           <div style="font-size:11.5px;color:var(--muted);padding-top:4px;border-top:1px solid var(--border);">
             Рабочие приманки: <b style="color:var(--accent);">${statsAll.top3Baits.map(escapeHtml).join(' • ')}</b>
@@ -1138,6 +1424,7 @@ export function renderLog(container) {
           </div>
         ` : ''}
       </div>
+
       ${activeLogTab === 'trash' ? `
         <div style="padding:10px 12px;margin-bottom:10px;background:rgba(245,158,11,0.10);border:1px solid var(--warn);border-radius:var(--r-sm);font-size:var(--fs-xs);color:var(--text);line-height:1.42;">
           <b>Защита от случайного удаления:</b> помеченные записи хранятся здесь до вашего подтверждения. Вы можете вернуть любую запись обратно в журнал или окончательно удалить её (вместе с публикацией в «Круге»).
@@ -1148,14 +1435,16 @@ export function renderLog(container) {
           </div>
         ` : `
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:10px;">
-            ${trashRecords.map(c => `
+            ${trashRecords.map(c => {
+              const cleanDateStr = cleanCatchDateLabel(c.dateLabel || c.date, c);
+              return `
               <div class="glass-panel" style="background:var(--card);padding:10px 12px;border:1.5px dashed var(--warn);border-radius:16px;display:flex;flex-direction:column;gap:6px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
                   <span style="font-weight:800;font-size:var(--fs-md);color:var(--warn);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> ${escapeHtml(c.fishName)} ${c.weightKg ? `• ${c.weightKg} кг` : ''}</span>
                   <span class="pill pill-warn" style="font-size:11.5px;">На удаление</span>
                 </div>
                 <div style="font-size:var(--fs-xs);color:var(--muted);">
-                  <svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="rgba(56,189,248,0.14)" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="7" y="13" width="3" height="3" rx="0.8" fill="#38bdf8"/><rect x="14" y="13" width="3" height="3" rx="0.8" fill="#10b981"/></svg> ${escapeHtml(c.dateLabel || c.date)}, ${String(c.hour ?? 12).padStart(2, '0')}:00 • <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" fill="rgba(239,68,68,0.22)" stroke="#ef4444" stroke-width="1.9"/><circle cx="12" cy="11" r="2.3" fill="#ef4444"/></svg> ${escapeHtml(c.locLabel || 'Водоём')}
+                  <svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="rgba(56,189,248,0.14)" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="7" y="13" width="3" height="3" rx="0.8" fill="#38bdf8"/><rect x="14" y="13" width="3" height="3" rx="0.8" fill="#10b981"/></svg> ${escapeHtml(cleanDateStr)}, ${String(c.hour ?? 12).padStart(2, '0')}:00 • <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" fill="rgba(239,68,68,0.22)" stroke="#ef4444" stroke-width="1.9"/><circle cx="12" cy="11" r="2.3" fill="#ef4444"/></svg> ${escapeHtml(c.locLabel || 'Водоём')}
                 </div>
                 <div style="font-size:var(--fs-xs);color:var(--accent);">Наживка / приманка: <b>${escapeHtml(c.bait || '—')}</b></div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
@@ -1163,78 +1452,153 @@ export function renderLog(container) {
                   <button type="button" class="pill-btn" data-purge-catch="${escHtml(c.id)}" style="flex:1;padding:6px 10px;font-size:11.5px;color:var(--bad);border-color:var(--bad);">Удалить навсегда</button>
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
         `}
       ` : `
 
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-          <select id="logFilterFish" style="max-width:220px;">
-            <option value="all" ${currentFilter.fishId === 'all' ? 'selected' : ''}>Все рыбы (${activeRecords.length})</option>
-            ${FISH_DB.filter(f => activeRecords.some(c => c.fishId === f.id)).map(f => `
-              <option value="${escHtml(f.id)}" ${currentFilter.fishId === f.id ? 'selected' : ''}>${escHtml(f.name)}</option>
-            `).join('')}
-          </select>
-          <select id="logFilterCond" style="max-width:240px;">
-            <option value="all" ${currentFilter.cond === 'all' ? 'selected' : ''}>Любая погода</option>
-            <option value="press_drop" ${currentFilter.cond === 'press_drop' ? 'selected' : ''}>Падение давления (Δ < −1 мм)</option>
-            <option value="full_moon" ${currentFilter.cond === 'full_moon' ? 'selected' : ''}>Полнолуние (14–17 л.д.)</option>
-            <option value="wind_strong" ${currentFilter.cond === 'wind_strong' ? 'selected' : ''}>Свежий ветер (> 5 м/с)</option>
-          </select>
+        <!-- 3 выпадающих мультиселект-фильтра (Рыбы, Снасть, Сезон) -->
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" class="pill-btn ${activeLogDropdownMenu === 'fish' || fishCount > 0 ? 'active' : ''}" data-log-filter-menu="fish" style="flex:1;min-width:92px;justify-content:space-between;padding:6px 10px;font-size:12px;font-weight:800;white-space:nowrap;">
+            <span>Рыбы${fishCount > 0 ? ` (${fishCount})` : ''}</span>
+            <span style="font-size:10px;opacity:0.8;">▾</span>
+          </button>
+          <button type="button" class="pill-btn ${activeLogDropdownMenu === 'tackle' || tackleCount > 0 ? 'active' : ''}" data-log-filter-menu="tackle" style="flex:1;min-width:92px;justify-content:space-between;padding:6px 10px;font-size:12px;font-weight:800;white-space:nowrap;">
+            <span>Снасть${tackleCount > 0 ? ` (${tackleCount})` : ''}</span>
+            <span style="font-size:10px;opacity:0.8;">▾</span>
+          </button>
+          <button type="button" class="pill-btn ${activeLogDropdownMenu === 'season' || seasonCount > 0 ? 'active' : ''}" data-log-filter-menu="season" style="flex:1;min-width:92px;justify-content:space-between;padding:6px 10px;font-size:12px;font-weight:800;white-space:nowrap;">
+            <span>Сезон${seasonCount > 0 ? ` (${seasonCount})` : ''}</span>
+            <span style="font-size:10px;opacity:0.8;">▾</span>
+          </button>
+          ${hasAnyFilter ? `
+            <button type="button" class="pill-btn" id="logResetAllFiltersBtn" style="padding:6px 10px;font-size:11.5px;color:var(--warn);border-color:var(--warn);white-space:nowrap;">
+              Сбросить
+            </button>
+          ` : ''}
         </div>
+
+        ${buildCatchFilterPopoverHtml(activeLogDropdownMenu, activeRecords)}
+
         ${filtered.length === 0 ? `
           <div style="padding:16px;text-align:center;background:var(--card);border-radius:var(--r-sm);color:var(--muted);font-size:var(--fs-sm);">
-            Записей пока нет. Нажмите <b>«<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 20C5 11 11 5 20 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v7c0 1.7-1.3 3-3 3s-3-1.3-3-3" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/><circle cx="14" cy="16" r="2.2" fill="#10b981"/></svg> + Записать улов»</b>, чтобы выбрать дату за последние 5 дней (или сегодня) — почасовой прогноз подставится автоматически!
+            ${hasAnyFilter ? 'Нет записей, подходящих под выбранные фильтры. Нажмите «Сбросить», чтобы показать все уловы.' : 'Записей пока нет. Нажмите <b>«+ Запись»</b>, чтобы выбрать дату за последние 5 дней (или сегодня) — почасовой прогноз подставится автоматически!'}
           </div>
         ` : `
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:10px;">
-            ${filtered.map(c => `
-              <div class="glass-panel" style="background:var(--card);padding:10px 12px;border-radius:16px;display:flex;flex-direction:column;gap:6px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span style="font-weight:800;font-size:var(--fs-md);">${escapeHtml(c.fishName)} ${c.weightKg ? `• ${c.weightKg} кг` : ''} ${c.lengthCm ? `(${c.lengthCm} см)` : ''}</span>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            ${filtered.map(c => {
+              const isExpanded = expandedEntryIds.has(c.id);
+              const cleanDate = cleanCatchDateLabel(c.dateLabel || c.date, c);
+              const timeStr = `${String(c.hour ?? 12).padStart(2, '0')}:00`;
+              const hasPhoto = Boolean(c.photoDataUrl && /^data:image\/(jpeg|png|webp);base64,/i.test(c.photoDataUrl));
+              const badgeText = c.isBlankTrip
+                ? '0 поклёвок'
+                : ([c.weightKg ? `${c.weightKg} кг` : '', c.lengthCm ? `${c.lengthCm} см` : '', c.count ? `${c.count} шт.` : ''].filter(Boolean).join(' • ') || 'Улов');
+              const waterLabel = c.waterName || c.locLabel || 'Водоём';
+              const tackleName = getMethodDisplayLabel(c.method);
+              const seasonName = classifyCatchSeasonCategory(c);
+
+              return `
+              <div class="glass-panel catch-item ${isExpanded ? 'expanded' : 'collapsed'}" data-catch-card-id="${escHtml(c.id)}" style="background:var(--card);padding:10px 12px;border-radius:16px;border:1px solid ${isExpanded ? 'var(--accent)' : 'var(--border)'};display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:border-color 0.2s ease;">
+                <!-- Компактная строка-шапка карточки улова -->
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;" data-toggle-catch-card="${escHtml(c.id)}">
+                  <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+                    ${hasPhoto ? `
+                      <img src="${c.photoDataUrl}" alt="${escHtml(c.fishName)}" data-catch-Photo-zoom="${escHtml(c.id)}" data-view-catch-photo="${escHtml(c.id)}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid var(--border);flex-shrink:0;">
+                    ` : `
+                      <div style="width:44px;height:44px;border-radius:10px;background:rgba(56,189,248,0.10);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--accent);overflow:hidden;padding:3px;">
+                        <img src="assets/fish/${escHtml(c.fish || 'pike')}.png" alt="${escHtml(c.fishName)}" style="width:100%;height:100%;object-fit:contain;display:block;" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
+                        <svg class="k-svg" style="width:20px;height:20px;display:none;"><use href="#icon-fish"></use></svg>
+                      </div>
+                    `}
+                    <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;">
+                      <div class="catch-item-row1-date" style="font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                        ${escapeHtml(cleanDate)}, ${timeStr} • ${escapeHtml(waterLabel)}
+                      </div>
+                      <div class="catch-item-row2-fish" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <span style="font-weight:800;font-size:14px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.fishName)}</span>
+                        <span class="pill ${c.isBlankTrip ? 'pill-warn' : 'pill-good'}" style="font-size:11px;padding:1px 7px;font-weight:800;">${escapeHtml(badgeText)}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <button type="button" class="pill-btn" data-toggle-catch-card="${escHtml(c.id)}" aria-label="Раскрыть детали улова" style="width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;flex-shrink:0;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="transform:rotate(${isExpanded ? '180deg' : '0deg'});transition:transform 0.2s ease;">
+                      <polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Полный блок деталей (показывается при раскрытии) -->
+                <div class="catch-item-details" style="display:${isExpanded ? 'flex' : 'none'};flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--border);">
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;font-size:11.5px;">
+                    <div style="padding:6px 8px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
+                      <div style="color:var(--muted);font-size:10.5px;">Снасть и сезон</div>
+                      <div style="font-weight:800;color:var(--text);margin-top:1px;">${escapeHtml(tackleName)} • ${escapeHtml(seasonName)}</div>
+                    </div>
+                    <div style="padding:6px 8px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
+                      <div style="color:var(--muted);font-size:10.5px;">Приманка / насадка</div>
+                      <div style="font-weight:800;color:var(--accent);margin-top:1px;">${escapeHtml(c.bait || 'По сезону')}</div>
+                    </div>
+                    <div style="padding:6px 8px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
+                      <div style="color:var(--muted);font-size:10.5px;">Локация и глубина</div>
+                      <div style="font-weight:800;color:var(--text);margin-top:1px;">${escapeHtml(c.locLabel || waterLabel)} (${Number(c.depth || 2).toFixed(1)} м)</div>
+                    </div>
+                  </div>
+
                   <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                    <button type="button" class="pill-btn" style="min-height:28px;padding:4px 10px;font-size:11.5px;color:var(--good);border-color:rgba(16,185,129,0.45);" data-apply-catch-rig="${escHtml(c.id)}" data-fish="${escHtml(c.fish || c.fishName || '')}" data-water="${escHtml(c.water || c.waterName || '')}" title="Повторить снасть: подставить рыбу, способ ловли, глубину и приманку в прогноз">Снасть</button>
-                    <button type="button" class="pill-btn active" style="min-height:28px;padding:4px 10px;font-size:11.5px;" data-chat-share-catch="${escHtml(c.id)}" title="Поделиться карточкой улова в чате Экипажа или личном диалоге">В чат</button>
-                    <button type="button" class="pill-btn" style="min-height:28px;padding:4px 10px;font-size:11.5px;" data-share-catch="${escHtml(c.id)}" title="Отправить улов в Круг с размытием координат ±5 км">В Круг</button>
-                    <button type="button" class="pill-btn" style="min-height:28px;padding:4px 8px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.4);" data-del-catch="${escHtml(c.id)}" title="Пометить на удаление" aria-label="Пометить запись на удаление"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    ${createPill({ text: `Воздух ${(c.tAir ?? 10) > 0 ? '+' + (c.tAir ?? 10) : (c.tAir ?? 10)}°C`, tone: 'neutral' })}
+                    ${createPill({ text: `Вода ${c.waterTemp ?? 10}°C`, tone: 'neutral' })}
+                    ${createPill({ text: `${c.press ?? 754} мм (Δ${c.dP ?? 0})`, tone: 'neutral' })}
+                    ${createPill({ text: `${c.windDir || 'З'} ${c.wind ?? 3} м/с`, tone: 'neutral' })}
+                    ${Number.isFinite(c.predictedScore) ? createPill({ text: `Прогноз: ${c.predictedScore}%`, tone: c.predictedScore >= 60 ? 'good' : (c.predictedScore >= 35 ? 'ice' : 'warn') }) : ''}
+                    ${createPill({ text: c.matchedForecast ? 'Прогноз совпал' : 'Вопреки прогнозу', tone: c.matchedForecast ? 'good' : 'warn' })}
                   </div>
-                </div>
-                <div style="font-size:var(--fs-xs);color:var(--muted);">
-                  <svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="rgba(56,189,248,0.14)" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="7" y="13" width="3" height="3" rx="0.8" fill="#38bdf8"/><rect x="14" y="13" width="3" height="3" rx="0.8" fill="#10b981"/></svg> ${escapeHtml(c.dateLabel || c.date)}, ${String(c.hour ?? 12).padStart(2, '0')}:00 • <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" fill="rgba(239,68,68,0.22)" stroke="#ef4444" stroke-width="1.9"/><circle cx="12" cy="11" r="2.3" fill="#ef4444"/></svg> ${escapeHtml(c.locLabel || 'Водоём')} (${c.depth} м)
-                </div>
-                <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                  ${createPill({ text: `Вода ${c.waterTemp}°C`, tone: 'neutral' })}
-                  ${createPill({ text: `${c.press} мм (Δ${c.dP})`, tone: 'neutral' })}
-                  ${createPill({ text: `${c.windDir} ${c.wind} м/с`, tone: 'neutral' })}
-                  ${Number.isFinite(c.predictedScore) ? createPill({ text: `Прогноз: ${c.predictedScore}%`, tone: c.predictedScore >= 60 ? 'good' : (c.predictedScore >= 35 ? 'ice' : 'warn') }) : ''}
-                  ${createPill({ text: c.matchedForecast ? 'Совпал' : 'Вопреки', tone: c.matchedForecast ? 'good' : 'warn' })}
-                </div>
-                <div style="font-size:var(--fs-xs);color:var(--accent);">Наживка / приманка: <b>${escapeHtml(c.bait)}</b></div>
-                ${(c.photoDataUrl && /^data:image\/(jpeg|png|webp);base64,/i.test(c.photoDataUrl)) ? `
-                  <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
-                    <div style="position:relative;cursor:pointer;overflow:hidden;border-radius:8px;border:1px solid var(--border);background:#050811;" data-view-catch-photo="${c.id}" title="Нажмите для полноэкранного просмотра фото">
-                      <img src="${c.photoDataUrl}" alt="Улов ${escHtml(c.fishName || c.fish)}" style="width:100%;max-height:150px;object-fit:cover;display:block;">
+
+                  ${c.notes ? `
+                    <div style="font-size:11.5px;color:var(--text);padding:6px 8px;border-radius:8px;background:var(--panel);border:1px solid var(--border);">
+                      <b>Заметка:</b> ${escapeHtml(c.notes)}
                     </div>
-                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
-                      <button type="button" class="pill-btn" data-view-catch-photo="${c.id}" style="min-height:30px;padding:5px 10px;font-size:11.5px;font-weight:800;">
-                        Посмотреть фото
-                      </button>
-                      <button type="button" class="pill-btn active" data-download-catch-photo="${c.id}" style="min-height:30px;padding:5px 10px;font-size:11.5px;font-weight:800;">
-                        Скачать фото
-                      </button>
+                  ` : ''}
+
+                  ${hasPhoto ? `
+                    <div style="display:flex;flex-direction:column;gap:6px;">
+                      <div style="position:relative;cursor:pointer;overflow:hidden;border-radius:10px;border:1px solid var(--border);background:#050811;" data-catch-Photo-zoom="${escHtml(c.id)}" data-view-catch-photo="${escHtml(c.id)}" title="Нажмите для полноэкранного просмотра фото">
+                        <img src="${c.photoDataUrl}" alt="Улов ${escHtml(c.fishName || c.fish)}" style="width:100%;max-height:175px;object-fit:cover;display:block;">
+                      </div>
+                      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+                        <button type="button" class="pill-btn" data-catch-Photo-zoom="${escHtml(c.id)}" data-view-catch-photo="${escHtml(c.id)}" style="min-height:30px;padding:5px 10px;font-size:11.5px;font-weight:800;">
+                          Посмотреть фото
+                        </button>
+                        <button type="button" class="pill-btn active" data-download-catch-photo="${escHtml(c.id)}" style="min-height:30px;padding:5px 10px;font-size:11.5px;font-weight:800;">
+                          Скачать фото
+                        </button>
+                      </div>
                     </div>
+                  ` : ''}
+
+                  <!-- Кнопки действий в раскрытой карточке -->
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:4px;">
+                    <button type="button" class="pill-btn active" style="min-height:30px;padding:5px 10px;font-size:11.5px;font-weight:800;" data-share-circle-id="${escHtml(c.id)}" data-share-catch="${escHtml(c.id)}" title="Отправить улов в Круг с размытием координат ±5 км">
+                      Поделиться в Круге
+                    </button>
+                    <button type="button" class="pill-btn" style="min-height:30px;padding:5px 10px;font-size:11.5px;font-weight:800;" data-chat-share-catch="${escHtml(c.id)}" title="Отправить карточку улова в чат">
+                      В чат
+                    </button>
+                    <button type="button" class="pill-btn" style="min-height:30px;padding:5px 10px;font-size:11.5px;font-weight:800;" data-goto-map-lat="${Number(c.lat ?? s.lat)}" data-goto-map-lon="${Number(c.lon ?? s.lon)}" data-goto-map-id="${escHtml(c.id)}" title="Показать точку улова на карте">
+                      На карте
+                    </button>
+                    <button type="button" class="pill-btn" style="min-height:30px;padding:5px 10px;font-size:11.5px;color:var(--good);border-color:rgba(16,185,129,0.45);font-weight:800;" data-clone-id="${escHtml(c.id)}" data-apply-catch-rig="${escHtml(c.id)}" data-fish="${escHtml(c.fish || c.fishName || '')}" data-water="${escHtml(c.water || c.waterName || '')}" title="Повторить запись или применить снасть">
+                      Дубль
+                    </button>
+                    <button type="button" class="pill-btn" style="min-height:30px;padding:5px 10px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.45);font-weight:800;" data-delete-id="${escHtml(c.id)}" data-del-catch="${escHtml(c.id)}" title="Пометить на удаление">
+                      Удалить
+                    </button>
                   </div>
-                ` : `
-                  <div class="catch-photo-thumb-placeholder" style="margin-top:4px;padding:7px 10px;border-radius:12px;background:rgba(15,23,42,0.32);border:1px dashed var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);">
-                    <span style="display:inline-flex;align-items:center;gap:6px;">
-                      <svg class="k-svg" style="width:15px;height:15px;color:var(--accent);"><use href="#ui-camera"></use></svg>
-                      <span>Фото улова и точка на карте</span>
-                    </span>
-                    <span style="font-weight:700;color:var(--accent);">${escapeHtml(c.waterName || c.locLabel || 'Водоём')}</span>
-                  </div>
-                `}
+                </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
         `}
       `}
@@ -1242,6 +1606,7 @@ export function renderLog(container) {
   `;
   bindLogEvents(container);
 }
+
 function bindLogEvents(container) {
   const openBtn = container.querySelector('#logOpenWizardBtn');
   if (openBtn) openBtn.addEventListener('click', () => openCatchWizard());
@@ -1249,6 +1614,7 @@ function bindLogEvents(container) {
   if (aiScanBtn) aiScanBtn.addEventListener('click', () => openFishPhotoScannerModal());
   const blankBtn = container.querySelector('#logBlankTripBtn');
   if (blankBtn) blankBtn.addEventListener('click', () => logBlankTrip());
+
   container.querySelector('#logTabActiveBtn')?.addEventListener('click', () => {
     activeLogTab = 'active';
     renderLog(container);
@@ -1257,6 +1623,118 @@ function bindLogEvents(container) {
     activeLogTab = 'trash';
     renderLog(container);
   });
+
+  // Меню «Резервная копия и перенос ▾»
+  const backupMenuBtn = container.querySelector('#logBackupMenuBtn');
+  if (backupMenuBtn) {
+    backupMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isLogBackupMenuOpen = !isLogBackupMenuOpen;
+      const pop = container.querySelector('#logBackupMenuPopover');
+      if (pop) {
+        pop.style.display = isLogBackupMenuOpen ? 'flex' : 'none';
+      }
+      backupMenuBtn.classList.toggle('active', isLogBackupMenuOpen);
+    });
+  }
+
+  // Мультиселект-фильтры: открытие / закрытие поповеров
+  container.querySelectorAll('[data-log-filter-menu]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const key = btn.getAttribute('data-log-filter-menu');
+      activeLogDropdownMenu = (activeLogDropdownMenu === key) ? null : key;
+      renderLog(container);
+    });
+  });
+
+  container.querySelectorAll('[data-filter-done]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      activeLogDropdownMenu = null;
+      renderLog(container);
+    });
+  });
+
+  container.querySelectorAll('[data-filter-select-all]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const key = btn.getAttribute('data-filter-select-all');
+      if (key === 'fish') {
+        container.querySelectorAll('input[data-log-filter-item="fish"]').forEach(inp => {
+          filterState.fishIds.add(inp.value);
+        });
+      } else if (key === 'tackle') {
+        LOG_TACKLE_CATEGORIES.forEach(t => filterState.tackles.add(t));
+      } else if (key === 'season') {
+        LOG_SEASON_CATEGORIES.forEach(s => filterState.seasons.add(s));
+      }
+      renderLog(container);
+    });
+  });
+
+  container.querySelectorAll('[data-filter-clear]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const key = btn.getAttribute('data-filter-clear');
+      if (key === 'fish') {
+        filterState.fishIds.clear();
+        filterState.fishId = 'all';
+      } else if (key === 'tackle') {
+        filterState.tackles.clear();
+      } else if (key === 'season') {
+        filterState.seasons.clear();
+      }
+      renderLog(container);
+    });
+  });
+
+  container.querySelector('#logResetAllFiltersBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    filterState.fishIds.clear();
+    filterState.tackles.clear();
+    filterState.seasons.clear();
+    filterState.fishId = 'all';
+    filterState.cond = 'all';
+    activeLogDropdownMenu = null;
+    renderLog(container);
+  });
+
+  container.querySelectorAll('input[data-log-filter-item]').forEach(inp => {
+    inp.addEventListener('change', (e) => {
+      e.stopPropagation();
+      const group = inp.getAttribute('data-log-filter-item');
+      const val = inp.value;
+      const targetSet = group === 'fish' ? filterState.fishIds : (group === 'tackle' ? filterState.tackles : filterState.seasons);
+      if (inp.checked) {
+        targetSet.add(val);
+      } else {
+        targetSet.delete(val);
+      }
+      if (group === 'fish') {
+        filterState.fishId = filterState.fishIds.size === 1 ? Array.from(filterState.fishIds)[0] : 'all';
+      }
+      renderLog(container);
+    });
+  });
+
+  // Сворачивание / разворачивание карточек улова
+  container.querySelectorAll('.catch-item[data-catch-card-id]').forEach(cardEl => {
+    cardEl.addEventListener('click', (e) => {
+      if (e.target.closest('[data-delete-id], [data-del-catch], [data-clone-id], [data-apply-catch-rig], [data-share-circle-id], [data-share-catch], [data-chat-share-catch], [data-goto-map-lat], [data-catch-Photo-zoom], [data-view-catch-photo], [data-download-catch-photo]')) {
+        return;
+      }
+      const id = cardEl.getAttribute('data-catch-card-id');
+      if (!id) return;
+      if (expandedEntryIds.has(id)) {
+        expandedEntryIds.delete(id);
+      } else {
+        expandedEntryIds.add(id);
+      }
+      renderLog(container);
+    });
+  });
+
   container.querySelector('#logPurgeAllTrashBtn')?.addEventListener('click', () => {
     const trashList = (store.getState().catches || []).filter(c => c && c.markedForDeletion);
     if (!trashList.length) return;
@@ -1276,33 +1754,48 @@ function bindLogEvents(container) {
       }
     });
   });
-  const expBtn = container.querySelector('#logExportJsonBtn');
-  if (expBtn) {
-    expBtn.addEventListener('click', () => {
-      const sNow = store.getState();
-      const fullBackup = storage.exportFullProfileBackup(sNow);
-      const cCount = fullBackup.summary?.catchesCount || 0;
-      const pCount = fullBackup.summary?.catchesWithPhotoCount || 0;
-      const spCount = (fullBackup.summary?.savedSpotsCount || 0) + (fullBackup.summary?.personalMapPointsCount || 0);
-      const fname = `klev-pro-backup-full-${new Date().toISOString().slice(0, 10)}.json`;
-      downloadFileCrossPlatform(fname, JSON.stringify(fullBackup, null, 2), 'application/json;charset=utf-8');
-      showToast(`Сохранён полный архив: уловов ${cCount} (с фото: ${pCount}), личных точек/слипов: ${spCount}`, 'good');
-    });
-  }
+
+  const handleExportJson = (e) => {
+    if (e) e.stopPropagation();
+    const sNow = store.getState();
+    const fullBackup = storage.exportFullProfileBackup(sNow);
+    const cCount = fullBackup.summary?.catchesCount || 0;
+    const pCount = fullBackup.summary?.catchesWithPhotoCount || 0;
+    const spCount = (fullBackup.summary?.savedSpotsCount || 0) + (fullBackup.summary?.personalMapPointsCount || 0);
+    const fname = `klev-pro-backup-full-${new Date().toISOString().slice(0, 10)}.json`;
+    downloadFileCrossPlatform(fname, JSON.stringify(fullBackup, null, 2), 'application/json;charset=utf-8');
+    isLogBackupMenuOpen = false;
+    showToast(`Сохранён полный архив: уловов ${cCount} (с фото: ${pCount}), личных точек/слипов: ${spCount}`, 'good');
+    renderLog(container);
+  };
+  container.querySelector('#logExportBtn')?.addEventListener('click', handleExportJson);
+
   const expCsvBtn = container.querySelector('#logExportCsvBtn');
   if (expCsvBtn) {
-    expCsvBtn.addEventListener('click', () => {
+    expCsvBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
       const list = (store.getState().catches || []).filter(c => c && !c.markedForDeletion);
       const header = ['date', 'hour', 'fishId', 'fishName', 'weightKg', 'lengthCm', 'locLabel', 'waterName', 'depth', 'method', 'bait', 'tAir', 'waterTemp', 'press', 'wind', 'matchedForecast'];
       const rows = list.map(c => header.map(k => `"${String(c[k] ?? '').replace(/"/g, '""')}"`).join(','));
       const csv = '\uFEFF' + header.join(',') + '\n' + rows.join('\n');
       const fname = `klev-pro-catches-${new Date().toISOString().slice(0, 10)}.csv`;
       downloadFileCrossPlatform(fname, csv, 'text/csv;charset=utf-8');
+      isLogBackupMenuOpen = false;
       showToast(` Таблица уловов (${list.length} зап.) сохранена в файл ${fname}`, 'good');
+      renderLog(container);
     });
   }
-  const impLogInput = container.querySelector('#logImportFileInput');
-  if (impLogInput) {
+
+  const impBtn = container.querySelector('#logImportBtn');
+  const impInputPrimary = container.querySelector('#logImportInput') || container.querySelector('#logImportFileInput');
+  if (impBtn && impInputPrimary) {
+    impBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      impInputPrimary.click();
+    });
+  }
+
+  container.querySelectorAll('input[data-log-import-input]').forEach(impLogInput => {
     impLogInput.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -1376,12 +1869,14 @@ function bindLogEvents(container) {
               const cleanRec = {
                 ...rec,
                 id: rec.id || `catch_imp_${Date.now()}_${addedCount}`,
+                dateLabel: cleanCatchDateLabel(rec.dateLabel || rec.date, rec),
                 timestamp: rec.timestamp || Date.now()
               };
               await storage.putToStore('catches', cleanRec);
               addedCount++;
             }
           }
+          isLogBackupMenuOpen = false;
           if (addedCount > 0 || restoredSpotsCount > 0 || restoredRoutesCount > 0) {
             const all = await storage.getAllFromStore('catches');
             store.dispatch({ type: 'SET_CATCHES', payload: all });
@@ -1398,44 +1893,48 @@ function bindLogEvents(container) {
       };
       reader.readAsText(file);
     });
-  }
-  const fFish = container.querySelector('#logFilterFish');
-  if (fFish) {
-    fFish.addEventListener('change', (e) => {
-      currentFilter.fishId = e.target.value;
-      renderLog(container);
-    });
-  }
-  const fCond = container.querySelector('#logFilterCond');
-  if (fCond) {
-    fCond.addEventListener('change', (e) => {
-      currentFilter.cond = e.target.value;
-      renderLog(container);
-    });
-  }
-  container.querySelectorAll('[data-apply-catch-rig]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-apply-catch-rig');
+  });
+
+  container.querySelectorAll('[data-clone-id], [data-apply-catch-rig]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute('data-clone-id') || btn.getAttribute('data-apply-catch-rig');
       const cObj = (store.getState().catches || []).find(x => x && x.id === id);
       if (cObj) {
         if (cObj.fishId) store.dispatch({ type: 'SET_FISH', payload: cObj.fishId });
         if (cObj.method) store.dispatch({ type: 'SET_METHOD', payload: cObj.method });
         if (cObj.bait) store.dispatch({ type: 'SET_BAIT', payload: cObj.bait });
         if (Number.isFinite(Number(cObj.depth))) store.dispatch({ type: 'SET_DEPTH', payload: Number(cObj.depth) });
-        showToast(` Применена рабочая снасть из журнала для «${cObj.fishName}»!`, 'good');
-        if (typeof window !== 'undefined' && typeof window.__KLEV_NAVIGATE_SECTION__ === 'function') {
-          window.__KLEV_NAVIGATE_SECTION__('forecast');
-        }
-        flashHighlightElement(['#fcTackleControlsCard', '#bentoSwipeHeroCard', '.bento-tackle-summary', '.bento-tackle-rec'], {
-          scroll: true,
-          block: 'center',
-          delayMs: 120
+        openCatchWizard({
+          date: cObj.date,
+          hour: cObj.hour,
+          fishId: cObj.fishId,
+          method: cObj.method,
+          bait: cObj.bait,
+          waterName: cObj.waterName || cObj.locLabel,
+          weightKg: cObj.weightKg,
+          lengthCm: cObj.lengthCm
         });
       }
     });
   });
+
+  container.querySelectorAll('[data-goto-map-lat]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const lat = parseFloat(btn.getAttribute('data-goto-map-lat'));
+      const lon = parseFloat(btn.getAttribute('data-goto-map-lon'));
+      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        setLocation(lat, lon, true);
+      }
+      router.navigate('geo');
+      flashHighlightElement('#mapBox', { scroll: true, block: 'center', delayMs: 100 });
+    });
+  });
+
   container.querySelectorAll('[data-chat-share-catch]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       const id = btn.getAttribute('data-chat-share-catch');
       const cObj = (store.getState().catches || []).find(x => x.id === id);
       if (cObj) {
@@ -1443,15 +1942,18 @@ function bindLogEvents(container) {
       }
     });
   });
-  container.querySelectorAll('[data-share-catch]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-share-catch');
+
+  container.querySelectorAll('[data-share-circle-id], [data-share-catch]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute('data-share-circle-id') || btn.getAttribute('data-share-catch');
       const cObj = (store.getState().catches || []).find(x => x.id === id);
       if (cObj) {
         events.emit('circle:openShareModal', { mode: 'circle', catchObj: cObj });
       }
     });
   });
+
   container.querySelectorAll('[data-download-catch-photo]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1464,25 +1966,28 @@ function bindLogEvents(container) {
       }
     });
   });
-  container.querySelectorAll('[data-view-catch-photo]').forEach(el => {
+
+  container.querySelectorAll('[data-catch-Photo-zoom], [data-view-catch-photo]').forEach(el => {
     el.addEventListener('click', (e) => {
       e.stopPropagation();
-      const id = el.getAttribute('data-view-catch-photo');
+      const id = el.getAttribute('data-catch-Photo-zoom') || el.getAttribute('data-view-catch-photo');
       const cObj = (store.getState().catches || []).find(x => x.id === id);
       if (cObj && cObj.photoDataUrl) {
         openCatchPhotoViewerModal({
           photoUrl: cObj.photoDataUrl,
           fishName: cObj.fishName || 'Улов',
-          dateLabel: cObj.dateLabel || cObj.date || '',
+          dateLabel: cleanCatchDateLabel(cObj.dateLabel || cObj.date || '', cObj),
           weightKg: cObj.weightKg || 0,
           lengthCm: cObj.lengthCm || 0
         });
       }
     });
   });
-  container.querySelectorAll('[data-del-catch]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-del-catch');
+
+  container.querySelectorAll('[data-delete-id], [data-del-catch]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute('data-delete-id') || btn.getAttribute('data-del-catch');
       const cObj = (store.getState().catches || []).find(x => x && x.id === id);
       if (!cObj) return;
       openConfirmDeleteModal({
@@ -1497,14 +2002,18 @@ function bindLogEvents(container) {
       });
     });
   });
+
   container.querySelectorAll('[data-restore-catch]').forEach(btn => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
       const id = btn.getAttribute('data-restore-catch');
       if (id) await restoreCatchFromTrash(id);
     });
   });
+
   container.querySelectorAll('[data-purge-catch]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       const id = btn.getAttribute('data-purge-catch');
       const cObj = (store.getState().catches || []).find(x => x && x.id === id);
       if (!cObj) return;
@@ -1530,7 +2039,7 @@ let unsubEvent = null;
 export async function init(container) {
   if (typeof window !== 'undefined') {
     window.__KLEV_OPEN_CATCH_WIZARD__ = openCatchWizard;
-  window.__KLEV_RENDER_LOG__ = renderLog;
+    window.__KLEV_RENDER_LOG__ = renderLog;
   }
   const localCatches = storage.getLocalBackup ? storage.getLocalBackup('catches') : [];
   if (Array.isArray(localCatches) && localCatches.length > 0) {
@@ -1582,6 +2091,7 @@ export function destroy() {
   if (unsubEvent) unsubEvent();
 }
 export const logModule = {
+  cleanCatchDateLabel,
   resolveDayWeatherForDate,
   getBiologicalMaxWeightKg,
   computeDataUrlFingerprint,
