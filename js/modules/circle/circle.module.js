@@ -2107,7 +2107,7 @@ export function renderSettingsZoneTabsHtml(activeZone = 'auth') {
   const effZone = activeZone === 'notif' ? 'app' : activeZone;
   const betaOrAdmin = isCurrentUserBetaTester(store.getState());
   const zones = [
-    { id: 'auth', label: '1. Профиль·ID', locked: false },
+    { id: 'auth', label: '1. Профиль', locked: false },
     { id: 'fishing', label: '2. Рыбалка', locked: false },
     { id: 'app', label: '3. Веса·Звук', locked: false },
     { id: 'offgrid', label: '4. Авто-SOS', locked: !betaOrAdmin }

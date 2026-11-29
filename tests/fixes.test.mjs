@@ -889,8 +889,8 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
   const basinsJs = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
 
   assert.ok(mainJava.includes('webView.clearCache(true);'), 'В MainActivity.java должен вызываться webView.clearCache(true) для сброса HTTP/JS-байткод кэша WebView');
-  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r260_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r260_clean');
-  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r260_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r260_clean');
+  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r260_fix2';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r260_fix2');
+  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r260_fix2';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r260_fix2');
   assert.ok(wfYml.includes('find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip"'), 'В build-android-apk.yml должна работать динамическая распаковка любых архивов FISH_PRO_2.0*.zip');
   assert.ok(storeJs.includes('const validSavedFish = FISH_DB.some(') && storeJs.includes('const initPinnedDays ='), 'В store.js должны быть защитные проверки сохраненного состояния');
   assert.ok(basinsJs.includes("filter(item => item && typeof item === 'object'"), 'В basins.js должна быть фильтрация некорректных элементов в rankSpeciesWithUserPriority');
@@ -977,13 +977,16 @@ test('r260: закрытие всех 9 пунктов FISHING/BUGS (замок 
     'В Журнале должны быть 3 выпадающих мультифильтра (Рыбы, Снасть, Сезон) и единая кнопка меню Резервная копия и перенос'
   );
 
-  // Пункт 5: Блокировка фонового скролла под открытыми модалками и шторками
+  // Пункт 5: Блокировка фонового скролла под открытыми модалками без блокировки скролла внутри Настроек (.modal-box)
   assert.ok(
     compJs.includes('function syncGlobalOverlayScrollLock()') &&
     compJs.includes('window.__klevSyncOverlayScrollLock = syncGlobalOverlayScrollLock') &&
+    !compJs.includes("'.modal-dynamic-body',") &&
+    compJs.includes('if (scrollEl) {') &&
     compCss.includes('klev-overlay-scroll-locked') &&
+    compCss.includes('overflow: visible !important;') &&
     idxHtml.includes('klev-overlay-scroll-locked'),
-    'В components.js, components.css и index.html должна работать блокировка фонового скролла под модалками и шторками'
+    'В components.js, components.css и index.html должна работать блокировка фонового скролла без перехвата нативного скролла внутри .modal-box (Настройки)'
   );
 
   // Пункт 6: Удаление конфликтующего CSS-хака чекбоксов и перевод на эталонный .klev-switch

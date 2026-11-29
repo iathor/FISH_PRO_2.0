@@ -1381,7 +1381,6 @@ const KLEV_OVERLAY_LOCK_SELECTORS = [
 ];
 
 const KLEV_SCROLLABLE_INNER_SELECTOR = [
-  '.modal-dynamic-body',
   '.modal-box',
   '.klev-select-sheet-list',
   '.klev-select-list',
@@ -1390,7 +1389,8 @@ const KLEV_SCROLLABLE_INNER_SELECTOR = [
   '.klev-popover-menu',
   '.fish-modal-scroll',
   '#uaScrollTextContainer',
-  '#favModalList'
+  '#favModalList',
+  '.fish-lightbox-box'
 ].join(', ');
 
 function isAnyOverlayCurrentlyOpen() {
@@ -1455,30 +1455,36 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined' && !window.
 
     // Ищем ближайший внутренний реально скроллящийся контейнер внутри оверлея
     let scrollEl = null;
+    let insideDialogBox = false;
     let cur = target;
     while (cur && cur !== document.body && cur !== document.documentElement) {
       if (cur.matches && cur.matches(KLEV_SCROLLABLE_INNER_SELECTOR)) {
-        if (cur.scrollHeight > cur.clientHeight + 1) {
+        insideDialogBox = true;
+        if (cur.scrollHeight > cur.clientHeight + 2) {
           scrollEl = cur;
+          break;
+        }
+      } else if (cur.scrollHeight > cur.clientHeight + 4 && typeof window.getComputedStyle === 'function') {
+        const oy = window.getComputedStyle(cur).overflowY;
+        if (oy === 'auto' || oy === 'scroll') {
+          scrollEl = cur;
+          insideDialogBox = true;
           break;
         }
       }
       cur = cur.parentElement;
     }
 
-    if (!scrollEl) {
-      // Палец движется по подложке или нескроллящемуся блоку модалки — блокируем прокрутку фона
-      if (e.cancelable) e.preventDefault();
+    if (scrollEl) {
+      // Внутри скроллящегося окна (.modal-box и др.) НЕ вызываем e.preventDefault(),
+      // чтобы не сбивать нативный инерционный скролл Android WebView / iOS;
+      // выход скролла в фон блокируется через CSS overscroll-behavior: contain и overflow: hidden на html/body.
       return;
     }
 
-    // Если движение преимущественно вертикальное, проверяем верхний и нижний упоры
-    if (Math.abs(dy) >= Math.abs(dx)) {
-      const atTop = scrollEl.scrollTop <= 0;
-      const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 1;
-      if ((dy > 0 && atTop) || (dy < 0 && atBottom)) {
-        if (e.cancelable) e.preventDefault();
-      }
+    if (!insideDialogBox) {
+      // Палец движется по тёмной фоновой подложке за пределами карточки модалки — блокируем скролл фона
+      if (e.cancelable) e.preventDefault();
     }
   }, { passive: false });
 

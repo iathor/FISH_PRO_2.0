@@ -71,7 +71,7 @@ export function initIosPwaShell() {
     document.addEventListener('touchmove', (e) => {
       if (!e || !e.touches || e.touches.length !== 1) return;
       const target = e.target;
-      if (target && typeof target.closest === 'function' && target.closest('#klevArcMapStage')) {
+      if (target && typeof target.closest === 'function' && target.closest('#klevArcMapStage') && !target.closest('.klev-arc-expanded-plaque, .klev-arc-popover, .modal-box')) {
         if (e.cancelable) e.preventDefault();
       }
     }, { passive: false });
