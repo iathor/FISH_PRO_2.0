@@ -9,13 +9,23 @@
  * - Выделенная вкладка « Чаты» на нижней панели навигации + отправка карточки улова прямо в чат.
  * - Закрытый режим Супер-Админа (только для Владельца + управляемая База Администраторов с синхронизацией).
  */
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r260';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r261';
+import {
+  TEMP_GUEST_FISHER_ID_RE,
+  PERM_FISHER_ID_RE,
+  normalizeFisherId as _authNormalizeFisherId,
+  isTemporaryGuestFisherId,
+  isAuthenticatedUserProfile,
+  isOwnerOrAdminProfile,
+  buildAuthHeadersForProfile,
+  sanitizePersistedSessionProfile
+} from '../../core/auth.session.js?v=2.9.2-r261';
 import {
   isCircleItemMine as _ownershipIsCircleItemMine,
   isCircleItemHidden,
   canUserAccessCrewItem,
   filterCircleItemsByOwnership
-} from './circle.ownership.js?v=2.9.2-r260';
+} from './circle.ownership.js?v=2.9.2-r261';
 import {
   DB_GATEWAY_CATALOG,
   getCustomDbRelayBridgeUrl,
@@ -30,23 +40,23 @@ import {
   pullRelayPackets,
   runAdminGatewayDatabaseDiagnostics,
   syncNearbyCirclePointsFromServer
-} from './circle.api.js?v=2.9.2-r260';
+} from './circle.api.js?v=2.9.2-r261';
 import {
   formatCleanPeerTitle,
   renderChatsSubView,
   renderFullScreenChatWindowHtml,
   mountFullScreenChatOverlayPortal,
   renderChatsSection as _renderChatsSectionImpl
-} from './circle.chat.js?v=2.9.2-r260';
-import { store } from '../../core/store.js?v=2.9.2-r260';
-import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r260';
-import { router } from '../../core/router.js?v=2.9.2-r260';
-import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r260';
-import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r260';
-import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r260';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r260';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r260';
-import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r260';
+} from './circle.chat.js?v=2.9.2-r261';
+import { store } from '../../core/store.js?v=2.9.2-r261';
+import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r261';
+import { router } from '../../core/router.js?v=2.9.2-r261';
+import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r261';
+import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r261';
+import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r261';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r261';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r261';
+import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r261';
 import {
   RELAY_WORKER_URL,
   buildShareUrls,
@@ -59,7 +69,7 @@ import {
   syncToTelegramCloud,
   readFromTelegramCloud,
   triggerHaptic
-} from '../../core/telegram.js?v=2.9.2-r260';
+} from '../../core/telegram.js?v=2.9.2-r261';
 import {
   OWNER_BOUND_LOGIN,
   OWNER_BOUND_PIN_HASH,
@@ -77,9 +87,9 @@ import {
   getServerAdminSessionToken,
   setServerAdminSessionToken,
   setAdminAuthRequired
-} from '../admin/admin.auth.js?v=2.9.2-r260';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r260';
-import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r260';
+} from '../admin/admin.auth.js?v=2.9.2-r261';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r261';
+import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r261';
 export const CREW_TTL_MS = 72 * 60 * 60 * 1000;
 /**
  * Вычисляет точное время окончания действия ссылки на длинную экспедицию:
@@ -722,38 +732,10 @@ export function formatTempReserveFisherId(regionCode = '77', seedNumOrStr = 1) {
   return `FP_${reg}RZ${String(num).padStart(4, '0')}`;
 }
 export function isTemporaryReserveId(fid = '') {
-  return /^FP_\d{2}RZ\d{4}$/i.test(String(fid || '').trim());
+  return isTemporaryGuestFisherId(fid);
 }
 export function normalizeFisherId(rawStr = '', fallbackRegion = '77') {
-  const clean = String(rawStr || '').trim().toUpperCase().replace(/-/g, '_');
-  if (!clean) return '';
-  if (clean === 'FP_89VIP089' || clean === '89VIP089' || clean === 'FP_89A01') {
-    return OWNER_BOUND_FISHER_ID;
-  }
-  if (clean === 'FP_FMP089' || clean === 'FMP089') {
-    return OWNER_SECONDARY_FISHER_ID;
-  }
-  const rzMatch = clean.match(/^(?:FP_)?(\d{2})RZ(\d{4})$/);
-  if (rzMatch) {
-    const reg = rzMatch[1];
-    const numVal = Math.max(1, Math.min(9999, parseInt(rzMatch[2], 10) || 1));
-    return `FP_${reg}RZ${String(numVal).padStart(4, '0')}`;
-  }
-  const regMatch = clean.match(/^(?:FP_)?(\d{2})([A-Z]{3})(\d{3})$/);
-  if (regMatch) {
-    const reg = regMatch[1];
-    const lets = regMatch[2];
-    const numVal = Math.max(1, Math.min(999, parseInt(regMatch[3], 10) || 1));
-    return `FP_${reg}${lets}${String(numVal).padStart(3, '0')}`;
-  }
-  const vipMatch = clean.match(/^(?:FP_)?([A-Z]{3})(\d{3})$/);
-  if (vipMatch) {
-    const lets = vipMatch[1];
-    const numVal = Math.max(1, Math.min(999, parseInt(vipMatch[2], 10) || 1));
-    return `FP_${lets}${String(numVal).padStart(3, '0')}`;
-  }
-  const idx = fnv1a32(clean) % (17576 * 999);
-  return formatFisherIdFromIndex(fallbackRegion, idx);
+  return _authNormalizeFisherId(rawStr, fallbackRegion);
 }
 export function isValidFisherIdFormat(str = '') {
   const s = String(str || '').trim().toUpperCase();
@@ -1054,8 +1036,8 @@ export function getCurrentFisherIdentity(stateObj = null) {
   const up = s?.userProfile || {};
   const tgUser = getTelegramUser();
   const devId = storage.getDeviceId ? storage.getDeviceId() : 'dev_local';
-  const isOwner = isOwnerAdmin(s) || Boolean((isOwnerFisherId(up.fisherId) || isLoginOwnerMatch(up.login)) && (up.ownerUnlocked || up.authTokenHash || up.adminSessionToken));
-  const hasCredentials = Boolean(isOwner || (up.login && up.login !== 'Рыболов' && up.login !== 'Гость (Резерв)' && (up.pinHash || up.authTokenHash)));
+  const isOwner = isOwnerAdmin(s) || isOwnerOrAdminProfile(up) || Boolean((isOwnerFisherId(up.fisherId) || isLoginOwnerMatch(up.login)) && (up.ownerUnlocked || up.authTokenHash || up.adminSessionToken));
+  const hasCredentials = Boolean(isOwner || isAuthenticatedUserProfile(up) || (up.login && up.login !== 'Рыболов' && up.login !== 'Гость (Резерв)' && (up.pinHash || up.authTokenHash || up.sessionToken)));
   const regCode = resolveRussianRegionCode(s);
   const rawSavedFid = String(up.fisherId || '').trim().toUpperCase();
   let fisherId = '';
@@ -9302,5 +9284,12 @@ export {
   getActiveAdminToken,
   isOwnerFisherId,
   isLoginOwnerMatch,
-  isOwnerAdmin
+  isOwnerAdmin,
+  TEMP_GUEST_FISHER_ID_RE,
+  PERM_FISHER_ID_RE,
+  isTemporaryGuestFisherId,
+  isAuthenticatedUserProfile,
+  isOwnerOrAdminProfile,
+  buildAuthHeadersForProfile,
+  sanitizePersistedSessionProfile
 };

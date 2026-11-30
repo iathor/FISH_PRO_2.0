@@ -2,11 +2,135 @@
  * Grid-based A* off-road / water / winter router for Клёв ПРО 2.0
  * Modes: 'boat' (water bodies, rivers, fairway, island holes, dam/weir barriers)
  *        'snowmobile' (ice-gated water, winter roads, cutlines, trails, buildings/fences avoidance)
+ * Интегрирован с ускоренным ядром ../../core/wasm-math.js?v=2.9.2-r261 (FlatMinHeap, fastHaversineKm)
  */
 
 const EARTH_R = 6371000;
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
+
+class _LocalFlatMinHeap {
+  constructor(initialCapacity = 4096) {
+    const cap = Math.max(64, initialCapacity | 0);
+    this.capacity = cap;
+    this.nodes = new Int32Array(cap);
+    this.priorities = new Float32Array(cap);
+    this._size = 0;
+  }
+  get size() {
+    return this._size;
+  }
+  clear() {
+    this._size = 0;
+  }
+  push(nodeIdx, priority) {
+    if (this._size >= this.capacity) {
+      const nextCap = this.capacity * 2;
+      const nextNodes = new Int32Array(nextCap);
+      const nextPrios = new Float32Array(nextCap);
+      nextNodes.set(this.nodes);
+      nextPrios.set(this.priorities);
+      this.nodes = nextNodes;
+      this.priorities = nextPrios;
+      this.capacity = nextCap;
+    }
+    const nodes = this.nodes;
+    const prios = this.priorities;
+    const f = Math.fround(priority);
+    let i = this._size++;
+    nodes[i] = nodeIdx | 0;
+    prios[i] = f;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (prios[p] <= f) break;
+      nodes[i] = nodes[p];
+      prios[i] = prios[p];
+      nodes[p] = nodeIdx | 0;
+      prios[p] = f;
+      i = p;
+    }
+  }
+  pop() {
+    const n = this._size;
+    if (n === 0) return -1;
+    const nodes = this.nodes;
+    const prios = this.priorities;
+    const topNode = nodes[0];
+    const nextSize = n - 1;
+    this._size = nextSize;
+    if (nextSize > 0) {
+      const lastNode = nodes[nextSize];
+      const lastPrio = prios[nextSize];
+      let i = 0;
+      const half = nextSize >> 1;
+      while (i < half) {
+        let best = (i << 1) + 1;
+        const right = best + 1;
+        if (right < nextSize && prios[right] < prios[best]) best = right;
+        if (lastPrio <= prios[best]) break;
+        nodes[i] = nodes[best];
+        prios[i] = prios[best];
+        i = best;
+      }
+      nodes[i] = lastNode;
+      prios[i] = lastPrio;
+    }
+    return topNode;
+  }
+}
+
+function _localFastHaversineKm(lat1, lon1, lat2, lon2) {
+  const la1 = +lat1;
+  const lo1 = +lon1;
+  const la2 = +lat2;
+  const lo2 = +lon2;
+  if (!Number.isFinite(la1) || !Number.isFinite(lo1) || !Number.isFinite(la2) || !Number.isFinite(lo2)) return 0;
+  const dLat = (la2 - la1) * DEG2RAD;
+  const dLon = (lo2 - lo1) * DEG2RAD;
+  const sLat = Math.sin(dLat * 0.5);
+  const sLon = Math.sin(dLon * 0.5);
+  const a = sLat * sLat + Math.cos(la1 * DEG2RAD) * Math.cos(la2 * DEG2RAD) * sLon * sLon;
+  return 6371.0 * 2.0 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0.0, 1.0 - a)));
+}
+
+export let FlatMinHeap = _LocalFlatMinHeap;
+export let fastHaversineKm = _localFastHaversineKm;
+
+// Асинхронная подгрузка FlatMinHeap и fastHaversineKm из ../../core/wasm-math.js?v=2.9.2-r261
+// (совместима как с браузером и Webpack, так и с data:-модулями в тестах Node.js)
+const _wasmMathLoadPromise = (async () => {
+  try {
+    const mod = await import(/* webpackMode: "eager" */ '../../core/wasm-math.js?v=2.9.2-r261');
+    if (mod?.FlatMinHeap) FlatMinHeap = mod.FlatMinHeap;
+    if (mod?.fastHaversineKm) fastHaversineKm = mod.fastHaversineKm;
+    return mod;
+  } catch (_e) {
+    try {
+      if (typeof process !== 'undefined' && process.versions?.node) {
+        const dynImport = Function('m', 'return import(m)');
+        const fsMod = await dynImport('node:fs');
+        const pathMod = await dynImport('node:path');
+        const wasmPath = pathMod.resolve(process.cwd(), 'js/core/wasm-math.js');
+        if (fsMod.existsSync(wasmPath)) {
+          const src = fsMod.readFileSync(wasmPath, 'utf8');
+          const mod = await dynImport('data:text/javascript;base64,' + Buffer.from(src, 'utf8').toString('base64'));
+          if (mod?.FlatMinHeap) FlatMinHeap = mod.FlatMinHeap;
+          if (mod?.fastHaversineKm) fastHaversineKm = mod.fastHaversineKm;
+          return mod;
+        }
+      }
+    } catch (_e2) {}
+    return null;
+  }
+})();
+
+function _normLL(pt) {
+  if (Array.isArray(pt) && pt.length >= 2) return [+pt[0], +pt[1]];
+  if (pt && typeof pt === 'object' && Number.isFinite(+pt.lat) && Number.isFinite(+(pt.lon ?? pt.lng))) {
+    return [+pt.lat, +(pt.lon ?? pt.lng)];
+  }
+  return null;
+}
 
 export function makeProj(lat0, lon0) {
   const cos0 = Math.cos(lat0 * DEG2RAD);
@@ -27,12 +151,15 @@ export function makeProj(lat0, lon0) {
 }
 
 export function chooseGrid(a, b, padRatio = 0.35, minPadM = 1200, maxCells = 140000) {
-  const lat0 = (a[0] + b[0]) / 2;
-  const lon0 = (a[1] + b[1]) / 2;
+  const ptA = _normLL(a) || [0, 0];
+  const ptB = _normLL(b) || [0, 0];
+  const lat0 = (ptA[0] + ptB[0]) / 2;
+  const lon0 = (ptA[1] + ptB[1]) / 2;
   const proj = makeProj(lat0, lon0);
-  const [ax, ay] = proj.toM(a[0], a[1]);
-  const [bx, by] = proj.toM(b[0], b[1]);
+  const [ax, ay] = proj.toM(ptA[0], ptA[1]);
+  const [bx, by] = proj.toM(ptB[0], ptB[1]);
   const distM = Math.hypot(bx - ax, by - ay);
+  const directKm = fastHaversineKm(ptA[0], ptA[1], ptB[0], ptB[1]);
   const padM = Math.max(minPadM, distM * padRatio);
 
   const minX = Math.min(ax, bx) - padM;
@@ -55,6 +182,8 @@ export function chooseGrid(a, b, padRatio = 0.35, minPadM = 1200, maxCells = 140
 
   return {
     proj,
+    lat0,
+    lon0,
     minX,
     minY,
     maxX,
@@ -62,6 +191,7 @@ export function chooseGrid(a, b, padRatio = 0.35, minPadM = 1200, maxCells = 140
     cellM,
     cols,
     rows,
+    directKm,
     bboxStr,
     toCell(lat, lon) {
       const [x, y] = proj.toM(lat, lon);
@@ -344,11 +474,16 @@ export function astarGrid(grid, cols, rows, startCell, goalCell, shoreDist = nul
   came.fill(-1);
   const closed = new Uint8Array(n);
 
+  const gx = goalCell[0];
+  const gy = goalCell[1];
   const h = (cx, cy) => {
-    const dx = Math.abs(goalCell[0] - cx), dy = Math.abs(goalCell[1] - cy);
-    return hMin * (dx + dy + (Math.SQRT2 - 2) * Math.min(dx, dy));
+    const dx = Math.abs(gx - cx);
+    const dy = Math.abs(gy - cy);
+    return hMin * (dx + dy + (Math.SQRT2 - 2) * (dx < dy ? dx : dy));
   };
-  const heap = new MinHeap();
+
+  // Используем FlatMinHeap из ../../core/wasm-math.js?v=2.9.2-r261 без аллокаций массивов в куче JS
+  const heap = new FlatMinHeap(Math.min(65536, Math.max(1024, n >> 2)));
   gScore[sIdx] = 0;
   heap.push(sIdx, h(startCell[0], startCell[1]));
 
@@ -358,7 +493,9 @@ export function astarGrid(grid, cols, rows, startCell, goalCell, shoreDist = nul
   ];
 
   while (heap.size > 0) {
-    const [cur] = heap.pop();
+    const popped = heap.pop();
+    const cur = Array.isArray(popped) ? popped[0] : popped;
+    if (cur < 0) break;
     if (cur === gIdx) {
       const path = [];
       let p = cur;
@@ -373,10 +510,14 @@ export function astarGrid(grid, cols, rows, startCell, goalCell, shoreDist = nul
     closed[cur] = 1;
 
     const cx = cur % cols;
-    const cy = Math.floor(cur / cols);
+    const cy = (cur / cols) | 0;
     const curG = gScore[cur];
 
-    for (const [dx, dy, stepLen] of DIRS) {
+    for (let d = 0; d < 8; d++) {
+      const dir = DIRS[d];
+      const dx = dir[0];
+      const dy = dir[1];
+      const stepLen = dir[2];
       const nx = cx + dx;
       const ny = cy + dy;
       if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue;
@@ -447,11 +588,12 @@ const _gridOverpassCache = new Map();
 export function buildCostGridFromElements(G, elements, mode = 'boat', iceState = 'open_water', diag = null) {
   const n = G.cols * G.rows;
   const grid = new Float32Array(n);
+  const safeElements = Array.isArray(elements) ? elements : [];
 
   if (mode === 'boat') {
     grid.fill(Infinity);
     // 1. Площадные водоёмы (relations + closed ways)
-    for (const el of elements) {
+    for (const el of safeElements) {
       const t = el.tags || {};
       const isWaterArea = t.natural === 'water' || t.waterway === 'riverbank' || t.landuse === 'reservoir' || t.water;
       if (!isWaterArea) continue;
@@ -469,7 +611,7 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
       }
     }
     // 2. Линейные реки, протоки и судовой ход
-    for (const el of elements) {
+    for (const el of safeElements) {
       const t = el.tags || {};
       if (el.type !== 'way' || !Array.isArray(el.geometry) || el.geometry.length < 2) continue;
       if (t.waterway === 'fairway') {
@@ -482,7 +624,7 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
       }
     }
     // 3. Плотины, дамбы и водопады — жёсткий барьер
-    for (const el of elements) {
+    for (const el of safeElements) {
       const t = el.tags || {};
       if (t.waterway === 'weir' || t.waterway === 'dam' || t.waterway === 'waterfall') {
         if (Array.isArray(el.geometry) && el.geometry.length >= 2) {
@@ -493,12 +635,19 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
         }
       }
     }
+    if (G && typeof G === 'object') {
+      G.costGrid = grid;
+      G.elements = safeElements;
+      G.mode = mode;
+      G.iceState = iceState;
+      if (diag) G.ringDiag = diag;
+    }
     return grid;
   }
 
   if (mode === 'offroad') {
     grid.fill(1.2);
-    for (const el of elements) {
+    for (const el of safeElements) {
       const t = el.tags || {};
       let polyCost = null;
       if (t.natural === 'water' || t.waterway === 'riverbank' || t.landuse === 'reservoir') polyCost = Infinity;
@@ -512,12 +661,19 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
         fillFeature(grid, G, [el.geometry.map(pt => [pt.lat, pt.lon])], [], polyCost, 'set');
       }
     }
-    for (const el of elements) {
+    for (const el of safeElements) {
       const t = el.tags || {};
       if (el.type !== 'way' || !Array.isArray(el.geometry) || el.geometry.length < 2) continue;
       const line = el.geometry.map(pt => [pt.lat, pt.lon]);
       if (t.highway) stampLine(grid, G, line, 1, 0.5, 'min');
       else if (t.waterway === 'river' || t.waterway === 'canal') stampLine(grid, G, line, 1, Infinity, 'set');
+    }
+    if (G && typeof G === 'object') {
+      G.costGrid = grid;
+      G.elements = safeElements;
+      G.mode = mode;
+      G.iceState = iceState;
+      if (diag) G.ringDiag = diag;
     }
     return grid;
   }
@@ -528,7 +684,7 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
   const iceCost = iceState === 'ice_safe' ? 1.0 : (iceState === 'ice_slush' ? 1.35 : Infinity);
 
   // 1. Природные зоны (лес, болото, вода)
-  for (const el of elements) {
+  for (const el of safeElements) {
     const t = el.tags || {};
     let polyCost = null;
     if (t.natural === 'water' || t.waterway === 'riverbank' || t.landuse === 'reservoir') {
@@ -551,7 +707,7 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
   }
 
   // 2. Зимники, просеки и дороги
-  for (const el of elements) {
+  for (const el of safeElements) {
     const t = el.tags || {};
     if (el.type !== 'way' || !Array.isArray(el.geometry) || el.geometry.length < 2) continue;
     const line = el.geometry.map(pt => [pt.lat, pt.lon]);
@@ -567,7 +723,7 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
   }
 
   // 3. Здания и заборы — жёсткий барьер
-  for (const el of elements) {
+  for (const el of safeElements) {
     const t = el.tags || {};
     if (t.building || t.barrier === 'fence' || t.barrier === 'wall') {
       if (el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length >= 3 && t.building) {
@@ -577,47 +733,28 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
       }
     }
   }
+
+  if (G && typeof G === 'object') {
+    G.costGrid = grid;
+    G.elements = safeElements;
+    G.mode = mode;
+    G.iceState = iceState;
+    if (diag) G.ringDiag = diag;
+  }
   return grid;
 }
 
-export async function routeOnGrid(a, b, mode = 'boat', opts = {}) {
-  const {
-    iceState = 'open_water',
-    queryOverpass = null,
-    getElements = null,
-    offline = false,
-    padRatio = mode === 'boat' ? 0.35 : 0.30,
-    minPadM = 1200,
-    maxCells = 140000
-  } = opts;
+export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
+  const a = _normLL(startLL);
+  const b = _normLL(goalLL);
+  if (!G || !grid || !a || !b) return null;
 
-  if (!Array.isArray(a) || !Array.isArray(b)) return null;
-  const G = chooseGrid(a, b, padRatio, minPadM, maxCells);
-  const cacheKey = `${mode}|${iceState}|${G.bboxStr}`;
-  let elements = _gridOverpassCache.get(cacheKey);
-  let fetchMs = 0;
+  const mode = opts.mode || G.mode || 'boat';
+  const iceState = opts.iceState || G.iceState || 'open_water';
+  const elements = Array.isArray(opts.elements) ? opts.elements : (Array.isArray(G.elements) ? G.elements : []);
+  const unclosedRings = opts.unclosedRings ?? G.ringDiag?.unclosedRings ?? 0;
+  const fetchMs = opts.fetchMs || 0;
 
-  if (!elements) {
-    if (offline) return null;
-    const t0 = Date.now();
-    if (typeof getElements === 'function') {
-      elements = await getElements(G, mode);
-    } else if (typeof queryOverpass === 'function') {
-      const q = mode === 'boat'
-        ? `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr}););out geom;`
-        : `[out:json][timeout:8];(way["highway"~"^(track|path|winter_road|service|unclassified|residential)$"](${G.bboxStr});way["winter_road"="yes"](${G.bboxStr});way["ice_road"="yes"](${G.bboxStr});way["man_made"="cutline"](${G.bboxStr});way["natural"~"^(water|wood|wetland)$"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"~"^(forest|reservoir)$"](${G.bboxStr});way["building"](${G.bboxStr});way["barrier"~"^(fence|wall)$"](${G.bboxStr}););out geom;`;
-      const data = await queryOverpass(q, 5500);
-      elements = data?.elements;
-    } else {
-      return null;
-    }
-    fetchMs = Date.now() - t0;
-    if (!Array.isArray(elements) || elements.length === 0) return null;
-    _gridOverpassCache.set(cacheKey, elements);
-  }
-
-  const ringDiag = { unclosedRings: 0 };
-  const grid = buildCostGridFromElements(G, elements, mode, iceState, ringDiag);
   const rawStart = G.toCell(a[0], a[1]);
   const rawGoal = G.toCell(b[0], b[1]);
   const snapMaxCells = mode === 'boat' ? Math.max(6, Math.ceil(1500 / G.cellM)) : 18;
@@ -648,12 +785,18 @@ export async function routeOnGrid(a, b, mode = 'boat', opts = {}) {
     points[points.length - 1] = [b[0], b[1]];
   }
 
+  let distanceKm = 0;
+  for (let i = 1; i < points.length; i++) {
+    distanceKm += fastHaversineKm(points[i - 1][0], points[i - 1][1], points[i][0], points[i][1]);
+  }
+
   const warnings = [];
   if (mode === 'snowmobile' && iceState === 'ice_slush') {
     warnings.push('На водоёмах возможна наледь (слуд), движение по льду с осторожностью.');
   }
   return {
     points,
+    distanceKm: Number(distanceKm.toFixed(3)),
     stats: {
       cols: G.cols,
       rows: G.rows,
@@ -662,9 +805,185 @@ export async function routeOnGrid(a, b, mode = 'boat', opts = {}) {
       snapStartM,
       snapGoalM,
       elements: elements.length,
-      unclosedRings: ringDiag.unclosedRings,
-      fetchMs
+      unclosedRings,
+      fetchMs,
+      distanceKm: Number(distanceKm.toFixed(3))
     },
     warnings
   };
+}
+
+export function routeOnGrid(a, b, mode = 'boat', opts = {}) {
+  // Поддержка синхронного вызова routeOnGrid(G, startLL, goalLL, opts) или routeOnGrid(G, costGrid, startLL, goalLL, opts)
+  if (a && typeof a === 'object' && !Array.isArray(a) && typeof a.cols === 'number' && typeof a.rows === 'number') {
+    const G = a;
+    if (b instanceof Float32Array || b instanceof Float64Array) {
+      const startLL = mode;
+      const goalLL = opts;
+      const extraOpts = arguments[4] || {};
+      return solveRouteOnPreparedGrid(G, b, startLL, goalLL, extraOpts);
+    }
+    const startLL = b;
+    const goalLL = mode;
+    const extraOpts = (opts && typeof opts === 'object') ? opts : {};
+    const modeName = extraOpts.mode || G.mode || 'boat';
+    const iceState = extraOpts.iceState || G.iceState || 'open_water';
+    const ringDiag = { unclosedRings: G.ringDiag?.unclosedRings || 0 };
+    const grid = extraOpts.grid || extraOpts.costGrid || G.costGrid ||
+      buildCostGridFromElements(G, extraOpts.elements || G.elements || [], modeName, iceState, ringDiag);
+    return solveRouteOnPreparedGrid(G, grid, startLL, goalLL, {
+      ...extraOpts,
+      mode: modeName,
+      iceState,
+      unclosedRings: ringDiag.unclosedRings
+    });
+  }
+
+  // Поддержка вызова routeOnGrid(a, b, elementsArray, opts)
+  if (Array.isArray(mode)) {
+    const elementsArr = mode;
+    const extraOpts = (opts && typeof opts === 'object') ? opts : {};
+    const modeName = extraOpts.mode || 'boat';
+    const iceState = extraOpts.iceState || 'open_water';
+    const padRatio = extraOpts.padRatio ?? (modeName === 'boat' ? 0.35 : 0.30);
+    const minPadM = extraOpts.minPadM ?? 1200;
+    const maxCells = extraOpts.maxCells ?? 140000;
+    const ptA = _normLL(a);
+    const ptB = _normLL(b);
+    if (!ptA || !ptB) return null;
+    const G = extraOpts.G || chooseGrid(ptA, ptB, padRatio, minPadM, maxCells);
+    const ringDiag = { unclosedRings: 0 };
+    const grid = buildCostGridFromElements(G, elementsArr, modeName, iceState, ringDiag);
+    return solveRouteOnPreparedGrid(G, grid, ptA, ptB, {
+      ...extraOpts,
+      mode: modeName,
+      iceState,
+      elements: elementsArr,
+      unclosedRings: ringDiag.unclosedRings
+    });
+  }
+
+  // Поддержка вызова routeOnGrid(a, b, optsObject)
+  let actualMode = typeof mode === 'string' ? mode : 'boat';
+  let actualOpts = (opts && typeof opts === 'object') ? opts : {};
+  if (mode && typeof mode === 'object' && !Array.isArray(mode)) {
+    actualOpts = mode;
+    actualMode = actualOpts.mode || 'boat';
+  }
+
+  return _routeOnGridAsyncInternal(a, b, actualMode, actualOpts);
+}
+
+async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
+  await _wasmMathLoadPromise;
+  const {
+    iceState = 'open_water',
+    queryOverpass = null,
+    getElements = null,
+    elements: providedElements = null,
+    offline = false,
+    padRatio = mode === 'boat' ? 0.35 : 0.30,
+    minPadM = 1200,
+    maxCells = 140000
+  } = opts;
+
+  const ptA = _normLL(a);
+  const ptB = _normLL(b);
+  if (!ptA || !ptB) return null;
+  const G = opts.G || chooseGrid(ptA, ptB, padRatio, minPadM, maxCells);
+  const cacheKey = `${mode}|${iceState}|${G.bboxStr}`;
+  let elements = Array.isArray(providedElements) && providedElements.length > 0
+    ? providedElements
+    : _gridOverpassCache.get(cacheKey);
+  let fetchMs = 0;
+
+  if (!elements) {
+    if (offline) return null;
+    const t0 = Date.now();
+    if (typeof getElements === 'function') {
+      elements = await getElements(G, mode);
+    } else if (typeof queryOverpass === 'function') {
+      const q = mode === 'boat'
+        ? `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr}););out geom;`
+        : `[out:json][timeout:8];(way["highway"~"^(track|path|winter_road|service|unclassified|residential)$"](${G.bboxStr});way["winter_road"="yes"](${G.bboxStr});way["ice_road"="yes"](${G.bboxStr});way["man_made"="cutline"](${G.bboxStr});way["natural"~"^(water|wood|wetland)$"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"~"^(forest|reservoir)$"](${G.bboxStr});way["building"](${G.bboxStr});way["barrier"~"^(fence|wall)$"](${G.bboxStr}););out geom;`;
+      const data = await queryOverpass(q, 5500);
+      elements = data?.elements;
+    } else {
+      return null;
+    }
+    fetchMs = Date.now() - t0;
+    if (!Array.isArray(elements) || elements.length === 0) return null;
+    _gridOverpassCache.set(cacheKey, elements);
+  }
+
+  const ringDiag = { unclosedRings: 0 };
+  const grid = buildCostGridFromElements(G, elements, mode, iceState, ringDiag);
+  return solveRouteOnPreparedGrid(G, grid, ptA, ptB, {
+    ...opts,
+    mode,
+    iceState,
+    elements,
+    unclosedRings: ringDiag.unclosedRings,
+    fetchMs
+  });
+}
+
+/**
+ * Асинхронный расчёт маршрута по сетке A* (с поддержкой фонового воркера compute-bridge.js).
+ * Поддерживает сигнатуры:
+ * - routeOnGridAsync(G, startLL, goalLL, opts = {})
+ * - routeOnGridAsync(startLL, goalLL, modeOrElements, opts = {})
+ */
+export async function routeOnGridAsync(G, startLL, goalLL, opts = {}) {
+  await _wasmMathLoadPromise;
+
+  // Если первый аргумент — подготовленная сетка G (chooseGrid)
+  if (G && typeof G === 'object' && !Array.isArray(G) && typeof G.cols === 'number' && typeof G.rows === 'number') {
+    const a = _normLL(startLL);
+    const b = _normLL(goalLL);
+    if (!a || !b) return null;
+    const extraOpts = (opts && typeof opts === 'object') ? opts : {};
+    const elements = Array.isArray(extraOpts.elements)
+      ? extraOpts.elements
+      : (Array.isArray(G.elements) ? G.elements : null);
+
+    if (elements && elements.length > 0 && !extraOpts.grid && !G.costGrid) {
+      try {
+        const bridgeMod = await import(/* webpackMode: "eager" */ '../../core/compute-bridge.js?v=2.9.2-r261').catch(() => null);
+        if (bridgeMod?.routeOnGridViaWorker) {
+          const wRes = await bridgeMod.routeOnGridViaWorker(a, b, elements, extraOpts);
+          if (wRes && Array.isArray(wRes.points)) return wRes;
+        }
+      } catch (_e) {}
+    }
+
+    const modeName = extraOpts.mode || G.mode || 'boat';
+    const iceState = extraOpts.iceState || G.iceState || 'open_water';
+    const ringDiag = { unclosedRings: G.ringDiag?.unclosedRings || 0 };
+    const grid = extraOpts.grid || extraOpts.costGrid || G.costGrid ||
+      buildCostGridFromElements(G, elements || [], modeName, iceState, ringDiag);
+    return solveRouteOnPreparedGrid(G, grid, a, b, {
+      ...extraOpts,
+      mode: modeName,
+      iceState,
+      elements: elements || [],
+      unclosedRings: ringDiag.unclosedRings
+    });
+  }
+
+  // Если вызвано как routeOnGridAsync(a, b, modeOrElements, opts)
+  const a = _normLL(G);
+  const b = _normLL(startLL);
+  if (!a || !b) return null;
+  if (Array.isArray(goalLL)) {
+    try {
+      const bridgeMod = await import(/* webpackMode: "eager" */ '../../core/compute-bridge.js?v=2.9.2-r261').catch(() => null);
+      if (bridgeMod?.routeOnGridViaWorker) {
+        const wRes = await bridgeMod.routeOnGridViaWorker(a, b, goalLL, opts);
+        if (wRes && Array.isArray(wRes.points)) return wRes;
+      }
+    } catch (_e) {}
+    return routeOnGrid(a, b, goalLL, opts);
+  }
+  return _routeOnGridAsyncInternal(a, b, typeof goalLL === 'string' ? goalLL : 'boat', (opts && typeof opts === 'object') ? opts : {});
 }

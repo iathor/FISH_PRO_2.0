@@ -76,8 +76,8 @@ test('3.3 Регулярка шлюз тайлов блокирует чужие
 
 test('3.4 & 4.8 Единый источник версии VERSION (2.9.0 r240) синхронизирован во всех файлах и ссылка на APK валидна', () => {
   assert.equal(verData.version, '2.9.2');
-  assert.equal(verData.revision, 'r260');
-  assert.equal(verData.versionCode, 293260);
+  assert.equal(verData.revision, 'r261');
+  assert.equal(verData.versionCode, 293261);
 
   const vJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const apkVJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apk/apk-version.json'), 'utf8'));
@@ -376,7 +376,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
 
-  assert.equal(verJson.fullVersion, '2.9.2-r260', 'В VERSION должен быть fullVersion 2.9.2-r260');
+  assert.equal(verJson.fullVersion, '2.9.2-r261', 'В VERSION должен быть fullVersion 2.9.2-r261');
   assert.equal(rtSrc, bundleSrc, 'app-runtime.js и js/app.bundle.js должны быть идентичны');
   for (const sym of ['transform-origin:14px 27px;', 'fcWeatherRoadStormCard', 'fcWeatherHourlyWaveCard', '_klevTouchStart', '__KLEV_STARTUP_GPS_SYNCED__']) {
     assert.ok(rtSrc.includes(sym), `В скомпилированном app-runtime.js отсутствует ${sym}`);
@@ -385,7 +385,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   assert.ok(layoutCss.includes('img.leaflet-marker-icon') && idxHtml.includes('img.leaflet-marker-icon'), 'Синий дефолтный img.leaflet-marker-icon должен скрываться на мобильных через CSS');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(idxHtml), 'В index.html не должно быть transform: none для #mapBox');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(kpHtml), 'В kp-control-89.html не должно быть transform: none для #mapBox');
-  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r260"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
+  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r261"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
   assert.ok(stringsXml.includes('Клёв ПРО 2.0'), 'В strings.xml должно быть имя Клёв ПРО 2.0');
   assert.ok(mainJava.includes('compassWanted = true') && mainJava.includes('TYPE_MAGNETIC_FIELD'), 'В MainActivity.java должен быть включён компас с резервом TYPE_MAGNETIC_FIELD');
   assert.ok(wf.includes('/tmp/klev-android-user') && wf.includes('/tmp/klev-android-admin'), 'Workflow должен собирать User и Admin APK в изолированных директориях');
@@ -588,10 +588,10 @@ test('r255: закрытие всех 9 пунктов глубокой инсп
   assert.ok(adminJs.includes('setChatUiState') && adminJs.includes('setChatUiState({ isFullScreenChatOpen: false })'), 'В admin.module.js должен вызываться сеттер setChatUiState');
 
   // 3. Синхронизация buildNumber === 255 и getAppBuildNumber() -> 255
-  assert.equal(verJson.buildNumber, 260, 'buildNumber в version.json должен быть 260');
-  assert.equal(apkVerJson.buildNumber, 260, 'buildNumber в apk/apk-version.json должен быть 260');
-  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 260;') && configJs.includes('"buildNumber": 260'), 'В config.js должен быть APP_BUILD_NUMBER = 259');
-  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+260;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 259');
+  assert.equal(verJson.buildNumber, 261, 'buildNumber в version.json должен быть 261');
+  assert.equal(apkVerJson.buildNumber, 261, 'buildNumber в apk/apk-version.json должен быть 261');
+  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 261;') && configJs.includes('"buildNumber": 261'), 'В config.js должен быть APP_BUILD_NUMBER = 259');
+  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+261;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 259');
   assert.ok(gatewayJava.includes('KlevPro/2.9.2'), 'В LocalGatewayClient.java должен быть User-Agent KlevPro/2.9.2');
 
   // 4. prevUserPos и remMeters <= 25 в geo.module.js
@@ -755,11 +755,11 @@ test('r259: защита ключей GEMINI_CONFIG_V2 / GEMINI_KEYS_VAULT_V2 в
 
   // Побайтовая идентичность корневого воркера и bot/cloudflare-worker-bot.js + синхронизация Android assets/www
   assert.equal(workerJs, botWorkerJs, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
-  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r260";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
-  assert.ok(wwwIdx.includes('2.9.2-r260'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.fullVersion, '2.9.2-r260', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.buildNumber, 260, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 259');
-  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 260;') && wwwCfg.includes('2.9.2-r260'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
+  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r261";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
+  assert.ok(wwwIdx.includes('2.9.2-r261'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.fullVersion, '2.9.2-r261', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.buildNumber, 261, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 261');
+  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 261;') && wwwCfg.includes('2.9.2-r261'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
 
   // 1. Защита и восстановление всех 3 слотов apiKeys в applyParsedGeminiConfigToStore, syncFreshGeminiConfigFromD1 и persistSystemMeta
   assert.ok(
@@ -889,8 +889,8 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
   const basinsJs = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
 
   assert.ok(mainJava.includes('webView.clearCache(true);'), 'В MainActivity.java должен вызываться webView.clearCache(true) для сброса HTTP/JS-байткод кэша WebView');
-  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r260_fix2';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r260_fix2');
-  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r260_fix2';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r260_fix2');
+  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r261_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r261_clean');
+  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r261_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r261_clean');
   assert.ok(wfYml.includes('find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip"'), 'В build-android-apk.yml должна работать динамическая распаковка любых архивов FISH_PRO_2.0*.zip');
   assert.ok(storeJs.includes('const validSavedFish = FISH_DB.some(') && storeJs.includes('const initPinnedDays ='), 'В store.js должны быть защитные проверки сохраненного состояния');
   assert.ok(basinsJs.includes("filter(item => item && typeof item === 'object'"), 'В basins.js должна быть фильтрация некорректных элементов в rankSpeciesWithUserPriority');
@@ -1022,5 +1022,206 @@ test('r260: закрытие всех 9 пунктов FISHING/BUGS (замок 
     wxJs.includes('weather-sticky-header'),
     'На экране Погоды лента дат #weatherDaysStrip должна сохранять scrollLeft и быть закреплена в sticky-шапке'
   );
+});
+
+test('r261: Фаза 1 модернизации — вычислительное ядро WebAssembly/TypedArrays (wasm-math), фоновый движок (klev-compute.worker + compute-bridge), декомпозиция geo.nav-guidance, geo.offline-tiles, auth.session и контракты contracts.js', async () => {
+  const requiredNewFiles = [
+    'js/core/wasm-math.js',
+    'js/workers/klev-compute.worker.js',
+    'js/core/compute-bridge.js',
+    'js/modules/geo/geo.nav-guidance.js',
+    'js/modules/geo/geo.offline-tiles.js',
+    'js/core/auth.session.js',
+    'js/core/contracts.d.ts',
+    'js/core/contracts.js',
+  ];
+  for (const rel of requiredNewFiles) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `Файл Фазы 1 должен существовать: ${rel}`);
+    assert.ok(
+      fs.existsSync(path.join(ROOT, 'android/app/src/main/assets/www', rel)),
+      `Файл Фазы 1 должен быть синхронизирован в android/app/src/main/assets/www/${rel}`
+    );
+  }
+
+  function loadEsmGraph(entryRelPath, cache = new Map()) {
+    const absPath = path.resolve(ROOT, entryRelPath);
+    if (cache.has(absPath)) return cache.get(absPath);
+    let code = fs.readFileSync(absPath, 'utf8');
+    const dir = path.dirname(absPath);
+    code = code.replace(/(from\s+['"])(\.[^'"]+)(['"])/g, (_m, p1, rel, p3) => {
+      const cleanRel = rel.split('?')[0];
+      const depAbs = path.resolve(dir, cleanRel);
+      const depDataUrl = loadEsmGraph(depAbs, cache);
+      return `${p1}${depDataUrl}${p3}`;
+    });
+    const dataUrl = 'data:text/javascript;base64,' + Buffer.from(code, 'utf8').toString('base64');
+    cache.set(absPath, dataUrl);
+    return dataUrl;
+  }
+
+  const cache = new Map();
+  const wasmMath = await import(loadEsmGraph('js/core/wasm-math.js', cache));
+  const computeBridge = await import(loadEsmGraph('js/core/compute-bridge.js', cache));
+  const navGuidance = await import(loadEsmGraph('js/modules/geo/geo.nav-guidance.js', cache));
+  const offlineTiles = await import(loadEsmGraph('js/modules/geo/geo.offline-tiles.js', cache));
+  const authSession = await import(loadEsmGraph('js/core/auth.session.js', cache));
+  const contracts = await import(loadEsmGraph('js/core/contracts.js', cache));
+  const gridRouter = await import(loadEsmGraph('js/modules/geo/grid-router.js', cache));
+  const boatRouter = await import(loadEsmGraph('js/modules/geo/boat-router.js', cache));
+  const geoRouting = await import(loadEsmGraph('js/modules/geo/geo.routing.js', cache));
+
+  // 1.1 WebAssembly + TypedArrays (wasm-math.js)
+  assert.equal(wasmMath.WASM_MATH_BYTES instanceof Uint8Array, true, 'WASM_MATH_BYTES должен быть Uint8Array');
+  assert.equal(WebAssembly.validate(wasmMath.WASM_MATH_BYTES), true, 'WASM_MATH_BYTES должен проходить WebAssembly.validate');
+  assert.equal(wasmMath.isWasmMathActive(), true, 'isWasmMathActive() должен возвращать true');
+  assert.equal(wasmMath.clampCost(150, 10, 100), 100);
+  assert.ok(Math.abs(wasmMath.sqDistScale(3, 4, 1) - 25) < 1e-6);
+  assert.ok(Math.abs(wasmMath.octileHeuristic(3, 4) - (3 * Math.SQRT2 + 1)) < 1e-5);
+
+  const heap = new wasmMath.FlatMinHeap(16);
+  heap.push(11, 42.5);
+  heap.push(22, 9.25);
+  heap.push(33, 18.0);
+  assert.equal(heap.size, 3);
+  assert.equal(heap.isEmpty(), false);
+  assert.equal(heap.pop(), 22);
+  assert.equal(heap.pop(), 33);
+  assert.equal(heap.pop(), 11);
+  assert.equal(heap.isEmpty(), true);
+
+  const dKm = wasmMath.fastHaversineKm(66.08, 76.68, 66.18, 76.68);
+  assert.ok(dKm > 10.5 && dKm < 11.5);
+  const polyFlat = new Float64Array([0, 0, 10, 0, 10, 10, 0, 10]);
+  assert.equal(wasmMath.fastPointInPolygonFlat(5, 5, polyFlat, 0, 4), true);
+  assert.equal(wasmMath.fastPointInPolygonFlat(15, 5, polyFlat, 0, 4), false);
+
+  const linePts = [
+    { lat: 66.0, lon: 76.0 },
+    { lat: 66.05, lon: 76.00001 },
+    { lat: 66.1, lon: 76.0 },
+    { lat: 66.1, lon: 76.2 }
+  ];
+  const simplified = wasmMath.simplifyPolylineDouglasPeuckerFlat(linePts, 0.005);
+  assert.equal(simplified.length, 3);
+
+  // 1.1 Compute Bridge & Worker tasks (PING, PARSE_EXTERNAL_TRACK, GRID_ROUTE_A_STAR, BOAT_ROUTE_TRACE)
+  const pingRes = await computeBridge.runComputeTask('PING', { echo: 'r261' });
+  assert.equal(pingRes.ok, true);
+  assert.equal(pingRes.result.pong, true);
+  assert.equal(pingRes.result.wasmActive, true);
+
+  const gpxSample = '<?xml version="1.0"?><gpx><trk><name>Трек реки Пур</name><trkseg><trkpt lat="66.0800" lon="76.6800"><ele>15</ele></trkpt><trkpt lat="66.0850" lon="76.6900"><ele>16</ele></trkpt><trkpt lat="66.0900" lon="76.7000"><ele>14</ele></trkpt></trkseg></trk></gpx>';
+  const parsedTrack = await geoRouting.parseTrackFromExternalFileAsync(gpxSample, 'pur_track.gpx');
+  assert.equal(parsedTrack.name, 'Трек реки Пур');
+  assert.equal(parsedTrack.points.length, 3);
+  assert.ok(parsedTrack.totalDistKm > 0.8);
+
+  const riverElements = [
+    {
+      type: 'way',
+      id: 701,
+      tags: { natural: 'water', water: 'river' },
+      geometry: [
+        { lat: 66.070, lon: 76.670 },
+        { lat: 66.100, lon: 76.670 },
+        { lat: 66.100, lon: 76.710 },
+        { lat: 66.070, lon: 76.710 },
+        { lat: 66.070, lon: 76.670 }
+      ]
+    }
+  ];
+  const gridAsyncRes = await gridRouter.routeOnGridAsync(
+    { lat: 66.075, lon: 76.680 },
+    { lat: 66.095, lon: 76.700 },
+    riverElements,
+    { N: 64, waterOnly: true }
+  );
+  assert.ok(gridAsyncRes && Array.isArray(gridAsyncRes.points) && gridAsyncRes.points.length >= 2);
+
+  const boatAsyncRes = await boatRouter.traceWaterRouteAsync(66.075, 76.680, 66.095, 76.700, riverElements);
+  assert.ok(boatAsyncRes && Array.isArray(boatAsyncRes.points) && boatAsyncRes.points.length >= 2);
+
+  // 1.2 Декомпозиция geo.nav-guidance.js
+  assert.equal(navGuidance.TRACK_START_PROXIMITY_METERS, 180);
+  assert.equal(navGuidance.ROUTE_FINISH_ARRIVAL_METERS, 25);
+  const prox = navGuidance.evaluateTrackStartProximity({
+    userLat: 66.0801, userLon: 76.6801, startLat: 66.0800, startLon: 76.6800
+  });
+  assert.equal(prox.reachedStart, true);
+  const arr = navGuidance.evaluateRouteArrivalState({
+    userLat: 66.08005, userLon: 76.68005, destLat: 66.0800, destLon: 76.6800
+  });
+  assert.equal(arr.arrived, true);
+  const xte = navGuidance.computeCrossTrackDeviationMeters({
+    userLat: 66.085,
+    userLon: 76.685,
+    points: [{ lat: 66.08, lon: 76.68 }, { lat: 66.09, lon: 76.68 }]
+  });
+  assert.equal(xte.isOffTrack, true);
+  const rev = navGuidance.buildReversedTrackPayload(parsedTrack);
+  assert.equal(rev.reversed, true);
+  assert.equal(rev.points[0].lat, 66.09);
+
+  // 1.2 Декомпозиция geo.offline-tiles.js
+  const coords = offlineTiles.enumerateOfflinePackTileCoords({
+    centerLat: 66.08, centerLon: 76.68, radiusKm: 50, overviewZooms: [7, 8, 9], detailZooms: [14]
+  });
+  assert.ok(coords.length > 10);
+  const valPack = offlineTiles.validateOfflinePackRecord({
+    id: 'pack_nur_50',
+    title: 'Новый Уренгой 50 км',
+    centerLat: 66.08,
+    centerLon: 76.68,
+    radiusKm: 50,
+    totalTiles: coords.length,
+    completedTiles: coords.length
+  });
+  assert.equal(valPack.valid, true);
+
+  // 1.2 Декомпозиция auth.session.js
+  assert.equal(authSession.isTemporaryGuestFisherId('FP_89RZ0123'), true);
+  assert.equal(authSession.isTemporaryGuestFisherId('FP_89AAA001'), false);
+  assert.equal(authSession.normalizeFisherId('89vip089'), 'FP_89VIP089');
+  assert.equal(authSession.isAuthenticatedUserProfile({
+    fisherId: 'FP_89AAA001',
+    login: 'antony_thor',
+    sessionToken: 'tok_12345678'
+  }), true);
+  assert.equal(authSession.isOwnerOrAdminProfile({
+    fisherId: 'FP_89VIP089',
+    login: 'iathor',
+    ownerUnlocked: true
+  }), true);
+
+  // 1.3 Строгие контракты contracts.js и contracts.d.ts
+  const dtsText = fs.readFileSync(path.join(ROOT, 'js/core/contracts.d.ts'), 'utf8');
+  assert.ok(
+    dtsText.includes('interface KlevState') &&
+    dtsText.includes('interface UserProfile') &&
+    dtsText.includes('interface RouteTrackPayload') &&
+    dtsText.includes('interface ComputeTaskRequest'),
+    'В contracts.d.ts должны быть описаны ключевые интерфейсы KlevState, UserProfile, RouteTrackPayload, ComputeTaskRequest'
+  );
+  const stOut = contracts.validateStateContract({
+    appMode: 'pro',
+    theme: 'dark',
+    lat: 66.08,
+    lon: 76.68,
+    waterRadiusKm: 120
+  });
+  assert.equal(stOut.appMode, 'pro');
+  assert.equal(stOut.waterRadiusKm, 120);
+  assert.equal(contracts.validateTrackContract(parsedTrack).valid, true);
+  assert.equal(contracts.validateComputeTaskContract({ taskId: 't1', kind: 'PING', payload: {} }).valid, true);
+  assert.equal(contracts.validateSpotContract({ id: 's1', name: 'Яма на Пуре', lat: 66.08, lon: 76.68, category: 'hazard' }).spot.category, 'danger');
+
+  // Проверка подключения модулей в geo.module.js, circle.module.js, circle.api.js, store.js
+  const geoModJs = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+  const circleModJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
+  const circleApiJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.api.js'), 'utf8');
+  const storeJs = fs.readFileSync(path.join(ROOT, 'js/core/store.js'), 'utf8');
+  assert.ok(geoModJs.includes('geo.nav-guidance.js') && geoModJs.includes('geo.offline-tiles.js'), 'В geo.module.js должны быть подключены geo.nav-guidance.js и geo.offline-tiles.js');
+  assert.ok(circleModJs.includes('auth.session.js') && circleApiJs.includes('auth.session.js'), 'В circle.module.js и circle.api.js должен быть подключен auth.session.js');
+  assert.ok(storeJs.includes('auth.session.js') && storeJs.includes('contracts.js'), 'В store.js должны быть подключены auth.session.js и contracts.js');
 });
 

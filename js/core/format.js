@@ -1,4 +1,4 @@
-import { RU } from '../i18n/ru.js?v=2.9.2-r260';
+import { RU } from '../i18n/ru.js?v=2.9.2-r261';
 export function formatLocalYYYYMMDD(dt) {
   const y = dt.getFullYear();
   const m = String(dt.getMonth() + 1).padStart(2, '0');

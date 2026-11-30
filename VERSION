@@ -1,10 +1,10 @@
 {
   "version": "2.9.2",
-  "revision": "r260",
-  "buildNumber": 260,
-  "versionCode": 293260,
-  "displayVersion": "v2.9.2 r260",
-  "fullVersion": "2.9.2-r260",
+  "revision": "r261",
+  "buildNumber": 261,
+  "versionCode": 293261,
+  "displayVersion": "v2.9.2 r261",
+  "fullVersion": "2.9.2-r261",
   "policyVersion": "2026.11.22-v2.9.2",
   "releaseDate": "2026-11-29",
   "date": "29 ноября 2026",
@@ -13,5 +13,5 @@
   "apkUrl": "https://klevpro.ru/apk/klev-pro-v2.9.2.apk",
   "fileSize": "38.8 МБ",
   "versionBranchNote": "Исправлены ошибки, расширена база городов и водоёмов по всем регионам России, уточнены региональные названия рыб и приоритет видов из настроек.",
-  "releaseLabel": "v2.9.2 (r260)"
+  "releaseLabel": "v2.9.2 (r261)"
 }

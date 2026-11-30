@@ -99,23 +99,23 @@ function downloadPhotoCrossPlatform(filename, dataUrl) {
   }
 }
 
-import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r260';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r260';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r260';
-import { events } from '../../core/events.js?v=2.9.2-r260';
-import { router } from '../../core/router.js?v=2.9.2-r260';
-import { storage } from '../../core/storage.js?v=2.9.2-r260';
-import { store } from '../../core/store.js?v=2.9.2-r260';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r260';
-import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r260';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r260';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r260';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r260';
+import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r261';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r261';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r261';
+import { events } from '../../core/events.js?v=2.9.2-r261';
+import { router } from '../../core/router.js?v=2.9.2-r261';
+import { storage } from '../../core/storage.js?v=2.9.2-r261';
+import { store } from '../../core/store.js?v=2.9.2-r261';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r261';
+import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r261';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r261';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r261';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r261';
 const escHtml = escapeHtml;
 let activeLogTab = 'active'; // 'active' | 'trash'
-import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r260';
-import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r260';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r260';
+import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r261';
+import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r261';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r261';
 
 const expandedEntryIds = new Set();
 const filterState = {

@@ -5,11 +5,19 @@
  * выделенная вкладка « Чаты» с отправкой улова, автопривязка и автокопирование ID рыбака FP-XXXXX,
  * закрытый Супер-Админ + управляемая База Администраторов) (Ревизия 2.1.1)
  */
-import { DEFAULT_STATE, getCompatibleMethods, getSeasonalBaitsForContext } from './config.js?v=2.9.2-r260';
-import { storage } from './storage.js?v=2.9.2-r260';
-import { detectBasinByCoords, BASIN_CONFIGS, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../data/basins.js?v=2.9.2-r260';
-import { findNearestRussianSettlement } from '../data/russia-waters.js?v=2.9.2-r260';
-import { FISH_DB } from '../data/species.js?v=2.9.2-r260';
+import { DEFAULT_STATE, getCompatibleMethods, getSeasonalBaitsForContext } from './config.js?v=2.9.2-r261';
+import { storage } from './storage.js?v=2.9.2-r261';
+import { detectBasinByCoords, BASIN_CONFIGS, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../data/basins.js?v=2.9.2-r261';
+import { findNearestRussianSettlement } from '../data/russia-waters.js?v=2.9.2-r261';
+import { FISH_DB } from '../data/species.js?v=2.9.2-r261';
+import {
+  sanitizePersistedSessionProfile,
+  isOwnerOrAdminProfile
+} from './auth.session.js?v=2.9.2-r261';
+import {
+  validateStateContract,
+  validateSpotContract
+} from './contracts.js?v=2.9.2-r261';
 function getActiveDaySeasonContext(state, overrideDays = null, overrideDayIdx = null, overrideIceState = null) {
   const rawDays = overrideDays ?? state?.weatherDays;
   const days = Array.isArray(rawDays) ? rawDays : [];
@@ -174,11 +182,11 @@ function reducer(state, action) {
         : (prevProf.notifSettings || { sos: true, crew: true, circle: true, workshop: true, dm: true, sound: true });
       return {
         ...state,
-        userProfile: {
+        userProfile: sanitizePersistedSessionProfile({
           ...prevProf,
           ...patch,
           notifSettings: nextNotif
-        }
+        })
       };
     }
     case 'HIDE_CIRCLE_ITEM': {
@@ -540,8 +548,14 @@ function reducer(state, action) {
       return { ...state, nearbyWaters: action.payload };
     case 'SET_NEARBY_PLACES':
       return { ...state, nearbyPlaces: action.payload };
-    case 'SET_SAVED_SPOTS':
-      return { ...state, savedSpots: action.payload };
+    case 'SET_SAVED_SPOTS': {
+      const rawList = Array.isArray(action.payload) ? action.payload : [];
+      const validSpots = rawList
+        .map(sp => validateSpotContract(sp))
+        .filter(r => r && r.spot)
+        .map(r => r.spot);
+      return { ...state, savedSpots: validSpots };
+    }
     case 'SET_CATCHES':
       return { ...state, catches: action.payload };
     case 'SAVE_ONBOARDING': {
@@ -583,7 +597,7 @@ function reducer(state, action) {
 const rawSavedSettings = storage.loadSettings() || {};
 const savedLoginLow = String(rawSavedSettings?.userProfile?.login || '').trim().toLowerCase();
 const savedFidUp = String(rawSavedSettings?.userProfile?.fisherId || '').trim().toUpperCase();
-const isOwnerSaved = Boolean(rawSavedSettings?.userProfile?.ownerUnlocked || savedFidUp === 'FP_89VIP089' || savedFidUp === 'FP_FMP089' || savedLoginLow === 'iathor');
+const isOwnerSaved = Boolean(isOwnerOrAdminProfile(rawSavedSettings?.userProfile) || rawSavedSettings?.userProfile?.ownerUnlocked || savedFidUp === 'FP_89VIP089' || savedFidUp === 'FP_FMP089' || savedLoginLow === 'iathor');
 const isOldUnconfirmedDefault = (!rawSavedSettings.hasUserLocation && !isOwnerSaved && (
   rawSavedSettings.locLabel === 'Москва' ||
   rawSavedSettings.locLabel === 'Новый Уренгой' ||
@@ -623,7 +637,7 @@ const initFavorites = saved.favoritesExplicitlySet === true && Array.isArray(sav
 const initAppMode = ['novice', 'angler', 'pro'].includes(saved.appMode)
   ? saved.appMode
   : (['novice', 'angler', 'pro'].includes(saved.userProfile?.appMode) ? saved.userProfile.appMode : 'angler');
-const mergedUserProfile = {
+const mergedUserProfile = sanitizePersistedSessionProfile({
   ...DEFAULT_STATE.userProfile,
   ...(saved.userProfile || {}),
   unlockedCrewKeys: Array.isArray(saved.userProfile?.unlockedCrewKeys) ? saved.userProfile.unlockedCrewKeys : [],
@@ -636,7 +650,7 @@ const mergedUserProfile = {
     ...DEFAULT_STATE.userProfile.notifSettings,
     ...(saved.userProfile?.notifSettings || {})
   }
-};
+});
 const initPinnedDays = (Array.isArray(saved.pinnedDays) && saved.pinnedDays.length > 0)
   ? saved.pinnedDays.filter(d => Number.isInteger(d) && d >= 0 && d <= 9)
   : [...DEFAULT_STATE.pinnedDays];
@@ -683,4 +697,4 @@ const validSavedFish = FISH_DB.some(f => f && f.id === baseInitialState.fishId &
 if (!validSavedFish) {
   baseInitialState.fishId = pickBestFishForLocationContext(baseInitialState);
 }
-export const store = createStore(syncTackleForContext(baseInitialState, false));
+export const store = createStore(validateStateContract(syncTackleForContext(baseInitialState, false)));

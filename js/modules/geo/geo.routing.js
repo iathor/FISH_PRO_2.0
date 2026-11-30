@@ -1,4 +1,4 @@
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r260';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r261';
 
 export const ARC_TRANSPORT_MODES = {
   car: {
@@ -40,6 +40,43 @@ export function calcHaversineKm(lat1, lon1, lat2, lon2) {
   const a = Math.sin(dLat / 2) ** 2 +
     Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
   return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 100000) / 100000;
+}
+
+export function haversineKm(lat1, lon1, lat2, lon2) {
+  return calcHaversineKm(lat1, lon1, lat2, lon2);
+}
+
+export function pointToSegmentDistanceMeters(pLat, pLon, aLat, aLon, bLat, bLon) {
+  let py = +pLat;
+  let px = +pLon;
+  let ay = +aLat;
+  let ax = +aLon;
+  let by = +bLat;
+  let bx = +bLon;
+
+  if (pLat && typeof pLat === 'object') {
+    const p = Array.isArray(pLat) ? { lat: pLat[0], lon: pLat[1] } : pLat;
+    const a = Array.isArray(pLon) ? { lat: pLon[0], lon: pLon[1] } : pLon;
+    const b = Array.isArray(aLat) ? { lat: aLat[0], lon: aLat[1] } : aLat;
+    py = +p?.lat;
+    px = +(p?.lon ?? p?.lng);
+    ay = +a?.lat;
+    ax = +(a?.lon ?? a?.lng);
+    by = +b?.lat;
+    bx = +(b?.lon ?? b?.lng);
+  }
+
+  if (![py, px, ay, ax, by, bx].every(Number.isFinite)) return Infinity;
+  const deg2rad = Math.PI / 180;
+  const earthR = 6371000;
+  const cosLat = Math.cos(((ay + by) * 0.5) * deg2rad);
+  const xP = (px - ax) * deg2rad * earthR * cosLat;
+  const yP = (py - ay) * deg2rad * earthR;
+  const xB = (bx - ax) * deg2rad * earthR * cosLat;
+  const yB = (by - ay) * deg2rad * earthR;
+  const lenSq = xB * xB + yB * yB;
+  const t = lenSq > 1e-9 ? Math.max(0, Math.min(1, (xP * xB + yP * yB) / lenSq)) : 0;
+  return Math.hypot(xP - t * xB, yP - t * yB);
 }
 
 export function calcBearingDeg(lat1, lon1, lat2, lon2) {
@@ -122,8 +159,10 @@ export function _smoothRecordedTrackPoints(rawPts) {
 export function simplifyTrackRdp(points, epsM = 3) {
   return safeModuleRun('geo:routing', () => {
     if (!Array.isArray(points) || points.length < 3) return Array.isArray(points) ? points.slice() : [];
-    const toXY = (p, lat0) => ({ x: p.lon * 111320 * Math.cos(lat0 * Math.PI / 180), y: p.lat * 110540 });
-    const lat0 = points[0].lat;
+    const getLat = (p) => Array.isArray(p) ? +p[0] : +p.lat;
+    const getLon = (p) => Array.isArray(p) ? +p[1] : +(p.lon ?? p.lng);
+    const toXY = (p, lat0) => ({ x: getLon(p) * 111320 * Math.cos(lat0 * Math.PI / 180), y: getLat(p) * 110540 });
+    const lat0 = getLat(points[0]);
     const xy = points.map(p => toXY(p, lat0));
     const keep = new Uint8Array(points.length);
     keep[0] = 1;
@@ -150,17 +189,35 @@ export function simplifyTrackRdp(points, epsM = 3) {
   }, Array.isArray(points) ? points.slice() : []);
 }
 
+export function simplifyTrackPoints(points, epsM = 5.5, maxPoints = 1300) {
+  return safeModuleRun('geo:routing', () => {
+    if (!Array.isArray(points) || points.length <= 2) return Array.isArray(points) ? points.slice() : [];
+    let tolM = Math.max(0.5, Number(epsM) || 5.5);
+    let out = simplifyTrackRdp(points, tolM);
+    const limit = Number(maxPoints) > 2 ? (maxPoints | 0) : 0;
+    let guard = 0;
+    while (limit > 0 && out.length > limit && guard < 15) {
+      tolM = Number((tolM * 1.25).toFixed(2));
+      out = simplifyTrackRdp(points, tolM);
+      guard++;
+    }
+    return out;
+  }, Array.isArray(points) ? points.slice() : []);
+}
+
 export function evaluateRouteSegments(finalPoly, transportMode = 'car', boatGaps = []) {
   return safeModuleRun('geo:routing', () => {
     const pts = Array.isArray(finalPoly) ? finalPoly : [];
     const gaps = (transportMode === 'boat' && Array.isArray(boatGaps)) ? boatGaps : [];
     const isGapSeg = (segIdx) => gaps.some(g => Array.isArray(g) && segIdx >= g[0] && segIdx < g[1]);
+    const ptLat = (p) => Array.isArray(p) ? +p[0] : +p?.lat;
+    const ptLon = (p) => Array.isArray(p) ? +p[1] : +(p?.lon ?? p?.lng);
     let totalKm = 0;
     let waterKm = 0;
     let gapKm = 0;
     const turns = [];
     for (let i = 0; i < pts.length - 1; i++) {
-      const d = calcHaversineKm(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+      const d = calcHaversineKm(ptLat(pts[i]), ptLon(pts[i]), ptLat(pts[i + 1]), ptLon(pts[i + 1]));
       totalKm += d;
       if (isGapSeg(i)) {
         gapKm += d;
@@ -168,8 +225,8 @@ export function evaluateRouteSegments(finalPoly, transportMode = 'car', boatGaps
         waterKm += d;
       }
       if (i > 0 && i < pts.length - 1) {
-        const b1 = calcBearingDeg(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
-        const b2 = calcBearingDeg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+        const b1 = calcBearingDeg(ptLat(pts[i - 1]), ptLon(pts[i - 1]), ptLat(pts[i]), ptLon(pts[i]));
+        const b2 = calcBearingDeg(ptLat(pts[i]), ptLon(pts[i]), ptLat(pts[i + 1]), ptLon(pts[i + 1]));
         const diff = ((b2 - b1 + 540) % 360) - 180;
         if (Math.abs(diff) >= 28) {
           turns.push({
@@ -645,4 +702,34 @@ export function parseTrackFromExternalFileText(fileText, fileName = '') {
     alreadySaved: true,
     status: 'completed'
   };
+}
+
+/**
+ * Асинхронный разбор внешнего файла трека через фоновый вычислительный мост compute-bridge.js.
+ */
+export async function parseTrackFromExternalFileAsync(rawText, fileName = '', options = {}) {
+  let textInput = rawText;
+  if (rawText instanceof ArrayBuffer || ArrayBuffer.isView(rawText)) {
+    textInput = await extractKmlFromKmzBuffer(rawText);
+  }
+  if (!textInput || typeof textInput !== 'string') return null;
+
+  try {
+    let bridgeMod = await import(/* webpackMode: "eager" */ '../../core/compute-bridge.js?v=2.9.2-r261').catch(() => null);
+    if (!bridgeMod && typeof process !== 'undefined' && process.versions?.node) {
+      const dynImport = Function('m', 'return import(m)');
+      const fsMod = await dynImport('node:fs');
+      const pathMod = await dynImport('node:path');
+      const bridgePath = pathMod.resolve(process.cwd(), 'js/core/compute-bridge.js');
+      if (fsMod.existsSync(bridgePath)) {
+        const src = fsMod.readFileSync(bridgePath, 'utf8');
+        bridgeMod = await dynImport('data:text/javascript;base64,' + Buffer.from(src, 'utf8').toString('base64'));
+      }
+    }
+    if (bridgeMod?.parseExternalTrackViaWorker) {
+      return await bridgeMod.parseExternalTrackViaWorker(textInput, fileName, options);
+    }
+  } catch (_e) {}
+
+  return parseTrackFromExternalFileText(textInput, fileName);
 }

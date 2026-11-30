@@ -2,7 +2,7 @@
  * @file basins.js
  * @description Многоуровневая система рыбохозяйственных бассейнов, ихтио-экорегионов (суббассейнов),
  * строгих гео-ареальных фильтров для всех 115 видов рыб по 89 субъектам РФ и 4-уровневого алгоритма
- * приоритетного ранжирования rankSpeciesWithUserPriority (Ревизия 2.9.2 r260).
+ * приоритетного ранжирования rankSpeciesWithUserPriority (Ревизия 2.9.2 r261).
  */
 export const BASIN_CONFIGS = {
   black_azov: { name: 'Черноморско-Азовский бассейн', hasSea: true, spawnShiftWeeks: -2 },

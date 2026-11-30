@@ -1,11 +1,11 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r260';
-import { events } from '../../core/events.js?v=2.9.2-r260';
-import { storage } from '../../core/storage.js?v=2.9.2-r260';
-import { store } from '../../core/store.js?v=2.9.2-r260';
-import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r260';
-import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r260';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r260';
-import { createPill, showToast } from '../../ui/components.js?v=2.9.2-r260';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r261';
+import { events } from '../../core/events.js?v=2.9.2-r261';
+import { storage } from '../../core/storage.js?v=2.9.2-r261';
+import { store } from '../../core/store.js?v=2.9.2-r261';
+import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r261';
+import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r261';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r261';
+import { createPill, showToast } from '../../ui/components.js?v=2.9.2-r261';
 
 function escapeHtml(str) {
   return String(str ?? '')

@@ -1,7 +1,7 @@
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r260';
-import { SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r260';
-import { store } from '../../core/store.js?v=2.9.2-r260';
-import { canUserAccessCrewItem, isCircleItemMine, isCircleItemHidden } from '../circle/circle.module.js?v=2.9.2-r260';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r261';
+import { SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r261';
+import { store } from '../../core/store.js?v=2.9.2-r261';
+import { canUserAccessCrewItem, isCircleItemMine, isCircleItemHidden } from '../circle/circle.module.js?v=2.9.2-r261';
 
 export function normalizeSpotCatKey(rawCat = '') {
   if (rawCat === 'spot' || rawCat === 'hole') return 'bite';

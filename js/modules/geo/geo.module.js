@@ -1,6 +1,6 @@
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r260';
-import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r260';
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r260';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r261';
+import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r261';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r261';
 import {
   ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -14,7 +14,7 @@ import {
   parseTrackTimestampMs,
   extractKmlFromKmzBuffer,
   parseTrackFromExternalFileText
-} from './geo.routing.js?v=2.9.2-r260';
+} from './geo.routing.js?v=2.9.2-r261';
 
 export {
   cleanTrackNameFromFileName,
@@ -33,20 +33,53 @@ import {
   _estimateSatellitesFromAccuracy,
   _gpsFilterIngest as _gpsFilterIngestImpl,
   computeGpsTelemetryStep
-} from './geo.gps.js?v=2.9.2-r260';
+} from './geo.gps.js?v=2.9.2-r261';
 import {
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
   prepareOverlayMarkerLists
-} from './geo.overlays.js?v=2.9.2-r260';
-import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r260';
-import { router } from '../../core/router.js?v=2.9.2-r260';
-import { store } from '../../core/store.js?v=2.9.2-r260';
-import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r260';
-import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r260';
-import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r260';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r260';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r260';
+} from './geo.overlays.js?v=2.9.2-r261';
+import {
+  TRACK_START_PROXIMITY_METERS,
+  ROUTE_FINISH_ARRIVAL_METERS,
+  evaluateTrackStartProximity,
+  evaluateRouteArrivalState,
+  computeCrossTrackDeviationMeters,
+  buildReversedTrackPayload,
+  computeActiveGuidanceTelemetry
+} from './geo.nav-guidance.js?v=2.9.2-r261';
+import {
+  lonLatToTileXY,
+  tileXYToBoundsLatLon,
+  buildOfflinePackBoundsDescriptor,
+  enumerateOfflinePackTileCoords,
+  estimateOfflinePackSizeMb,
+  validateOfflinePackRecord
+} from './geo.offline-tiles.js?v=2.9.2-r261';
+
+export {
+  TRACK_START_PROXIMITY_METERS,
+  ROUTE_FINISH_ARRIVAL_METERS,
+  evaluateTrackStartProximity,
+  evaluateRouteArrivalState,
+  computeCrossTrackDeviationMeters,
+  buildReversedTrackPayload,
+  computeActiveGuidanceTelemetry,
+  lonLatToTileXY,
+  tileXYToBoundsLatLon,
+  buildOfflinePackBoundsDescriptor,
+  enumerateOfflinePackTileCoords,
+  estimateOfflinePackSizeMb,
+  validateOfflinePackRecord
+};
+import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r261';
+import { router } from '../../core/router.js?v=2.9.2-r261';
+import { store } from '../../core/store.js?v=2.9.2-r261';
+import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r261';
+import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r261';
+import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r261';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r261';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r261';
 import {
   RUSSIA_CITIES,
   RUSSIA_WATERS,
@@ -54,10 +87,10 @@ import {
   getNearestRussianSettlements,
   getNearestRussianWaters,
   getWaterTypeShortTag
-} from '../../data/russia-waters.js?v=2.9.2-r260';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r260';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r260';
-import { routeBoatRobust } from './boat-router.js?v=2.9.2-r260';
+} from '../../data/russia-waters.js?v=2.9.2-r261';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r261';
+import { routeOnGrid } from './grid-router.js?v=2.9.2-r261';
+import { routeBoatRobust } from './boat-router.js?v=2.9.2-r261';
 import {
   isVoiceGuidanceScreenEnabled,
   isVoiceGuidanceBackgroundEnabled,
@@ -69,7 +102,7 @@ import {
   formatSpokenRouteDistanceRu as _ttsFormatSpokenRouteDistanceRu,
   _normalizeDistanceTokensForSpeechRu,
   speakRouteGuidanceRu
-} from './geo.tts.js?v=2.9.2-r260';
+} from './geo.tts.js?v=2.9.2-r261';
 import {
   COMPASS_DEADBAND_DEG,
   COMPASS_ROT_DEADBAND_DEG,
@@ -82,11 +115,11 @@ import {
   computeMapRotationStep,
   stabilizeOverlayElement,
   stabilizeMapOverlaysInBox
-} from './geo.compass.js?v=2.9.2-r260';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r260';
-import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r260';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r260';
-import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r260';
+} from './geo.compass.js?v=2.9.2-r261';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r261';
+import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r261';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r261';
+import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r261';
 // ============================================================================
 // АВТОНОМНОЕ ЯДРО, РЕПРОЕКТОР EPSG:3395 И ИНСПЕКТОР ПРОВЕРКИ ОФЛАЙН-КАРТ (ФАЗА 1 • v2)
 // Хранение в формате инлайн-DataURL (100% сохранность после перезапуска Android WebView)
@@ -462,17 +495,8 @@ function latDegToGlobalPixelY3857(latDeg, z) {
 }
 
 export function computeBoundingBoxForRadiusKm(lat, lon, radiusKm = 50) {
-  const rKm = Math.max(5, Math.min(250, Number(radiusKm) || 50));
-  const dLat = rKm / 111.132;
-  const cosLat = Math.max(0.20, Math.cos((Number(lat) * Math.PI) / 180));
-  const dLon = rKm / (111.320 * cosLat);
-  return {
-    north: Math.min(84.5, Number(lat) + dLat),
-    south: Math.max(-84.5, Number(lat) - dLat),
-    east: Math.min(179.99, Number(lon) + dLon),
-    west: Math.max(-179.99, Number(lon) - dLon),
-    radiusKm: rKm
-  };
+  const desc = buildOfflinePackBoundsDescriptor({ centerLat: lat, centerLon: lon, radiusKm });
+  return desc.bbox;
 }
 
 /**
@@ -2218,10 +2242,12 @@ export function renderOfflinePackPerimetersOnMap(mapInst, overlayGroup) {
   if (!_showOfflinePerimetersOnMap) return;
   const packs = getCachedOfflineMapPacksSync();
   if (!Array.isArray(packs) || packs.length === 0) return;
-  packs.forEach(pk => {
+  packs.forEach(rawPk => {
+    const validated = validateOfflinePackRecord(rawPk);
+    const pk = validated && validated.pack ? validated.pack : rawPk;
     if (!pk || !pk.bbox) return;
     const hasData = (Number(pk.completedTiles) || 0) > 0;
-    const bounds = [[pk.bbox.south, pk.bbox.west], [pk.bbox.north, pk.bbox.east]];
+    const bounds = Array.isArray(pk.bounds) ? pk.bounds : [[pk.bbox.south, pk.bbox.west], [pk.bbox.north, pk.bbox.east]];
     const is120 = Number(pk.radiusKm) >= 100;
     const color = !hasData ? '#ef4444' : (is120 ? '#38bdf8' : '#10b981');
     const rect = L.rectangle(bounds, {
@@ -4487,7 +4513,7 @@ export function promptLoadedTrackStartChoice(trackObj, onAfterAction = null) {
 
   let direction = 'forward'; // 'forward' = Старт А -> Финиш Б, 'reverse' = Финиш Б -> Старт А
 
-  const getOrderedPoints = () => (direction === 'reverse' ? [...rawPts].reverse() : [...rawPts]);
+  const getOrderedPoints = () => (direction === 'reverse' ? (buildReversedTrackPayload({ points: rawPts }).points || [...rawPts].reverse()) : [...rawPts]);
 
   const startTrackWithChoice = async (choiceMode) => {
     const orderedPts = getOrderedPoints();
@@ -6164,8 +6190,14 @@ function _processIncomingPhase3GpsFixInner(rawPos) {
       Number.isFinite(_phase3ActiveTrack.trackEntryPt.lat) &&
       Number.isFinite(_phase3ActiveTrack.trackEntryPt.lon)
     ) {
-      const distToEntryM = calcHaversineKm(rawLat, rawLon, _phase3ActiveTrack.trackEntryPt.lat, _phase3ActiveTrack.trackEntryPt.lon) * 1000;
-      if (distToEntryM <= 40) {
+      const proxState = evaluateTrackStartProximity({
+        userLat: rawLat,
+        userLon: rawLon,
+        startLat: _phase3ActiveTrack.trackEntryPt.lat,
+        startLon: _phase3ActiveTrack.trackEntryPt.lon,
+        thresholdMeters: 40
+      });
+      if (proxState.reachedStart) {
         _phase3ActiveTrack.trackStartReachedAnnounced = true;
         const entryMsg = 'Вы прибыли на точку старта трека. Начинаем движение по маршруту трека';
         showToast(entryMsg, 'good');
@@ -6174,7 +6206,8 @@ function _processIncomingPhase3GpsFixInner(rawPos) {
       }
     }
 
-    // Проверка 1: прибытие в конечную точку назначения или возврат в точку старта (<= 25 м) с автоматическим завершением ведения
+    // Проверка 1: прибытие в конечную точку назначения или возврат в точку старта (<= ROUTE_FINISH_ARRIVAL_METERS) с автоматическим завершением ведения
+    const _arrivalState = evaluateRouteArrivalState({ remainingMeters: remMeters, thresholdMeters: ROUTE_FINISH_ARRIVAL_METERS, arrivedAnnounced: _phase3ActiveTrack.arrivedAnnounced, canAnnounceArrival });
     if (remMeters <= 25 && !_phase3ActiveTrack.arrivedAnnounced && canAnnounceArrival) {
       _phase3ActiveTrack.arrivedAnnounced = true;
       const isReturn = _phase3ActiveTrack.status === 'returning';
