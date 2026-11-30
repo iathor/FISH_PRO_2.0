@@ -1,6 +1,6 @@
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r262';
-import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r262';
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r262';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r263';
+import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r263';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r263';
 import {
   ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -14,7 +14,7 @@ import {
   parseTrackTimestampMs,
   extractKmlFromKmzBuffer,
   parseTrackFromExternalFileText
-} from './geo.routing.js?v=2.9.2-r262';
+} from './geo.routing.js?v=2.9.2-r263';
 
 export {
   cleanTrackNameFromFileName,
@@ -33,12 +33,12 @@ import {
   _estimateSatellitesFromAccuracy,
   _gpsFilterIngest as _gpsFilterIngestImpl,
   computeGpsTelemetryStep
-} from './geo.gps.js?v=2.9.2-r262';
+} from './geo.gps.js?v=2.9.2-r263';
 import {
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
   prepareOverlayMarkerLists
-} from './geo.overlays.js?v=2.9.2-r262';
+} from './geo.overlays.js?v=2.9.2-r263';
 import {
   TRACK_START_PROXIMITY_METERS,
   ROUTE_FINISH_ARRIVAL_METERS,
@@ -47,7 +47,7 @@ import {
   computeCrossTrackDeviationMeters,
   buildReversedTrackPayload,
   computeActiveGuidanceTelemetry
-} from './geo.nav-guidance.js?v=2.9.2-r262';
+} from './geo.nav-guidance.js?v=2.9.2-r263';
 import {
   lonLatToTileXY,
   tileXYToBoundsLatLon,
@@ -55,7 +55,7 @@ import {
   enumerateOfflinePackTileCoords,
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
-} from './geo.offline-tiles.js?v=2.9.2-r262';
+} from './geo.offline-tiles.js?v=2.9.2-r263';
 
 export {
   TRACK_START_PROXIMITY_METERS,
@@ -72,14 +72,14 @@ export {
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
 };
-import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r262';
-import { router } from '../../core/router.js?v=2.9.2-r262';
-import { store } from '../../core/store.js?v=2.9.2-r262';
-import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r262';
-import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r262';
-import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r262';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r262';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r262';
+import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r263';
+import { router } from '../../core/router.js?v=2.9.2-r263';
+import { store } from '../../core/store.js?v=2.9.2-r263';
+import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r263';
+import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r263';
+import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r263';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r263';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r263';
 import {
   RUSSIA_CITIES,
   RUSSIA_WATERS,
@@ -87,10 +87,10 @@ import {
   getNearestRussianSettlements,
   getNearestRussianWaters,
   getWaterTypeShortTag
-} from '../../data/russia-waters.js?v=2.9.2-r262';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r262';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r262';
-import { routeBoatRobust } from './boat-router.js?v=2.9.2-r262';
+} from '../../data/russia-waters.js?v=2.9.2-r263';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r263';
+import { routeOnGrid } from './grid-router.js?v=2.9.2-r263';
+import { routeBoatRobust } from './boat-router.js?v=2.9.2-r263';
 import {
   isVoiceGuidanceScreenEnabled,
   isVoiceGuidanceBackgroundEnabled,
@@ -102,7 +102,7 @@ import {
   formatSpokenRouteDistanceRu as _ttsFormatSpokenRouteDistanceRu,
   _normalizeDistanceTokensForSpeechRu,
   speakRouteGuidanceRu
-} from './geo.tts.js?v=2.9.2-r262';
+} from './geo.tts.js?v=2.9.2-r263';
 import {
   COMPASS_DEADBAND_DEG,
   COMPASS_ROT_DEADBAND_DEG,
@@ -115,11 +115,11 @@ import {
   computeMapRotationStep,
   stabilizeOverlayElement,
   stabilizeMapOverlaysInBox
-} from './geo.compass.js?v=2.9.2-r262';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r262';
-import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r262';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r262';
-import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r262';
+} from './geo.compass.js?v=2.9.2-r263';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r263';
+import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r263';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r263';
+import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r263';
 // ============================================================================
 // АВТОНОМНОЕ ЯДРО, РЕПРОЕКТОР EPSG:3395 И ИНСПЕКТОР ПРОВЕРКИ ОФЛАЙН-КАРТ (ФАЗА 1 • v2)
 // Хранение в формате инлайн-DataURL (100% сохранность после перезапуска Android WebView)

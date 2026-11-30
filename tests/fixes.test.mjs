@@ -76,8 +76,8 @@ test('3.3 Регулярка шлюз тайлов блокирует чужие
 
 test('3.4 & 4.8 Единый источник версии VERSION (2.9.0 r240) синхронизирован во всех файлах и ссылка на APK валидна', () => {
   assert.equal(verData.version, '2.9.2');
-  assert.equal(verData.revision, 'r262');
-  assert.equal(verData.versionCode, 293262);
+  assert.equal(verData.revision, 'r263');
+  assert.equal(verData.versionCode, 293263);
 
   const vJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const apkVJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apk/apk-version.json'), 'utf8'));
@@ -376,7 +376,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
 
-  assert.equal(verJson.fullVersion, '2.9.2-r262', 'В VERSION должен быть fullVersion 2.9.2-r261');
+  assert.equal(verJson.fullVersion, '2.9.2-r263', 'В VERSION должен быть fullVersion 2.9.2-r261');
   assert.equal(rtSrc, bundleSrc, 'app-runtime.js и js/app.bundle.js должны быть идентичны');
   for (const sym of ['transform-origin:14px 27px;', 'fcWeatherRoadStormCard', 'fcWeatherHourlyWaveCard', '_klevTouchStart', '__KLEV_STARTUP_GPS_SYNCED__']) {
     assert.ok(rtSrc.includes(sym), `В скомпилированном app-runtime.js отсутствует ${sym}`);
@@ -385,7 +385,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   assert.ok(layoutCss.includes('img.leaflet-marker-icon') && idxHtml.includes('img.leaflet-marker-icon'), 'Синий дефолтный img.leaflet-marker-icon должен скрываться на мобильных через CSS');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(idxHtml), 'В index.html не должно быть transform: none для #mapBox');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(kpHtml), 'В kp-control-89.html не должно быть transform: none для #mapBox');
-  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r262"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
+  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r263"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
   assert.ok(stringsXml.includes('Клёв ПРО 2.0'), 'В strings.xml должно быть имя Клёв ПРО 2.0');
   assert.ok(mainJava.includes('compassWanted = true') && mainJava.includes('TYPE_MAGNETIC_FIELD'), 'В MainActivity.java должен быть включён компас с резервом TYPE_MAGNETIC_FIELD');
   assert.ok(wf.includes('/tmp/klev-android-user') && wf.includes('/tmp/klev-android-admin'), 'Workflow должен собирать User и Admin APK в изолированных директориях');
@@ -588,10 +588,10 @@ test('r255: закрытие всех 9 пунктов глубокой инсп
   assert.ok(adminJs.includes('setChatUiState') && adminJs.includes('setChatUiState({ isFullScreenChatOpen: false })'), 'В admin.module.js должен вызываться сеттер setChatUiState');
 
   // 3. Синхронизация buildNumber === 255 и getAppBuildNumber() -> 255
-  assert.equal(verJson.buildNumber, 262, 'buildNumber в version.json должен быть 261');
-  assert.equal(apkVerJson.buildNumber, 262, 'buildNumber в apk/apk-version.json должен быть 261');
-  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 262;') && configJs.includes('"buildNumber": 262'), 'В config.js должен быть APP_BUILD_NUMBER = 259');
-  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+262;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 259');
+  assert.equal(verJson.buildNumber, 263, 'buildNumber в version.json должен быть 261');
+  assert.equal(apkVerJson.buildNumber, 263, 'buildNumber в apk/apk-version.json должен быть 261');
+  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 263;') && configJs.includes('"buildNumber": 263'), 'В config.js должен быть APP_BUILD_NUMBER = 259');
+  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+263;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 259');
   assert.ok(gatewayJava.includes('KlevPro/2.9.2'), 'В LocalGatewayClient.java должен быть User-Agent KlevPro/2.9.2');
 
   // 4. prevUserPos и remMeters <= 25 в geo.module.js
@@ -755,11 +755,11 @@ test('r259: защита ключей GEMINI_CONFIG_V2 / GEMINI_KEYS_VAULT_V2 в
 
   // Побайтовая идентичность корневого воркера и bot/cloudflare-worker-bot.js + синхронизация Android assets/www
   assert.equal(workerJs, botWorkerJs, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
-  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r262";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
-  assert.ok(wwwIdx.includes('2.9.2-r262'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.fullVersion, '2.9.2-r262', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.buildNumber, 262, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 261');
-  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 262;') && wwwCfg.includes('2.9.2-r262'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
+  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r263";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
+  assert.ok(wwwIdx.includes('2.9.2-r263'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.fullVersion, '2.9.2-r263', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.buildNumber, 263, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 261');
+  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 263;') && wwwCfg.includes('2.9.2-r263'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
 
   // 1. Защита и восстановление всех 3 слотов apiKeys в applyParsedGeminiConfigToStore, syncFreshGeminiConfigFromD1 и persistSystemMeta
   assert.ok(
@@ -889,8 +889,8 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
   const basinsJs = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
 
   assert.ok(mainJava.includes('webView.clearCache(true);'), 'В MainActivity.java должен вызываться webView.clearCache(true) для сброса HTTP/JS-байткод кэша WebView');
-  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r262_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r262_clean');
-  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r262_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r262_clean');
+  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r263_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r263_clean');
+  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r263_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r263_clean');
   assert.ok(wfYml.includes('find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip"'), 'В build-android-apk.yml должна работать динамическая распаковка любых архивов FISH_PRO_2.0*.zip');
   assert.ok(storeJs.includes('const validSavedFish = FISH_DB.some(') && storeJs.includes('const initPinnedDays ='), 'В store.js должны быть защитные проверки сохраненного состояния');
   assert.ok(basinsJs.includes("filter(item => item && typeof item === 'object'"), 'В basins.js должна быть фильтрация некорректных элементов в rankSpeciesWithUserPriority');
@@ -1105,7 +1105,7 @@ test('r261: Фаза 1 модернизации — вычислительное
   assert.equal(simplified.length, 3);
 
   // 1.1 Compute Bridge & Worker tasks (PING, PARSE_EXTERNAL_TRACK, GRID_ROUTE_A_STAR, BOAT_ROUTE_TRACE)
-  const pingRes = await computeBridge.runComputeTask('PING', { echo: 'r262' });
+  const pingRes = await computeBridge.runComputeTask('PING', { echo: 'r263' });
   assert.equal(pingRes.ok, true);
   assert.equal(pingRes.result.pong, true);
   assert.equal(pingRes.result.wasmActive, true);
@@ -1347,5 +1347,306 @@ test('r262: Фаза 2 модернизации — реактивный пла�
   assert.ok(logJs.includes('virtual-list.js') && logJs.includes('render-scheduler.js'), 'В log.module.js должны быть подключены virtual-list.js и render-scheduler.js');
   assert.ok(chatJs.includes('virtual-list.js') && chatJs.includes('render-scheduler.js'), 'В circle.chat.js должны быть подключены virtual-list.js и render-scheduler.js');
   assert.ok(compJs.includes('modal-manager.js') && compJs.includes("pushModalStack('app-modal'") && compJs.includes("popModalStack('app-modal')"), 'В components.js должен быть подключен modal-manager.js');
+  // 2.4 Проверка cloudflare-worker-bot.js: наличие BASIN_CONFIGS и живая обработка /start, Прогноз и Круг и Точки без ошибок
+  const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
+  assert.ok(
+    workerSrc.includes('const BASIN_CONFIGS = {') &&
+    workerSrc.includes("cmdText === 'Круг и Точки'") &&
+    workerSrc.includes('lastWebhookError: globalThis.__klevLastWebhookError || null'),
+    'В cloudflare-worker-bot.js должен быть объявлен BASIN_CONFIGS, нормализован разбор кнопок клавиатуры cmdText и выведена диагностика lastWebhookError'
+  );
 });
 
+
+test('r263: Фаза 3 модернизации — LRU-кэш офлайн-тайлов, идемпотентная очередь синхронизации sync-queue, пакетный загрузчик полной базы РФ в Cloudflare D1 в один прогон и валидация KLEV_PRO_D1_DATABASE_FULL.json', async () => {
+  const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
+  const verRoot = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
+  assert.equal(verJson.fullVersion, '2.9.2-r263');
+  assert.equal(verJson.versionCode, 293263);
+  assert.equal(verJson.buildNumber, 263);
+  assert.equal(verRoot.fullVersion, '2.9.2-r263');
+  assert.equal(verRoot.versionCode, 293263);
+
+  function loadEsmModule(relPath, cache = new Map()) {
+    const absPath = path.resolve(ROOT, relPath);
+    if (cache.has(absPath)) return cache.get(absPath);
+    let code = fs.readFileSync(absPath, 'utf8');
+    const dir = path.dirname(absPath);
+    code = code.replace(/(from\s+['"])(\.[^'"]+)(['"])/g, (_m, p1, rel, p3) => {
+      const cleanRel = rel.split('?')[0];
+      const depAbs = path.resolve(dir, cleanRel);
+      const depDataUrl = loadEsmModule(depAbs, cache);
+      return `${p1}${depDataUrl}${p3}`;
+    });
+    const dataUrl = 'data:text/javascript;base64,' + Buffer.from(code, 'utf8').toString('base64');
+    cache.set(absPath, dataUrl);
+    return dataUrl;
+  }
+
+  const cache = new Map();
+  const offlineTiles = await import(loadEsmModule('js/modules/geo/geo.offline-tiles.js', cache));
+  const storageMod = await import(loadEsmModule('js/core/storage.js', cache));
+  const syncQueue = await import(loadEsmModule('js/core/sync-queue.js', cache));
+
+  // 3.1 Проверка LRU-кэша офлайн-тайлов и батиметрии
+  assert.equal(offlineTiles.MAX_OFFLINE_TILE_CACHE_ENTRIES, 12000);
+  assert.equal(offlineTiles.DEFAULT_TILE_LRU_PRUNE_BATCH, 500);
+  offlineTiles.clearOfflineTileLruIndex();
+  assert.equal(offlineTiles.getOfflineTileLruStats().trackedCount, 0);
+
+  await storageMod.storage.putOfflineTileLru('sat_10_100_200', { blob: 'tile1', sizeBytes: 18000 }, 5);
+  await storageMod.storage.putOfflineTileLru('sat_10_100_201', { blob: 'tile2', sizeBytes: 18000 }, 5);
+  await storageMod.storage.putOfflineTileLru('sat_10_100_202', { blob: 'tile3', sizeBytes: 18000 }, 5);
+  await storageMod.storage.putOfflineTileLru('sat_10_100_203', { blob: 'tile4', sizeBytes: 18000 }, 5);
+  await storageMod.storage.putOfflineTileLru('sat_10_100_204', { blob: 'tile5', sizeBytes: 18000 }, 5);
+  assert.equal(storageMod.storage.getOfflineTilesCacheStats().trackedCount, 5);
+
+  // Обращаемся к первому тайлу sat_10_100_200, чтобы он стал самым свежим в LRU
+  const touched = await storageMod.storage.getOfflineTileLru('sat_10_100_200');
+  assert.ok(touched && touched.blob === 'tile1');
+
+  // Добавляем 6-й тайл при лимите maxEntries = 5 -> должен быть вытеснен самый старый неиспользованный sat_10_100_201
+  await storageMod.storage.putOfflineTileLru('sat_10_100_205', { blob: 'tile6', sizeBytes: 18000 }, 5);
+  assert.equal(storageMod.storage.getOfflineTilesCacheStats().trackedCount, 5);
+  const evictedTile = await storageMod.storage.getOfflineTileLru('sat_10_100_201');
+  const keptTile = await storageMod.storage.getOfflineTileLru('sat_10_100_200');
+  assert.equal(evictedTile, null, 'Самый старый тайл sat_10_100_201 должен быть автоматически вытеснен по LRU');
+  assert.ok(keptTile && keptTile.blob === 'tile1', 'Обновленный по доступу тайл sat_10_100_200 должен остаться в кэше');
+
+  // 3.2 Проверка идемпотентной очереди фоновой синхронизации js/core/sync-queue.js
+  syncQueue.clearSyncQueue();
+  assert.equal(syncQueue.computeBackoffDelayMs(0), 1000);
+  assert.equal(syncQueue.computeBackoffDelayMs(1), 2000);
+  assert.equal(syncQueue.computeBackoffDelayMs(2), 4000);
+  assert.equal(syncQueue.computeBackoffDelayMs(10), 30000);
+
+  const t1 = syncQueue.enqueueSyncTask({
+    kind: 'circle_publish',
+    endpoint: '/api/circle/publish',
+    payload: { item: { id: 'pt_1', fn: 'Щука', dp: 3.5 } },
+    dedupKey: 'publish_pt_1'
+  });
+  const t2 = syncQueue.enqueueSyncTask({
+    kind: 'circle_publish',
+    endpoint: '/api/circle/publish',
+    payload: { item: { id: 'pt_1', fn: 'Щука', dp: 4.2 } },
+    dedupKey: 'publish_pt_1'
+  });
+  assert.equal(t1.id, t2.id, 'Повторная постановка задачи с тем же dedupKey должна обновлять существующую запись без дублей');
+  assert.equal(syncQueue.getSyncQueueState().pendingCount, 1);
+  assert.equal(syncQueue.getSyncQueueState().tasks[0].payload.item.dp, 4.2);
+
+  syncQueue.enqueueSyncTask({
+    kind: 'circle_delete',
+    endpoint: '/api/circle/delete',
+    payload: { id: 'pt_2' },
+    dedupKey: 'delete_pt_2',
+    maxAttempts: 2
+  });
+  assert.equal(syncQueue.getSyncQueueState().pendingCount, 2);
+
+  // Симулируем первый прогон, где publish_pt_1 проходит успешно, а delete_pt_2 возвращает временную ошибку
+  const flush1 = await syncQueue.flushSyncQueue(async (task) => {
+    if (task.dedupKey === 'publish_pt_1') return { ok: true };
+    return { ok: false, error: 'Temporary network error' };
+  }, { ignoreBackoff: true });
+  assert.equal(flush1.succeeded, 1);
+  assert.equal(flush1.failed, 1);
+  assert.equal(flush1.remaining, 1);
+
+  // Второй прогон с ошибкой переводит задачу delete_pt_2 (maxAttempts: 2) в статус failed
+  const flush2 = await syncQueue.flushSyncQueue(async () => ({ ok: false, error: 'Still offline' }), { ignoreBackoff: true });
+  assert.equal(flush2.failed, 1);
+  assert.equal(syncQueue.getSyncQueueState().pendingCount, 0);
+  assert.equal(syncQueue.getSyncQueueState().failedCount, 1);
+  syncQueue.clearSyncQueue();
+
+  // 3.3 Проверка эталонного файла базы данных KLEV_PRO_D1_DATABASE_FULL.json и пакетной загрузки в Cloudflare D1
+  const fullDbPath = path.join(ROOT, 'data/KLEV_PRO_D1_DATABASE_FULL.json');
+  assert.ok(fs.existsSync(fullDbPath), 'Файл data/KLEV_PRO_D1_DATABASE_FULL.json должен существовать');
+  const fullDb = JSON.parse(fs.readFileSync(fullDbPath, 'utf8'));
+  assert.equal(fullDb.schema, 'KlevProD1Database_v1');
+  assert.equal(fullDb.version, '2.9.2-r263');
+  assert.equal(fullDb.regions.length, 89, 'В базе должно быть ровно 89 субъектов РФ');
+  assert.equal(fullDb.settlements.length, 2072, 'В базе должно быть ровно 2072 населенных пункта РФ');
+  assert.equal(fullDb.waters.length, 1499, 'В базе должно быть ровно 1499 водоемов РФ');
+  assert.equal(fullDb.species.length, 115, 'В базе должно быть ровно 115 видов рыб РФ');
+  assert.equal(Object.keys(fullDb.basins || {}).length, 11, 'В базе должно быть 11 рыбохозяйственных бассейнов РФ');
+
+  // Создаем полноценный мок Cloudflare D1, проверяющий лимит <= 50 инструкций в d1.batch() и реально сохраняющий строки по таблицам
+  function createMockD1Database() {
+    const tables = {
+      geo_regions: new Map(),
+      geo_settlements: new Map(),
+      geo_waters: new Map(),
+      fish_species: new Map(),
+      users_registry: new Map(),
+      circle_points: new Map(),
+      meteo_hydro_cache: new Map(),
+      klev_kv: new Map()
+    };
+    let batchCalls = 0;
+    let maxBatchSizeSeen = 0;
+
+    function makeStmt(sql, boundArgs = []) {
+      return {
+        sql,
+        boundArgs,
+        bind(...args) {
+          return makeStmt(sql, args);
+        },
+        async run() {
+          const s = sql.trim();
+          if (/INSERT OR REPLACE INTO geo_regions/i.test(s)) {
+            const [code, name, district, basin, lat, lon, sCnt, wCnt, updatedAt] = boundArgs;
+            tables.geo_regions.set(String(code), { code, name, district, basin, lat, lon, settlements_count: sCnt, waters_count: wCnt, updated_at: updatedAt });
+          } else if (/INSERT OR REPLACE INTO geo_settlements/i.test(s)) {
+            const [id, name, admin1, district, lat, lon, updatedAt] = boundArgs;
+            tables.geo_settlements.set(String(id), { id, name, admin1, district, lat, lon, updated_at: updatedAt });
+          } else if (/INSERT OR REPLACE INTO geo_waters/i.test(s)) {
+            const [id, name, clean_name, basin, w_type, type_tag, def_depth, lat, lon, region, updatedAt] = boundArgs;
+            tables.geo_waters.set(String(id), { id, name, clean_name, basin, w_type, type_tag, def_depth, lat, lon, region, updated_at: updatedAt });
+          } else if (/INSERT OR REPLACE INTO fish_species/i.test(s)) {
+            const [id, name, sci_name, family, habitat, legal, basins_json, waters_json, payload, updatedAt] = boundArgs;
+            tables.fish_species.set(String(id), { id, name, sci_name, family, habitat, legal, basins_json, waters_json, payload, updated_at: updatedAt });
+          } else if (/INSERT OR REPLACE INTO klev_kv/i.test(s)) {
+            const [k, v, updated_at] = boundArgs;
+            tables.klev_kv.set(String(k), { k, v, updated_at });
+          }
+          return { success: true };
+        },
+        async first() {
+          const m = sql.match(/SELECT COUNT\(\*\) AS cnt FROM ([a-z0-9_]+)/i);
+          if (m && tables[m[1]]) {
+            return { cnt: tables[m[1]].size };
+          }
+          if (/FROM klev_kv WHERE k = \?/i.test(sql)) {
+            return tables.klev_kv.get(String(boundArgs[0])) || null;
+          }
+          return null;
+        },
+        async all() {
+          for (const tblName of Object.keys(tables)) {
+            if (new RegExp(`FROM\\s+${tblName}\\b`, 'i').test(sql)) {
+              return { results: Array.from(tables[tblName].values()) };
+            }
+          }
+          return { results: [] };
+        }
+      };
+    }
+
+    return {
+      tables,
+      getStats: () => ({ batchCalls, maxBatchSizeSeen }),
+      prepare(sql) {
+        return makeStmt(sql, []);
+      },
+      async batch(stmts) {
+        batchCalls += 1;
+        if (stmts.length > maxBatchSizeSeen) maxBatchSizeSeen = stmts.length;
+        assert.ok(stmts.length <= 50, `Размер пачки d1.batch (${stmts.length}) не должен превышать 50 инструкций`);
+        for (const st of stmts) {
+          await st.run();
+        }
+        return stmts.map(() => ({ success: true }));
+      }
+    };
+  }
+
+  const workerCode = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
+  const workerMod = await import('data:text/javascript;base64,' + Buffer.from(workerCode, 'utf8').toString('base64'));
+  const worker = workerMod.default;
+  const mockD1 = createMockD1Database();
+  const env = {
+    OWNER_ADMIN_TOKEN: 'SUPER_ADMIN_TEST_TOKEN_263',
+    DB: mockD1
+  };
+
+  // Сквозная загрузка файла KLEV_PRO_D1_DATABASE_FULL.json чанками по 200 записей (как делает Админское приложение в один прогон)
+  const CHUNK_SIZE = 200;
+  const tableEntries = [
+    ['regions', fullDb.regions],
+    ['settlements', fullDb.settlements],
+    ['waters', fullDb.waters],
+    ['species', fullDb.species]
+  ];
+  let totalChunksSent = 0;
+  for (const [tableName, recordsArr] of tableEntries) {
+    for (let i = 0; i < recordsArr.length; i += CHUNK_SIZE) {
+      const slice = recordsArr.slice(i, i + CHUNK_SIZE);
+      const req = new Request('https://klevprohbot.thorantony82.workers.dev/api/admin/d1-db/import', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Admin-Token': 'SUPER_ADMIN_TEST_TOKEN_263'
+        },
+        body: JSON.stringify({
+          adminToken: 'SUPER_ADMIN_TEST_TOKEN_263',
+          table: tableName,
+          records: slice
+        })
+      });
+      const resp = await worker.fetch(req, env);
+      assert.equal(resp.status, 200, `Чанк таблицы ${tableName} [${i}] должен импортироваться со статусом 200`);
+      const bodyJson = await resp.json();
+      assert.equal(bodyJson.ok, true);
+      totalChunksSent += 1;
+    }
+  }
+
+  assert.equal(totalChunksSent, 21, 'Полная база 3775 записей по 200 строк должна загружаться за 21 пакет');
+  assert.equal(mockD1.tables.geo_regions.size, 89, 'В таблице D1 geo_regions должно быть записано 89 регионов');
+  assert.equal(mockD1.tables.geo_settlements.size, 2072, 'В таблице D1 geo_settlements должно быть записано 2072 НП');
+  assert.equal(mockD1.tables.geo_waters.size, 1499, 'В таблице D1 geo_waters должно быть записано 1499 водоемов');
+  assert.equal(mockD1.tables.fish_species.size, 115, 'В таблице D1 fish_species должно быть записано 115 видов рыб');
+  assert.ok(mockD1.getStats().maxBatchSizeSeen <= 50, 'Максимальный размер пачки d1.batch не должен превышать 50');
+
+  // Проверяем статус D1 через /api/admin/d1-db/status
+  const statusRes = await worker.fetch(new Request('https://klevprohbot.thorantony82.workers.dev/api/admin/d1-db/status', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Token': 'SUPER_ADMIN_TEST_TOKEN_263' },
+    body: JSON.stringify({ adminToken: 'SUPER_ADMIN_TEST_TOKEN_263' })
+  }), env);
+  assert.equal(statusRes.status, 200);
+  const statusJson = await statusRes.json();
+  assert.equal(statusJson.ok, true);
+  assert.equal(statusJson.d1Connected, true);
+  assert.equal(statusJson.counts.regions, 89);
+  assert.equal(statusJson.counts.settlements, 2072);
+  assert.equal(statusJson.counts.waters, 1499);
+  assert.equal(statusJson.counts.species, 115);
+
+  // Проверяем выгрузку полной базы из D1 через /api/admin/d1-db/export
+  const exportRes = await worker.fetch(new Request('https://klevprohbot.thorantony82.workers.dev/api/admin/d1-db/export', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Token': 'SUPER_ADMIN_TEST_TOKEN_263' },
+    body: JSON.stringify({ adminToken: 'SUPER_ADMIN_TEST_TOKEN_263' })
+  }), env);
+  assert.equal(exportRes.status, 200);
+  const exportJson = await exportRes.json();
+  assert.equal(exportJson.ok, true);
+  assert.equal(exportJson.regions.length, 89);
+  assert.equal(exportJson.settlements.length, 2072);
+  assert.equal(exportJson.waters.length, 1499);
+  assert.equal(exportJson.species.length, 115);
+
+  // Проверяем наличие UI-элементов и функций в js/modules/admin/admin.module.js и js/modules/circle/circle.api.js
+  const adminSrc = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
+  const circleApiSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.api.js'), 'utf8');
+  assert.ok(
+    adminSrc.includes('adm_blk_d1_database') &&
+    adminSrc.includes('admUploadD1DatabaseFileBtn') &&
+    adminSrc.includes('admSeedBuiltinD1DatabaseBtn') &&
+    adminSrc.includes('admCheckD1DatabaseStatusBtn') &&
+    adminSrc.includes('admDownloadFullD1DatabaseBtn') &&
+    adminSrc.includes('export async function runOnePassD1DatabaseImport'),
+    'В admin.module.js должна быть интегрирована панель 1.2 загрузки базы РФ в Cloudflare D1 в один прогон'
+  );
+  assert.ok(
+    circleApiSrc.includes('enqueueCircleSyncMutation') &&
+    circleApiSrc.includes('flushCircleSyncOutbox') &&
+    circleApiSrc.includes('getCircleSyncOutboxState'),
+    'В circle.api.js должна быть интегрирована очередь фоновой синхронизации sync-queue.js'
+  );
+});

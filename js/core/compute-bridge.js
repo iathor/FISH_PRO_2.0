@@ -29,8 +29,8 @@ async function _ensureInlineKernelLoaded() {
   if (_workerKernelMod && _wasmMathMod) return;
   try {
     const [wMod, mMod] = await Promise.all([
-      import(/* webpackMode: "eager" */ '../workers/klev-compute.worker.js?v=2.9.2-r262').catch(() => null),
-      import(/* webpackMode: "eager" */ './wasm-math.js?v=2.9.2-r262').catch(() => null)
+      import(/* webpackMode: "eager" */ '../workers/klev-compute.worker.js?v=2.9.2-r263').catch(() => null),
+      import(/* webpackMode: "eager" */ './wasm-math.js?v=2.9.2-r263').catch(() => null)
     ]);
     if (wMod) _workerKernelMod = wMod;
     if (mMod) {

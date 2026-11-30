@@ -1,7 +1,7 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
 
-const WORKER_VERSION = '2.9.2-r262';
+const WORKER_VERSION = '2.9.2-r263';
 const RESERVE_ID_TTL_MS = 24 * 60 * 60 * 1000; // Временный резервный ID живёт строго не более 24 часов (суток)
 const deletedFisherIdsSet = new Set(); // Удалённые вручную через Админ-панель ID (защита от повторной фоновой вставки)
 const rateBuckets = new Map();
@@ -4597,6 +4597,20 @@ function detectBasinByCoords(lat, lon) {
   return 'volga_caspian';
 }
 
+const BASIN_CONFIGS = {
+  black_azov: { name: 'Черноморско-Азовский бассейн', hasSea: true, spawnShiftWeeks: -2 },
+  baltic: { name: 'Балтийский морской бассейн', hasSea: true, spawnShiftWeeks: 0 },
+  barents_white: { name: 'Баренцево-Беломорский северный бассейн', hasSea: true, spawnShiftWeeks: 2 },
+  nw_karelia: { name: 'Ладожско-Онежский и Карельский бассейн', hasSea: true, spawnShiftWeeks: 1 },
+  pacific_sea: { name: 'Тихоокеанский дальневосточный бассейн', hasSea: true, spawnShiftWeeks: 1 },
+  amur: { name: 'Амурский пресноводный бассейн', hasSea: false, spawnShiftWeeks: 0 },
+  baikal: { name: 'Байкало-Ангарский бассейн', hasSea: false, spawnShiftWeeks: 1 },
+  yenisei_lena: { name: 'Енисейско-Ленский сибирский бассейн', hasSea: true, spawnShiftWeeks: 2 },
+  arctic_ob_taz: { name: 'Обь-Иртышский и Тазовский бассейн', hasSea: true, spawnShiftWeeks: 1 },
+  euro_west: { name: 'Днепровско-Деснянский западный бассейн', hasSea: false, spawnShiftWeeks: -1 },
+  volga_caspian: { name: 'Волжско-Каспийский бассейн (Волга, Кама, Ока, Урал)', hasSea: true, spawnShiftWeeks: 0 }
+};
+
 function isCoastalInBasin(basinCode, lat, lon) {
   if (!BASIN_CONFIGS[basinCode]?.hasSea) return false;
   switch (basinCode) {
@@ -6675,10 +6689,11 @@ function getKV(env) {
  return null;
 }
 
+const _initializedD1Instances = new WeakSet();
 let d1Initialized = false;
 let _d1InitPromise = null;
 async function ensureD1Tables(d1) {
- if (!d1 || d1Initialized) return;
+ if (!d1 || (typeof d1 === 'object' && _initializedD1Instances.has(d1))) return;
  if (_d1InitPromise) return _d1InitPromise;
  _d1InitPromise = (async () => {
   try {
@@ -6691,19 +6706,608 @@ async function ensureD1Tables(d1) {
     d1.prepare(`CREATE TABLE IF NOT EXISTS klev_kv (k TEXT PRIMARY KEY, v TEXT, updated_at INTEGER)`),
     d1.prepare(`CREATE TABLE IF NOT EXISTS rate_limits (k TEXT PRIMARY KEY, cnt INTEGER DEFAULT 0, reset_at INTEGER DEFAULT 0, locked_until INTEGER DEFAULT 0)`),
     d1.prepare(`CREATE TABLE IF NOT EXISTS meteo_hydro_cache (grid_key TEXT PRIMARY KEY, region_code TEXT, station_name TEXT, lat REAL, lon REAL, payload TEXT, updated_at INTEGER)`),
+    d1.prepare(`CREATE TABLE IF NOT EXISTS geo_regions (code TEXT PRIMARY KEY, name TEXT, district TEXT, basin TEXT, lat REAL, lon REAL, settlements_count INTEGER DEFAULT 0, waters_count INTEGER DEFAULT 0, updated_at INTEGER)`),
+    d1.prepare(`CREATE TABLE IF NOT EXISTS geo_settlements (id TEXT PRIMARY KEY, name TEXT, admin1 TEXT, district TEXT, lat REAL, lon REAL, updated_at INTEGER)`),
+    d1.prepare(`CREATE TABLE IF NOT EXISTS geo_waters (id TEXT PRIMARY KEY, name TEXT, clean_name TEXT, basin TEXT, w_type TEXT, type_tag TEXT, def_depth REAL, lat REAL, lon REAL, region TEXT, updated_at INTEGER)`),
+    d1.prepare(`CREATE TABLE IF NOT EXISTS fish_species (id TEXT PRIMARY KEY, name TEXT, sci_name TEXT, family TEXT, habitat TEXT, legal TEXT, basins_json TEXT, waters_json TEXT, payload TEXT, updated_at INTEGER)`),
     d1.prepare(`CREATE INDEX IF NOT EXISTS idx_users_lastseen ON users_registry(last_seen)`),
     d1.prepare(`CREATE INDEX IF NOT EXISTS idx_relay_ch_ts ON transit_relay(channel_id, ts)`),
-    d1.prepare(`CREATE INDEX IF NOT EXISTS idx_circle_ea ON circle_points(ea)`)
+    d1.prepare(`CREATE INDEX IF NOT EXISTS idx_circle_ea ON circle_points(ea)`),
+    d1.prepare(`CREATE INDEX IF NOT EXISTS idx_settlements_admin1 ON geo_settlements(admin1)`),
+    d1.prepare(`CREATE INDEX IF NOT EXISTS idx_waters_basin ON geo_waters(basin)`),
+    d1.prepare(`CREATE INDEX IF NOT EXISTS idx_species_habitat ON fish_species(habitat)`)
    ]);
    d1Initialized = true;
+   if (d1 && typeof d1 === 'object') _initializedD1Instances.add(d1);
   } catch (e) {
    console.error('[D1 Init Tables Error]', e);
    d1Initialized = true;
+   if (d1 && typeof d1 === 'object') _initializedD1Instances.add(d1);
   } finally {
    _d1InitPromise = null;
   }
  })();
  return _d1InitPromise;
+}
+
+const REGION_CODE_TO_DISTRICT = {
+ '31':'cfo','32':'cfo','33':'cfo','36':'cfo','37':'cfo','40':'cfo','44':'cfo','46':'cfo','48':'cfo','50':'cfo','57':'cfo','62':'cfo','67':'cfo','68':'cfo','69':'cfo','71':'cfo','76':'cfo','77':'cfo',
+ '10':'szfo','11':'szfo','29':'szfo','35':'szfo','39':'szfo','47':'szfo','51':'szfo','53':'szfo','60':'szfo','78':'szfo','83':'szfo',
+ '01':'yufo','08':'yufo','23':'yufo','30':'yufo','34':'yufo','61':'yufo','80':'yufo','81':'yufo','82':'yufo','84':'yufo','85':'yufo','92':'yufo',
+ '05':'skfo','06':'skfo','07':'skfo','09':'skfo','15':'skfo','20':'skfo','26':'skfo',
+ '02':'pfo','12':'pfo','13':'pfo','16':'pfo','18':'pfo','21':'pfo','43':'pfo','52':'pfo','56':'pfo','58':'pfo','59':'pfo','63':'pfo','64':'pfo','73':'pfo',
+ '45':'urfo','66':'urfo','72':'urfo','74':'urfo','86':'urfo','89':'urfo',
+ '04':'sfo','17':'sfo','19':'sfo','22':'sfo','24':'sfo','38':'sfo','42':'sfo','54':'sfo','55':'sfo','70':'sfo',
+ '03':'dfo','14':'dfo','25':'dfo','27':'dfo','28':'dfo','41':'dfo','49':'dfo','65':'dfo','75':'dfo','79':'dfo','87':'dfo'
+};
+
+let _cachedBuiltinRegionsDir = null;
+function getBuiltinRegionsDirectory() {
+ if (_cachedBuiltinRegionsDir) return _cachedBuiltinRegionsDir;
+ const regMap = new Map();
+ for (const adm of _BOT_ADMINS) {
+  const code = workerResolveRegionCode(adm);
+  regMap.set(adm, {
+   code,
+   name: adm,
+   admin1: adm,
+   district: REGION_CODE_TO_DISTRICT[code] || 'cfo',
+   basin: 'volga_caspian',
+   centerLat: 55.7558,
+   centerLon: 37.6173,
+   hasCoords: false,
+   settlementsCount: 0,
+   watersCount: 0
+  });
+ }
+ for (const c of BOT_CITIES_DB) {
+  let r = regMap.get(c.admin1);
+  if (!r) {
+   const code = workerResolveRegionCode(c.admin1);
+   r = {
+    code,
+    name: c.admin1,
+    admin1: c.admin1,
+    district: REGION_CODE_TO_DISTRICT[code] || 'cfo',
+    basin: 'volga_caspian',
+    centerLat: c.lat,
+    centerLon: c.lon,
+    hasCoords: true,
+    settlementsCount: 0,
+    watersCount: 0
+   };
+   regMap.set(c.admin1, r);
+  }
+  if (!r.hasCoords) {
+   r.centerLat = Number(c.lat || 55.7558);
+   r.centerLon = Number(c.lon || 37.6173);
+   r.hasCoords = true;
+  }
+  r.settlementsCount += 1;
+ }
+ const regsArr = Array.from(regMap.values());
+ for (const w of BOT_WATERS_DB) {
+  let bestR = regsArr[0];
+  let bestD = Infinity;
+  for (let i = 0; i < regsArr.length; i++) {
+   const cand = regsArr[i];
+   const d = Math.abs((w.lat || 0) - cand.centerLat) + Math.abs((w.lon || 0) - cand.centerLon);
+   if (d < bestD) {
+    bestD = d;
+    bestR = cand;
+   }
+  }
+  if (bestR) bestR.watersCount += 1;
+ }
+ _cachedBuiltinRegionsDir = regsArr.map(r => ({
+  code: r.code,
+  name: r.name,
+  admin1: r.admin1,
+  district: r.district,
+  basin: typeof detectBasinByCoords === 'function' ? (detectBasinByCoords(r.centerLat, r.centerLon) || 'volga_caspian') : 'volga_caspian',
+  centerLat: r.centerLat,
+  centerLon: r.centerLon,
+  settlementsCount: r.settlementsCount,
+  watersCount: r.watersCount
+ })).sort((a, b) => String(a.code).localeCompare(String(b.code), 'ru'));
+ return _cachedBuiltinRegionsDir;
+}
+const RUSSIA_REGIONS_DIRECTORY = getBuiltinRegionsDirectory();
+
+if (!globalThis.__klevD1DbCounts) {
+ globalThis.__klevD1DbCounts = {
+  regions: 0,
+  settlements: 0,
+  waters: 0,
+  species: 0,
+  users: 0,
+  circlePoints: 0,
+  meteoCells: 0,
+  lastImportMeta: null
+ };
+}
+
+if (!globalThis.__klevD1ReferenceMemoryStore) {
+ globalThis.__klevD1ReferenceMemoryStore = {
+  regions: new Map(),
+  settlements: new Map(),
+  waters: new Map(),
+  species: new Map()
+ };
+}
+
+async function d1BatchSafeChunks(d1, statements = [], chunkSize = 50) {
+ if (!d1 || !Array.isArray(statements) || statements.length === 0) return 0;
+ const step = Math.max(1, Math.min(50, Number(chunkSize) || 50));
+ let executed = 0;
+ for (let i = 0; i < statements.length; i += step) {
+  const chunk = statements.slice(i, i + step);
+  if (chunk.length > 0) {
+   await d1.batch(chunk);
+   executed += chunk.length;
+  }
+ }
+ return executed;
+}
+
+async function d1CountTableRows(d1, tableName, fallbackCount = 0) {
+ if (!d1) return fallbackCount;
+ try {
+  const row = await d1.prepare(`SELECT COUNT(*) AS cnt FROM ${tableName}`).first();
+  if (row && typeof row === 'object') {
+   const val = Number(row.cnt ?? row['COUNT(*)'] ?? row['count(*)'] ?? NaN);
+   if (Number.isFinite(val) && val >= 0) {
+    return Math.max(val, Number(fallbackCount || 0));
+   }
+  }
+ } catch (e) {}
+ return Number(fallbackCount || 0);
+}
+
+async function getD1DatabaseStatusSummary(env) {
+ const d1Info = getD1(env);
+ const d1 = d1Info?.db;
+ const memCounts = globalThis.__klevD1DbCounts || {};
+ const refMem = globalThis.__klevD1ReferenceMemoryStore || {};
+ const builtinRegs = getBuiltinRegionsDirectory();
+ let regionsCount = Math.max(Number(memCounts.regions || 0), refMem.regions ? refMem.regions.size : 0);
+ let settlementsCount = Math.max(Number(memCounts.settlements || 0), refMem.settlements ? refMem.settlements.size : 0);
+ let watersCount = Math.max(Number(memCounts.waters || 0), refMem.waters ? refMem.waters.size : 0);
+ let speciesCount = Math.max(Number(memCounts.species || 0), refMem.species ? refMem.species.size : 0);
+ let usersCount = Math.max(Number(memCounts.users || 0), usersRegistryStore.size);
+ let circlePointsCount = Math.max(Number(memCounts.circlePoints || 0), circlePointsStore.size);
+ let meteoCount = Math.max(Number(memCounts.meteoCells || 0), meteoHydroD1MemoryStore.size);
+ let lastImportMeta = memCounts.lastImportMeta || null;
+
+ if (d1) {
+  try {
+   await ensureD1Tables(d1);
+   const [cReg, cSet, cWat, cSp, cUsr, cPts, cMet, kvRow] = await Promise.all([
+    d1CountTableRows(d1, 'geo_regions', regionsCount),
+    d1CountTableRows(d1, 'geo_settlements', settlementsCount),
+    d1CountTableRows(d1, 'geo_waters', watersCount),
+    d1CountTableRows(d1, 'fish_species', speciesCount),
+    d1CountTableRows(d1, 'users_registry', usersCount),
+    d1CountTableRows(d1, 'circle_points', circlePointsCount),
+    d1CountTableRows(d1, 'meteo_hydro_cache', meteoCount),
+    d1.prepare('SELECT v, updated_at FROM klev_kv WHERE k = ?').bind('D1_FULL_DB_IMPORT_META_V1').first().catch(() => null)
+   ]);
+   regionsCount = cReg;
+   settlementsCount = cSet;
+   watersCount = cWat;
+   speciesCount = cSp;
+   usersCount = cUsr;
+   circlePointsCount = cPts;
+   meteoCount = cMet;
+   if (kvRow && kvRow.v) {
+    const parsedMeta = workerSafeJsonParse(kvRow.v, null);
+    if (parsedMeta) lastImportMeta = parsedMeta;
+   }
+  } catch (e) {}
+ }
+
+ globalThis.__klevD1DbCounts = {
+  regions: regionsCount,
+  settlements: settlementsCount,
+  waters: watersCount,
+  species: speciesCount,
+  users: usersCount,
+  circlePoints: circlePointsCount,
+  meteoCells: meteoCount,
+  lastImportMeta
+ };
+
+ return {
+  ok: true,
+  d1Connected: Boolean(d1),
+  d1BindingName: d1Info ? d1Info.name : 'MEMORY_FALLBACK',
+  counts: {
+   regions: regionsCount,
+   settlements: settlementsCount,
+   waters: watersCount,
+   species: speciesCount,
+   users: usersCount,
+   circlePoints: circlePointsCount,
+   meteoCells: meteoCount
+  },
+  builtinCounts: {
+   regions: builtinRegs.length || 89,
+   settlements: BOT_CITIES_DB.length,
+   waters: BOT_WATERS_DB.length,
+   species: BOT_FISH_CATALOG.length
+  },
+  lastImportMeta
+ };
+}
+
+async function importD1DatabaseBatch(env, body = {}) {
+ const d1Info = getD1(env);
+ const d1 = d1Info?.db;
+ if (d1) {
+  await ensureD1Tables(d1);
+ }
+ const now = Date.now();
+ const refMem = globalThis.__klevD1ReferenceMemoryStore;
+ const isSeedBuiltin = body && (body.mode === 'seed_builtin' || body.seedBuiltin === true);
+
+ let regionsArr = [];
+ let settlementsArr = [];
+ let watersArr = [];
+ let speciesArr = [];
+ let usersArr = [];
+ let circlePointsArr = [];
+
+ if (isSeedBuiltin) {
+  regionsArr = getBuiltinRegionsDirectory();
+  settlementsArr = BOT_CITIES_DB.map((c, idx) => {
+   const code = workerResolveRegionCode(c.admin1);
+   return {
+    id: `stl_${code}_${String(idx + 1).padStart(4, '0')}`,
+    name: c.name,
+    admin1: c.admin1,
+    district: REGION_CODE_TO_DISTRICT[code] || 'cfo',
+    lat: Number(c.lat || 0),
+    lon: Number(c.lon || 0)
+   };
+  });
+  watersArr = BOT_WATERS_DB.map((w, idx) => ({
+   id: `wtr_${String(idx + 1).padStart(4, '0')}`,
+   name: w.name,
+   cleanName: w.cleanName || w.name,
+   basin: w.basin || 'volga_caspian',
+   wType: w.wType || 'small_river',
+   typeTag: w.typeTag || 'Водоём',
+   defDepth: Number(w.defDepth || 2.0),
+   lat: Number(w.lat || 0),
+   lon: Number(w.lon || 0),
+   region: w.region || w.cleanName || w.name
+  }));
+  speciesArr = BOT_FISH_CATALOG.map(f => ({
+   id: f.id,
+   name: f.name,
+   sci: f.sci || f.latin || '',
+   family: f.family || f.group || '',
+   habitat: f.habitat || 'fresh',
+   legal: f.legal || 'free',
+   basins: Array.isArray(f.basins) ? f.basins : [],
+   waters: Array.isArray(f.waters) ? f.waters : [],
+   gear: f.gear || '',
+   win: f.win || '',
+   optTemp: f.optT || [8, 16],
+   calendar: f.monthActivity || []
+  }));
+ } else {
+  const tbl = String(body?.table || '').trim().toLowerCase();
+  const recs = Array.isArray(body?.records) ? body.records : null;
+  if (tbl && recs) {
+   if (tbl === 'regions' || tbl === 'geo_regions') regionsArr = recs;
+   else if (tbl === 'settlements' || tbl === 'geo_settlements') settlementsArr = recs;
+   else if (tbl === 'waters' || tbl === 'geo_waters') watersArr = recs;
+   else if (tbl === 'species' || tbl === 'fish_species') speciesArr = recs;
+   else if (tbl === 'users' || tbl === 'users_registry') usersArr = recs;
+   else if (tbl === 'circlepoints' || tbl === 'circle_points' || tbl === 'points') circlePointsArr = recs;
+  }
+  if (Array.isArray(body?.regions)) regionsArr = body.regions;
+  if (Array.isArray(body?.settlements)) settlementsArr = body.settlements;
+  if (Array.isArray(body?.waters)) watersArr = body.waters;
+  if (Array.isArray(body?.species)) speciesArr = body.species;
+  if (Array.isArray(body?.users)) usersArr = body.users;
+  if (Array.isArray(body?.circlePoints)) circlePointsArr = body.circlePoints;
+ }
+
+ const imported = {
+  regions: 0,
+  settlements: 0,
+  waters: 0,
+  species: 0,
+  users: 0,
+  circlePoints: 0
+ };
+
+ if (regionsArr.length > 0) {
+  const stmts = [];
+  for (let i = 0; i < regionsArr.length; i++) {
+   const r = regionsArr[i];
+   if (!r) continue;
+   const code = String(r.code || workerResolveRegionCode(r.name || r.admin1 || '') || String(i + 1).padStart(2, '0')).trim();
+   const name = String(r.name || r.admin1 || code).trim();
+   const district = String(r.district || REGION_CODE_TO_DISTRICT[code] || 'cfo').trim();
+   const basin = String(r.basin || 'volga_caspian').trim();
+   const lat = Number(r.centerLat ?? r.lat ?? 55.7558);
+   const lon = Number(r.centerLon ?? r.lon ?? 37.6173);
+   const sCnt = Number(r.settlementsCount ?? r.settlements_count ?? 0);
+   const wCnt = Number(r.watersCount ?? r.waters_count ?? 0);
+   refMem.regions.set(code, { code, name, admin1: name, district, basin, centerLat: lat, centerLon: lon, settlementsCount: sCnt, watersCount: wCnt, updatedAt: now });
+   if (d1) {
+    stmts.push(
+     d1.prepare('INSERT OR REPLACE INTO geo_regions (code, name, district, basin, lat, lon, settlements_count, waters_count, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(code, name, district, basin, lat, lon, sCnt, wCnt, now)
+    );
+   }
+   imported.regions += 1;
+  }
+  if (d1 && stmts.length > 0) await d1BatchSafeChunks(d1, stmts, 50);
+ }
+
+ if (settlementsArr.length > 0) {
+  const stmts = [];
+  for (let i = 0; i < settlementsArr.length; i++) {
+   const s = settlementsArr[i];
+   if (!s || !s.name) continue;
+   const admin1 = String(s.admin1 || '').trim();
+   const code = workerResolveRegionCode(admin1 || s.name);
+   const cleanSName = String(s.name).trim().toLowerCase().replace(/[^a-zа-яё0-9]+/gi, '_').replace(/^_+|_+$/g, '').slice(0, 32);
+   const id = String(s.id || `stl_${code}_${cleanSName || String(i + 1).padStart(4, '0')}_${Number(s.lat || 0).toFixed(3)}`).trim();
+   const name = String(s.name).trim();
+   const district = String(s.district || REGION_CODE_TO_DISTRICT[code] || 'cfo').trim();
+   const lat = Number(s.lat || 0);
+   const lon = Number(s.lon || 0);
+   refMem.settlements.set(id, { id, name, admin1, district, lat, lon, updatedAt: now });
+   if (d1) {
+    stmts.push(
+     d1.prepare('INSERT OR REPLACE INTO geo_settlements (id, name, admin1, district, lat, lon, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, name, admin1, district, lat, lon, now)
+    );
+   }
+   imported.settlements += 1;
+  }
+  if (d1 && stmts.length > 0) await d1BatchSafeChunks(d1, stmts, 50);
+ }
+
+ if (watersArr.length > 0) {
+  const stmts = [];
+  for (let i = 0; i < watersArr.length; i++) {
+   const w = watersArr[i];
+   if (!w || !w.name) continue;
+   const name = String(w.name).trim();
+   const cleanName = String(w.cleanName || w.clean_name || name.replace(/^(р\.|оз\.|вдхр\.)\s*/i, '').trim()).trim();
+   const cleanWName = String(w.name).trim().toLowerCase().replace(/[^a-zа-яё0-9]+/gi, '_').replace(/^_+|_+$/g, '').slice(0, 32);
+   const id = String(w.id || `wtr_${cleanWName || String(i + 1).padStart(4, '0')}_${Number(w.lat || 0).toFixed(3)}`).trim();
+   const basin = String(w.basin || 'volga_caspian').trim();
+   const wType = String(w.wType || w.w_type || 'small_river').trim();
+   const typeTag = String(w.typeTag || w.type_tag || 'Водоём').trim();
+   const defDepth = Number(w.defDepth ?? w.def_depth ?? 2.0);
+   const lat = Number(w.lat || 0);
+   const lon = Number(w.lon || 0);
+   const region = String(w.region || cleanName).trim();
+   refMem.waters.set(id, { id, name, cleanName, basin, wType, typeTag, defDepth, lat, lon, region, updatedAt: now });
+   if (d1) {
+    stmts.push(
+     d1.prepare('INSERT OR REPLACE INTO geo_waters (id, name, clean_name, basin, w_type, type_tag, def_depth, lat, lon, region, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, name, cleanName, basin, wType, typeTag, defDepth, lat, lon, region, now)
+    );
+   }
+   imported.waters += 1;
+  }
+  if (d1 && stmts.length > 0) await d1BatchSafeChunks(d1, stmts, 50);
+ }
+
+ if (speciesArr.length > 0) {
+  const stmts = [];
+  for (let i = 0; i < speciesArr.length; i++) {
+   const f = speciesArr[i];
+   if (!f || !f.id) continue;
+   const id = String(f.id).trim();
+   const name = String(f.name || id).trim();
+   const sciName = String(f.sci || f.sci_name || f.latin || '').trim();
+   const family = String(f.family || f.group || '').trim();
+   const habitat = String(f.habitat || 'fresh').trim();
+   const legal = String(f.legal || 'free').trim();
+   const basinsJson = JSON.stringify(Array.isArray(f.basins) ? f.basins : []);
+   const watersJson = JSON.stringify(Array.isArray(f.waters) ? f.waters : []);
+   const payloadStr = JSON.stringify(f);
+   refMem.species.set(id, { ...f, id, name, sci: sciName, family, habitat, legal, updatedAt: now });
+   if (d1) {
+    stmts.push(
+     d1.prepare('INSERT OR REPLACE INTO fish_species (id, name, sci_name, family, habitat, legal, basins_json, waters_json, payload, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, name, sciName, family, habitat, legal, basinsJson, watersJson, payloadStr, now)
+    );
+   }
+   imported.species += 1;
+  }
+  if (d1 && stmts.length > 0) await d1BatchSafeChunks(d1, stmts, 50);
+ }
+
+ if (usersArr.length > 0) {
+  const stmts = [];
+  for (let i = 0; i < usersArr.length; i++) {
+   const u = usersArr[i];
+   if (!u || !u.fisherId) continue;
+   const fid = String(u.fisherId).trim();
+   usersRegistryStore.set(fid, u);
+   if (d1) {
+    stmts.push(
+     d1.prepare('INSERT OR REPLACE INTO users_registry (fisher_id, device_id, login, callsign, tg_id, tg_username, region_code, loc_label, platform, version, is_owner, is_admin, is_temporary, first_seen, last_seen, sessions_count, circle_posts_count, lat, lon, payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(
+       fid, u.deviceId || '', u.login || '', u.callsign || '', u.tgId || '', u.tgUsername || '',
+       u.regionCode || '77', u.locLabel || '', u.platform || 'WEB', u.version || WORKER_VERSION,
+       u.isOwner ? 1 : 0, u.isAdmin ? 1 : 0, u.isTemporaryReserve ? 1 : 0,
+       Number(u.firstSeen || now), Number(u.lastSeen || now),
+       Number(u.sessionsCount || 1), Number(u.circlePostsCount || 0),
+       Number(u.lat || 0), Number(u.lon || 0), JSON.stringify(u)
+      )
+    );
+   }
+   imported.users += 1;
+  }
+  if (d1 && stmts.length > 0) await d1BatchSafeChunks(d1, stmts, 50);
+ }
+
+ if (circlePointsArr.length > 0) {
+  const stmts = [];
+  for (let i = 0; i < circlePointsArr.length; i++) {
+   const pt = circlePointsArr[i];
+   if (!pt || !pt.id) continue;
+   const pid = String(pt.id).trim();
+   circlePointsStore.set(pid, pt);
+   if (d1) {
+    stmts.push(
+     d1.prepare('INSERT OR REPLACE INTO circle_points (id, t, sos, fid, crew_key, lat, lon, ca, ea, payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(
+       pid, pt.t || 'circle', pt.sos ? 1 : 0, pt.fid || '', pt.crewKey || '',
+       Number(pt.lat || 0), Number(pt.lon || 0), Number(pt.ca || now), Number(pt.ea || (now + 72 * 3600000)),
+       JSON.stringify(pt)
+      )
+    );
+   }
+   imported.circlePoints += 1;
+  }
+  if (d1 && stmts.length > 0) await d1BatchSafeChunks(d1, stmts, 50);
+ }
+
+ const prevCounts = globalThis.__klevD1DbCounts || {};
+ const nextMeta = {
+  importedAt: new Date(now).toISOString(),
+  ts: now,
+  mode: isSeedBuiltin ? 'seed_builtin' : 'json_import',
+  lastBatchImported: imported,
+  totalCounts: {
+   regions: Math.max(Number(prevCounts.regions || 0), refMem.regions.size, imported.regions),
+   settlements: Math.max(Number(prevCounts.settlements || 0), refMem.settlements.size, imported.settlements),
+   waters: Math.max(Number(prevCounts.waters || 0), refMem.waters.size, imported.waters),
+   species: Math.max(Number(prevCounts.species || 0), refMem.species.size, imported.species),
+   users: Math.max(Number(prevCounts.users || 0), usersRegistryStore.size, imported.users),
+   circlePoints: Math.max(Number(prevCounts.circlePoints || 0), circlePointsStore.size, imported.circlePoints)
+  }
+ };
+
+ globalThis.__klevD1DbCounts = {
+  ...prevCounts,
+  ...nextMeta.totalCounts,
+  lastImportMeta: nextMeta
+ };
+
+ if (d1) {
+  try {
+   await d1.prepare('INSERT OR REPLACE INTO klev_kv (k, v, updated_at) VALUES (?, ?, ?)')
+    .bind('D1_FULL_DB_IMPORT_META_V1', JSON.stringify(nextMeta), now)
+    .run();
+  } catch (e) {}
+ }
+
+ const status = await getD1DatabaseStatusSummary(env);
+ return {
+  ok: true,
+  mode: isSeedBuiltin ? 'seed_builtin' : 'json_import',
+  imported,
+  status
+ };
+}
+
+async function exportD1DatabaseFull(env) {
+ const d1Info = getD1(env);
+ const d1 = d1Info?.db;
+ const refMem = globalThis.__klevD1ReferenceMemoryStore;
+ let regions = Array.from(refMem.regions.values());
+ let settlements = Array.from(refMem.settlements.values());
+ let waters = Array.from(refMem.waters.values());
+ let species = Array.from(refMem.species.values());
+
+ if (d1) {
+  try {
+   await ensureD1Tables(d1);
+   const [rRows, sRows, wRows, spRows] = await Promise.all([
+    d1.prepare('SELECT code, name, district, basin, lat, lon, settlements_count, waters_count FROM geo_regions ORDER BY code ASC LIMIT 200').all().catch(() => null),
+    d1.prepare('SELECT id, name, admin1, district, lat, lon FROM geo_settlements ORDER BY id ASC LIMIT 5000').all().catch(() => null),
+    d1.prepare('SELECT id, name, clean_name, basin, w_type, type_tag, def_depth, lat, lon, region FROM geo_waters ORDER BY id ASC LIMIT 5000').all().catch(() => null),
+    d1.prepare('SELECT id, name, sci_name, family, habitat, legal, basins_json, waters_json, payload FROM fish_species ORDER BY id ASC LIMIT 500').all().catch(() => null)
+   ]);
+   if (rRows && Array.isArray(rRows.results) && rRows.results.length > 0) {
+    regions = rRows.results.map(r => ({
+     code: r.code, name: r.name, admin1: r.name, district: r.district, basin: r.basin,
+     centerLat: Number(r.lat || 0), centerLon: Number(r.lon || 0),
+     settlementsCount: Number(r.settlements_count || 0), watersCount: Number(r.waters_count || 0)
+    }));
+   }
+   if (sRows && Array.isArray(sRows.results) && sRows.results.length > 0) {
+    settlements = sRows.results.map(s => ({
+     id: s.id, name: s.name, admin1: s.admin1, district: s.district, lat: Number(s.lat || 0), lon: Number(s.lon || 0)
+    }));
+   }
+   if (wRows && Array.isArray(wRows.results) && wRows.results.length > 0) {
+    waters = wRows.results.map(w => ({
+     id: w.id, name: w.name, cleanName: w.clean_name || w.name, basin: w.basin, wType: w.w_type, typeTag: w.type_tag,
+     defDepth: Number(w.def_depth || 2.0), lat: Number(w.lat || 0), lon: Number(w.lon || 0), region: w.region
+    }));
+   }
+   if (spRows && Array.isArray(spRows.results) && spRows.results.length > 0) {
+    species = spRows.results.map(sp => {
+     const parsed = workerSafeJsonParse(sp.payload, null);
+     if (parsed && parsed.id) return parsed;
+     return {
+      id: sp.id, name: sp.name, sci: sp.sci_name, family: sp.family, habitat: sp.habitat, legal: sp.legal,
+      basins: workerSafeJsonParse(sp.basins_json, []), waters: workerSafeJsonParse(sp.waters_json, [])
+     };
+    });
+   }
+  } catch (e) {}
+ }
+
+ if (regions.length === 0) regions = getBuiltinRegionsDirectory();
+ if (settlements.length === 0) {
+  settlements = BOT_CITIES_DB.map((c, idx) => {
+   const code = workerResolveRegionCode(c.admin1);
+   return {
+    id: `stl_${code}_${String(idx + 1).padStart(4, '0')}`,
+    name: c.name, admin1: c.admin1, district: REGION_CODE_TO_DISTRICT[code] || 'cfo', lat: c.lat, lon: c.lon
+   };
+  });
+ }
+ if (waters.length === 0) {
+  waters = BOT_WATERS_DB.map((w, idx) => ({
+   id: `wtr_${String(idx + 1).padStart(4, '0')}`,
+   name: w.name, cleanName: w.cleanName, basin: w.basin, wType: w.wType, defDepth: w.defDepth, lat: w.lat, lon: w.lon, region: w.region
+  }));
+ }
+ if (species.length === 0) {
+  species = BOT_FISH_CATALOG.map(f => ({
+   id: f.id, name: f.name, sci: f.sci || '', family: f.group || '', habitat: f.habitat || 'fresh', legal: f.legal || 'free',
+   basins: f.basins || [], waters: f.waters || [], gear: f.gear || '', win: f.win || '', optTemp: f.optT || [8, 16], calendar: f.monthActivity || []
+  }));
+ }
+
+ const status = await getD1DatabaseStatusSummary(env);
+ return {
+  ok: true,
+  schema: 'KlevProD1Database_v1',
+  version: WORKER_VERSION,
+  generatedAt: new Date().toISOString(),
+  counts: {
+   regions: regions.length,
+   settlements: settlements.length,
+   waters: waters.length,
+   species: species.length,
+   users: usersRegistryStore.size,
+   circlePoints: circlePointsStore.size
+  },
+  status,
+  regions,
+  settlements,
+  waters,
+  species,
+  users: Array.from(usersRegistryStore.values()).map(u => sanitizePublicUserResponse(u, true)),
+  circlePoints: Array.from(circlePointsStore.values())
+ };
 }
 
 // ── Этап 3.2: Межизолятный Rate Limiting и защита от перебора в таблице D1 rate_limits ──
@@ -10335,6 +10939,7 @@ async function consumeAiUserChunkQuota(env, fisherId, addChunks = 1) {
     reserveCounters: Object.fromEntries(regionReserveCounters.entries()),
     aiQuota: getGeminiQuotaStatus(env, true),
     meteoInfoD1: await getMeteoinfoD1StatusSnapshot(env, false),
+    d1DbStatus: await getD1DatabaseStatusSummary(env),
     securityAudit: getSecurityAuditSnapshot(),
     clientErrors: clientErrorTelemetryLog.slice(0, isCompact ? 20 : 40)
    }), {
@@ -10361,6 +10966,54 @@ async function consumeAiUserChunkQuota(env, fisherId, addChunks = 1) {
    return new Response(JSON.stringify(snap), {
     headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
    });
+  }
+
+  if (matchWorkerRoute(normPath, '/api/admin/d1-db/status') && (request.method === 'GET' || request.method === 'POST')) {
+   await ensurePersistentStateLoaded(env);
+   let b = {};
+   if (request.method === 'POST' || reqUrl.searchParams.has('payload')) {
+    try { b = await readWorkerRequestPayload(request, reqUrl); } catch (e) {}
+   }
+   const admTok = extractAdminTokenFromRequest(request, reqUrl, b);
+   if (!await isValidOwnerAdminToken(admTok, env)) {
+    recordSecurityIncident('data_exposure', '/api/admin/d1-db/status', 'Попытка доступа к /api/admin/d1-db/status без токена Супер-Админа', clientIp);
+    return jsonResponse({ ok: false, error: 'Forbidden', authRequired: true }, 403);
+   }
+   const summary = await getD1DatabaseStatusSummary(env);
+   return jsonResponse(summary, 200);
+  }
+
+  if (matchWorkerRoute(normPath, '/api/admin/d1-db/import', '/api/admin/d1-db/seed-builtin') && (request.method === 'POST' || request.method === 'GET' || reqUrl.searchParams.has('payload'))) {
+   await ensurePersistentStateLoaded(env);
+   let body = {};
+   if (request.method === 'POST' || reqUrl.searchParams.has('payload')) {
+    try { body = await readWorkerRequestPayload(request, reqUrl, 8 * 1024 * 1024); } catch (e) {}
+   }
+   const admTok = extractAdminTokenFromRequest(request, reqUrl, body);
+   if (!await isValidOwnerAdminToken(admTok, env)) {
+    recordSecurityIncident('data_exposure', normPath, 'Попытка импорта БД D1 без токена Супер-Админа', clientIp);
+    return jsonResponse({ ok: false, error: 'Forbidden', authRequired: true }, 403);
+   }
+   if (normPath.endsWith('/seed-builtin') && !body.mode) {
+    body.mode = 'seed_builtin';
+   }
+   const res = await importD1DatabaseBatch(env, body);
+   return jsonResponse(res, 200);
+  }
+
+  if (matchWorkerRoute(normPath, '/api/admin/d1-db/export') && (request.method === 'GET' || request.method === 'POST')) {
+   await ensurePersistentStateLoaded(env);
+   let b = {};
+   if (request.method === 'POST' || reqUrl.searchParams.has('payload')) {
+    try { b = await readWorkerRequestPayload(request, reqUrl); } catch (e) {}
+   }
+   const admTok = extractAdminTokenFromRequest(request, reqUrl, b);
+   if (!await isValidOwnerAdminToken(admTok, env)) {
+    recordSecurityIncident('data_exposure', '/api/admin/d1-db/export', 'Попытка экспорта БД D1 без токена Супер-Админа', clientIp);
+    return jsonResponse({ ok: false, error: 'Forbidden', authRequired: true }, 403);
+   }
+   const dump = await exportD1DatabaseFull(env);
+   return jsonResponse(dump, 200);
   }
 
 function generateSyntheticWeatherJson(lat, lon) {
@@ -11689,7 +12342,7 @@ function generateSyntheticWeatherJson(lat, lon) {
     appName: 'Клёв ПРО 2.0',
     packageName: 'ru.klevpro.app',
     version: WORKER_VERSION,
-    versionCode: 293262,
+    versionCode: 293263,
     buildRevision: '2026.11.23-r259',
     releaseDate: '2026-10-30',
     apkFileName: `klev-pro-v${WORKER_VERSION}.apk`,
@@ -12567,7 +13220,9 @@ function generateSyntheticWeatherJson(lat, lon) {
   citiesCount: BOT_CITIES_DB.length,
   service: 'Klev PRO 2.0 Telegram Bot (@KlevProClubBot) Webhook',
   setupHint: 'Add ?setup=1 to this URL to automatically bind Telegram Webhook & Commands Menu (☰)',
-  webapp: WEBAPP_URL
+  webapp: WEBAPP_URL,
+  processedUpdatesCount: globalThis.__klevProcessedUpdatesCount || 0,
+  lastWebhookError: globalThis.__klevLastWebhookError || null
   }), { headers: { 'Content-Type': 'application/json;charset=utf-8' } });
   }
 
@@ -12578,10 +13233,8 @@ function generateSyntheticWeatherJson(lat, lon) {
   }
   } else if (effectiveWebhookSecret) {
   const incomingSecret = request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '';
-  if (incomingSecret && !constantTimeEquals(incomingSecret, effectiveWebhookSecret)) {
-  return new Response('Forbidden: invalid secret token', { status: 403 });
-  }
-  if (!incomingSecret && BOT_TOKEN && !globalThis.__klevAutoWebhookSynced) {
+  const secretMatches = Boolean(incomingSecret && constantTimeEquals(incomingSecret, effectiveWebhookSecret));
+  if (!secretMatches && BOT_TOKEN && !globalThis.__klevAutoWebhookSynced) {
   globalThis.__klevAutoWebhookSynced = true;
   const webhookTarget = `${reqUrl.origin}${reqUrl.pathname}`;
   const syncTask = tgApi(BOT_TOKEN, 'setWebhook', {
@@ -13182,36 +13835,39 @@ function generateSyntheticWeatherJson(lat, lon) {
    return new Response('OK', { status: 200 });
   }
 
-  if (cleanText === 'Меню' || cleanText.toLowerCase() === 'меню' || /^\/menu(\s|$)/i.test(cleanText)) {
+  globalThis.__klevProcessedUpdatesCount = (globalThis.__klevProcessedUpdatesCount || 0) + 1;
+  const cmdText = cleanText.replace(/^[^\p{L}\p{N}\/?]+/u, '').trim();
+
+  if (cmdText === 'Меню' || cmdText.toLowerCase() === 'меню' || /^\/menu(\s|$)/i.test(cmdText)) {
   const { city, fish } = await resolveQueryCityAndFish(`${session.cityName} ${session.fishId}`, session);
   const menuCard = buildBotMainMenuCard(session, city, fish, WEBAPP_URL, isPrivateChat);
   await tgApi(BOT_TOKEN, 'sendMessage', { chat_id: chatId, text: menuCard.text, parse_mode: 'Markdown', reply_markup: menuCard.replyMarkup });
   return new Response('OK', { status: 200 });
   }
 
-  if (cleanText === 'ИИ по фото' || /^\/ai(\s|$)/i.test(cleanText)) {
+  if (cmdText === 'ИИ по фото' || /^\/ai(\s|$)/i.test(cmdText)) {
   const { city, fish } = await resolveQueryCityAndFish(`${session.cityName} ${session.fishId}`, session);
   const aiHelp = buildAiPromptHelpCard(city, fish, WEBAPP_URL, isPrivateChat);
   await tgApi(BOT_TOKEN, 'sendMessage', { chat_id: chatId, text: aiHelp.text, parse_mode: 'Markdown', reply_markup: aiHelp.replyMarkup });
   return new Response('OK', { status: 200 });
   }
 
-  if (cleanText === 'Прогноз') {
+  if (cmdText === 'Прогноз' || cmdText.toLowerCase() === 'прогноз' || /^\/klev$/i.test(cmdText)) {
   const { city, fish } = await resolveQueryCityAndFish(`${session.cityName} ${session.fishId}`, session);
   const card = await buildWorkerForecastCard(city, fish, WEBAPP_URL, isPrivateChat);
   await tgApi(BOT_TOKEN, 'sendMessage', { chat_id: chatId, text: card.replyText, parse_mode: 'Markdown', reply_markup: card.replyMarkup });
   return new Response('OK', { status: 200 });
   }
 
-  if (cleanText === 'Круг и SOS' || /^\/circle(\s|$)/i.test(cleanText)) {
+  if (cmdText === 'Круг и Точки' || cmdText === 'Круг и SOS' || /^\/circle(\s|$)/i.test(cmdText)) {
   const { city, fish } = await resolveQueryCityAndFish(`${session.cityName} ${session.fishId}`, session);
   const radCard = buildCircleRadarSubCard(city, fish, WEBAPP_URL, isPrivateChat);
   await tgApi(BOT_TOKEN, 'sendMessage', { chat_id: chatId, text: radCard.text, parse_mode: 'Markdown', reply_markup: radCard.replyMarkup });
   return new Response('OK', { status: 200 });
   }
 
-  if (cleanText === 'ТОП-5 клёва' || cleanText === 'Рекомендации' || cleanText.toLowerCase() === 'рекомендации' || /^\/top(\s|$)/i.test(cleanText)) {
-  const arg = cleanText.replace(/^\/top\s*/i, '').replace(/^\s*(ТОП-5 клёва|Рекомендации)/i, '').trim();
+  if (cmdText === 'ТОП-5 клёва' || cmdText === 'Рекомендации' || cmdText.toLowerCase() === 'рекомендации' || /^\/top(\s|$)/i.test(cmdText)) {
+  const arg = cmdText.replace(/^\/top\s*/i, '').replace(/^\s*(ТОП-5 клёва|Рекомендации)/i, '').trim();
   const { city } = await resolveQueryCityAndFish(arg || session.cityName, session);
   saveUserSession(userId, { lat: city.lat, lon: city.lon, cityName: city.name, wType: city.wType, waterName: city.waterName });
   const rec = await buildRecommendationsCard(city, WEBAPP_URL, isPrivateChat);
@@ -13223,8 +13879,8 @@ function generateSyntheticWeatherJson(lat, lon) {
   return new Response('OK', { status: 200 });
   }
 
-  if (cleanText === '' || /^\/(crew|express)(\s|$)/i.test(cleanText)) {
-  const arg = cleanText.replace(/^\/(crew|express)\s*/i, '').replace(/^\s*/, '').trim();
+  if (cmdText === 'На 3 дня' || cmdText === 'Экспресс 72ч' || /^\/(crew|express)(\s|$)/i.test(cmdText)) {
+  const arg = cmdText.replace(/^\/(crew|express)\s*/i, '').replace(/^(На 3 дня|Экспресс 72ч)\s*/i, '').trim();
   if (/^KP-[0-9A-F]{4}$/i.test(arg)) {
    const { city } = await resolveQueryCityAndFish(session.cityName, session);
    const crewCard = buildCrewKeyLookupCard(arg, city, WEBAPP_URL, isPrivateChat);
@@ -13242,9 +13898,9 @@ function generateSyntheticWeatherJson(lat, lon) {
   return new Response('OK', { status: 200 });
   }
 
-  if (cleanText === 'Водоёмы' || cleanText === 'Водоёмы и Лёд' || cleanText === '' || /^\/(search|waters|fish)(\s|$)/i.test(cleanText)) {
-  const isFishCmd = /^\/fish(\s|$)/i.test(cleanText);
-  const arg = cleanText.replace(/^\/(search|waters|fish)\s*/i, '').replace(/^(Водоёмы и Лёд|Водоёмы|)\s*/, '').trim();
+  if (cmdText === 'Водоёмы' || cmdText === 'Водоёмы и ихтиобаза' || cmdText === 'Водоёмы и Лёд' || /^\/(search|waters|fish)(\s|$)/i.test(cmdText)) {
+  const isFishCmd = /^\/fish(\s|$)/i.test(cmdText);
+  const arg = cmdText.replace(/^\/(search|waters|fish)\s*/i, '').replace(/^(Водоёмы и ихтиобаза|Водоёмы и Лёд|Водоёмы)\s*/i, '').trim();
   const { city, fish } = await resolveQueryCityAndFish(arg || session.cityName, session);
   saveUserSession(userId, { lat: city.lat, lon: city.lon, cityName: city.name, wType: city.wType, waterName: city.waterName });
   const cardOut = isFishCmd ? buildFishPickerSubCard(city, fish) : await buildWaterPickerSubCard(city, fish, WEBAPP_URL, isPrivateChat);
@@ -13252,7 +13908,7 @@ function generateSyntheticWeatherJson(lat, lon) {
   return new Response('OK', { status: 200 });
   }
 
-  if (cleanText === '' || cleanText === '?' || /^\/help(\s|$)/i.test(cleanText)) {
+  if (cmdText === 'Помощь' || cmdText === '?' || /^\/help(\s|$)/i.test(cmdText)) {
   const { city, fish } = await resolveQueryCityAndFish(`${session.cityName} ${session.fishId}`, session);
   const helpCard = buildHelpAndGroupsCard(WEBAPP_URL, isPrivateChat, city, fish);
   await tgApi(BOT_TOKEN, 'sendMessage', { chat_id: chatId, text: helpCard.text, parse_mode: 'Markdown', reply_markup: helpCard.replyMarkup });
@@ -13291,6 +13947,12 @@ function generateSyntheticWeatherJson(lat, lon) {
 
   return new Response('OK', { status: 200 });
   } catch (e) {
+  console.error('[Telegram Webhook Error]', e);
+  globalThis.__klevLastWebhookError = {
+   ts: new Date().toISOString(),
+   message: String((e && e.message) || e),
+   stack: String((e && e.stack) || '').split('\n').slice(0, 4).join(' | ')
+  };
   return new Response('OK', { status: 200 });
   }
   } catch (topFatalError) {

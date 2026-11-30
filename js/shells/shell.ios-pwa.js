@@ -1,5 +1,5 @@
-import { safeModuleRun } from '../core/events.js?v=2.9.2-r262';
-import { showToast } from '../ui/components.js?v=2.9.2-r262';
+import { safeModuleRun } from '../core/events.js?v=2.9.2-r263';
+import { showToast } from '../ui/components.js?v=2.9.2-r263';
 
 const IOS_HINT_STORAGE_KEY = 'klev_ios_pwa_hint_seen_v1';
 

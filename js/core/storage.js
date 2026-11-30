@@ -1,5 +1,11 @@
-import { STATE_CACHE_KEY, WEATHER_CACHE_KEY, WEATHER_TTL_MS } from './config.js?v=2.9.2-r262';
-import { formatLocalYYYYMMDD } from './format.js?v=2.9.2-r262';
+import { STATE_CACHE_KEY, WEATHER_CACHE_KEY, WEATHER_TTL_MS } from './config.js?v=2.9.2-r263';
+import { formatLocalYYYYMMDD } from './format.js?v=2.9.2-r263';
+import {
+  recordTileCacheAccess,
+  computeLruEvictionCandidates,
+  getOfflineTileLruStats,
+  MAX_OFFLINE_TILE_CACHE_ENTRIES
+} from '../modules/geo/geo.offline-tiles.js?v=2.9.2-r263';
 const DB_NAME = 'KlevProDB_v2_1_1';
 export const CLEAN_SLATE_FLAG_KEY = 'klev_pro_clean_slate_v2_1_1_r4';
 export const CLEAN_SLATE_NOTICE_KEY = 'klev_pro_clean_slate_notice_v2_1_1_r4';
@@ -239,6 +245,7 @@ export function safeJsonParse(rawStr, fallback = null) {
 let dbPromise = null;
 const memoryFallback = { catches: [], spots: [], weather_archive: [], chats: [] };
 const memoryBackupLoaded = { catches: false, spots: false, chats: false };
+const _offlineTilesFallbackMap = new Map();
 let _clustersMemoryCache = null;
 let _nearbyWatersMemoryCache = null;
 let _saveSettingsTimer = null;
@@ -317,7 +324,7 @@ function openDB() {
     };
     const timer = setTimeout(() => finish(null), 550);
     try {
-      const req = indexedDB.open(DB_NAME, 2);
+      const req = indexedDB.open(DB_NAME, 3);
       req.onupgradeneeded = (e) => {
         const db = e.target.result;
         if (!db.objectStoreNames.contains('catches')) {
@@ -333,6 +340,10 @@ function openDB() {
         }
         if (!db.objectStoreNames.contains('chats')) {
           db.createObjectStore('chats', { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains('offline_tiles')) {
+          const ts = db.createObjectStore('offline_tiles', { keyPath: 'key' });
+          ts.createIndex('lastAccessed', 'lastAccessed', { unique: false });
         }
       };
       req.onsuccess = () => {
@@ -597,7 +608,7 @@ export const storage = {
     return {
       schema: 'KlevProFullBackup_v3',
       version: '2.9.2',
-      revision: 'r262',
+      revision: 'r263',
       exportedAt: new Date().toISOString(),
       deviceId: this.getDeviceId(),
       summary: {
@@ -1078,6 +1089,119 @@ export const storage = {
         finish(false);
       }
     });
+  },
+  async putOfflineTileLru(tileKey, blobOrRecord, maxEntries = MAX_OFFLINE_TILE_CACHE_ENTRIES) {
+    const key = String(tileKey || '').trim();
+    if (!key) return null;
+    const now = Date.now();
+    const isPlainObj = Boolean(blobOrRecord && typeof blobOrRecord === 'object' && (typeof Blob === 'undefined' || !(blobOrRecord instanceof Blob)));
+    const record = {
+      ...(isPlainObj ? blobOrRecord : {}),
+      key,
+      data: blobOrRecord,
+      lastAccessed: now
+    };
+    _offlineTilesFallbackMap.set(key, record);
+    const trackedCount = recordTileCacheAccess(key, now);
+    const db = await openDB();
+    if (db && db.objectStoreNames.contains('offline_tiles')) {
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(t);
+          resolve();
+        };
+        const t = setTimeout(finish, 500);
+        try {
+          const tx = db.transaction('offline_tiles', 'readwrite');
+          tx.objectStore('offline_tiles').put(record);
+          tx.oncomplete = finish;
+          tx.onerror = finish;
+        } catch (e) {
+          finish();
+        }
+      });
+    }
+    const limit = Number.isFinite(Number(maxEntries)) && Number(maxEntries) >= 0
+      ? Math.floor(Number(maxEntries))
+      : MAX_OFFLINE_TILE_CACHE_ENTRIES;
+    if (trackedCount > limit) {
+      await this.pruneOfflineTilesLru(limit);
+    }
+    return record;
+  },
+  async getOfflineTileLru(tileKey) {
+    const key = String(tileKey || '').trim();
+    if (!key) return null;
+    let foundRecord = null;
+    const db = await openDB();
+    if (db && db.objectStoreNames.contains('offline_tiles')) {
+      foundRecord = await new Promise((resolve) => {
+        let done = false;
+        const finish = (val) => {
+          if (done) return;
+          done = true;
+          clearTimeout(t);
+          resolve(val || null);
+        };
+        const t = setTimeout(() => finish(null), 500);
+        try {
+          const tx = db.transaction('offline_tiles', 'readonly');
+          const req = tx.objectStore('offline_tiles').get(key);
+          req.onsuccess = () => finish(req.result || null);
+          req.onerror = () => finish(null);
+        } catch (e) {
+          finish(null);
+        }
+      });
+    }
+    if (!foundRecord && _offlineTilesFallbackMap.has(key)) {
+      foundRecord = _offlineTilesFallbackMap.get(key) || null;
+    }
+    if (foundRecord) {
+      const now = Date.now();
+      foundRecord.lastAccessed = now;
+      _offlineTilesFallbackMap.set(key, foundRecord);
+      recordTileCacheAccess(key, now);
+    }
+    return foundRecord;
+  },
+  async pruneOfflineTilesLru(maxEntries = MAX_OFFLINE_TILE_CACHE_ENTRIES) {
+    const candidates = computeLruEvictionCandidates(maxEntries);
+    if (!Array.isArray(candidates) || candidates.length === 0) return 0;
+    for (const key of candidates) {
+      _offlineTilesFallbackMap.delete(key);
+    }
+    const db = await openDB();
+    if (db && db.objectStoreNames.contains('offline_tiles')) {
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(t);
+          resolve();
+        };
+        const t = setTimeout(finish, 750);
+        try {
+          const tx = db.transaction('offline_tiles', 'readwrite');
+          const st = tx.objectStore('offline_tiles');
+          for (const key of candidates) {
+            st.delete(key);
+          }
+          tx.oncomplete = finish;
+          tx.onerror = finish;
+        } catch (e) {
+          finish();
+        }
+      });
+    }
+    return candidates.length;
+  },
+  getOfflineTilesCacheStats() {
+    return getOfflineTileLruStats();
   }
 };
 function flushPendingSettingsOnHide() {

@@ -2,22 +2,29 @@
  * @file circle.api.js
  * @description Сетевое взаимодействие с Cloudflare Worker (workerFetch, E2E-шлюзы, /relay/pull с заголовками X-Auth-Token/X-Admin-Token и syncNearbyCirclePointsFromServer).
  */
-import { events, KLEV_EVENTS } from '../../core/events.js?v=2.9.2-r262';
-import { store } from '../../core/store.js?v=2.9.2-r262';
-import { buildAuthHeadersForProfile } from '../../core/auth.session.js?v=2.9.2-r262';
-import { storage, calcGeoDistanceKm } from '../../core/storage.js?v=2.9.2-r262';
-import { APP_VERSION } from '../../core/config.js?v=2.9.2-r262';
-import { showToast } from '../../ui/components.js?v=2.9.2-r262';
-import { RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r262';
+import { events, KLEV_EVENTS } from '../../core/events.js?v=2.9.2-r263';
+import { store } from '../../core/store.js?v=2.9.2-r263';
+import { buildAuthHeadersForProfile } from '../../core/auth.session.js?v=2.9.2-r263';
+import { storage, calcGeoDistanceKm } from '../../core/storage.js?v=2.9.2-r263';
+import { APP_VERSION } from '../../core/config.js?v=2.9.2-r263';
+import { showToast } from '../../ui/components.js?v=2.9.2-r263';
+import { RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r263';
+import {
+  enqueueSyncTask,
+  flushSyncQueue,
+  registerSyncQueueExecutor,
+  getSyncQueueState,
+  bindAutoNetworkFlush
+} from '../../core/sync-queue.js?v=2.9.2-r263';
 import {
   isAdminContourActive,
   getActiveAdminToken,
   isOwnerAdmin,
   setAdminAuthRequired
-} from '../admin/admin.auth.js?v=2.9.2-r262';
+} from '../admin/admin.auth.js?v=2.9.2-r263';
 import {
   isCircleItemMine
-} from './circle.ownership.js?v=2.9.2-r262';
+} from './circle.ownership.js?v=2.9.2-r263';
 import {
   getCurrentFisherIdentity,
   normalizeCrewSecretKey,
@@ -37,7 +44,7 @@ import {
   patchAdminRuntimeSnapshot,
   getRelaySyncRuntimeRefs,
   persistRelaySyncState
-} from './circle.module.js?v=2.9.2-r262';
+} from './circle.module.js?v=2.9.2-r263';
 
 const PINNED_DB_GATEWAY_STORAGE_KEY = 'klev_pinned_db_gateway_kind_v2';
 const LAST_WORKING_DB_GATEWAY_SESSION_KEY = 'klev_last_working_db_gateway_v2';
@@ -86,6 +93,54 @@ let _dbGatewayDiagRunning = false;
 
 let _lastNearbyCircleSyncTs = 0;
 let _nearbySyncInFlight = false;
+
+registerSyncQueueExecutor(async (task) => {
+  return workerFetch(task.endpoint, {
+    method: task.method || 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Idempotency-Key': task.idempotencyKey
+    },
+    body: JSON.stringify({
+      ...(task.payload && typeof task.payload === 'object' ? task.payload : {}),
+      idempotencyKey: task.idempotencyKey
+    })
+  });
+});
+
+bindAutoNetworkFlush();
+
+export function enqueueCircleSyncMutation(taskSpec = {}) {
+  const kind = String(taskSpec.kind || 'circle_mutation').trim();
+  const endpoint = String(taskSpec.endpoint || (kind === 'delete' ? '/api/circle/delete' : '/api/circle/publish')).trim();
+  const method = String(taskSpec.method || 'POST').toUpperCase();
+  const payload = taskSpec.payload && typeof taskSpec.payload === 'object' ? taskSpec.payload : {};
+  let dedupKey = String(taskSpec.dedupKey || '').trim();
+  if (!dedupKey) {
+    const itemId = String(payload?.item?.id || payload?.id || taskSpec.itemId || '').trim();
+    if (itemId) {
+      dedupKey = kind.includes('delete') || endpoint.includes('/api/circle/delete')
+        ? `delete_${itemId}`
+        : `publish_${itemId}`;
+    }
+  }
+  return enqueueSyncTask({
+    ...taskSpec,
+    kind,
+    endpoint,
+    method,
+    payload,
+    dedupKey
+  });
+}
+
+export async function flushCircleSyncOutbox(options = { ignoreBackoff: false }) {
+  return flushSyncQueue(null, options);
+}
+
+export function getCircleSyncOutboxState() {
+  return getSyncQueueState();
+}
 
 export function getGatewayDiagnosticsState() {
   return {
@@ -300,6 +355,7 @@ async function _buildE2EEnvelopeParam(method, origSearch, bodyStr, customHeaders
     if (customHeaders['X-Session-Token']) hdrs['X-Session-Token'] = String(customHeaders['X-Session-Token']);
     if (customHeaders['X-Fisher-Id']) hdrs['X-Fisher-Id'] = String(customHeaders['X-Fisher-Id']);
     if (customHeaders['X-Admin-Token']) hdrs['X-Admin-Token'] = String(customHeaders['X-Admin-Token']);
+    if (customHeaders['X-Idempotency-Key']) hdrs['X-Idempotency-Key'] = String(customHeaders['X-Idempotency-Key']);
   }
   const envelopePayload = JSON.stringify({
     v: 1,
@@ -477,6 +533,35 @@ export async function workerFetch(endpointOrUrl, options = {}, timeoutMs = 6500,
     ? Math.max(11000, Math.min(24000, timeoutMs + 2000))
     : Math.max(5500, Math.min(9500, timeoutMs + 1500));
 
+  const maybeEnqueueFailedCircleMutation = () => {
+    try {
+      if (reqHeaders['X-Idempotency-Key']) return;
+      if (method !== 'POST' || !bodyStr) return;
+      const isPublish = fullUrl.includes('/api/circle/publish');
+      const isDelete = fullUrl.includes('/api/circle/delete');
+      if (!isPublish && !isDelete) return;
+      const parsedBody = JSON.parse(bodyStr);
+      if (parsedBody && parsedBody.idempotencyKey) return;
+      if (isPublish && parsedBody?.item?.id) {
+        enqueueSyncTask({
+          kind: 'circle_publish',
+          endpoint: '/api/circle/publish',
+          method: 'POST',
+          payload: parsedBody,
+          dedupKey: `publish_${parsedBody.item.id}`
+        });
+      } else if (isDelete && parsedBody?.id) {
+        enqueueSyncTask({
+          kind: 'circle_delete',
+          endpoint: '/api/circle/delete',
+          method: 'POST',
+          payload: parsedBody,
+          dedupKey: `delete_${parsedBody.id}`
+        });
+      }
+    } catch (_e) {}
+  };
+
   if (isAuthEndpoint) {
     const authGateways = Array.from(new Set([
       ...(_pinnedDbGatewayKind && _pinnedDbGatewayKind !== 'auto' ? [_pinnedDbGatewayKind] : []),
@@ -578,6 +663,7 @@ export async function workerFetch(endpointOrUrl, options = {}, timeoutMs = 6500,
       lastErr = err;
     }
   }
+  maybeEnqueueFailedCircleMutation();
   throw lastErr || new Error('Network timeout');
 }
 
@@ -732,6 +818,7 @@ export async function syncNearbyCirclePointsFromServer(showFeedbackToast = false
   _lastNearbyCircleSyncTs = now;
   _nearbySyncInFlight = true;
   try {
+    await flushCircleSyncOutbox().catch(() => {});
     await flushPendingOutboxToServer();
     const s = store.getState();
     const ident = getCurrentFisherIdentity(s);

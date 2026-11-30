@@ -1,7 +1,13 @@
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r262';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r263';
 
 export const WGS84_ECCENTRICITY = 0.08181919084262149;
 export const MAX_OFFLINE_PACK_TILE_COORDS = 16000;
+export const OFFLINE_OVERVIEW_ZOOMS = [7, 8, 9, 10, 11, 12, 13];
+export const OFFLINE_DETAIL_ZOOMS = [14, 15, 16];
+export const MAX_OFFLINE_TILE_CACHE_ENTRIES = 12000;
+export const DEFAULT_TILE_LRU_PRUNE_BATCH = 500;
+
+const _tileLruAccessMap = new Map();
 
 function _clampZoom(zoom) {
   const z = Math.round(Number(zoom) || 0);
@@ -48,6 +54,50 @@ export function lonLatToTileXY(lon, lat, zoom, isYandexEllipsoid = false) {
     const y = Math.max(0, Math.min(n - 1, Math.floor(normY * n)));
     return { x, y, z };
   }, { x: 0, y: 0, z: _clampZoom(zoom) });
+}
+
+export function lon2tileX(lon, zoom) {
+  return lonLatToTileXY(lon, 0, zoom, false).x;
+}
+
+export function lat2tileY(lat, zoom, isYandexEllipsoid = false) {
+  return lonLatToTileXY(0, lat, zoom, isYandexEllipsoid).y;
+}
+
+export function computeBoundingTileRange(bboxOrDescriptor = {}, zoom = 10, isYandexEllipsoid = true) {
+  return safeModuleRun('geo:offline-tiles', () => {
+    const z = _clampZoom(zoom);
+    const north = Number(bboxOrDescriptor.north ?? bboxOrDescriptor.bbox?.north ?? 56.2);
+    const south = Number(bboxOrDescriptor.south ?? bboxOrDescriptor.bbox?.south ?? 55.3);
+    const east = Number(bboxOrDescriptor.east ?? bboxOrDescriptor.bbox?.east ?? 38.4);
+    const west = Number(bboxOrDescriptor.west ?? bboxOrDescriptor.bbox?.west ?? 36.8);
+    const nw = lonLatToTileXY(west, north, z, isYandexEllipsoid);
+    const se = lonLatToTileXY(east, south, z, isYandexEllipsoid);
+    const xMin = Math.min(nw.x, se.x);
+    const xMax = Math.max(nw.x, se.x);
+    const yMin = Math.min(nw.y, se.y);
+    const yMax = Math.max(nw.y, se.y);
+    return {
+      z,
+      xMin,
+      xMax,
+      yMin,
+      yMax,
+      tileCount: Math.max(0, (xMax - xMin + 1) * (yMax - yMin + 1))
+    };
+  }, { z: _clampZoom(zoom), xMin: 0, xMax: 0, yMin: 0, yMax: 0, tileCount: 0 });
+}
+
+export function formatTileCacheKey(layerOrCoord = 'sat', z = 0, x = 0, y = 0) {
+  if (layerOrCoord && typeof layerOrCoord === 'object') {
+    const layer = String(layerOrCoord.layer || layerOrCoord.layerMode || 'sat').trim();
+    const tz = _clampZoom(layerOrCoord.z ?? z);
+    const tx = Math.max(0, Math.floor(Number(layerOrCoord.x ?? x) || 0));
+    const ty = Math.max(0, Math.floor(Number(layerOrCoord.y ?? y) || 0));
+    return `${layer}_${tz}_${tx}_${ty}`;
+  }
+  const layer = String(layerOrCoord || 'sat').trim();
+  return `${layer}_${_clampZoom(z)}_${Math.max(0, Math.floor(Number(x) || 0))}_${Math.max(0, Math.floor(Number(y) || 0))}`;
 }
 
 export function tileXYToBoundsLatLon(x, y, zoom, isYandexEllipsoid = false) {
@@ -127,9 +177,9 @@ export function enumerateOfflinePackTileCoords({
   centerLat,
   centerLon,
   radiusKm = 50,
-  overviewZooms = [7, 8, 9, 10, 11, 12, 13],
+  overviewZooms = OFFLINE_OVERVIEW_ZOOMS,
   detailPoints = [],
-  detailZooms = [14, 15, 16],
+  detailZooms = OFFLINE_DETAIL_ZOOMS,
   isYandexEllipsoid = true,
   maxTiles = MAX_OFFLINE_PACK_TILE_COORDS
 } = {}) {
@@ -147,7 +197,7 @@ export function enumerateOfflinePackTileCoords({
       coords.push({ z, x, y });
     };
 
-    const ovZooms = Array.isArray(overviewZooms) ? overviewZooms : [7, 8, 9, 10, 11, 12, 13];
+    const ovZooms = Array.isArray(overviewZooms) ? overviewZooms : OFFLINE_OVERVIEW_ZOOMS;
     for (const rawZ of ovZooms) {
       if (coords.length >= limit) break;
       const z = _clampZoom(rawZ);
@@ -170,7 +220,7 @@ export function enumerateOfflinePackTileCoords({
       { lat: desc.centerLat, lon: desc.centerLon, halfSpan: 3 },
       ...(Array.isArray(detailPoints) ? detailPoints : [])
     ];
-    const dtZooms = Array.isArray(detailZooms) ? detailZooms : [14, 15, 16];
+    const dtZooms = Array.isArray(detailZooms) ? detailZooms : OFFLINE_DETAIL_ZOOMS;
     for (const rawZ of dtZooms) {
       if (coords.length >= limit) break;
       const z = _clampZoom(rawZ);
@@ -266,4 +316,46 @@ export function validateOfflinePackRecord(pack = {}) {
       errors
     };
   }, { valid: false, pack: null, errors: ['VALIDATION_FAILED'] });
+}
+
+export function recordTileCacheAccess(tileKey, ts = Date.now()) {
+  const key = String(tileKey || '').trim();
+  if (!key) return _tileLruAccessMap.size;
+  if (_tileLruAccessMap.has(key)) {
+    _tileLruAccessMap.delete(key);
+  }
+  const timestamp = Number.isFinite(Number(ts)) ? Number(ts) : Date.now();
+  _tileLruAccessMap.set(key, timestamp);
+  return _tileLruAccessMap.size;
+}
+
+export function computeLruEvictionCandidates(maxEntries = MAX_OFFLINE_TILE_CACHE_ENTRIES, protectedKeysSet = null) {
+  const limit = Number.isFinite(Number(maxEntries)) && Number(maxEntries) >= 0
+    ? Math.floor(Number(maxEntries))
+    : MAX_OFFLINE_TILE_CACHE_ENTRIES;
+  if (_tileLruAccessMap.size <= limit) return [];
+  const protectedSet = protectedKeysSet instanceof Set
+    ? protectedKeysSet
+    : (Array.isArray(protectedKeysSet) ? new Set(protectedKeysSet) : null);
+  const candidates = [];
+  for (const key of _tileLruAccessMap.keys()) {
+    if (_tileLruAccessMap.size - candidates.length <= limit) break;
+    if (protectedSet && protectedSet.has(key)) continue;
+    candidates.push(key);
+  }
+  for (const key of candidates) {
+    _tileLruAccessMap.delete(key);
+  }
+  return candidates;
+}
+
+export function getOfflineTileLruStats() {
+  return {
+    trackedCount: _tileLruAccessMap.size,
+    maxEntries: MAX_OFFLINE_TILE_CACHE_ENTRIES
+  };
+}
+
+export function clearOfflineTileLruIndex() {
+  _tileLruAccessMap.clear();
 }
