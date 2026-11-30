@@ -97,7 +97,7 @@ body {
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  transition: transform 0.12s ease, border-color 0.15s ease;
+  transition: transform 0.12s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.15s ease;
 }
 .header-status-block:active {
   transform: scale(0.98);
@@ -202,7 +202,7 @@ body {
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: border-color 0.15s ease, transform 0.12s ease;
+  transition: border-color 0.15s ease, transform 0.12s cubic-bezier(0.23, 1, 0.32, 1);
 }
 [data-theme="light"] .btn-theme-chip {
   background: linear-gradient(180deg, #ffffff 0%, #e2eef9 100%);
@@ -309,7 +309,7 @@ body {
   position: relative;
   min-width: 0;
   overflow: hidden;
-  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.12s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.15s ease, box-shadow 0.15s ease;
 }
 [data-theme="light"] .top-nav-item {
   background: linear-gradient(180deg, #ffffff 0%, #e4f0fb 100%);
@@ -575,7 +575,7 @@ body {
   align-items: center;
   gap: 3px;
   cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.15s ease;
+  transition: transform 0.12s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.15s ease;
 }
 [data-theme="light"] .bento-top3-item {
   background: linear-gradient(180deg, #ffffff 0%, #eaf3fc 100%);
@@ -981,7 +981,7 @@ body {
   flex-direction: column;
   gap: 5px;
   position: relative;
-  transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease, transform 0.15s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.15s ease;
 }
 [data-theme="light"] .day-card {
   background: linear-gradient(180deg, #ffffff 0%, #ebf4fc 100%);
@@ -992,7 +992,9 @@ body {
   background: linear-gradient(180deg, #202c3f 0%, #131b29 100%);
   border-color: rgba(245, 158, 11, 0.30);
 }
+@media (hover: hover) and (pointer: fine) {
 .day-card:hover { border-color: var(--accent); }
+}
 .day-card.active {
   border-color: var(--accent);
   background: linear-gradient(180deg, var(--accent-soft-bg) 0%, rgba(14, 42, 68, 0.95) 100%);
@@ -1124,7 +1126,7 @@ body {
   cursor: pointer;
   padding: 4px 2px;
   min-width: 0;
-  transition: all 0.15s ease;
+  transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .nav-tab.active {
@@ -1392,7 +1394,7 @@ body {
 .fisher-id-copy-badge {
   user-select: none;
   -webkit-user-select: none;
-  transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease;
+  transition: transform 0.14s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.18s ease, border-color 0.18s ease;
 }
 .fisher-id-copy-badge:active,
 .fisher-id-copy-badge.copied-flash {
@@ -1404,8 +1406,10 @@ body {
 .circle-compact-row {
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
+@media (hover: hover) and (pointer: fine) {
 .circle-compact-row:hover {
   border-color: var(--accent);
+}
 }
 
 /* ==========================================================================
@@ -2490,7 +2494,7 @@ body:has(#appModalBackdrop.open) .klev-arc-edge-handle {
     transform: scale(1) translateY(0);
   }
   45% {
-    transform: scale(1.22) translateY(-2px);
+    transform: scale(1.12) translateY(-1px);
   }
   100% {
     transform: scale(1) translateY(0);
@@ -2498,7 +2502,7 @@ body:has(#appModalBackdrop.open) .klev-arc-edge-handle {
 }
 
 .klev-tab-ico-pop {
-  animation: klevTabIconPop 0.34s cubic-bezier(0.22, 1.2, 0.36, 1);
+  animation: klevTabIconPop 0.24s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* Когда в панели работает скользящая капсула .klev-nav-glider, убираем дублирующую статичную рамку у .active,
@@ -2538,10 +2542,10 @@ body:has(#appModalBackdrop.open) .klev-arc-edge-handle {
   }
 }
 .klev-sec-slide-right {
-  animation: klevSecSlideFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  animation: klevSecSlideFromRight 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 .klev-sec-slide-left {
-  animation: klevSecSlideFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  animation: klevSecSlideFromLeft 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 
 /* П. 11: Мягкое припрятывание верхнего и нижнего меню при прокрутке без тяжёлого пересчёта геометрии */
@@ -2599,4 +2603,50 @@ html[data-scroll-compact="1"]:not([data-arc-map-active="1"]) .bottom-nav {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   12. ПОЛИРОВКА ДВИЖЕНИЯ (r266-prep): отклик на нажатие, ховер только для мыши
+   ========================================================================== */
+:root { --klev-ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+.w-chip { transition: border-color 0.15s ease, background-color 0.15s ease, transform 140ms var(--klev-ease-out); }
+.pill-btn { transition: border-color 0.18s ease, color 0.18s ease, transform 140ms var(--klev-ease-out); }
+.cta-full-btn { transition: transform 140ms var(--klev-ease-out); }
+.fav-btn { transition: transform 140ms var(--klev-ease-out); }
+.header-id-profile-btn { transition: transform 140ms var(--klev-ease-out); }
+.cw-date-plaque { transition: border-color 0.15s ease, background-color 0.15s ease, transform 140ms var(--klev-ease-out); }
+.bento-card.bento-radar-card { transition: transform 160ms var(--klev-ease-out); }
+.bento-card.bento-weather-card { transition: transform 160ms var(--klev-ease-out); }
+.w-chip:active { transform: scale(0.97); }
+.pill-btn:active { transform: scale(0.97); }
+.seg-btn:active { transform: scale(0.97); }
+.cta-full-btn:active { transform: scale(0.97); }
+.fav-btn:active { transform: scale(0.95); }
+.header-id-profile-btn:active { transform: scale(0.97); }
+.cw-date-plaque:active { transform: scale(0.98); }
+.map-single-pill:active { transform: scale(0.97); }
+.btn-theme-chip:active { transform: scale(0.97); }
+.day-card:active { transform: scale(0.985); }
+.fish-card:not(:has(.fav-btn:active)):active { transform: scale(0.985); }
+.bento-top3-item:active { transform: scale(0.985); }
+.bento-card.bento-radar-card:active { transform: scale(0.99); }
+.bento-card.bento-weather-card:active { transform: scale(0.99); }
+.bottom-nav-inner .nav-tab:active { transform: scale(0.95); }
+.bottom-nav-inner .nav-tab:active { transition-duration: 0.34s, 0.34s, 0.34s, 0.28s, 0.28s, 0.12s !important; }
+@media (prefers-reduced-motion: reduce) {
+  .w-chip:active,
+  .pill-btn:active,
+  .seg-btn:active,
+  .cta-full-btn:active,
+  .fav-btn:active,
+  .header-id-profile-btn:active,
+  .cw-date-plaque:active,
+  .map-single-pill:active,
+  .btn-theme-chip:active,
+  .day-card:active,
+  .fish-card:not(:has(.fav-btn:active)):active,
+  .bento-top3-item:active,
+  .bento-card.bento-radar-card:active,
+  .bento-card.bento-weather-card:active,
+  .bottom-nav-inner .nav-tab:active { transform: none; }
 }

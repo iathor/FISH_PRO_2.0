@@ -18,16 +18,20 @@
   overflow-wrap: normal;
   word-break: normal;
   max-width: 100%;
-  transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+  transition: transform 0.12s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.15s ease, background-color 0.15s ease;
   text-decoration: none;
   user-select: none;
 }
+@media (hover: hover) and (pointer: fine) {
 .btn:hover { border-color: var(--accent); }
-.btn:active { transform: scale(0.98); }
+}
+.btn:active { transform: scale(0.97); }
 .btn-accent { background: var(--accent-strong); border-color: var(--accent); color: #ffffff; }
 .btn-good { background: var(--good); border-color: var(--good); color: #ffffff; }
 .btn-install, .btn-install-header { border-color: var(--good); color: var(--good); display: inline-flex; }
+@media (hover: hover) and (pointer: fine) {
 .btn-install:hover, .btn-install-header:hover { background: var(--pill-good-bg); border-color: var(--good); }
+}
 @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
   [data-install-app], #installAppBtn, .btn-install, .btn-install-header {
     display: none !important;
@@ -98,7 +102,9 @@ html[data-pwa-installed="1"] .btn-install-header {
   flex-shrink: 0;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
+@media (hover: hover) and (pointer: fine) {
 .w-chip:hover { border-color: var(--accent); }
+}
 .w-chip.active { background: var(--accent-strong); border-color: var(--accent); color: #ffffff; }
 
 .chip-scroll-row {
@@ -221,9 +227,11 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   cursor: pointer;
   position: relative;
   text-align: center;
-  transition: border-color 0.15s ease, transform 0.15s ease, height 0.14s ease, padding 0.14s ease, min-width 0.14s ease;
+  transition: border-color 0.15s ease, transform 0.15s cubic-bezier(0.23, 1, 0.32, 1), height 0.14s ease, padding 0.14s ease, min-width 0.14s ease;
 }
+@media (hover: hover) and (pointer: fine) {
 .fish-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+}
 .fish-card.active {
   border-color: var(--accent);
   background: var(--accent-soft-bg);
@@ -306,10 +314,12 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   overflow: hidden;
   position: relative;
   cursor: zoom-in;
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.15s ease, transform 0.15s cubic-bezier(0.23, 1, 0.32, 1);
 }
+@media (hover: hover) and (pointer: fine) {
 .fish-detail-img-banner:hover {
   border-color: var(--accent);
+}
 }
 .fish-detail-img-banner .fish-visual-hybrid,
 .fish-detail-img-banner img,
@@ -585,10 +595,17 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   flex-shrink: 0;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.toast-close-btn:hover, .toast-close-btn:active {
+.toast-close-btn:active {
   background: var(--card);
   color: var(--text);
   border-color: var(--border);
+}
+@media (hover: hover) and (pointer: fine) {
+.toast-close-btn:hover {
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--border);
+}
 }
 .toast-progress-track {
   position: absolute;
@@ -744,8 +761,10 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
+@media (hover: hover) and (pointer: fine) {
 .cw-date-plaque:hover {
   border-color: var(--accent);
+}
 }
 .cw-date-plaque.active {
   background: var(--accent-soft-bg);
@@ -823,12 +842,17 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.12s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease, transform 0.12s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.15s ease;
 }
-.settings-hub-card:hover,
 .settings-hub-card:active {
   border-color: var(--accent);
   background: var(--accent-soft-bg);
+}
+@media (hover: hover) and (pointer: fine) {
+.settings-hub-card:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft-bg);
+}
 }
 .settings-hub-card-icon {
   font-size: 22px;
@@ -951,8 +975,10 @@ a {
   text-decoration: none;
   font-weight: 700;
 }
+@media (hover: hover) and (pointer: fine) {
 a:hover {
   text-decoration: underline;
+}
 }
 
 .card {
@@ -1011,8 +1037,9 @@ a:hover {
     0 5px 14px rgba(0, 0, 0, 0.42),
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.28),
     inset 0 -2px 3px rgba(0, 0, 0, 0.48);
-  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition: transform 0.12s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
+@media (hover: hover) and (pointer: fine) {
 .btn:hover {
   border-color: var(--accent);
   box-shadow:
@@ -1020,8 +1047,9 @@ a:hover {
     inset 0 1.5px 2px rgba(255, 255, 255, 0.38),
     inset 0 -2px 3px rgba(0, 0, 0, 0.45);
 }
+}
 .btn:active {
-  transform: translateY(1px) scale(0.985);
+  transform: scale(0.97);
 }
 [data-theme="light"] .btn {
   background: linear-gradient(180deg, #ffffff 0%, #e4f0fb 100%);
@@ -1277,8 +1305,8 @@ html[data-liquid-glass="1"] .bento-card,
 html[data-liquid-glass="1"] .card {
   background: linear-gradient(155deg, rgba(30, 58, 92, 0.74) 0%, rgba(14, 29, 52, 0.82) 55%, rgba(8, 18, 34, 0.88) 100%);
   border-color: rgba(125, 211, 252, 0.40);
-  backdrop-filter: blur(20px) saturate(170%);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
   box-shadow:
     inset 0 2px 2px rgba(255, 255, 255, 0.32),
     inset 0 -2px 6px rgba(0, 0, 0, 0.48),
@@ -1389,10 +1417,12 @@ html[data-liquid-glass="0"] .bottom-nav-inner {
   align-items: center;
   gap: 10px;
   cursor: pointer;
-  transition: border-color 0.12s ease, background-color 0.12s ease, transform 0.1s ease;
+  transition: border-color 0.12s ease, background-color 0.12s ease, transform 0.1s cubic-bezier(0.23, 1, 0.32, 1);
 }
+@media (hover: hover) and (pointer: fine) {
 .klev-select-opt:hover {
   border-color: var(--accent);
+}
 }
 .klev-select-opt:active {
   transform: scale(0.99);
@@ -1808,7 +1838,7 @@ html[data-theme="light"] .seg-bar {
   padding: 7px 2px;
   border-radius: 9999px;
   cursor: pointer;
-  transition: all 0.16s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
   text-align: center;
   white-space: nowrap;
   overflow: visible;
@@ -1885,7 +1915,7 @@ span.klev-switch input {
   border-radius: 999px;
   background: rgba(148, 163, 184, 0.28);
   border: 1px solid var(--border);
-  transition: all 0.22s ease;
+  transition: background-color 0.22s ease, border-color 0.22s ease;
 }
 .klev-switch-slider::before {
   content: "";
@@ -1925,7 +1955,7 @@ span.klev-switch input {
   border: 1px solid var(--border);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
   color: var(--text);
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  transition: transform 0.15s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.15s ease;
 }
 .map-single-pill.active {
   border-color: var(--accent);
@@ -2002,7 +2032,7 @@ span.klev-switch input {
   border: 1.5px solid var(--border);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
   color: var(--text);
-  transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .lens-btn:active {
   transform: scale(0.94);
@@ -2111,8 +2141,8 @@ html[data-liquid-glass="1"] .klev-arc-map-stage #arcPopoverSpotGrid .btn {
   background:
     radial-gradient(120% 80% at 30% 8%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 58%),
     linear-gradient(155deg, rgba(40, 74, 118, 0.56) 0%, rgba(16, 33, 58, 0.68) 55%, rgba(8, 18, 34, 0.78) 100%) !important;
-  backdrop-filter: blur(24px) saturate(190%) brightness(1.06) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(1.06) !important;
+  backdrop-filter: blur(18px) saturate(190%) brightness(1.06) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.06) !important;
   border: 1.5px solid rgba(148, 226, 255, 0.46) !important;
   box-shadow:
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.54),
@@ -2126,8 +2156,8 @@ html[data-liquid-glass="1"]:not([data-desktop-web="1"]):not([data-admin-contour=
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 65%),
     rgba(12, 24, 44, 0.64) !important;
-  backdrop-filter: blur(24px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  backdrop-filter: blur(18px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(190%) !important;
   border-top: 1.5px solid rgba(148, 226, 255, 0.36) !important;
   box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.32), 0 -8px 24px rgba(0, 0, 0, 0.38) !important;
 }
@@ -2213,8 +2243,8 @@ html[data-liquid-glass="1"][data-theme="contrast"] .klev-arc-map-stage #arcPopov
 
 html[data-liquid-glass="1"][data-theme="contrast"] .compact-menu-popover {
   background: linear-gradient(165deg, rgba(22, 30, 46, 0.94) 0%, rgba(11, 15, 25, 0.97) 100%) !important;
-  backdrop-filter: blur(26px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(160%) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
   border: 1.5px solid rgba(245, 158, 11, 0.45) !important;
   box-shadow:
     inset 0 1.5px 1.5px rgba(255, 255, 255, 0.24),
@@ -2527,7 +2557,7 @@ details.klev-calm-details > summary .klev-calm-chevron {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  transition: transform 0.2s ease;
+  transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
 }
 details.klev-calm-details[open] > summary .klev-calm-chevron {
   transform: rotate(180deg);
