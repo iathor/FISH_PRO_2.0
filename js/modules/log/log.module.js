@@ -99,23 +99,25 @@ function downloadPhotoCrossPlatform(filename, dataUrl) {
   }
 }
 
-import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r261';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r261';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r261';
-import { events } from '../../core/events.js?v=2.9.2-r261';
-import { router } from '../../core/router.js?v=2.9.2-r261';
-import { storage } from '../../core/storage.js?v=2.9.2-r261';
-import { store } from '../../core/store.js?v=2.9.2-r261';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r261';
-import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r261';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r261';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r261';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r261';
+import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r262';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r262';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r262';
+import { events } from '../../core/events.js?v=2.9.2-r262';
+import { router } from '../../core/router.js?v=2.9.2-r262';
+import { storage } from '../../core/storage.js?v=2.9.2-r262';
+import { store } from '../../core/store.js?v=2.9.2-r262';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r262';
+import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r262';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r262';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r262';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r262';
+import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r262';
+import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r262';
 const escHtml = escapeHtml;
 let activeLogTab = 'active'; // 'active' | 'trash'
-import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r261';
-import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r261';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r261';
+import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r262';
+import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r262';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r262';
 
 const expandedEntryIds = new Set();
 const filterState = {
@@ -1321,7 +1323,10 @@ export function renderLog(container) {
   const allRecords = Array.isArray(s.catches) ? s.catches : [];
   const activeRecords = allRecords.filter(c => c && !c.markedForDeletion);
   const trashRecords = allRecords.filter(c => c && c.markedForDeletion);
-  const filtered = getCatches(filterState);
+  const filteredCatches = getCatches(filterState);
+  const filtered = filteredCatches;
+  const windowedCatches = sliceWindowedItems('log-catches', filteredCatches, 40);
+  const visibleCatches = windowedCatches.visibleItems;
   const isDesktopViewOnly = isDesktopLogViewOnlyMode();
   if (isDesktopViewOnly && activeLogTab === 'trash') {
     activeLogTab = 'active';
@@ -1487,7 +1492,7 @@ export function renderLog(container) {
           </div>
         ` : `
           <div style="display:flex;flex-direction:column;gap:8px;">
-            ${filtered.map(c => {
+            ${visibleCatches.map(c => {
               const isExpanded = expandedEntryIds.has(c.id);
               const cleanDate = cleanCatchDateLabel(c.dateLabel || c.date, c);
               const timeStr = `${String(c.hour ?? 12).padStart(2, '0')}:00`;
@@ -1599,12 +1604,18 @@ export function renderLog(container) {
               </div>
             `;
             }).join('')}
+            ${renderVirtualSentinelHtml('log-catches', windowedCatches.remainingCount, 'Показать ещё уловы')}
           </div>
         `}
       `}
     </div>
   `;
   bindLogEvents(container);
+  bindInfiniteScrollSentinel(container, 'log-catches', () => {
+    const snap = captureScrollAndFocusState(container);
+    renderLog(container);
+    restoreScrollAndFocusState(container, snap);
+  });
 }
 
 function bindLogEvents(container) {

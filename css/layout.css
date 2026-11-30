@@ -2189,12 +2189,50 @@ html[data-desktop-web="1"] .bottom-nav {
   flex-shrink: 0;
 }
 
-.klev-arc-icon-btn.active {
-  border-color: var(--accent) !important;
+.klev-arc-map-stage .klev-arc-icon-btn,
+html[data-liquid-glass="0"] .klev-arc-map-stage .klev-arc-icon-btn,
+html[data-liquid-glass="1"] .klev-arc-map-stage .klev-arc-icon-btn,
+html[data-theme="light"] .klev-arc-map-stage .klev-arc-icon-btn,
+html[data-theme="contrast"] .klev-arc-map-stage .klev-arc-icon-btn,
+#arcBtnGpsCompass,
+#arcBtnCompassResetNorth,
+#arcBtnAddSpot,
+#arcBtnLayers,
+#arcBtnTransport {
+  background: linear-gradient(155deg, rgba(18, 30, 52, 0.96) 0%, rgba(10, 18, 34, 0.99) 100%) !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.34) !important;
+  color: #f8fafc !important;
+  opacity: 1 !important;
   box-shadow:
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.48),
-    0 0 0 2.5px var(--accent-glow),
-    0 8px 22px var(--accent-glow) !important;
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    0 6px 18px rgba(2, 8, 20, 0.58) !important;
+}
+
+.klev-arc-icon-btn.active,
+.klev-arc-map-stage .klev-arc-icon-btn.active,
+html[data-liquid-glass="0"] .klev-arc-icon-btn.active,
+html[data-liquid-glass="0"] .klev-arc-map-stage .klev-arc-icon-btn.active,
+html[data-liquid-glass="1"] .klev-arc-icon-btn.active,
+html[data-liquid-glass="1"] .klev-arc-map-stage .klev-arc-icon-btn.active,
+html[data-theme="light"] .klev-arc-map-stage .klev-arc-icon-btn.active,
+html[data-theme="contrast"] .klev-arc-map-stage .klev-arc-icon-btn.active,
+html[data-liquid-glass="1"][data-theme="contrast"] .klev-arc-icon-btn.active,
+html[data-liquid-glass="0"][data-theme="contrast"] .klev-arc-icon-btn.active,
+html[data-liquid-glass="0"] .map-single-pill.active,
+html[data-liquid-glass="1"][data-theme="contrast"] .map-single-pill.active,
+#arcBtnGpsCompass.active,
+#arcBtnCompassResetNorth.active,
+#arcBtnAddSpot.active,
+#arcBtnLayers.active,
+#arcBtnTransport.active {
+  background: linear-gradient(155deg, rgba(16, 36, 64, 0.98) 0%, rgba(9, 20, 38, 0.99) 100%) !important;
+  border: 2px solid var(--accent, #00e5ff) !important;
+  color: var(--accent, #00e5ff) !important;
+  opacity: 1 !important;
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.38),
+    0 0 0 2px rgba(0, 229, 255, 0.30),
+    0 8px 22px rgba(2, 8, 20, 0.72) !important;
 }
 
 /* Язычки «Разделы и шапка» (сверху) и «Быстрый доступ» (снизу) */

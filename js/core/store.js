@@ -5,19 +5,19 @@
  * выделенная вкладка « Чаты» с отправкой улова, автопривязка и автокопирование ID рыбака FP-XXXXX,
  * закрытый Супер-Админ + управляемая База Администраторов) (Ревизия 2.1.1)
  */
-import { DEFAULT_STATE, getCompatibleMethods, getSeasonalBaitsForContext } from './config.js?v=2.9.2-r261';
-import { storage } from './storage.js?v=2.9.2-r261';
-import { detectBasinByCoords, BASIN_CONFIGS, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../data/basins.js?v=2.9.2-r261';
-import { findNearestRussianSettlement } from '../data/russia-waters.js?v=2.9.2-r261';
-import { FISH_DB } from '../data/species.js?v=2.9.2-r261';
+import { DEFAULT_STATE, getCompatibleMethods, getSeasonalBaitsForContext } from './config.js?v=2.9.2-r262';
+import { storage } from './storage.js?v=2.9.2-r262';
+import { detectBasinByCoords, BASIN_CONFIGS, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../data/basins.js?v=2.9.2-r262';
+import { findNearestRussianSettlement } from '../data/russia-waters.js?v=2.9.2-r262';
+import { FISH_DB } from '../data/species.js?v=2.9.2-r262';
 import {
   sanitizePersistedSessionProfile,
   isOwnerOrAdminProfile
-} from './auth.session.js?v=2.9.2-r261';
+} from './auth.session.js?v=2.9.2-r262';
 import {
   validateStateContract,
   validateSpotContract
-} from './contracts.js?v=2.9.2-r261';
+} from './contracts.js?v=2.9.2-r262';
 function getActiveDaySeasonContext(state, overrideDays = null, overrideDayIdx = null, overrideIceState = null) {
   const rawDays = overrideDays ?? state?.weatherDays;
   const days = Array.isArray(rawDays) ? rawDays : [];
@@ -88,12 +88,67 @@ function syncTackleForContext(nextState, forcePrimaryMethod = false) {
     selectedBait: nextBait
   };
 }
+function scheduleNextFrame(cb) {
+  if (typeof requestAnimationFrame === 'function') {
+    return requestAnimationFrame(cb);
+  }
+  if (typeof queueMicrotask === 'function') {
+    queueMicrotask(cb);
+    return null;
+  }
+  return setTimeout(cb, 0);
+}
+
 function createStore(initialState) {
   let state = { ...initialState };
   const subscribers = new Set();
+  const batchedSubscribers = new Set();
+  let batchScheduled = false;
+  let batchFirstPrevState = null;
+  let batchLastAction = null;
+  let batchedCoalescedRuns = 0;
+
   function getState() {
     return state;
   }
+
+  function flushBatchedSubscribers() {
+    if (!batchScheduled && batchedSubscribers.size === 0) return;
+    const prevSnapshot = batchFirstPrevState || state;
+    const actionSnapshot = batchLastAction;
+    const wasScheduled = batchScheduled;
+    batchScheduled = false;
+    batchFirstPrevState = null;
+    batchLastAction = null;
+    if (!wasScheduled) return;
+    batchedCoalescedRuns += 1;
+    for (const sub of batchedSubscribers) {
+      try {
+        const prevSlice = sub.selector ? sub.selector(prevSnapshot) : prevSnapshot;
+        const nextSlice = sub.selector ? sub.selector(state) : state;
+        if (!sub.selector || !shallowEqual(prevSlice, nextSlice)) {
+          sub.callback(state, actionSnapshot, prevSnapshot);
+        }
+      } catch (err) {
+        console.error('[store] batched subscriber error:', err);
+      }
+    }
+  }
+
+  function queueBatchedFlush(prev, action) {
+    if (batchedSubscribers.size === 0) return;
+    if (!batchScheduled) {
+      batchScheduled = true;
+      batchFirstPrevState = prev;
+      batchLastAction = action;
+      scheduleNextFrame(() => {
+        flushBatchedSubscribers();
+      });
+    } else {
+      batchLastAction = action;
+    }
+  }
+
   function dispatch(action) {
     const prev = state;
     const next = reducer(state, action);
@@ -111,7 +166,9 @@ function createStore(initialState) {
         console.error('[store] subscriber error:', err);
       }
     }
+    queueBatchedFlush(prev, action);
   }
+
   function subscribe(selectorOrCb, maybeCb) {
     const sub = typeof maybeCb === 'function'
       ? { selector: selectorOrCb, callback: maybeCb }
@@ -119,7 +176,57 @@ function createStore(initialState) {
     subscribers.add(sub);
     return () => subscribers.delete(sub);
   }
-  return { getState, dispatch, subscribe };
+
+  function subscribeBatched(listenerOrSelector, keyOrCb = '') {
+    let sub;
+    if (typeof keyOrCb === 'function') {
+      sub = {
+        selector: typeof listenerOrSelector === 'function' ? listenerOrSelector : null,
+        callback: keyOrCb,
+        key: ''
+      };
+    } else {
+      sub = {
+        selector: null,
+        callback: listenerOrSelector,
+        key: String(keyOrCb || '')
+      };
+    }
+    if (typeof sub.callback !== 'function') {
+      return () => {};
+    }
+    if (sub.key) {
+      for (const existing of batchedSubscribers) {
+        if (existing.key === sub.key) {
+          batchedSubscribers.delete(existing);
+        }
+      }
+    }
+    batchedSubscribers.add(sub);
+    return () => batchedSubscribers.delete(sub);
+  }
+
+  function forceSave() {
+    storage.saveSettings(state);
+  }
+
+  function getStoreDiagnostics() {
+    return {
+      subscribersCount: subscribers.size,
+      batchedSubscribersCount: batchedSubscribers.size,
+      batchedCoalescedRuns
+    };
+  }
+
+  return {
+    getState,
+    dispatch,
+    subscribe,
+    subscribeBatched,
+    flushBatchedSubscribers,
+    forceSave,
+    getStoreDiagnostics
+  };
 }
 function shallowEqual(a, b) {
   if (Object.is(a, b)) return true;
@@ -698,3 +805,6 @@ if (!validSavedFish) {
   baseInitialState.fishId = pickBestFishForLocationContext(baseInitialState);
 }
 export const store = createStore(validateStateContract(syncTackleForContext(baseInitialState, false)));
+export const subscribeBatched = (...args) => store.subscribeBatched(...args);
+export const flushBatchedSubscribers = () => store.flushBatchedSubscribers();
+export const getStoreDiagnostics = () => store.getStoreDiagnostics();

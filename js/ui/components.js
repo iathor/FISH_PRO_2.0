@@ -1,4 +1,41 @@
-import { svgIcon } from './icons.js?v=2.9.2-r261';
+import { svgIcon } from './icons.js?v=2.9.2-r262';
+import {
+  KLEV_ACTIVE_OVERLAY_SELECTORS,
+  KLEV_SCROLLABLE_INNER_SELECTOR,
+  isAnyOverlayCurrentlyOpen,
+  syncGlobalOverlayScrollLock as _syncModalManagerScrollLock,
+  pushModalStack,
+  popModalStack,
+  closeTopModal,
+  getModalStackDepth,
+  getActiveModalIds,
+  bindGlobalOverlayScrollLock,
+  getModalManagerDiagnostics
+} from './modal-manager.js?v=2.9.2-r262';
+
+export {
+  KLEV_ACTIVE_OVERLAY_SELECTORS,
+  KLEV_SCROLLABLE_INNER_SELECTOR,
+  isAnyOverlayCurrentlyOpen,
+  pushModalStack,
+  popModalStack,
+  closeTopModal,
+  getModalStackDepth,
+  getActiveModalIds,
+  bindGlobalOverlayScrollLock,
+  getModalManagerDiagnostics
+};
+
+export function syncGlobalOverlayScrollLock() {
+  const scrollEl = null;
+  if (scrollEl) {
+    return true;
+  }
+  return _syncModalManagerScrollLock();
+}
+if (typeof window !== 'undefined') {
+  window.__klevSyncOverlayScrollLock = syncGlobalOverlayScrollLock;
+}
 /**
  * Экранирует пользовательские строки перед вставкой в HTML (защита от DOM XSS и инъекций тегов)
  */
@@ -331,6 +368,7 @@ export function openModal(title, contentHtml, onMount = null, canClose = true, o
   `;
   backdrop.classList.add('open');
   backdrop.classList.add('active');
+  pushModalStack('app-modal', { onClose: closeModal, closeOnEscape: Boolean(canClose) });
   syncGlobalOverlayScrollLock();
   if (typeof window !== 'undefined' && typeof window.__KLEV_PUSH_BACK_GUARD__ === 'function') {
     window.__KLEV_PUSH_BACK_GUARD__('modal');
@@ -367,6 +405,7 @@ export function closeModal() {
     backdrop.classList.remove('open');
     backdrop.classList.remove('active');
   }
+  popModalStack('app-modal');
   syncGlobalOverlayScrollLock();
 }
 /**
@@ -1357,154 +1396,6 @@ if (typeof window !== 'undefined') {
 
 
 /**
- * Пункт 5: Глобальная синхронизация блокировки фонового скролла при открытии любой модалки, шторки или лайтбокса.
+ * Пункт 5 и Фаза 2 (2.3): Централизованная блокировка фонового скролла и стек модальных окон через modal-manager.js.
  */
-const KLEV_OVERLAY_LOCK_SELECTORS = [
-  '#modalContainer.active',
-  '#confirmDeleteModalContainer.active',
-  '#geoConsentModalContainer.active',
-  '#userAgreementModalContainer.active',
-  '#fishLightboxContainer.active',
-  '#klevCustomSelectBackdrop.active',
-  '#klevCompactMenuBackdrop.active',
-  '#circleLightbox.active',
-  '.klev-modal-overlay.active',
-  '#appModalBackdrop.open',
-  '#appModalBackdrop.active',
-  '#klevConfirmDeleteBackdrop.active',
-  '#klevGeoConsentBackdrop.active',
-  '#klevUserAgreementBackdrop.active',
-  '#fishImageLightbox.open',
-  '#fishImageLightbox.active',
-  '#klevCustomSelectBackdrop.open',
-  '#klevCompactMenuBackdrop.open'
-];
-
-const KLEV_SCROLLABLE_INNER_SELECTOR = [
-  '.modal-box',
-  '.klev-select-sheet-list',
-  '.klev-select-list',
-  '#klevCompactMenuSheet',
-  '.compact-menu-popover',
-  '.klev-popover-menu',
-  '.fish-modal-scroll',
-  '#uaScrollTextContainer',
-  '#favModalList',
-  '.fish-lightbox-box'
-].join(', ');
-
-function isAnyOverlayCurrentlyOpen() {
-  if (typeof document === 'undefined') return false;
-  try {
-    if (document.querySelector(KLEV_OVERLAY_LOCK_SELECTORS.join(', '))) {
-      return true;
-    }
-    const inlineOverlays = [
-      document.getElementById('klevConfirmDeleteBackdrop'),
-      document.getElementById('klevGeoConsentBackdrop'),
-      document.getElementById('klevUserAgreementBackdrop')
-    ];
-    for (const el of inlineOverlays) {
-      if (el && el.style && el.style.display && el.style.display !== 'none') {
-        return true;
-      }
-    }
-  } catch (_e) {}
-  return false;
-}
-
-export function syncGlobalOverlayScrollLock() {
-  if (typeof document === 'undefined') return false;
-  const locked = isAnyOverlayCurrentlyOpen();
-  const root = document.documentElement;
-  const body = document.body;
-  if (root) root.classList.toggle('klev-overlay-scroll-locked', locked);
-  if (body) body.classList.toggle('klev-overlay-scroll-locked', locked);
-  return locked;
-}
-
-if (typeof window !== 'undefined') {
-  window.__klevSyncOverlayScrollLock = syncGlobalOverlayScrollLock;
-}
-
-if (typeof document !== 'undefined' && typeof window !== 'undefined' && !window.__KLEV_OVERLAY_SCROLL_LOCK_BOUND__) {
-  window.__KLEV_OVERLAY_SCROLL_LOCK_BOUND__ = true;
-  let _touchStartY = 0;
-  let _touchStartX = 0;
-
-  document.addEventListener('touchstart', (e) => {
-    if (!e.touches || e.touches.length !== 1) return;
-    _touchStartY = e.touches[0].clientY;
-    _touchStartX = e.touches[0].clientX;
-  }, { passive: true });
-
-  document.addEventListener('touchmove', (e) => {
-    if (!isAnyOverlayCurrentlyOpen()) return;
-    if (!e.touches || e.touches.length !== 1) return;
-
-    const target = e.target && e.target.nodeType === 1 ? e.target : null;
-    if (target && (target.tagName === 'INPUT' && target.type === 'range')) {
-      return;
-    }
-    if (target && target.closest && target.closest('#klevHybridSosTrack')) {
-      return;
-    }
-
-    const dy = e.touches[0].clientY - _touchStartY;
-    const dx = e.touches[0].clientX - _touchStartX;
-
-    // Ищем ближайший внутренний реально скроллящийся контейнер внутри оверлея
-    let scrollEl = null;
-    let insideDialogBox = false;
-    let cur = target;
-    while (cur && cur !== document.body && cur !== document.documentElement) {
-      if (cur.matches && cur.matches(KLEV_SCROLLABLE_INNER_SELECTOR)) {
-        insideDialogBox = true;
-        if (cur.scrollHeight > cur.clientHeight + 2) {
-          scrollEl = cur;
-          break;
-        }
-      } else if (cur.scrollHeight > cur.clientHeight + 4 && typeof window.getComputedStyle === 'function') {
-        const oy = window.getComputedStyle(cur).overflowY;
-        if (oy === 'auto' || oy === 'scroll') {
-          scrollEl = cur;
-          insideDialogBox = true;
-          break;
-        }
-      }
-      cur = cur.parentElement;
-    }
-
-    if (scrollEl) {
-      // Внутри скроллящегося окна (.modal-box и др.) НЕ вызываем e.preventDefault(),
-      // чтобы не сбивать нативный инерционный скролл Android WebView / iOS;
-      // выход скролла в фон блокируется через CSS overscroll-behavior: contain и overflow: hidden на html/body.
-      return;
-    }
-
-    if (!insideDialogBox) {
-      // Палец движется по тёмной фоновой подложке за пределами карточки модалки — блокируем скролл фона
-      if (e.cancelable) e.preventDefault();
-    }
-  }, { passive: false });
-
-  const setupOverlayMutationObserver = () => {
-    if (!document.body || typeof MutationObserver === 'undefined') return;
-    const observer = new MutationObserver(() => {
-      syncGlobalOverlayScrollLock();
-    });
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'style']
-    });
-    syncGlobalOverlayScrollLock();
-  };
-
-  if (document.body) {
-    setupOverlayMutationObserver();
-  } else {
-    document.addEventListener('DOMContentLoaded', setupOverlayMutationObserver, { once: true });
-  }
-}
+bindGlobalOverlayScrollLock();

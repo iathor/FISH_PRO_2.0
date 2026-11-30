@@ -76,8 +76,8 @@ test('3.3 Регулярка шлюз тайлов блокирует чужие
 
 test('3.4 & 4.8 Единый источник версии VERSION (2.9.0 r240) синхронизирован во всех файлах и ссылка на APK валидна', () => {
   assert.equal(verData.version, '2.9.2');
-  assert.equal(verData.revision, 'r261');
-  assert.equal(verData.versionCode, 293261);
+  assert.equal(verData.revision, 'r262');
+  assert.equal(verData.versionCode, 293262);
 
   const vJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const apkVJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apk/apk-version.json'), 'utf8'));
@@ -376,7 +376,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
 
-  assert.equal(verJson.fullVersion, '2.9.2-r261', 'В VERSION должен быть fullVersion 2.9.2-r261');
+  assert.equal(verJson.fullVersion, '2.9.2-r262', 'В VERSION должен быть fullVersion 2.9.2-r261');
   assert.equal(rtSrc, bundleSrc, 'app-runtime.js и js/app.bundle.js должны быть идентичны');
   for (const sym of ['transform-origin:14px 27px;', 'fcWeatherRoadStormCard', 'fcWeatherHourlyWaveCard', '_klevTouchStart', '__KLEV_STARTUP_GPS_SYNCED__']) {
     assert.ok(rtSrc.includes(sym), `В скомпилированном app-runtime.js отсутствует ${sym}`);
@@ -385,7 +385,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   assert.ok(layoutCss.includes('img.leaflet-marker-icon') && idxHtml.includes('img.leaflet-marker-icon'), 'Синий дефолтный img.leaflet-marker-icon должен скрываться на мобильных через CSS');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(idxHtml), 'В index.html не должно быть transform: none для #mapBox');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(kpHtml), 'В kp-control-89.html не должно быть transform: none для #mapBox');
-  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r261"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
+  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r262"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
   assert.ok(stringsXml.includes('Клёв ПРО 2.0'), 'В strings.xml должно быть имя Клёв ПРО 2.0');
   assert.ok(mainJava.includes('compassWanted = true') && mainJava.includes('TYPE_MAGNETIC_FIELD'), 'В MainActivity.java должен быть включён компас с резервом TYPE_MAGNETIC_FIELD');
   assert.ok(wf.includes('/tmp/klev-android-user') && wf.includes('/tmp/klev-android-admin'), 'Workflow должен собирать User и Admin APK в изолированных директориях');
@@ -588,10 +588,10 @@ test('r255: закрытие всех 9 пунктов глубокой инсп
   assert.ok(adminJs.includes('setChatUiState') && adminJs.includes('setChatUiState({ isFullScreenChatOpen: false })'), 'В admin.module.js должен вызываться сеттер setChatUiState');
 
   // 3. Синхронизация buildNumber === 255 и getAppBuildNumber() -> 255
-  assert.equal(verJson.buildNumber, 261, 'buildNumber в version.json должен быть 261');
-  assert.equal(apkVerJson.buildNumber, 261, 'buildNumber в apk/apk-version.json должен быть 261');
-  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 261;') && configJs.includes('"buildNumber": 261'), 'В config.js должен быть APP_BUILD_NUMBER = 259');
-  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+261;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 259');
+  assert.equal(verJson.buildNumber, 262, 'buildNumber в version.json должен быть 261');
+  assert.equal(apkVerJson.buildNumber, 262, 'buildNumber в apk/apk-version.json должен быть 261');
+  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 262;') && configJs.includes('"buildNumber": 262'), 'В config.js должен быть APP_BUILD_NUMBER = 259');
+  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+262;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 259');
   assert.ok(gatewayJava.includes('KlevPro/2.9.2'), 'В LocalGatewayClient.java должен быть User-Agent KlevPro/2.9.2');
 
   // 4. prevUserPos и remMeters <= 25 в geo.module.js
@@ -755,11 +755,11 @@ test('r259: защита ключей GEMINI_CONFIG_V2 / GEMINI_KEYS_VAULT_V2 в
 
   // Побайтовая идентичность корневого воркера и bot/cloudflare-worker-bot.js + синхронизация Android assets/www
   assert.equal(workerJs, botWorkerJs, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
-  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r261";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
-  assert.ok(wwwIdx.includes('2.9.2-r261'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.fullVersion, '2.9.2-r261', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.buildNumber, 261, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 261');
-  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 261;') && wwwCfg.includes('2.9.2-r261'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
+  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r262";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
+  assert.ok(wwwIdx.includes('2.9.2-r262'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.fullVersion, '2.9.2-r262', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.buildNumber, 262, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 261');
+  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 262;') && wwwCfg.includes('2.9.2-r262'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
 
   // 1. Защита и восстановление всех 3 слотов apiKeys в applyParsedGeminiConfigToStore, syncFreshGeminiConfigFromD1 и persistSystemMeta
   assert.ok(
@@ -889,8 +889,8 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
   const basinsJs = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
 
   assert.ok(mainJava.includes('webView.clearCache(true);'), 'В MainActivity.java должен вызываться webView.clearCache(true) для сброса HTTP/JS-байткод кэша WebView');
-  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r261_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r261_clean');
-  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r261_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r261_clean');
+  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r262_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r262_clean');
+  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r262_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r262_clean');
   assert.ok(wfYml.includes('find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip"'), 'В build-android-apk.yml должна работать динамическая распаковка любых архивов FISH_PRO_2.0*.zip');
   assert.ok(storeJs.includes('const validSavedFish = FISH_DB.some(') && storeJs.includes('const initPinnedDays ='), 'В store.js должны быть защитные проверки сохраненного состояния');
   assert.ok(basinsJs.includes("filter(item => item && typeof item === 'object'"), 'В basins.js должна быть фильтрация некорректных элементов в rankSpeciesWithUserPriority');
@@ -1105,7 +1105,7 @@ test('r261: Фаза 1 модернизации — вычислительное
   assert.equal(simplified.length, 3);
 
   // 1.1 Compute Bridge & Worker tasks (PING, PARSE_EXTERNAL_TRACK, GRID_ROUTE_A_STAR, BOAT_ROUTE_TRACE)
-  const pingRes = await computeBridge.runComputeTask('PING', { echo: 'r261' });
+  const pingRes = await computeBridge.runComputeTask('PING', { echo: 'r262' });
   assert.equal(pingRes.ok, true);
   assert.equal(pingRes.result.pong, true);
   assert.equal(pingRes.result.wasmActive, true);
@@ -1223,5 +1223,129 @@ test('r261: Фаза 1 модернизации — вычислительное
   assert.ok(geoModJs.includes('geo.nav-guidance.js') && geoModJs.includes('geo.offline-tiles.js'), 'В geo.module.js должны быть подключены geo.nav-guidance.js и geo.offline-tiles.js');
   assert.ok(circleModJs.includes('auth.session.js') && circleApiJs.includes('auth.session.js'), 'В circle.module.js и circle.api.js должен быть подключен auth.session.js');
   assert.ok(storeJs.includes('auth.session.js') && storeJs.includes('contracts.js'), 'В store.js должны быть подключены auth.session.js и contracts.js');
+});
+
+test('r262: Фаза 2 модернизации — реактивный планировщик кадров render-scheduler, оконная виртуализация virtual-list, менеджер модальных окон modal-manager и непрозрачный фон кнопок GPS/Компаса при активации', async () => {
+  // 2.0 Проверка непрозрачного фона кнопок GPS (#arcBtnGpsCompass) и Компаса (#arcBtnCompassResetNorth) во всех CSS/HTML и geo.module.js
+  const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
+  const layoutCss = fs.readFileSync(path.join(ROOT, 'css/layout.css'), 'utf8');
+  const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const admHtml = fs.readFileSync(path.join(ROOT, 'kp-control-89.html'), 'utf8');
+  const geoJs = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+
+  for (const [label, cssText] of [['components.css', compCss], ['layout.css', layoutCss], ['index.html', idxHtml], ['kp-control-89.html', admHtml]]) {
+    assert.ok(
+      cssText.includes('#arcBtnGpsCompass.active') &&
+      cssText.includes('#arcBtnCompassResetNorth.active') &&
+      cssText.includes('linear-gradient(155deg, rgba(16, 36, 64, 0.98) 0%, rgba(9, 20, 38, 0.99) 100%) !important'),
+      `В ${label} должен быть задан плотный непрозрачный тактический темный фон для активных кнопок #arcBtnGpsCompass.active и #arcBtnCompassResetNorth.active`
+    );
+  }
+  assert.ok(
+    !compCss.match(/html\[data-liquid-glass="0"\]\s*\.klev-arc-icon-btn\.active\s*,[\s\S]{0,180}var\(--accent-soft-bg\)/) &&
+    !idxHtml.match(/html\[data-liquid-glass="0"\]\s*\.klev-arc-icon-btn\.active\s*,[\s\S]{0,180}var\(--accent-soft-bg\)/),
+    'Селектор .klev-arc-icon-btn.active не должен попадать под полупрозрачный фон var(--accent-soft-bg)'
+  );
+  assert.ok(
+    geoJs.includes("btn.style.opacity = '1';") &&
+    geoJs.includes("gpsBtn.style.opacity = '1';") &&
+    geoJs.includes('opacity:1;color:#00e5ff;'),
+    'В geo.module.js функции _syncCompassResetButtonUi и _syncArcGpsCompassButtonsUi должны явно фиксировать opacity = 1 для кнопок и SVG-иконок'
+  );
+
+  // Загрузка новых модулей Фазы 2
+  function loadEsmModule(relPath, cache = new Map()) {
+    const absPath = path.resolve(ROOT, relPath);
+    if (cache.has(absPath)) return cache.get(absPath);
+    let code = fs.readFileSync(absPath, 'utf8');
+    const dir = path.dirname(absPath);
+    code = code.replace(/(from\s+['"])(\.[^'"]+)(['"])/g, (_m, p1, rel, p3) => {
+      const cleanRel = rel.split('?')[0];
+      const depAbs = path.resolve(dir, cleanRel);
+      const depDataUrl = loadEsmModule(depAbs, cache);
+      return `${p1}${depDataUrl}${p3}`;
+    });
+    const dataUrl = 'data:text/javascript;base64,' + Buffer.from(code, 'utf8').toString('base64');
+    cache.set(absPath, dataUrl);
+    return dataUrl;
+  }
+
+  const cache = new Map();
+  const renderScheduler = await import(loadEsmModule('js/ui/render-scheduler.js', cache));
+  const virtualList = await import(loadEsmModule('js/ui/virtual-list.js', cache));
+  const modalManager = await import(loadEsmModule('js/ui/modal-manager.js', cache));
+
+  // 2.1 Проверка коалесцирующего планировщика кадров render-scheduler.js
+  let renderRuns = 0;
+  let lastVal = 0;
+  renderScheduler.scheduleFrameRender('test-panel', () => { renderRuns += 1; lastVal = 1; });
+  renderScheduler.scheduleFrameRender('test-panel', () => { renderRuns += 1; lastVal = 2; });
+  renderScheduler.scheduleFrameRender('test-panel', () => { renderRuns += 1; lastVal = 3; });
+  const cancelOther = renderScheduler.scheduleFrameRender('cancel-me', () => { renderRuns += 100; });
+  cancelOther();
+  const flushed = renderScheduler.flushScheduledRenders();
+  assert.equal(flushed, 1, 'Три вызова scheduleFrameRender с одним ключом должны коалесцироваться в 1 вызов');
+  assert.equal(renderRuns, 1);
+  assert.equal(lastVal, 3);
+  const schedStats = renderScheduler.getRenderSchedulerStats();
+  assert.ok(schedStats.coalescedCount >= 2 && schedStats.executedCount >= 1);
+
+  const dummyEl = {
+    textContent: 'Старый текст',
+    _attrs: new Map([['data-old', '1']]),
+    hasAttribute(k) { return this._attrs.has(k); },
+    getAttribute(k) { return this._attrs.has(k) ? this._attrs.get(k) : null; },
+    setAttribute(k, v) { this._attrs.set(k, v); },
+    removeAttribute(k) { this._attrs.delete(k); }
+  };
+  assert.equal(renderScheduler.patchElementText(dummyEl, 'Старый текст'), false);
+  assert.equal(renderScheduler.patchElementText(dummyEl, 'Новый текст'), true);
+  assert.equal(dummyEl.textContent, 'Новый текст');
+  assert.equal(renderScheduler.patchElementAttrs(dummyEl, { 'data-old': null, 'data-new': 'ok' }), true);
+  assert.equal(dummyEl.hasAttribute('data-old'), false);
+  assert.equal(dummyEl.getAttribute('data-new'), 'ok');
+
+  // 2.2 Проверка оконной виртуализации списков virtual-list.js
+  assert.equal(virtualList.DEFAULT_WINDOW_PAGE_SIZE, 40);
+  const sampleItems = Array.from({ length: 95 }, (_, i) => ({ id: `item_${i + 1}` }));
+  const slice1 = virtualList.sliceWindowedItems('test-catches-list', sampleItems, 40);
+  assert.equal(slice1.visibleItems.length, 40);
+  assert.equal(slice1.hasMore, true);
+  assert.equal(slice1.remainingCount, 55);
+  const sentinelHtml = virtualList.renderVirtualSentinelHtml('test-catches-list', slice1.remainingCount, 'Показать ещё уловы');
+  assert.ok(sentinelHtml.includes('data-virtual-load-more="test-catches-list"') && sentinelHtml.includes('(55)'));
+  slice1.controller.expand();
+  const slice2 = virtualList.sliceWindowedItems('test-catches-list', sampleItems, 40);
+  assert.equal(slice2.visibleItems.length, 80);
+  assert.equal(slice2.remainingCount, 15);
+  slice1.controller.expand();
+  const slice3 = virtualList.sliceWindowedItems('test-catches-list', sampleItems, 40);
+  assert.equal(slice3.visibleItems.length, 95);
+  assert.equal(slice3.hasMore, false);
+  assert.equal(virtualList.renderVirtualSentinelHtml('test-catches-list', slice3.remainingCount), '');
+
+  // 2.3 Проверка менеджера модальных окон modal-manager.js
+  assert.ok(Array.isArray(modalManager.KLEV_ACTIVE_OVERLAY_SELECTORS) && modalManager.KLEV_ACTIVE_OVERLAY_SELECTORS.includes('#appModalBackdrop.open'));
+  assert.ok(modalManager.KLEV_SCROLLABLE_INNER_SELECTOR.includes('.modal-box'));
+  let closedByTop = false;
+  modalManager.pushModalStack('modal-1', { onClose: () => { closedByTop = true; } });
+  modalManager.pushModalStack('modal-2', { onClose: () => {} });
+  assert.equal(modalManager.getModalStackDepth(), 2);
+  assert.deepEqual(modalManager.getActiveModalIds(), ['modal-1', 'modal-2']);
+  modalManager.popModalStack('modal-2');
+  assert.equal(modalManager.getModalStackDepth(), 1);
+  modalManager.closeTopModal();
+  assert.equal(closedByTop, true);
+  assert.equal(modalManager.getModalStackDepth(), 0);
+
+  // Проверка интеграции в store.js, log.module.js, circle.chat.js и components.js
+  const storeJs = fs.readFileSync(path.join(ROOT, 'js/core/store.js'), 'utf8');
+  const logJs = fs.readFileSync(path.join(ROOT, 'js/modules/log/log.module.js'), 'utf8');
+  const chatJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.chat.js'), 'utf8');
+  const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
+  assert.ok(storeJs.includes('subscribeBatched') && storeJs.includes('flushBatchedSubscribers'), 'В store.js должна быть пакетная подписка subscribeBatched');
+  assert.ok(logJs.includes('virtual-list.js') && logJs.includes('render-scheduler.js'), 'В log.module.js должны быть подключены virtual-list.js и render-scheduler.js');
+  assert.ok(chatJs.includes('virtual-list.js') && chatJs.includes('render-scheduler.js'), 'В circle.chat.js должны быть подключены virtual-list.js и render-scheduler.js');
+  assert.ok(compJs.includes('modal-manager.js') && compJs.includes("pushModalStack('app-modal'") && compJs.includes("popModalStack('app-modal')"), 'В components.js должен быть подключен modal-manager.js');
 });
 

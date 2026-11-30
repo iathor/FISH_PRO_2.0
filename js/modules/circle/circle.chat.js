@@ -2,17 +2,19 @@
  * @file circle.chat.js
  * @description Изолированная отрисовка каналов и сообщений чата (#klevFullScreenChatOverlay) с обязательным экранированием escapeHtml().
  */
-import { store } from '../../core/store.js?v=2.9.2-r261';
-import { storage } from '../../core/storage.js?v=2.9.2-r261';
-import { router } from '../../core/router.js?v=2.9.2-r261';
-import { escapeHtml } from '../../ui/components.js?v=2.9.2-r261';
+import { store } from '../../core/store.js?v=2.9.2-r262';
+import { storage } from '../../core/storage.js?v=2.9.2-r262';
+import { router } from '../../core/router.js?v=2.9.2-r262';
+import { escapeHtml } from '../../ui/components.js?v=2.9.2-r262';
+import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r262';
+import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r262';
 import {
   OWNER_BOUND_FISHER_ID,
   OWNER_SECONDARY_FISHER_ID,
   isAdminContourActive,
   isOwnerFisherId
-} from '../admin/admin.auth.js?v=2.9.2-r261';
-import { canUserAccessCrewItem } from './circle.ownership.js?v=2.9.2-r261';
+} from '../admin/admin.auth.js?v=2.9.2-r262';
+import { canUserAccessCrewItem } from './circle.ownership.js?v=2.9.2-r262';
 import {
   RUSSIA_REGIONS_DIRECTORY,
   CHAT_MSG_EDIT_MAX_AGE_MS,
@@ -33,7 +35,7 @@ import {
   setChatUiState,
   getRelaySyncRuntimeRefs,
   bindChatViewEvents
-} from './circle.module.js?v=2.9.2-r261';
+} from './circle.module.js?v=2.9.2-r262';
 
 /**
  * Форматирует безопасный заголовок собеседника с обязательным экранированием escapeHtml().
@@ -324,8 +326,12 @@ export function renderFullScreenChatWindowHtml(s, ident, visibleCrews, opts = {}
     };
   }
   const activeMsgs = allMsgs
-    .filter(m => m && m.channelId === activeChan.channelId)
+    .filter(m => m && m.channelId === activeChan.channelId && !explicitlyDeletedLocalIds.has(m.id))
     .sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  const chatWindowSlice = sliceWindowedItems('circle-chat-messages', activeMsgs, 60);
+  const visibleChatMsgs = chatWindowSlice.hasMore
+    ? activeMsgs.slice(Math.max(0, activeMsgs.length - chatWindowSlice.visibleLimit))
+    : activeMsgs;
 
   const slipBtnHtml = opts.attachSlipSpotBtnHtml || `
     <button type="button" class="btn" id="chatAttachSlipSpotBtn" title="Добавить слип или точку на карту" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border-radius:14px;background:var(--panel);border:1px solid var(--border);">
@@ -369,7 +375,7 @@ export function renderFullScreenChatWindowHtml(s, ident, visibleCrews, opts = {}
               <div style="font-weight:800;color:var(--text);margin-bottom:4px;">Сообщений пока нет</div>
               Напишите первое сообщение ниже, отправьте геопозицию точки или прикрепите карточку улова.
             </div>
-          ` : activeMsgs.filter(m => m && !explicitlyDeletedLocalIds.has(m.id)).map(m => {
+          ` : `${renderVirtualSentinelHtml('circle-chat-messages', chatWindowSlice.remainingCount, 'Показать предыдущие сообщения')}` + visibleChatMsgs.map(m => {
             const isMe = m.senderId === ident.fisherId;
             const senderDisplay = isMe ? 'Вы' : formatCleanPeerTitle(m.senderName, m.senderId);
             const msgTs = Number(m.ts) || Date.now();
@@ -468,6 +474,7 @@ export function mountFullScreenChatOverlayPortal(html = '') {
   const wasComposeFocused = Boolean(activeEl && activeEl.id === 'chatComposeInput');
   const prevSelStart = wasComposeFocused ? activeEl.selectionStart : null;
   const prevSelEnd = wasComposeFocused ? activeEl.selectionEnd : null;
+  const portalSnap = portal ? captureScrollAndFocusState(portal) : null;
   if (!portal) {
     portal = document.createElement('div');
     portal.id = 'klevFullScreenChatPortal';
@@ -475,6 +482,12 @@ export function mountFullScreenChatOverlayPortal(html = '') {
   }
   portal.style.display = 'block';
   portal.innerHTML = html;
+  bindInfiniteScrollSentinel(portal, 'circle-chat-messages', () => {
+    renderChatsSection();
+  });
+  if (portalSnap) {
+    restoreScrollAndFocusState(portal, portalSnap);
+  }
   if (wasComposeFocused) {
     const nextInp = portal.querySelector('#chatComposeInput');
     if (nextInp) {
