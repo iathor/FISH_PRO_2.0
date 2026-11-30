@@ -1,11 +1,12 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r264';
-import { events } from '../../core/events.js?v=2.9.2-r264';
-import { storage } from '../../core/storage.js?v=2.9.2-r264';
-import { store } from '../../core/store.js?v=2.9.2-r264';
-import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r264';
-import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r264';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r264';
-import { createPill, showToast } from '../../ui/components.js?v=2.9.2-r264';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r265';
+import { events } from '../../core/events.js?v=2.9.2-r265';
+import { storage } from '../../core/storage.js?v=2.9.2-r265';
+import { store } from '../../core/store.js?v=2.9.2-r265';
+import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r265';
+import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r265';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r265';
+import { createPill, showToast, createSkeleton } from '../../ui/components.js?v=2.9.2-r265';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r265';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -1469,6 +1470,7 @@ function bindEvents(container, savedStripScrollLeft) {
         return;
       }
       if (Number.isFinite(idx)) {
+        triggerHaptic('selection');
         store.dispatch({ type: 'SET_DAY', payload: idx });
       }
     });
@@ -1481,9 +1483,13 @@ function bindEvents(container, savedStripScrollLeft) {
         _lastWeatherStripScrollLeft = strip.scrollLeft;
       }
       const stNow = store.getState();
+      triggerHaptic('light');
       refreshNowBtn.disabled = true;
       refreshNowBtn.textContent = 'Обновление...';
+      const skelMount = container.querySelector('#weatherRefreshSkeletonSlot');
+      if (skelMount) skelMount.innerHTML = createSkeleton(2);
       await fetchWeather(stNow.lat, stNow.lon, true);
+      triggerHaptic('success');
       render(container);
     });
   }
@@ -1638,7 +1644,7 @@ export function render(container) {
             const dTitle = idx === 2 ? 'Сегодня' : (idx === 3 ? 'Завтра' : (d.relTitle || d.label));
             const dTemp = `${d.tDay > 0 ? '+' + d.tDay : d.tDay}°`;
             return `
-              <button type="button" class="w-chip ${isAct ? 'active' : ''}" data-weather-day="${idx}" data-weather-pick-day="${idx}" style="padding:5px 11px;min-height:36px;white-space:nowrap;">
+              <button type="button" class="w-chip ${isAct ? 'active' : ''}" data-weather-day="${idx}" data-weather-pick-day="${idx}" style="padding:5px 11px;min-height:44px;white-space:nowrap;">
                 <span>${dTitle}</span>
                 <span style="opacity:0.85;font-weight:800;">${dTemp}</span>
               </button>
@@ -1656,7 +1662,7 @@ export function render(container) {
               </div>
               ${isWeatherBetaUser(s) ? `
               <div style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm" id="weatherHeroRefreshBtn" style="min-height:28px;padding:2px 9px;font-size:11.5px;font-weight:800;" title="Обновить погоду">
+                <button type="button" class="btn btn-sm" id="weatherHeroRefreshBtn" style="min-height:44px;padding:2px 9px;font-size:12px;font-weight:800;" title="Обновить погоду">
                   <span>Обновить погоду</span>
                 </button>
               </div>
@@ -1677,7 +1683,7 @@ export function render(container) {
               ${day.iceNote || (day.iceState === 'open_water' ? `Открытая вода (~${day.waterTemp}°C), льда нет (${flowLabel})` : `Река: ~${day.riverIceThickness || day.iceThickness || 12} см • Озёра: ~${day.lakeIceThickness || Math.round((day.iceThickness || 12) * 1.2)} см`)}
             </div>
             ${isWinterPeriod ? `
-              <div id="weatherWinterSnowSummaryBox" style="margin-top:6px;padding:6px 8px;border-radius:9px;background:var(--panel);border:1px solid var(--border);font-size:11.5px;line-height:1.35;color:var(--text);">
+              <div id="weatherWinterSnowSummaryBox" style="margin-top:6px;padding:6px 8px;border-radius:9px;background:var(--panel);border:1px solid var(--border);font-size:12px;line-height:1.35;color:var(--text);">
                 <div><b>Осадки за сутки:</b> ${precipDayMm} мм (${precipKind})${freshSnowCm > 0 ? ` • <b>Прирост снега:</b> +${freshSnowCm} см` : ''}</div>
                 <div style="color:var(--muted);margin-top:2px;"><b>Накопление снега (покров):</b> ~${snowCoverEstimateCm} см</div>
               </div>
@@ -1695,7 +1701,7 @@ export function render(container) {
                 <span class="bento-gauge-pct" style="color:${gaugeColor};">${gaugeScore}%</span>
               </div>
             </div>
-            <div class="bento-tackle-summary" style="margin-top:2px;font-size:11px;line-height:1.2;text-align:center;">
+            <div class="bento-tackle-summary" style="margin-top:2px;font-size:12px;line-height:1.2;text-align:center;">
               <span style="color:var(--muted);">Вода с учётом течения:</span>
               <b style="color:var(--accent);margin-left:3px;white-space:nowrap;">${wTempStr}</b>
             </div>
@@ -1703,7 +1709,8 @@ export function render(container) {
         </div>
         ${isInitialIceStage ? `
           <!-- П. 4: Пункт по безопасности выводится ТОЛЬКО во время становления льда на начальных этапах (< 15 см, шуга или опасный лёд) -->
-          <div id="weatherInitialIceSafetyBlock" style="width:100%;padding:7px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--warn);font-size:11.5px;line-height:1.35;">
+          <div id="weatherRefreshSkeletonSlot"></div>
+          <div id="weatherInitialIceSafetyBlock" style="width:100%;padding:7px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--warn);font-size:12px;line-height:1.35;">
             <div style="font-weight:800;color:var(--text);">Этап становления льда: ${safety.vehicleVerdict}</div>
           </div>
         ` : ''}
@@ -1720,24 +1727,24 @@ export function render(container) {
               <div class="bento-card-title">
                 <span>Дорожная и штормовая обстановка</span>
               </div>
-              <span class="pill ${haz.hasDanger ? 'pill-bad' : (haz.hasWarning ? 'pill-warn' : 'pill-good')}" style="font-size:11px;white-space:nowrap;">
+              <span class="pill ${haz.hasDanger ? 'pill-bad' : (haz.hasWarning ? 'pill-warn' : 'pill-good')}" style="font-size:12px;white-space:nowrap;">
                 ${haz.hasDanger ? 'Шторм / Опасно' : (haz.hasWarning ? 'Внимание в пути' : 'Без угроз')}
               </span>
             </div>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;">
               <div style="padding:7px 9px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
-                <div style="font-size:11px;color:var(--muted);font-weight:700;">Трасса и зимники</div>
+                <div style="font-size:12px;color:var(--muted);font-weight:700;">Трасса и зимники</div>
                 <div style="font-size:12.5px;font-weight:800;color:var(--text);margin-top:2px;">${roadColdNote}</div>
               </div>
               <div style="padding:7px 9px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
-                <div style="font-size:11px;color:var(--muted);font-weight:700;">Ветер и метель</div>
+                <div style="font-size:12px;color:var(--muted);font-weight:700;">Ветер и метель</div>
                 <div style="font-size:12.5px;font-weight:800;color:var(--text);margin-top:2px;white-space:nowrap;">${windStormNote}</div>
               </div>
             </div>
             ${haz.items.length > 0 ? `
               <div style="display:flex;flex-direction:column;gap:5px;margin-top:7px;">
                 ${haz.items.map(it => `
-                  <div style="padding:6px 9px;border-radius:9px;background:${it.tone === 'bad' ? 'rgba(239,68,68,0.14)' : 'rgba(245,158,11,0.14)'};border:1px solid ${it.tone === 'bad' ? 'var(--bad)' : 'var(--warn)'};font-size:11.5px;font-weight:700;color:var(--text);">
+                  <div style="padding:6px 9px;border-radius:9px;background:${it.tone === 'bad' ? 'rgba(239,68,68,0.14)' : 'rgba(245,158,11,0.14)'};border:1px solid ${it.tone === 'bad' ? 'var(--bad)' : 'var(--warn)'};font-size:12px;font-weight:700;color:var(--text);">
                     <span style="color:${it.tone === 'bad' ? 'var(--bad)' : 'var(--warn)'};font-weight:800;">${it.title}:</span> ${it.detail}
                   </div>
                 `).join('')}
@@ -1751,7 +1758,7 @@ export function render(container) {
                 <div class="bento-card-title">
                   <span>Волна по часам (высота и направление)</span>
                 </div>
-                <span class="pill ${haz.maxWaveM >= 0.8 ? 'pill-bad' : (haz.maxWaveM >= 0.45 ? 'pill-warn' : 'pill-good')}" style="font-size:11px;white-space:nowrap;">
+                <span class="pill ${haz.maxWaveM >= 0.8 ? 'pill-bad' : (haz.maxWaveM >= 0.45 ? 'pill-warn' : 'pill-good')}" style="font-size:12px;white-space:nowrap;">
                   Макс. ${haz.maxWaveM.toFixed(1)} м
                 </span>
               </div>
@@ -1761,9 +1768,9 @@ export function render(container) {
                   const wCol = wSlot.waveM >= 0.8 ? 'var(--bad)' : (wSlot.waveM >= 0.45 ? 'var(--warn)' : 'var(--good)');
                   return `
                     <div style="padding:6px 4px;border-radius:10px;background:var(--panel);border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:2px;">
-                      <span style="font-size:11.5px;font-weight:800;color:var(--muted);">${String(hIdx).padStart(2, '0')}:00</span>
+                      <span style="font-size:12px;font-weight:800;color:var(--muted);">${String(hIdx).padStart(2, '0')}:00</span>
                       <span style="font-size:13.5px;font-weight:900;color:${wCol};white-space:nowrap;">${wSlot.waveM.toFixed(1)} м</span>
-                      <span style="font-size:11.5px;font-weight:800;color:var(--accent);white-space:nowrap;">${wSlot.dir} • ${Math.round(wSlot.windMs)} м/с</span>
+                      <span style="font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap;">${wSlot.dir} • ${Math.round(wSlot.windMs)} м/с</span>
                     </div>
                   `;
                 }).join('')}
@@ -1782,17 +1789,17 @@ export function render(container) {
             <div class="bento-temp-split">
               <div>
                 <div class="bento-temp-air" style="white-space:nowrap;">${tDayStr}</div>
-                <div style="font-size:11px;color:var(--muted);font-weight:700;">Днём (ночью ${tNightStr})</div>
+                <div style="font-size:12px;color:var(--muted);font-weight:700;">Днём (ночью ${tNightStr})</div>
               </div>
               <div class="bento-temp-water-box">
                 <div style="font-size:15px;font-weight:900;color:var(--accent);white-space:nowrap;">${wTempStr}</div>
-                <div style="font-size:11px;color:var(--muted);font-weight:700;">Вода (${flowLabel})</div>
+                <div style="font-size:12px;color:var(--muted);font-weight:700;">Вода (${flowLabel})</div>
               </div>
             </div>
             <div class="bento-weather-item-row">
               <div>
                 <div style="font-weight:800;color:var(--text);">Биотоп: ${waterTitle}</div>
-                <div style="font-size:11px;color:var(--muted);">Глубина в точке: ~${s.depth.toFixed(1)} м</div>
+                <div style="font-size:12px;color:var(--muted);">Глубина в точке: ~${s.depth.toFixed(1)} м</div>
               </div>
             </div>
           </div>
@@ -1805,17 +1812,17 @@ export function render(container) {
             <div class="bento-temp-split" style="gap:6px;flex-wrap:wrap;">
               <div style="min-width:0;">
                 <div class="bento-temp-air" style="font-size:19px;white-space:nowrap;">${day.pressAvg} <span style="font-size:12px;font-weight:700;">мм</span></div>
-                <div style="font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap;">Тренд: ${fmtDeltaPress(day.dP)}</div>
+                <div style="font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap;">Тренд: ${fmtDeltaPress(day.dP)}</div>
               </div>
               <div class="bento-temp-water-box" style="min-width:0;text-align:right;">
                 <div style="font-size:13.5px;font-weight:900;color:var(--good);white-space:nowrap;">${day.windDir} ${day.windMax} м/с</div>
-                <div style="font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap;">${isWaveForecastRelevantForContext(s, day) ? "Волна" : "Ветер"}</div>
+                <div style="font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap;">${isWaveForecastRelevantForContext(s, day) ? "Волна" : "Ветер"}</div>
               </div>
             </div>
             <div class="bento-weather-item-row">
               <div>
                 <div style="font-weight:800;color:var(--text);">Норма: ${s.normPress} мм (${s.elevation} м)</div>
-                <div style="font-size:11px;color:var(--muted);">
+                <div style="font-size:12px;color:var(--muted);">
                   Осадки: <b>${precipDayMm} мм</b> (${precipKind})${isWinterPeriod ? ` • Снег: <b>${freshSnowCm > 0 ? '+' + freshSnowCm + ' см' : '~' + snowCoverEstimateCm + ' см'}</b>` : ''}
                 </div>
               </div>
@@ -1829,7 +1836,7 @@ export function render(container) {
           <div class="bento-card-title">
             <span>Суточный ход атмосферного давления (мм рт. ст.)</span>
           </div>
-          <span style="font-size:11.5px;font-weight:800;color:var(--muted);white-space:nowrap;">Норма: ${s.normPress} мм</span>
+          <span style="font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap;">Норма: ${s.normPress} мм</span>
         </div>
         <div style="width:100%;overflow:hidden;">
           <div class="bento-chart-stage" style="position:relative;width:100%;height:108px;">
@@ -1861,7 +1868,7 @@ export function render(container) {
               `;
             }).join('')}
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 0;font-size:11px;font-weight:700;color:var(--muted);flex-wrap:wrap;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 0;font-size:12px;font-weight:700;color:var(--muted);flex-wrap:wrap;gap:6px;">
             <span>Мин: <b>${Math.round(minP)} мм</b></span>
             <span>Среднее: <b>${day.pressAvg} мм</b> (${fmtDeltaPress(day.dP)})</span>
             <span>Макс: <b>${Math.round(maxP)} мм</b></span>
@@ -1892,8 +1899,8 @@ export function render(container) {
             <div class="bento-metric-sub">Восход и заход Луны над горизонтом</div>
           </div>
         </div>
-        <details style="font-size:12px;color:var(--muted);">
-          <summary style="cursor:pointer;font-weight:800;color:var(--accent);">Как фазы Луны и барический шок влияют на рыбу</summary>
+        <details class="klev-calm-details" style="font-size:12px;color:var(--muted);">
+          <summary><span>Как фазы Луны и барический шок влияют на рыбу</span><svg class="k-svg klev-calm-chevron" viewBox="0 0 24 24" fill="none"><polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
           <p style="margin-top:6px;line-height:1.45;">${RU.solunarDisclaimer}</p>
         </details>
       </div>

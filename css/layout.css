@@ -135,7 +135,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   padding: 1px 6px;
   border-radius: 999px;
@@ -149,7 +149,7 @@ body {
 }
 
 .header-season-verdict {
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   letter-spacing: -0.2px;
   color: var(--text);
@@ -165,7 +165,7 @@ body {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--text);
   opacity: 0.94;
@@ -244,7 +244,7 @@ body {
 
 .header-id-code {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   color: var(--text);
   white-space: nowrap;
@@ -254,7 +254,7 @@ body {
 }
 
 .header-id-sub {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--muted);
   white-space: nowrap;
@@ -344,7 +344,7 @@ body {
 }
 
 .top-nav-lbl {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   letter-spacing: -0.15px;
   white-space: nowrap;
@@ -476,7 +476,7 @@ body {
 }
 
 .bento-card-sub {
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   color: var(--muted);
   font-weight: 700;
   margin-top: 2px;
@@ -552,7 +552,7 @@ body {
 }
 
 .bento-top3-label {
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--muted);
   margin-bottom: 6px;
@@ -598,7 +598,7 @@ body {
 }
 
 .bento-top3-name {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--text);
   white-space: nowrap;
@@ -608,7 +608,7 @@ body {
 }
 
 .bento-top3-pct {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   color: var(--good);
 }
@@ -641,7 +641,7 @@ body {
 }
 
 .bento-gauge-sub {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   color: var(--muted);
 }
@@ -674,7 +674,7 @@ body {
 }
 
 .bento-tackle-rec {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   color: var(--muted);
   margin-top: 2px;
   line-height: 1.28;
@@ -719,7 +719,7 @@ body {
 }
 
 .bento-metric-label {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--muted);
   display: flex;
@@ -735,7 +735,7 @@ body {
 }
 
 .bento-metric-sub {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   color: var(--muted);
   line-height: 1.3;
 }
@@ -779,7 +779,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 3px 7px;
-  font-size: 10.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   line-height: 1.15;
   color: var(--text);
@@ -794,7 +794,7 @@ body {
   border: 1px solid var(--good);
   border-radius: 999px;
   padding: 2px 9px;
-  font-size: 10.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--good);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
@@ -1118,7 +1118,7 @@ body {
   background: transparent;
   color: var(--text);
   opacity: 0.86;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   border-radius: 15px;
   cursor: pointer;
@@ -1165,7 +1165,7 @@ body {
   background: radial-gradient(circle at 35% 28%, #ff8787 0%, #ef4444 52%, #991b1b 100%);
   border: 2px solid #fecaca;
   color: #ffffff;
-  font-size: 10px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   letter-spacing: 0.3px;
   display: inline-flex;
@@ -1175,7 +1175,7 @@ body {
 }
 
 .sos-lbl-text {
-  font-size: 10.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   color: #ef4444;
 }
@@ -1221,7 +1221,7 @@ body {
 
 @media (max-width: 720px) {
   .factor-row { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 5px !important; font-size: var(--fs-xs); }
-  .nav-tab { font-size: 10.5px; padding: 3px 1px; }
+  .nav-tab { font-size: var(--fs-2xs, 12px); padding: 3px 1px; }
 }
 
 .circle-chats-hub-bar {
@@ -1236,7 +1236,7 @@ body {
 }
 
 .circle-chats-hub-btn {
-  min-height: 40px !important;
+  min-height: 44px !important;
   padding: 5px 6px !important;
   border-radius: 11px !important;
   font-weight: 900 !important;
@@ -1438,7 +1438,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--text, #f8fafc);
   white-space: nowrap;
@@ -1472,13 +1472,13 @@ body {
 }
 
 .bento-chart-tick-hr {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   color: var(--muted);
 }
 
 .bento-chart-tick-val {
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
 }
 
@@ -1860,7 +1860,7 @@ html[data-mobile-guest="1"] .geo-full-only-inline {
   background: rgba(9, 16, 32, 0.94);
   border: 1.5px solid #fbbf24;
   color: #f8fafc;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   line-height: 1.28;
   white-space: nowrap;
@@ -2242,7 +2242,7 @@ html[data-liquid-glass="1"][data-theme="contrast"] .map-single-pill.active,
   transform: translateX(-50%);
   z-index: 950;
   padding: 4px 16px;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   letter-spacing: 0.2px;
   display: inline-flex;
@@ -2393,7 +2393,7 @@ body:has(#appModalBackdrop.open) .klev-arc-edge-handle {
   text-shadow: 0 1px 4px rgba(255, 255, 255, 0.92);
 }
 .bento-gauge-sub {
-  font-size: 11.5px !important;
+  font-size: var(--fs-2xs, 12px) !important;
   font-weight: 700 !important;
   color: var(--muted);
 }

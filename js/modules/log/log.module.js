@@ -24,19 +24,19 @@ export function openCatchPhotoViewerModal({ photoUrl, fishName = 'Улов', dat
         <div style="font-weight:900;font-size:var(--fs-sm);color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
           Фото улова: ${escapeHtml(cleanTitle)}
         </div>
-        <button type="button" class="btn btn-sm" id="catchViewerTopCloseBtn" style="min-height:30px;padding:2px 8px;font-weight:800;">✕</button>
+        <button type="button" class="btn btn-sm" id="catchViewerTopCloseBtn" style="min-height:44px;padding:2px 8px;font-weight:800;">✕</button>
       </div>
       <div style="width:100%;max-height:68vh;overflow:hidden;border-radius:10px;background:#050811;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);">
         <img id="catchViewerImg" src="${photoUrl}" alt="${escapeHtml(cleanTitle)}" style="max-width:100%;max-height:66vh;object-fit:contain;border-radius:8px;display:block;">
       </div>
-      <div style="font-size:11.5px;color:var(--muted);text-align:center;">
+      <div style="font-size:12px;color:var(--muted);text-align:center;">
         ${escapeHtml(cleanTitle)}${dateLabel ? ` • ${escapeHtml(dateLabel)}` : ''}
       </div>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;">
-        <button type="button" class="btn btn-sm btn-good" id="catchViewerDownloadBtn" style="min-height:40px;font-weight:900;justify-content:center;">
+        <button type="button" class="btn btn-sm btn-good" id="catchViewerDownloadBtn" style="min-height:44px;font-weight:900;justify-content:center;">
           Скачать фото
         </button>
-        <button type="button" class="btn btn-sm" id="catchViewerCloseBtn" style="min-height:40px;font-weight:800;justify-content:center;">
+        <button type="button" class="btn btn-sm" id="catchViewerCloseBtn" style="min-height:44px;font-weight:800;justify-content:center;">
           Закрыть просмотр
         </button>
       </div>
@@ -99,25 +99,26 @@ function downloadPhotoCrossPlatform(filename, dataUrl) {
   }
 }
 
-import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r264';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r264';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r264';
-import { events } from '../../core/events.js?v=2.9.2-r264';
-import { router } from '../../core/router.js?v=2.9.2-r264';
-import { storage } from '../../core/storage.js?v=2.9.2-r264';
-import { store } from '../../core/store.js?v=2.9.2-r264';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r264';
-import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r264';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r264';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r264';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r264';
-import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r264';
-import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r264';
+import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r265';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r265';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r265';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r265';
+import { events } from '../../core/events.js?v=2.9.2-r265';
+import { router } from '../../core/router.js?v=2.9.2-r265';
+import { storage } from '../../core/storage.js?v=2.9.2-r265';
+import { store } from '../../core/store.js?v=2.9.2-r265';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r265';
+import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r265';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r265';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r265';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r265';
+import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r265';
+import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r265';
 const escHtml = escapeHtml;
 let activeLogTab = 'active'; // 'active' | 'trash'
-import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r264';
-import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r264';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r264';
+import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r265';
+import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r265';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r265';
 
 const expandedEntryIds = new Set();
 const filterState = {
@@ -754,21 +755,21 @@ export function openCatchWizard(prefill = {}) {
           <label style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">
             ЛОКАЦИЯ УЛОВА (НА КАРТЕ ИЛИ ИЗ ЗАКЛАДОК):
           </label>
-          <span id="cwCurrentLocBadge" style="font-size:11px;font-weight:800;color:var(--good);font-family:var(--font-mono);">
+          <span id="cwCurrentLocBadge" style="font-size:12px;font-weight:800;color:var(--good);font-family:var(--font-mono);">
             ${escapeHtml(s.locLabel)} (${s.lat.toFixed(4)}°N, ${s.lon.toFixed(4)}°E)
           </span>
         </div>
         <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;">
-          <button type="button" class="btn btn-sm btn-accent" id="cwPickOnMapBtn" style="min-height:38px;width:100%;justify-content:center;font-weight:800;">
+          <button type="button" class="btn btn-sm btn-accent" id="cwPickOnMapBtn" style="min-height:44px;width:100%;justify-content:center;font-weight:800;">
             Выбрать на карте
           </button>
-          <button type="button" class="btn btn-sm" id="cwQuickAddBookmarkBtn" style="min-height:38px;width:100%;justify-content:center;font-weight:800;">
+          <button type="button" class="btn btn-sm" id="cwQuickAddBookmarkBtn" style="min-height:44px;width:100%;justify-content:center;font-weight:800;">
             <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg>
             + В закладки карты
           </button>
         </div>
         <div>
-          <select id="cwBookmarkSelect" style="width:100%;min-height:38px;">
+          <select id="cwBookmarkSelect" style="width:100%;min-height:44px;">
             <option value="">Выбрать сохранённую точку из закладок карты (${mapBookmarks.length})...</option>
             ${mapBookmarks.map((bm, idx) => `
               <option value="${idx}">${escapeHtml(bm.name)} (${bm.lat.toFixed(3)}°N, ${bm.lon.toFixed(3)}°E)</option>
@@ -781,13 +782,13 @@ export function openCatchWizard(prefill = {}) {
       <div style="padding:9px 11px;border-radius:var(--r-sm);background:var(--card);border:1px solid var(--border);">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
           <label for="cwDateInput" style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">ДАТА УЛОВА (ПЛАШКИ ДАТ ИЛИ КАЛЕНДАРЬ):</label>
-          <input type="date" id="cwDateInput" class="input" value="${activeDateStr}" max="${todayStr}" style="max-width:165px;min-height:34px;padding:3px 8px;">
+          <input type="date" id="cwDateInput" class="input" value="${activeDateStr}" max="${todayStr}" style="max-width:165px;min-height:44px;padding:3px 8px;">
         </div>
         <div class="cw-date-plaques-grid" id="cwQuickDatesRow">
           ${quickDates.map(qd => `
             <button type="button" class="cw-date-plaque ${qd.date === activeDateStr ? 'active' : ''}" data-cw-quick-date="${qd.date}">
               <span style="font-weight:900;">${qd.title}</span>
-              <span style="font-size:11px;opacity:0.85;">${qd.shortLbl}</span>
+              <span style="font-size:12px;opacity:0.85;">${qd.shortLbl}</span>
             </button>
           `).join('')}
         </div>
@@ -865,17 +866,17 @@ export function openCatchWizard(prefill = {}) {
         <div id="cwPhotoPreviewRow" style="margin-top:6px;display:${photoDataUrl ? 'flex' : 'none'};align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--card);border:1px solid var(--border);border-radius:8px;">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
             <img id="cwPhotoThumbImg" src="${photoDataUrl || ''}" alt="Превью" style="width:48px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--border);flex-shrink:0;cursor:pointer;">
-            <div style="font-size:11.5px;line-height:1.35;min-width:0;">
+            <div style="font-size:12px;line-height:1.35;min-width:0;">
               <b style="color:var(--good);">Фото прикреплено к записи</b>
-              <div style="font-size:11.5px;color:var(--muted);">EXIF и GPS очищены в целях приватности</div>
+              <div style="font-size:12px;color:var(--muted);">EXIF и GPS очищены в целях приватности</div>
             </div>
           </div>
           <div style="display:flex;gap:4px;flex-shrink:0;">
-            <button type="button" class="btn btn-sm" id="cwViewAttachedPhotoBtn" style="min-height:30px;padding:2px 8px;font-size:11px;font-weight:800;">Посмотреть</button>
-            <button type="button" class="btn btn-sm btn-accent" id="cwDownloadAttachedPhotoBtn" style="min-height:30px;padding:2px 8px;font-size:11px;font-weight:800;">Скачать</button>
+            <button type="button" class="btn btn-sm" id="cwViewAttachedPhotoBtn" style="min-height:44px;padding:2px 8px;font-size:12px;font-weight:800;">Посмотреть</button>
+            <button type="button" class="btn btn-sm btn-accent" id="cwDownloadAttachedPhotoBtn" style="min-height:44px;padding:2px 8px;font-size:12px;font-weight:800;">Скачать</button>
           </div>
         </div>
-        <div id="cwAiPhotoBadge" style="margin-top:6px;display:none;padding:10px 12px;border-radius:var(--r-sm);font-size:11.5px;line-height:1.45;"></div>
+        <div id="cwAiPhotoBadge" style="margin-top:6px;display:none;padding:10px 12px;border-radius:var(--r-sm);font-size:12px;line-height:1.45;"></div>
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px;margin-top:6px;">
@@ -1101,8 +1102,8 @@ export function openCatchWizard(prefill = {}) {
                       В настройках записи сейчас выбран <b>«${escapeHtml(curSelectedFishObj.name)}»</b>. Заменить рыбу для журнала?
                     </div>
                     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:2px;">
-                      <button type="button" class="btn btn-sm btn-good" id="cwApplyAiDetectedBtn" style="min-height:32px;font-weight:900;">Да, заменить на «${escapeHtml(top.fish.name)}»</button>
-                      <button type="button" class="btn btn-sm" id="cwKeepCurrentFishBtn" style="min-height:32px;font-weight:800;">Нет, оставить «${escapeHtml(curSelectedFishObj.name)}»</button>
+                      <button type="button" class="btn btn-sm btn-good" id="cwApplyAiDetectedBtn" style="min-height:44px;font-weight:900;">Да, заменить на «${escapeHtml(top.fish.name)}»</button>
+                      <button type="button" class="btn btn-sm" id="cwKeepCurrentFishBtn" style="min-height:44px;font-weight:800;">Нет, оставить «${escapeHtml(curSelectedFishObj.name)}»</button>
                     </div>
                   </div>
                 `;
@@ -1112,7 +1113,7 @@ export function openCatchWizard(prefill = {}) {
                 aiBadgeEl.innerHTML = `
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
                     <span><b>ИИ подтвердил (${top.confidence}%):</b> ${escapeHtml(top.fish.name)} • ~${top.estimatedWeightKg} кг (~${top.estimatedLengthCm} см)</span>
-                    <button type="button" class="btn btn-sm btn-good" id="cwApplyAiDetectedBtn" style="min-height:26px;padding:2px 8px;font-size:11px;">Подставить вес/длину</button>
+                    <button type="button" class="btn btn-sm btn-good" id="cwApplyAiDetectedBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">Подставить вес/длину</button>
                   </div>
                 `;
               }
@@ -1235,9 +1236,9 @@ function buildCatchFilterPopoverHtml(menuKey, activeRecords) {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <span style="font-size:12.5px;font-weight:900;color:var(--accent);">Фильтр по видам рыб</span>
           <div style="display:flex;gap:6px;">
-            <button type="button" class="pill-btn" data-filter-select-all="fish" style="padding:4px 9px;font-size:11px;">Выбрать все</button>
-            <button type="button" class="pill-btn" data-filter-clear="fish" style="padding:4px 9px;font-size:11px;">Сбросить</button>
-            <button type="button" class="pill-btn active" data-filter-done="1" style="padding:4px 10px;font-size:11px;font-weight:800;">Готово</button>
+            <button type="button" class="pill-btn" data-filter-select-all="fish" style="padding:4px 9px;font-size:12px;">Выбрать все</button>
+            <button type="button" class="pill-btn" data-filter-clear="fish" style="padding:4px 9px;font-size:12px;">Сбросить</button>
+            <button type="button" class="pill-btn active" data-filter-done="1" style="padding:4px 10px;font-size:12px;font-weight:800;">Готово</button>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;max-height:230px;overflow-y:auto;padding-right:2px;">
@@ -1263,9 +1264,9 @@ function buildCatchFilterPopoverHtml(menuKey, activeRecords) {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <span style="font-size:12.5px;font-weight:900;color:var(--accent);">Фильтр по снасти</span>
           <div style="display:flex;gap:6px;">
-            <button type="button" class="pill-btn" data-filter-select-all="tackle" style="padding:4px 9px;font-size:11px;">Выбрать все</button>
-            <button type="button" class="pill-btn" data-filter-clear="tackle" style="padding:4px 9px;font-size:11px;">Сбросить</button>
-            <button type="button" class="pill-btn active" data-filter-done="1" style="padding:4px 10px;font-size:11px;font-weight:800;">Готово</button>
+            <button type="button" class="pill-btn" data-filter-select-all="tackle" style="padding:4px 9px;font-size:12px;">Выбрать все</button>
+            <button type="button" class="pill-btn" data-filter-clear="tackle" style="padding:4px 9px;font-size:12px;">Сбросить</button>
+            <button type="button" class="pill-btn active" data-filter-done="1" style="padding:4px 10px;font-size:12px;font-weight:800;">Готово</button>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;">
@@ -1291,9 +1292,9 @@ function buildCatchFilterPopoverHtml(menuKey, activeRecords) {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <span style="font-size:12.5px;font-weight:900;color:var(--accent);">Фильтр по сезону</span>
           <div style="display:flex;gap:6px;">
-            <button type="button" class="pill-btn" data-filter-select-all="season" style="padding:4px 9px;font-size:11px;">Выбрать все</button>
-            <button type="button" class="pill-btn" data-filter-clear="season" style="padding:4px 9px;font-size:11px;">Сбросить</button>
-            <button type="button" class="pill-btn active" data-filter-done="1" style="padding:4px 10px;font-size:11px;font-weight:800;">Готово</button>
+            <button type="button" class="pill-btn" data-filter-select-all="season" style="padding:4px 9px;font-size:12px;">Выбрать все</button>
+            <button type="button" class="pill-btn" data-filter-clear="season" style="padding:4px 9px;font-size:12px;">Сбросить</button>
+            <button type="button" class="pill-btn active" data-filter-done="1" style="padding:4px 10px;font-size:12px;font-weight:800;">Готово</button>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
@@ -1362,17 +1363,17 @@ export function renderLog(container) {
             <div class="glass-panel" style="position:relative;padding:11px 12px;border-radius:18px;">
               <span style="position:absolute;top:9px;right:10px;color:var(--muted);opacity:0.85;"><svg class="k-svg" style="width:18px;height:18px;"><use href="#icon-forecast"></use></svg></span>
               <div style="font-size:20px;font-weight:900;line-height:1.15;margin-top:6px;">${activeRecords.length}</div>
-              <div style="font-size:11.5px;color:var(--muted);font-weight:700;">выездов (${statsAll.successCount}/${statsAll.blankCount})</div>
+              <div style="font-size:12px;color:var(--muted);font-weight:700;">выездов (${statsAll.successCount}/${statsAll.blankCount})</div>
             </div>
             <div class="glass-panel" style="position:relative;padding:11px 12px;border-radius:18px;">
               <span style="position:absolute;top:9px;right:10px;color:var(--muted);opacity:0.85;"><svg class="k-svg" style="width:18px;height:18px;"><use href="#ui-scale"></use></svg></span>
               <div style="font-size:20px;font-weight:900;line-height:1.15;margin-top:6px;">${totalKg} кг</div>
-              <div style="font-size:11.5px;color:var(--muted);font-weight:700;">общий улов</div>
+              <div style="font-size:12px;color:var(--muted);font-weight:700;">общий улов</div>
             </div>
             <div class="glass-panel" style="position:relative;padding:11px 12px;border-radius:18px;">
               <span style="position:absolute;top:9px;right:10px;color:var(--muted);opacity:0.85;"><svg class="k-svg" style="width:18px;height:18px;"><use href="#icon-fish"></use></svg></span>
               <div style="font-size:20px;font-weight:900;line-height:1.15;margin-top:6px;">${bestPressVal} мм</div>
-              <div style="font-size:11.5px;color:var(--muted);font-weight:700;">лучший клёв</div>
+              <div style="font-size:12px;color:var(--muted);font-weight:700;">лучший клёв</div>
             </div>
           </div>
         `;
@@ -1382,23 +1383,23 @@ export function renderLog(container) {
       <div class="glass-panel" style="padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;position:relative;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="pill-btn ${activeLogTab === 'active' ? 'active' : ''}" style="padding:5px 11px;font-size:11.5px;" id="logTabActiveBtn">
+            <button type="button" class="pill-btn ${activeLogTab === 'active' ? 'active' : ''}" style="padding:5px 11px;font-size:12px;" id="logTabActiveBtn">
               Активные (${activeRecords.length})
             </button>
-            <button type="button" class="pill-btn ${activeLogTab === 'trash' ? 'active' : ''}" style="padding:5px 11px;font-size:11.5px;" id="logTabTrashBtn">
+            <button type="button" class="pill-btn ${activeLogTab === 'trash' ? 'active' : ''}" style="padding:5px 11px;font-size:12px;" id="logTabTrashBtn">
               Корзина (${trashRecords.length})
             </button>
-            <button type="button" class="pill-btn" id="logBlankTripBtn" style="padding:5px 10px;font-size:11.5px;" title="Зафиксировать выезд без поклёвок">
+            <button type="button" class="pill-btn" id="logBlankTripBtn" style="padding:5px 10px;font-size:12px;" title="Зафиксировать выезд без поклёвок">
               0 поклёвок
             </button>
             ${activeLogTab === 'trash' && trashRecords.length > 0 ? `
-              <button type="button" class="pill-btn" id="logPurgeAllTrashBtn" style="padding:5px 11px;font-size:11.5px;color:var(--bad);border-color:var(--bad);">
+              <button type="button" class="pill-btn" id="logPurgeAllTrashBtn" style="padding:5px 11px;font-size:12px;color:var(--bad);border-color:var(--bad);">
                 Очистить корзину
               </button>
             ` : ''}
           </div>
           <div style="position:relative;">
-            <button type="button" class="pill-btn ${isLogBackupMenuOpen ? 'active' : ''}" style="padding:5px 11px;font-size:11.5px;font-weight:800;white-space:nowrap;" id="logBackupMenuBtn">
+            <button type="button" class="pill-btn ${isLogBackupMenuOpen ? 'active' : ''}" style="padding:5px 11px;font-size:12px;font-weight:800;white-space:nowrap;" id="logBackupMenuBtn">
               Резервная копия и перенос ▾
             </button>
           </div>
@@ -1408,22 +1409,22 @@ export function renderLog(container) {
         <div id="logBackupMenuPopover" style="display:${isLogBackupMenuOpen ? 'flex' : 'none'};flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:var(--card);border:1.5px solid var(--accent);margin-top:2px;">
           <button type="button" class="btn btn-sm" id="logExportBtn" data-log-export-json="1" style="width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;text-align:left;min-height:44px;">
             <span id="logExportJsonBtn" style="font-weight:800;font-size:12.5px;color:var(--text);">Сохранить резервную копию (.JSON)</span>
-            <span style="font-size:11px;color:var(--muted);font-weight:500;">Все уловы, фото, точки и маршруты для переноса на другое устройство</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:500;">Все уловы, фото, точки и маршруты для переноса на другое устройство</span>
           </button>
           <button type="button" class="btn btn-sm" id="logExportCsvBtn" style="width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;text-align:left;min-height:44px;">
             <span style="font-weight:800;font-size:12.5px;color:var(--text);">Выгрузить таблицу для Excel (.CSV)</span>
-            <span style="font-size:11px;color:var(--muted);font-weight:500;">Таблица уловов для анализа на компьютере</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:500;">Таблица уловов для анализа на компьютере</span>
           </button>
           <button type="button" class="btn btn-sm" id="logImportBtn" style="width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;text-align:left;min-height:44px;">
             <span id="logImportFileLabel" style="font-weight:800;font-size:12.5px;color:var(--accent);">Восстановить данные из файла</span>
-            <span style="font-size:11px;color:var(--muted);font-weight:500;">Загрузить ранее сохранённую копию .JSON или .CSV</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:500;">Загрузить ранее сохранённую копию .JSON или .CSV</span>
           </button>
           <input type="file" id="logImportInput" data-log-import-input="1" accept=".json,.csv,application/json,text/csv,*/*" style="display:none;">
           <input type="file" id="logImportFileInput" data-log-import-input="1" accept=".json,.csv,application/json,text/csv,*/*" style="display:none;">
         </div>
 
         ${statsAll.top3Baits.length > 0 ? `
-          <div style="font-size:11.5px;color:var(--muted);padding-top:4px;border-top:1px solid var(--border);">
+          <div style="font-size:12px;color:var(--muted);padding-top:4px;border-top:1px solid var(--border);">
             Рабочие приманки: <b style="color:var(--accent);">${statsAll.top3Baits.map(escapeHtml).join(' • ')}</b>
             ${statsAll.matchRate !== null ? ` • Точность прогноза: <b style="color:var(--good);">${statsAll.matchRate}%</b>` : ''}
           </div>
@@ -1446,15 +1447,15 @@ export function renderLog(container) {
               <div class="glass-panel" style="background:var(--card);padding:10px 12px;border:1.5px dashed var(--warn);border-radius:16px;display:flex;flex-direction:column;gap:6px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
                   <span style="font-weight:800;font-size:var(--fs-md);color:var(--warn);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> ${escapeHtml(c.fishName)} ${c.weightKg ? `• ${c.weightKg} кг` : ''}</span>
-                  <span class="pill pill-warn" style="font-size:11.5px;">На удаление</span>
+                  <span class="pill pill-warn" style="font-size:12px;">На удаление</span>
                 </div>
                 <div style="font-size:var(--fs-xs);color:var(--muted);">
                   <svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="rgba(56,189,248,0.14)" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="7" y="13" width="3" height="3" rx="0.8" fill="#38bdf8"/><rect x="14" y="13" width="3" height="3" rx="0.8" fill="#10b981"/></svg> ${escapeHtml(cleanDateStr)}, ${String(c.hour ?? 12).padStart(2, '0')}:00 • <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" fill="rgba(239,68,68,0.22)" stroke="#ef4444" stroke-width="1.9"/><circle cx="12" cy="11" r="2.3" fill="#ef4444"/></svg> ${escapeHtml(c.locLabel || 'Водоём')}
                 </div>
                 <div style="font-size:var(--fs-xs);color:var(--accent);">Наживка / приманка: <b>${escapeHtml(c.bait || '—')}</b></div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
-                  <button type="button" class="pill-btn active" data-restore-catch="${escHtml(c.id)}" data-fish="${escHtml(c.fish || c.fishName || '')}" data-water="${escHtml(c.water || c.waterName || '')}" style="flex:1;padding:6px 10px;font-size:11.5px;color:var(--good);border-color:var(--good);">Восстановить</button>
-                  <button type="button" class="pill-btn" data-purge-catch="${escHtml(c.id)}" style="flex:1;padding:6px 10px;font-size:11.5px;color:var(--bad);border-color:var(--bad);">Удалить навсегда</button>
+                  <button type="button" class="pill-btn active" data-restore-catch="${escHtml(c.id)}" data-fish="${escHtml(c.fish || c.fishName || '')}" data-water="${escHtml(c.water || c.waterName || '')}" style="flex:1;padding:6px 10px;font-size:12px;color:var(--good);border-color:var(--good);">Восстановить</button>
+                  <button type="button" class="pill-btn" data-purge-catch="${escHtml(c.id)}" style="flex:1;padding:6px 10px;font-size:12px;color:var(--bad);border-color:var(--bad);">Удалить навсегда</button>
                 </div>
               </div>
             `;
@@ -1467,18 +1468,18 @@ export function renderLog(container) {
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
           <button type="button" class="pill-btn ${activeLogDropdownMenu === 'fish' || fishCount > 0 ? 'active' : ''}" data-log-filter-menu="fish" style="flex:1;min-width:92px;justify-content:space-between;padding:6px 10px;font-size:12px;font-weight:800;white-space:nowrap;">
             <span>Рыбы${fishCount > 0 ? ` (${fishCount})` : ''}</span>
-            <span style="font-size:10px;opacity:0.8;">▾</span>
+            <span style="font-size:12px;opacity:0.8;">▾</span>
           </button>
           <button type="button" class="pill-btn ${activeLogDropdownMenu === 'tackle' || tackleCount > 0 ? 'active' : ''}" data-log-filter-menu="tackle" style="flex:1;min-width:92px;justify-content:space-between;padding:6px 10px;font-size:12px;font-weight:800;white-space:nowrap;">
             <span>Снасть${tackleCount > 0 ? ` (${tackleCount})` : ''}</span>
-            <span style="font-size:10px;opacity:0.8;">▾</span>
+            <span style="font-size:12px;opacity:0.8;">▾</span>
           </button>
           <button type="button" class="pill-btn ${activeLogDropdownMenu === 'season' || seasonCount > 0 ? 'active' : ''}" data-log-filter-menu="season" style="flex:1;min-width:92px;justify-content:space-between;padding:6px 10px;font-size:12px;font-weight:800;white-space:nowrap;">
             <span>Сезон${seasonCount > 0 ? ` (${seasonCount})` : ''}</span>
-            <span style="font-size:10px;opacity:0.8;">▾</span>
+            <span style="font-size:12px;opacity:0.8;">▾</span>
           </button>
           ${hasAnyFilter ? `
-            <button type="button" class="pill-btn" id="logResetAllFiltersBtn" style="padding:6px 10px;font-size:11.5px;color:var(--warn);border-color:var(--warn);white-space:nowrap;">
+            <button type="button" class="pill-btn" id="logResetAllFiltersBtn" style="padding:6px 10px;font-size:12px;color:var(--warn);border-color:var(--warn);white-space:nowrap;">
               Сбросить
             </button>
           ` : ''}
@@ -1518,12 +1519,12 @@ export function renderLog(container) {
                       </div>
                     `}
                     <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;">
-                      <div class="catch-item-row1-date" style="font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                      <div class="catch-item-row1-date" style="font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                         ${escapeHtml(cleanDate)}, ${timeStr} • ${escapeHtml(waterLabel)}
                       </div>
                       <div class="catch-item-row2-fish" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                         <span style="font-weight:800;font-size:14px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(c.fishName)}</span>
-                        <span class="pill ${c.isBlankTrip ? 'pill-warn' : 'pill-good'}" style="font-size:11px;padding:1px 7px;font-weight:800;">${escapeHtml(badgeText)}</span>
+                        <span class="pill ${c.isBlankTrip ? 'pill-warn' : 'pill-good'}" style="font-size:12px;padding:1px 7px;font-weight:800;">${escapeHtml(badgeText)}</span>
                       </div>
                     </div>
                   </div>
@@ -1536,17 +1537,17 @@ export function renderLog(container) {
 
                 <!-- Полный блок деталей (показывается при раскрытии) -->
                 <div class="catch-item-details" style="display:${isExpanded ? 'flex' : 'none'};flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--border);">
-                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;font-size:11.5px;">
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;font-size:12px;">
                     <div style="padding:6px 8px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
-                      <div style="color:var(--muted);font-size:10.5px;">Снасть и сезон</div>
+                      <div style="color:var(--muted);font-size:12px;">Снасть и сезон</div>
                       <div style="font-weight:800;color:var(--text);margin-top:1px;">${escapeHtml(tackleName)} • ${escapeHtml(seasonName)}</div>
                     </div>
                     <div style="padding:6px 8px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
-                      <div style="color:var(--muted);font-size:10.5px;">Приманка / насадка</div>
+                      <div style="color:var(--muted);font-size:12px;">Приманка / насадка</div>
                       <div style="font-weight:800;color:var(--accent);margin-top:1px;">${escapeHtml(c.bait || 'По сезону')}</div>
                     </div>
                     <div style="padding:6px 8px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
-                      <div style="color:var(--muted);font-size:10.5px;">Локация и глубина</div>
+                      <div style="color:var(--muted);font-size:12px;">Локация и глубина</div>
                       <div style="font-weight:800;color:var(--text);margin-top:1px;">${escapeHtml(c.locLabel || waterLabel)} (${Number(c.depth || 2).toFixed(1)} м)</div>
                     </div>
                   </div>
@@ -1561,7 +1562,7 @@ export function renderLog(container) {
                   </div>
 
                   ${c.notes ? `
-                    <div style="font-size:11.5px;color:var(--text);padding:6px 8px;border-radius:8px;background:var(--panel);border:1px solid var(--border);">
+                    <div style="font-size:12px;color:var(--text);padding:6px 8px;border-radius:8px;background:var(--panel);border:1px solid var(--border);">
                       <b>Заметка:</b> ${escapeHtml(c.notes)}
                     </div>
                   ` : ''}
@@ -1572,10 +1573,10 @@ export function renderLog(container) {
                         <img src="${c.photoDataUrl}" alt="Улов ${escHtml(c.fishName || c.fish)}" style="width:100%;max-height:175px;object-fit:cover;display:block;">
                       </div>
                       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
-                        <button type="button" class="pill-btn" data-catch-Photo-zoom="${escHtml(c.id)}" data-view-catch-photo="${escHtml(c.id)}" style="min-height:30px;padding:5px 10px;font-size:11.5px;font-weight:800;">
+                        <button type="button" class="pill-btn" data-catch-Photo-zoom="${escHtml(c.id)}" data-view-catch-photo="${escHtml(c.id)}" style="min-height:44px;padding:5px 10px;font-size:12px;font-weight:800;">
                           Посмотреть фото
                         </button>
-                        <button type="button" class="pill-btn active" data-download-catch-photo="${escHtml(c.id)}" style="min-height:30px;padding:5px 10px;font-size:11.5px;font-weight:800;">
+                        <button type="button" class="pill-btn active" data-download-catch-photo="${escHtml(c.id)}" style="min-height:44px;padding:5px 10px;font-size:12px;font-weight:800;">
                           Скачать фото
                         </button>
                       </div>
@@ -1584,19 +1585,19 @@ export function renderLog(container) {
 
                   <!-- Кнопки действий в раскрытой карточке -->
                   <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:4px;">
-                    <button type="button" class="pill-btn active" style="min-height:30px;padding:5px 10px;font-size:11.5px;font-weight:800;" data-share-circle-id="${escHtml(c.id)}" data-share-catch="${escHtml(c.id)}" title="Отправить улов в Круг с размытием координат ±5 км">
+                    <button type="button" class="pill-btn active" style="min-height:44px;padding:5px 10px;font-size:12px;font-weight:800;" data-share-circle-id="${escHtml(c.id)}" data-share-catch="${escHtml(c.id)}" title="Отправить улов в Круг с размытием координат ±5 км">
                       Поделиться в Круге
                     </button>
-                    <button type="button" class="pill-btn" style="min-height:30px;padding:5px 10px;font-size:11.5px;font-weight:800;" data-chat-share-catch="${escHtml(c.id)}" title="Отправить карточку улова в чат">
+                    <button type="button" class="pill-btn" style="min-height:44px;padding:5px 10px;font-size:12px;font-weight:800;" data-chat-share-catch="${escHtml(c.id)}" title="Отправить карточку улова в чат">
                       В чат
                     </button>
-                    <button type="button" class="pill-btn" style="min-height:30px;padding:5px 10px;font-size:11.5px;font-weight:800;" data-goto-map-lat="${Number(c.lat ?? s.lat)}" data-goto-map-lon="${Number(c.lon ?? s.lon)}" data-goto-map-id="${escHtml(c.id)}" title="Показать точку улова на карте">
+                    <button type="button" class="pill-btn" style="min-height:44px;padding:5px 10px;font-size:12px;font-weight:800;" data-goto-map-lat="${Number(c.lat ?? s.lat)}" data-goto-map-lon="${Number(c.lon ?? s.lon)}" data-goto-map-id="${escHtml(c.id)}" title="Показать точку улова на карте">
                       На карте
                     </button>
-                    <button type="button" class="pill-btn" style="min-height:30px;padding:5px 10px;font-size:11.5px;color:var(--good);border-color:rgba(16,185,129,0.45);font-weight:800;" data-clone-id="${escHtml(c.id)}" data-apply-catch-rig="${escHtml(c.id)}" data-fish="${escHtml(c.fish || c.fishName || '')}" data-water="${escHtml(c.water || c.waterName || '')}" title="Повторить запись или применить снасть">
+                    <button type="button" class="pill-btn" style="min-height:44px;padding:5px 10px;font-size:12px;color:var(--good);border-color:rgba(16,185,129,0.45);font-weight:800;" data-clone-id="${escHtml(c.id)}" data-apply-catch-rig="${escHtml(c.id)}" data-fish="${escHtml(c.fish || c.fishName || '')}" data-water="${escHtml(c.water || c.waterName || '')}" title="Повторить запись или применить снасть">
                       Дубль
                     </button>
-                    <button type="button" class="pill-btn" style="min-height:30px;padding:5px 10px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.45);font-weight:800;" data-delete-id="${escHtml(c.id)}" data-del-catch="${escHtml(c.id)}" title="Пометить на удаление">
+                    <button type="button" class="pill-btn" style="min-height:44px;padding:5px 10px;font-size:12px;color:var(--bad);border-color:rgba(239,68,68,0.45);font-weight:800;" data-delete-id="${escHtml(c.id)}" data-del-catch="${escHtml(c.id)}" title="Пометить на удаление">
                       Удалить
                     </button>
                   </div>
@@ -1652,6 +1653,7 @@ function bindLogEvents(container) {
   // Мультиселект-фильтры: открытие / закрытие поповеров
   container.querySelectorAll('[data-log-filter-menu]').forEach(btn => {
     btn.addEventListener('click', (e) => {
+      triggerHaptic('selection');
       e.stopPropagation();
       const key = btn.getAttribute('data-log-filter-menu');
       activeLogDropdownMenu = (activeLogDropdownMenu === key) ? null : key;
@@ -1713,6 +1715,7 @@ function bindLogEvents(container) {
 
   container.querySelectorAll('input[data-log-filter-item]').forEach(inp => {
     inp.addEventListener('change', (e) => {
+      triggerHaptic('selection');
       e.stopPropagation();
       const group = inp.getAttribute('data-log-filter-item');
       const val = inp.value;

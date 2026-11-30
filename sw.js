@@ -1,9 +1,9 @@
 /**
  * @file sw.js
- * @description Service Worker для PWA «Клёв ПРО 2.0: Круг» (Ревизия 2.9.2 r264).
+ * @description Service Worker для PWA «Клёв ПРО 2.0: Круг» (Ревизия 2.9.2 r265).
  */
 
-const CACHE_VERSION = 'klev-pro-v2.9.2-r264';
+const CACHE_VERSION = 'klev-pro-v2.9.2-r265';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const CORE_ASSETS = [
@@ -12,14 +12,14 @@ const CORE_ASSETS = [
   './manifest.json',
   './version.json',
   './policy-version.json',
-  './manifest.json?v=2.9.2-r264',
-  './icon-192.png?v=2.9.2-r264',
-  './apple-touch-icon.png?v=2.9.2-r264',
-  './css/tokens.css?v=2.9.2-r264',
-  './css/base.css?v=2.9.2-r264',
-  './css/components.css?v=2.9.2-r264',
-  './css/layout.css?v=2.9.2-r264',
-  './app-runtime.js?v=2.9.2-r264'
+  './manifest.json?v=2.9.2-r265',
+  './icon-192.png?v=2.9.2-r265',
+  './apple-touch-icon.png?v=2.9.2-r265',
+  './css/tokens.css?v=2.9.2-r265',
+  './css/base.css?v=2.9.2-r265',
+  './css/components.css?v=2.9.2-r265',
+  './css/layout.css?v=2.9.2-r265',
+  './app-runtime.js?v=2.9.2-r265'
 ];
 
 function isMapTileHostname(hostname = '') {

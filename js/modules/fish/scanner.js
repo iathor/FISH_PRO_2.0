@@ -5,14 +5,14 @@
  * - Единый прямой промпт без рамок/точек/квадратов на фото: «Определи, что за рыба на фото, примерный размер и вес»
  * - Автоматическая подстановка ответа нейросети (вид, размер, вес в г/кг, диагностические признаки и разбор нескольких рыб в кадре) в карточку Атласа РФ
  */
-import { store } from '../../core/store.js?v=2.9.2-r264';
-import { router } from '../../core/router.js?v=2.9.2-r264';
-import { RELAY_WORKER_URL, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r264';
-import { workerFetch } from '../circle/circle.module.js?v=2.9.2-r264';
-import { BASIN_CONFIGS } from '../../data/basins.js?v=2.9.2-r264';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r264';
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r264';
-import { escapeHtml, openModal, closeModal, showToast, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r264';
+import { store } from '../../core/store.js?v=2.9.2-r265';
+import { router } from '../../core/router.js?v=2.9.2-r265';
+import { RELAY_WORKER_URL, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r265';
+import { workerFetch } from '../circle/circle.module.js?v=2.9.2-r265';
+import { BASIN_CONFIGS } from '../../data/basins.js?v=2.9.2-r265';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r265';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r265';
+import { escapeHtml, openModal, closeModal, showToast, flashHighlightElement, createSkeleton } from '../../ui/components.js?v=2.9.2-r265';
 /**
  * Коэффициент упитанности Фултона (k) по видам рыб для расчёта веса по длине:
  * W (кг) = (k * L_см^3) / 100000
@@ -1716,14 +1716,16 @@ export function openFishPhotoScannerModal(options = {}) {
             <div style="font-weight:900;font-size:14.5px;color:var(--accent);margin-bottom:4px;">
               Gemini Vision ИИ определяет вид рыбы, длину и вес...
             </div>
-            <div style="font-size:11.5px;color:var(--muted);">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
               Анализ морфологических признаков и масштаба снимка
             </div>
+            ${createSkeleton(3)}
           </div>
         `;
         activeResult = await analyzeFishPhotoHybrid(currentImgSrc, forceFresh);
         selectedMatchIdx = 0;
         if (activeResult && activeResult.ok && activeResult.topMatches?.length > 0) {
+          triggerHaptic("success");
           const topFish = activeResult.topMatches[0].fish;
           if (topFish && topFish.id) {
             store.dispatch({ type: "SET_FISH", payload: topFish.id });
@@ -1776,7 +1778,7 @@ export function openFishPhotoScannerModal(options = {}) {
             <!-- Единая стартовая карточка без дублирования -->
             <div class="glass-panel" style="padding:16px 14px;text-align:center;background:var(--card);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;gap:10px;">
               <div style="display:flex;justify-content:center;">
-                <span class="pill pill-good" style="font-size:11.5px;font-weight:800;">
+                <span class="pill pill-good" style="font-size:12px;font-weight:800;">
                    Нейросеть Gemini Vision ИИ готова к распознаванию
                 </span>
               </div>
@@ -1787,11 +1789,11 @@ export function openFishPhotoScannerModal(options = {}) {
                 Gemini Vision ИИ автоматически определит вид рыбы, оценит длину и вес по масштабу кадра и заполнит карточку.
               </div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px;">
-                <button type="button" class="pill-btn active" id="scannerOpenLiveCamBtn" style="min-height:42px;font-weight:800;width:100%;">
+                <button type="button" class="pill-btn active" id="scannerOpenLiveCamBtn" style="min-height:44px;font-weight:800;width:100%;">
                   <svg class="k-svg" style="width:16px;height:16px;"><use href="#ui-camera"></use></svg>
                   <span>Камера</span>
                 </button>
-                <button type="button" class="pill-btn" id="scannerHeroGalleryBtn" style="min-height:42px;font-weight:800;width:100%;">
+                <button type="button" class="pill-btn" id="scannerHeroGalleryBtn" style="min-height:44px;font-weight:800;width:100%;">
                   <span>Из галереи</span>
                 </button>
               </div>
@@ -1805,9 +1807,9 @@ export function openFishPhotoScannerModal(options = {}) {
                   ${hasValidResult ? escapeHtml(activeResult.sourceMode || "Google Gemini Vision ИИ") : "Повторный запрос к Vision ИИ"}
                 </span>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="pill-btn active" id="scannerOpenLiveCamBtn" style="min-height:32px;padding:4px 10px;font-size:11.5px;font-weight:800;">Камера</button>
-                  <button type="button" class="pill-btn" id="scannerHeroGalleryBtn" style="min-height:32px;padding:4px 10px;font-size:11.5px;font-weight:800;">Галерея</button>
-                  <button type="button" class="pill-btn" id="scannerRetryBtn" style="min-height:32px;padding:4px 10px;font-size:11.5px;font-weight:800;">Повторить</button>
+                  <button type="button" class="pill-btn active" id="scannerOpenLiveCamBtn" style="min-height:44px;padding:4px 10px;font-size:12px;font-weight:800;">Камера</button>
+                  <button type="button" class="pill-btn" id="scannerHeroGalleryBtn" style="min-height:44px;padding:4px 10px;font-size:12px;font-weight:800;">Галерея</button>
+                  <button type="button" class="pill-btn" id="scannerRetryBtn" style="min-height:44px;padding:4px 10px;font-size:12px;font-weight:800;">Повторить</button>
                 </div>
               </div>
               <div style="width:100%;border-radius:10px;overflow:hidden;background:#090f1d;border:1px solid var(--border);display:flex;justify-content:center;align-items:center;max-height:230px;">
@@ -1819,7 +1821,7 @@ export function openFishPhotoScannerModal(options = {}) {
                   <div style="font-weight:800;font-size:12.5px;color:var(--warn);">
                     ${escapeHtml(activeResult?.error || "Не удалось получить ответ от нейросети Vision ИИ")}
                   </div>
-                  <button type="button" class="pill-btn active" id="scannerRetryMainBtn" style="min-height:38px;font-weight:800;width:100%;">
+                  <button type="button" class="pill-btn active" id="scannerRetryMainBtn" style="min-height:44px;font-weight:800;width:100%;">
                     Повторить анализ снимка
                   </button>
                 </div>
@@ -1831,14 +1833,14 @@ export function openFishPhotoScannerModal(options = {}) {
             <!-- Результат распознавания нейросетью и карточка вида -->
             <div class="glass-panel" style="padding:12px 14px;background:var(--panel);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;gap:10px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span style="font-size:11.5px;font-weight:900;color:var(--muted);">РЕЗУЛЬТАТ РАСПОЗНАВАНИЯ:</span>
+                <span style="font-size:12px;font-weight:900;color:var(--muted);">РЕЗУЛЬТАТ РАСПОЗНАВАНИЯ:</span>
                 <div style="display:flex;gap:6px;align-items:center;">
-                  <span class="pill pill-good" style="font-size:11.5px;">Точность: ${activeMatch.confidence}%</span>
+                  <span class="pill pill-good" style="font-size:12px;">Точность: ${activeMatch.confidence}%</span>
                   ${isRedBook
-                    ? `<span class="pill pill-bad" style="font-size:11.5px;">Красная книга • Отпусти!</span>`
+                    ? `<span class="pill pill-bad" style="font-size:12px;">Красная книга • Отпусти!</span>`
                     : (isLicense
-                        ? `<span class="pill pill-warn" style="font-size:11.5px;">По путёвке / Лицензия</span>`
-                        : `<span class="pill pill-good" style="font-size:11.5px;">Разрешённый вид</span>`)}
+                        ? `<span class="pill pill-warn" style="font-size:12px;">По путёвке / Лицензия</span>`
+                        : `<span class="pill pill-good" style="font-size:12px;">Разрешённый вид</span>`)}
                 </div>
               </div>
               <div style="display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;">
@@ -1847,7 +1849,7 @@ export function openFishPhotoScannerModal(options = {}) {
                 </div>
                 <div>
                   <div style="font-size:16px;font-weight:900;color:var(--text);">${escapeHtml(displayTitle)}</div>
-                  <div style="font-size:11.5px;color:var(--muted);font-style:italic;">${escapeHtml(displayLatin)}</div>
+                  <div style="font-size:12px;color:var(--muted);font-style:italic;">${escapeHtml(displayLatin)}</div>
                   <div style="margin-top:5px;padding:5px 8px;border-radius:7px;background:rgba(16,185,129,0.14);border:1px solid var(--good);font-weight:900;font-size:12px;color:var(--good);" id="scannerCalcSummaryBadge">
                     ${escapeHtml(sizeSummaryText)}
                   </div>
@@ -1859,15 +1861,15 @@ ${escapeHtml(fullAnalysisText || activeMatch.reason || fish.idTraits || "")}
               </div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:4px;border-top:1px dashed var(--border);">
                 <div>
-                  <label style="display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:2px;">ДЛИНА ОСНОВНОЙ РЫБЫ (СМ):</label>
-                  <input type="number" id="scannerLenInput" class="input" min="1" max="220" step="0.5" value="${curLen}" style="width:100%;min-height:36px;padding:4px 8px;font-weight:800;">
+                  <label style="display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:2px;">ДЛИНА ОСНОВНОЙ РЫБЫ (СМ):</label>
+                  <input type="number" id="scannerLenInput" class="input" min="1" max="220" step="0.5" value="${curLen}" style="width:100%;min-height:44px;padding:4px 8px;font-weight:800;">
                 </div>
                 <div>
-                  <label style="display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:2px;">ВЕС (КГ, напр. 0.005 = 5 г):</label>
-                  <input type="number" id="scannerWeightInput" class="input" min="0.001" max="100" step="0.005" value="${curWeight}" style="width:100%;min-height:36px;padding:4px 8px;font-weight:800;color:var(--good);">
+                  <label style="display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:2px;">ВЕС (КГ, напр. 0.005 = 5 г):</label>
+                  <input type="number" id="scannerWeightInput" class="input" min="0.001" max="100" step="0.005" value="${curWeight}" style="width:100%;min-height:44px;padding:4px 8px;font-weight:800;color:var(--good);">
                 </div>
               </div>
-              <div style="padding:8px 10px;border-radius:8px;background:${isRedBook ? "rgba(239,68,68,0.14)" : "rgba(16,185,129,0.09)"};border:1px solid ${isRedBook ? "var(--bad)" : "var(--good)"};font-size:11.5px;line-height:1.4;">
+              <div style="padding:8px 10px;border-radius:8px;background:${isRedBook ? "rgba(239,68,68,0.14)" : "rgba(16,185,129,0.09)"};border:1px solid ${isRedBook ? "var(--bad)" : "var(--good)"};font-size:12px;line-height:1.4;">
                 <b style="color:${isRedBook ? "var(--bad)" : "var(--good)"};">
                   ${isRedBook ? "ВНИМАНИЕ: КРАСНАЯ КНИГА! ВЫЛОВ ЗАПРЕЩЁН!" : "Справка из Атласа РФ (" + escapeHtml(getLocalizedFishDisplayName(fish, store.getState()?.basinCode, store.getState()?.locAdmin1, store.getState()?.lat, store.getState()?.lon)) + "):"}
                 </b>
@@ -1886,7 +1888,7 @@ ${escapeHtml(fullAnalysisText || activeMatch.reason || fish.idTraits || "")}
                     <div style="font-weight:900;font-size:12.5px;color:var(--accent);line-height:1.35;">
                       На фото несколько рыб! Сейчас показан расчёт для: «${escapeHtml(displayTitle)}»${activeMatch?.positionLabel ? ` (${escapeHtml(activeMatch.positionLabel)})` : ""}.
                     </div>
-                    <div style="font-size:11.5px;color:var(--text);line-height:1.35;">
+                    <div style="font-size:12px;color:var(--text);line-height:1.35;">
                       Если вы спрашивали не про «${escapeHtml(displayTitle)}», выберите другую рыбу с этого фото кнопкой ниже:
                     </div>
                     <div style="display:flex;flex-direction:column;gap:6px;">
@@ -1895,14 +1897,14 @@ ${escapeHtml(fullAnalysisText || activeMatch.reason || fish.idTraits || "")}
                         const wStr = formatWeightHuman(m.estimatedWeightKg || estimateWeightByLengthAndSpecies(m.fish.id, m.estimatedLengthCm || 25));
                         const posTag = m.positionLabel ? ` • ${m.positionLabel}` : "";
                         return `
-                          <button type="button" class="pill-btn ${isSel ? "active" : ""}" data-pick-scanner-match="${idx}" style="width:100%;justify-content:space-between;text-align:left;padding:8px 10px;min-height:42px;border-radius:12px;display:flex;align-items:center;gap:8px;">
+                          <button type="button" class="pill-btn ${isSel ? "active" : ""}" data-pick-scanner-match="${idx}" style="width:100%;justify-content:space-between;text-align:left;padding:8px 10px;min-height:44px;border-radius:12px;display:flex;align-items:center;gap:8px;">
                             <span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
                               <img src="assets/fish/${m.fish.id}.png" alt="" style="width:36px;height:22px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'">
                               <span style="font-weight:800;font-size:12.5px;white-space:normal;line-height:1.25;">
                                 ${isSel ? "✓ " : ""}${idx + 1}. ${escapeHtml(m.displayTitle || m.fish.name)}${escapeHtml(posTag)}
                               </span>
                             </span>
-                            <span class="pill ${isSel ? "pill-good" : "pill-neutral"}" style="font-weight:900;font-size:11.5px;flex-shrink:0;">
+                            <span class="pill ${isSel ? "pill-good" : "pill-neutral"}" style="font-weight:900;font-size:12px;flex-shrink:0;">
                               ~${m.estimatedLengthCm || 25} см • ${wStr}
                             </span>
                           </button>
@@ -1915,7 +1917,7 @@ ${escapeHtml(fullAnalysisText || activeMatch.reason || fish.idTraits || "")}
               if (activeResult.topMatches.length > 1) {
                 return `
                   <div class="glass-panel" style="padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:14px;">
-                    <div style="font-weight:900;font-size:11.5px;color:var(--accent);text-transform:uppercase;margin-bottom:6px;">
+                    <div style="font-weight:900;font-size:12px;color:var(--accent);text-transform:uppercase;margin-bottom:6px;">
                       ДРУГИЕ ВАРИАНТЫ / СХОДНЫЕ ВИДЫ (НАЖМИТЕ, ЕСЛИ СРАВНИВАЕТЕ):
                     </div>
                     <div style="display:flex;flex-direction:column;gap:6px;">
@@ -1927,12 +1929,12 @@ ${escapeHtml(fullAnalysisText || activeMatch.reason || fish.idTraits || "")}
                               <div style="font-weight:800;font-size:12.5px;color:var(--text);">
                                 ${idx + 1}. ${escapeHtml(m.displayTitle || m.fish.name)}
                               </div>
-                              <div style="font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                              <div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                                 ${escapeHtml(m.reason)}
                               </div>
                             </div>
                           </div>
-                          <span class="pill ${m.confidence >= 80 ? "pill-good" : "pill-neutral"}" style="font-weight:900;font-size:11.5px;">${m.confidence}%</span>
+                          <span class="pill ${m.confidence >= 80 ? "pill-good" : "pill-neutral"}" style="font-weight:900;font-size:12px;">${m.confidence}%</span>
                         </button>
                       `).join("")}
                     </div>
@@ -1943,14 +1945,14 @@ ${escapeHtml(fullAnalysisText || activeMatch.reason || fish.idTraits || "")}
             })()}
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
               ${!isRedBook ? `
-                <button type="button" class="pill-btn active" id="scannerApplyToLogBtn" style="min-height:42px;font-weight:800;">
+                <button type="button" class="pill-btn active" id="scannerApplyToLogBtn" style="min-height:44px;font-weight:800;">
                   <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 20C5 11 11 5 20 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v7c0 1.7-1.3 3-3 3s-3-1.3-3-3" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/><circle cx="14" cy="16" r="2.2" fill="#10b981"/></svg> + Записать в Журнал
                 </button>
               ` : ""}
-              <button type="button" class="pill-btn" id="scannerSelectForForecastBtn" style="min-height:42px;font-weight:800;">
+              <button type="button" class="pill-btn" id="scannerSelectForForecastBtn" style="min-height:44px;font-weight:800;">
                 Прогноз и снасти
               </button>
-              <button type="button" class="pill-btn" id="scannerOpenPassportBtn" style="min-height:42px;font-weight:800;">
+              <button type="button" class="pill-btn" id="scannerOpenPassportBtn" style="min-height:44px;font-weight:800;">
                 Паспорт вида
               </button>
             </div>

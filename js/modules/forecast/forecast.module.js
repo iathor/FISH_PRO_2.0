@@ -1,19 +1,19 @@
-import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r264';
-import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r264';
-import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r264';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r264';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r264';
-import { events } from '../../core/events.js?v=2.9.2-r264';
-import { storage } from '../../core/storage.js?v=2.9.2-r264';
-import { store } from '../../core/store.js?v=2.9.2-r264';
-import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r264';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r264';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r264';
-import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r264';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r264';
-import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r264';
-import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r264';
-import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME } from '../../core/telegram.js?v=2.9.2-r264';
+import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r265';
+import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r265';
+import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r265';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r265';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r265';
+import { events } from '../../core/events.js?v=2.9.2-r265';
+import { storage } from '../../core/storage.js?v=2.9.2-r265';
+import { store } from '../../core/store.js?v=2.9.2-r265';
+import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r265';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r265';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r265';
+import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r265';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r265';
+import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r265';
+import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r265';
+import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r265';
 /**
  * Список морских, проходных и полупроходных видов, которые заходят в пресные реки
  * (big_river, small_river) и эстуарии (sea_gulf) при нересте, сезонных миграциях или приливах/отливах.
@@ -1682,25 +1682,25 @@ function buildSpecializedTacticalHtml(fish, s, day, waterTemp, iceState) {
       <div class="bento-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:9px;">
         <div style="width:100%;display:flex;flex-direction:column;gap:4px;">
           <div style="font-size:14px;font-weight:800;width:100%;">Карта свима и клипса</div>
-          <div style="font-size:11.5px;color:var(--accent);font-weight:800;">Клипса: <b id="fcCarpClipBadgeVal">${savedClip} м</b> • Глубина ${s.depth.toFixed(1)} м • ${escapeHtml(savedBottom)}</div>
+          <div style="font-size:12px;color:var(--accent);font-weight:800;">Клипса: <b id="fcCarpClipBadgeVal">${savedClip} м</b> • Глубина ${s.depth.toFixed(1)} м • ${escapeHtml(savedBottom)}</div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <div>
-            <label for="fcCarpClipInput" style="display:block;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:3px;">Дистанция / Клипса (м):</label>
-            <input type="number" id="fcCarpClipInput" class="input" min="5" max="220" step="1" value="${savedClip}" style="width:100%;min-height:38px;font-weight:800;">
+            <label for="fcCarpClipInput" style="display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:3px;">Дистанция / Клипса (м):</label>
+            <input type="number" id="fcCarpClipInput" class="input" min="5" max="220" step="1" value="${savedClip}" style="width:100%;min-height:44px;font-weight:800;">
           </div>
           <div>
-            <label style="display:block;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:3px;">Рабочая глубина (м):</label>
-            <input type="text" class="input" value="${s.depth.toFixed(1)}" readonly style="width:100%;min-height:38px;font-weight:800;opacity:0.85;">
+            <label style="display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:3px;">Рабочая глубина (м):</label>
+            <input type="text" class="input" value="${s.depth.toFixed(1)}" readonly style="width:100%;min-height:44px;font-weight:800;opacity:0.85;">
           </div>
         </div>
         <div>
-          <label for="fcCarpBottomSelect" style="display:block;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:3px;">Характер рельефа и дна:</label>
-          <select id="fcCarpBottomSelect" class="form-select" style="width:100%;min-height:40px;">
+          <label for="fcCarpBottomSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:3px;">Характер рельефа и дна:</label>
+          <select id="fcCarpBottomSelect" class="form-select" style="width:100%;min-height:44px;">
             ${['Ракушечник / Русловая бровка', 'Выход из ила на твёрдое плато', 'Русловой свал / Яма', 'Граница камыша / Коряжник'].map(opt => `<option value="${opt}" ${opt === savedBottom ? 'selected' : ''}>${opt}</option>`).join('')}
           </select>
         </div>
-        <button type="button" class="pill-btn" id="fcSaveCarpSwimBtn" style="width:100%;min-height:40px;font-weight:800;font-size:12.5px;">Запомнить свим и привязать к точке</button>
+        <button type="button" class="pill-btn" id="fcSaveCarpSwimBtn" style="width:100%;min-height:44px;font-weight:800;font-size:12.5px;">Запомнить свим и привязать к точке</button>
       </div>
 
       <div class="bento-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:9px;">
@@ -1715,8 +1715,8 @@ function buildSpecializedTacticalHtml(fish, s, day, waterTemp, iceState) {
           <button type="button" class="seg-btn" data-recast-timer-min="120">2 ч</button>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button type="button" class="pill-btn" data-recast-timer-min="15" style="min-height:38px;font-weight:800;color:var(--good);border-color:var(--good);">Старт таймера</button>
-          <button type="button" class="pill-btn" id="fcStopRecastTimerBtn" style="min-height:38px;font-weight:800;">Сброс</button>
+          <button type="button" class="pill-btn" data-recast-timer-min="15" style="min-height:44px;font-weight:800;color:var(--good);border-color:var(--good);">Старт таймера</button>
+          <button type="button" class="pill-btn" id="fcStopRecastTimerBtn" style="min-height:44px;font-weight:800;">Сброс</button>
         </div>
       </div>
     </div>
@@ -1944,13 +1944,13 @@ export function renderExpress(container) {
   const stickySpeciesHtml = `
     <div class="chip-scroll-row bento-top-species-strip" style="padding-bottom:2px;">
       ${top6Species.map(item => `
-        <button type="button" class="w-chip ${item.fish.id === fish.id ? 'active' : ''}" data-novice-pick-fish="${item.fish.id}" style="padding:4px 10px;min-height:36px;display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap;">
+        <button type="button" class="w-chip ${item.fish.id === fish.id ? 'active' : ''}" data-novice-pick-fish="${item.fish.id}" style="padding:4px 10px;min-height:44px;display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap;">
           <span style="width:28px;height:15px;display:inline-flex;align-items:center;justify-content:center;">${renderFishVisual(item.fish)}</span>
           <span>${item.fish.name}</span>
-          <span style="font-size:11.5px;opacity:0.85;">${item.scDay}%</span>
+          <span style="font-size:12px;opacity:0.85;">${item.scDay}%</span>
         </button>
       `).join('')}
-      <button type="button" class="w-chip" id="bentoOpenAllFishBtn" style="padding:4px 10px;min-height:36px;color:var(--accent);border-color:var(--accent);flex-shrink:0;white-space:nowrap;">
+      <button type="button" class="w-chip" id="bentoOpenAllFishBtn" style="padding:4px 10px;min-height:44px;color:var(--accent);border-color:var(--accent);flex-shrink:0;white-space:nowrap;">
         Все 115 рыб →
       </button>
     </div>
@@ -1989,11 +1989,11 @@ export function renderExpress(container) {
             <div class="bento-active-status-row">
               <div class="bento-splash-fish-box" data-open-fish-zoom="${fish.id}" style="cursor:zoom-in;position:relative;" title="Нажмите для просмотра карточки рыбы или увеличения">
                 ${renderFishVisual(fish)}
-                <span data-open-fish-lightbox="${fish.id}" title="Увеличить изображение на весь экран" style="position:absolute;bottom:2px;right:2px;width:20px;height:20px;border-radius:6px;background:rgba(7,17,31,0.78);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;opacity:0.92;cursor:zoom-in;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+                <span data-open-fish-lightbox="${fish.id}" title="Увеличить изображение на весь экран" style="position:absolute;bottom:2px;right:2px;width:20px;height:20px;border-radius:6px;background:rgba(7,17,31,0.78);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:12px;opacity:0.92;cursor:zoom-in;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
               </div>
               <div data-open-fish-zoom="${fish.id}" style="cursor:pointer;" title="Открыть карточку вида (Справка ихтиолога)">
                 <div class="bento-status-verdict" style="color:${heroTone};">${heroStatusShort}</div>
-                <div style="font-size:11px;font-weight:800;color:var(--muted);margin-top:2px;">
+                <div style="font-size:12px;font-weight:800;color:var(--muted);margin-top:2px;">
                   <span style="text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:2px;">${fish.name}</span> • ${activeHeroWin}
                 </div>
               </div>
@@ -2028,11 +2028,11 @@ export function renderExpress(container) {
                 <span class="bento-gauge-pct" style="color:${heroTone};">${activeHeroScore}%</span>
               </div>
             </div>
-            <div style="font-size:11.5px;font-weight:800;color:var(--accent);text-align:center;margin-top:-2px;margin-bottom:3px;">
+            <div style="font-size:12px;font-weight:800;color:var(--accent);text-align:center;margin-top:-2px;margin-bottom:3px;">
               Сейчас <b>${hrScores[s.selectedHour ?? new Date().getHours()] ?? activeHeroScore}%</b> (${String(s.selectedHour ?? new Date().getHours()).padStart(2, '0')}:00) • Пик <b>${activeHeroScore}%</b> в ${String(activeHeroWin || '07:00').slice(0, 5)}
             </div>
             <div class="bento-tackle-summary">
-              <span style="color:var(--muted);font-size:11px;">Выбор снасти:</span><br>
+              <span style="color:var(--muted);font-size:12px;">Выбор снасти:</span><br>
               <b style="font-size:13.5px;color:var(--text);">${shortMethodName}</b>
             </div>
             <div class="bento-tackle-rec">
@@ -2062,7 +2062,7 @@ export function renderExpress(container) {
           <div class="bento-card-title">
             <span>Почасовой график клёва</span>
           </div>
-          <span id="bentoChartTimeRangeLabel" style="font-size:11.5px;font-weight:800;color:var(--muted);">00:00–24:00</span>
+          <span id="bentoChartTimeRangeLabel" style="font-size:12px;font-weight:800;color:var(--muted);">00:00–24:00</span>
         </div>
         <div style="width:100%;overflow:hidden;">
           <div class="bento-chart-stage" id="bentoWaveChartStage" style="position:relative;width:100%;height:122px;">
@@ -2109,15 +2109,15 @@ export function renderExpress(container) {
               `;
             }).join('')}
           </div>
-          <div id="bentoChartPeaksRow" style="display:flex;justify-content:space-between;align-items:center;padding:4px 4px 0;font-size:11.5px;font-weight:800;color:var(--muted);flex-wrap:wrap;gap:6px;">
+          <div id="bentoChartPeaksRow" style="display:flex;justify-content:space-between;align-items:center;padding:4px 4px 0;font-size:12px;font-weight:800;color:var(--muted);flex-wrap:wrap;gap:6px;">
             <span style="color:var(--good);">Утренний пик: ${String(morningPeakHr).padStart(2, '0')}:00 (${mPt.sc}%)</span>
             <span style="color:var(--accent);">Вечерний пик: ${String(eveningPeakHr).padStart(2, '0')}:00 (${ePt.sc}%)</span>
           </div>
-          <div id="bentoChartScrubLiveRow" style="display:none;justify-content:space-between;align-items:center;padding:5px 8px;margin-top:4px;border-radius:7px;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.55);font-size:11.5px;font-weight:900;color:var(--text);flex-wrap:wrap;gap:6px;"></div>
+          <div id="bentoChartScrubLiveRow" style="display:none;justify-content:space-between;align-items:center;padding:5px 8px;margin-top:4px;border-radius:7px;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.55);font-size:12px;font-weight:900;color:var(--text);flex-wrap:wrap;gap:6px;"></div>
           ${(() => {
             const astro = computeDayKpAndDaylight(activeDayForTackle);
             return `
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);font-size:11px;font-weight:800;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);font-size:12px;font-weight:800;">
                 <span style="color:var(--muted);">Восход <b>${fmtHM(astro.sr)}</b> • Закат <b>${fmtHM(astro.ss)}</b> (День: ${astro.daylightStr})</span>
                 <span style="color:${astro.kpTone};">Геомагнитный Kp-${astro.kpVal} (${astro.kpLabel})</span>
               </div>
@@ -2148,7 +2148,7 @@ export function renderExpress(container) {
               Круг / Экипаж${activeCircleCount > 0 ? ` (${activeCircleCount})` : ''}
             </div>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:6px;margin-top:6px;border-top:1px solid var(--border);font-size:11px;font-weight:800;color:var(--muted);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:6px;margin-top:6px;border-top:1px solid var(--border);font-size:12px;font-weight:800;color:var(--muted);">
             <span style="color:var(--text);">Слипы • Коряги • SOS</span>
             <span style="color:var(--accent);">На карту →</span>
           </div>
@@ -2163,25 +2163,25 @@ export function renderExpress(container) {
             <div class="bento-temp-split">
               <div>
                 <div class="bento-temp-air">${tAirStr}</div>
-                <div style="font-size:11.5px;color:var(--muted);font-weight:700;">Воздух (${activeDayForTackle.windDir || 'З'} ${activeDayForTackle.windMax || 3} м/с)</div>
+                <div style="font-size:12px;color:var(--muted);font-weight:700;">Воздух (${activeDayForTackle.windDir || 'З'} ${activeDayForTackle.windMax || 3} м/с)</div>
               </div>
               <div class="bento-temp-water-box">
                 <div style="font-size:13.5px;font-weight:900;color:var(--accent);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 3c0 0-6 7.1-6 11.5a6 6 0 0 0 12 0C18 10.1 12 3 12 3z" fill="rgba(56,189,248,0.32)" stroke="#38bdf8" stroke-width="1.8"/><path d="M9.5 15.5c.5 1.2 1.7 2 3 2" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg> ${tWatStr}</div>
-                <div style="font-size:11.5px;color:var(--muted);font-weight:700;">Вода</div>
+                <div style="font-size:12px;color:var(--muted);font-weight:700;">Вода</div>
               </div>
             </div>
             <div class="bento-weather-item-row">
               <span style="font-size:17px;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><polygon points="16,8 13.5,13.5 8,16 10.5,10.5" fill="#38bdf8" stroke="currentColor" stroke-width="1.3"/></svg></span>
               <div>
                 <div style="font-weight:900;color:var(--text);">${activeDayForTackle.pressAvg || 750} мм рт. ст.</div>
-                <div style="font-size:11.5px;color:var(--muted);">Давление (${fmtDeltaPress(activeDayForTackle.dP)})</div>
+                <div style="font-size:12px;color:var(--muted);">Давление (${fmtDeltaPress(activeDayForTackle.dP)})</div>
               </div>
             </div>
             <div class="bento-weather-item-row bento-ice-hazard">
               <span style="font-size:17px;">${effIceForTackle === 'open_water' ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#38bdf8"/></svg>'}</span>
               <div>
                 <div style="font-weight:900;color:var(--text);">${iceMainTitle}</div>
-                <div style="font-size:11.5px;color:var(--muted);">${iceSubTitle}</div>
+                <div style="font-size:12px;color:var(--muted);">${iceSubTitle}</div>
               </div>
             </div>
           </div>
@@ -2193,30 +2193,30 @@ export function renderExpress(container) {
           <div class="bento-card-title" style="font-size:14.5px;">
             <span>На что ловим: <b style="color:var(--accent);">${shortMethodName}</b></span>
           </div>
-          <span class="pill pill-good" style="font-size:11px;font-weight:800;">${rigTop.weight} • ${s.depth.toFixed(1)} м</span>
+          <span class="pill pill-good" style="font-size:12px;font-weight:800;">${rigTop.weight} • ${s.depth.toFixed(1)} м</span>
         </div>
         <div class="controls-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:9px;">
           <div>
-            <label for="fcTopMethodSelect" style="display:block;font-size:11px;color:var(--muted);font-weight:800;margin-bottom:3px;">ОСНОВНАЯ СНАСТЬ:</label>
-            <select id="fcTopMethodSelect" style="width:100%;min-height:42px;">
+            <label for="fcTopMethodSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:800;margin-bottom:3px;">ОСНОВНАЯ СНАСТЬ:</label>
+            <select id="fcTopMethodSelect" style="width:100%;min-height:44px;">
               ${compatibleMethodsTop.map(m => `<option value="${m.val}" ${m.val === s.method ? 'selected' : ''}>${String(m.text || '').replace(/<[^>]+>/g, '').trim()}</option>`).join('')}
             </select>
           </div>
           <div>
-            <label for="fcTopBaitSelect" style="display:block;font-size:11px;color:var(--muted);font-weight:800;margin-bottom:3px;">ПРИМАНКА / НАСАДКА:</label>
-            <select id="fcTopBaitSelect" style="width:100%;min-height:42px;">
+            <label for="fcTopBaitSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:800;margin-bottom:3px;">ПРИМАНКА / НАСАДКА:</label>
+            <select id="fcTopBaitSelect" style="width:100%;min-height:44px;">
               ${seasonalBaitsTop.map(b => `<option value="${b}" ${b === activeBaitTop ? 'selected' : ''}>${b}</option>`).join('')}
             </select>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">
-          <button type="button" class="btn" id="fcOpenRigGuideBtn" style="min-height:42px;font-weight:800;font-size:12px;padding:6px 8px;">
+          <button type="button" class="btn" id="fcOpenRigGuideBtn" style="min-height:44px;font-weight:800;font-size:12px;padding:6px 8px;">
             Монтажи и узлы
           </button>
-          <button type="button" class="btn" id="fcOpenChecklistBtn" style="min-height:42px;font-weight:800;font-size:12px;padding:6px 8px;">
+          <button type="button" class="btn" id="fcOpenChecklistBtn" style="min-height:44px;font-weight:800;font-size:12px;padding:6px 8px;">
             Чек-лист
           </button>
-          <button type="button" class="btn btn-accent" id="fcShareForecastTgBtn" style="min-height:42px;font-weight:800;font-size:12px;padding:6px 8px;">
+          <button type="button" class="btn btn-accent" id="fcShareForecastTgBtn" style="min-height:44px;font-weight:800;font-size:12px;padding:6px 8px;">
             Поделиться
           </button>
         </div>
@@ -2236,14 +2236,14 @@ export function renderExpress(container) {
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
               <div>
                 <span style="font-size:var(--fs-xs);font-weight:800;color:var(--accent);">ПАНЕЛЬ ПРОФИ: РУЧНАЯ КАЛИБРОВКА ВЕСОВ 8-ФАКТОРНОЙ МОДЕЛИ</span>
-                <div style="font-size:11px;color:var(--good);font-weight:700;margin-top:2px;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.5" stroke="#38bdf8" stroke-width="1.6"/><circle cx="12" cy="12" r="1.8" fill="#10b981"/></svg> ${val30.label}</div>
-                <div id="proCalibLiveSummary" style="font-size:11.5px;color:var(--accent);font-weight:800;margin-top:3px;">
+                <div style="font-size:12px;color:var(--good);font-weight:700;margin-top:2px;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.5" stroke="#38bdf8" stroke-width="1.6"/><circle cx="12" cy="12" r="1.8" fill="#10b981"/></svg> ${val30.label}</div>
+                <div id="proCalibLiveSummary" style="font-size:12px;color:var(--accent);font-weight:800;margin-top:3px;">
                   Активность «${escapeHtml(fish.name)}» с текущей калибровкой весов: <b>${calScoreNow}%</b>
                 </div>
               </div>
               <div style="display:flex;gap:6px;">
-                <button type="button" class="btn btn-sm" id="proOpenChecklistBtn" style="min-height:26px;padding:2px 8px;font-size:11px;">Чек-лист выезда</button>
-                <button type="button" class="btn btn-sm" id="proResetWeightsBtn" style="min-height:26px;padding:2px 8px;font-size:11px;">Сбросить (1.0x)</button>
+                <button type="button" class="btn btn-sm" id="proOpenChecklistBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">Чек-лист выезда</button>
+                <button type="button" class="btn btn-sm" id="proResetWeightsBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">Сбросить (1.0x)</button>
               </div>
             </div>
           `;
@@ -2313,28 +2313,28 @@ export function renderWeek(container) {
           const col = d.isArchive ? '#94a3b8' : (score >= 60 ? 'var(--good)' : (score >= 38 ? 'var(--warn)' : 'var(--bad)'));
           const isSelected = idx === s.dayIdx;
           const selStyle = isSelected ? 'border:2px solid var(--accent);background:linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(14, 165, 233, 0.08));box-shadow:0 0 0 1px rgba(56, 189, 248, 0.35), 0 8px 20px rgba(2, 132, 199, 0.18);' : '';
-          const selBadge = isSelected ? '<span class="pill pill-ice" style="font-size:10px;padding:1px 6px;font-weight:900;border-color:var(--accent);color:var(--accent);">ВЫБРАНО</span>' : '';
+          const selBadge = isSelected ? '<span class="pill pill-ice" style="font-size:12px;padding:1px 6px;font-weight:900;border-color:var(--accent);color:var(--accent);">ВЫБРАНО</span>' : '';
           if (d.isArchive) {
             return `
               <div class="day-card archive-day ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="1" style="${selStyle}">
                 <div class="day-status-stripe" style="background:${col};"></div>
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:800;font-size:11.5px;color:var(--muted);"><span><svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="rgba(56,189,248,0.16)" stroke="currentColor" stroke-width="1.8"/><path d="M9 7h6M9 11h6M9 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> ${d.relTitle}</span>${selBadge}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:800;font-size:12px;color:var(--muted);"><span><svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="rgba(56,189,248,0.16)" stroke="currentColor" stroke-width="1.8"/><path d="M9 7h6M9 11h6M9 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> ${d.relTitle}</span>${selBadge}</div>
                 <div style="font-weight:700;font-size:12px;">${d.label}</div>
                 <div style="font-size:var(--fs-sm);font-weight:800;">${d.tDay > 0 ? '+' + d.tDay : d.tDay}° / ${d.tNight > 0 ? '+' + d.tNight : d.tNight}°C</div>
-                <div style="font-size:11px;color:var(--muted);line-height:1.3;">
+                <div style="font-size:12px;color:var(--muted);line-height:1.3;">
                   <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 3c0 0-6 7.1-6 11.5a6 6 0 0 0 12 0C18 10.1 12 3 12 3z" fill="rgba(56,189,248,0.32)" stroke="#38bdf8" stroke-width="1.8"/><path d="M9.5 15.5c.5 1.2 1.7 2 3 2" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg> ${d.waterTemp}°C • <svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><polygon points="16,8 13.5,13.5 8,16 10.5,10.5" fill="#38bdf8" stroke="currentColor" stroke-width="1.3"/></svg> ${d.pressAvg} мм
                 </div>
                 <div style="margin-top:auto;padding-top:4px;border-top:1px dashed var(--border);display:flex;justify-content:space-between;align-items:center;gap:4px;">
-                  <span style="color:var(--accent);font-size:11px;font-weight:800;">Архив (шаг 4ч)</span>
-                  <span style="font-size:11px;font-weight:900;color:var(--text);">${score}%</span>
+                  <span style="color:var(--accent);font-size:12px;font-weight:800;">Архив (шаг 4ч)</span>
+                  <span style="font-size:12px;font-weight:900;color:var(--text);">${score}%</span>
                 </div>
               </div>
             `;
           }
           const topBadge = idx === 2
-            ? `<span class="pill pill-good" style="font-size:11px;padding:2px 8px;">Сегодня</span>`
+            ? `<span class="pill pill-good" style="font-size:12px;padding:2px 8px;">Сегодня</span>`
             : (idx === 3
-                ? `<span class="pill pill-ice" style="font-size:11px;padding:2px 8px;">Завтра</span>`
+                ? `<span class="pill pill-ice" style="font-size:12px;padding:2px 8px;">Завтра</span>`
                 : (d.relTitle ? `<span style="font-size:var(--fs-xs);color:var(--accent);font-weight:700;">${d.relTitle}</span>` : ''));
           const bestWindow = isPriority ? getBestBiteWindowText(fish, d, s.method, s.water, s.depth, s.normPress, s.iceState) : '';
           return `
@@ -2351,7 +2351,7 @@ export function renderWeek(container) {
                 <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> ${d.windDir} ${d.windMax} м/с
               </div>
               ${isPriority ? `
-                <div style="padding:4px 7px;border-radius:6px;background:var(--panel);border:1px solid var(--border);font-size:11.5px;line-height:1.35;">
+                <div style="padding:4px 7px;border-radius:6px;background:var(--panel);border:1px solid var(--border);font-size:12px;line-height:1.35;">
                   <div style="color:var(--accent);font-weight:800;">Пик клёва: ${bestWindow}</div>
                   <div style="color:var(--muted);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"/></svg> ${fmtHM(d.sunriseHr)}–${fmtHM(d.sunsetHr)} • ${d.moon.phaseIcon} ${d.moon.moonDay} л.д.</div>
                 </div>
@@ -2427,9 +2427,9 @@ export function renderHourly(container) {
           return `
             <button type="button" class="hour-slot ${hr.hour === selH ? 'active' : ''} ${isNow ? 'now' : ''}" data-scrub-hour="${hr.hour}" aria-label="${hr.hour}:00, активность ${sc}%">
               <span style="font-weight:800;">${String(hr.hour).padStart(2, '0')}</span>
-              <span style="font-size:11px;" title="${isTw ? 'Утренняя/вечерняя зорька' : (isLunar ? 'Лунное окно активности' : '')}">${mark}</span>
+              <span style="font-size:12px;" title="${isTw ? 'Утренняя/вечерняя зорька' : (isLunar ? 'Лунное окно активности' : '')}">${mark}</span>
               <div class="hour-bar-wrap"><div class="hour-bar" style="height:${sc}%;background:${col};"></div></div>
-              <span style="font-weight:700;font-size:11px;">${sc}%</span>
+              <span style="font-weight:700;font-size:12px;">${sc}%</span>
             </button>
           `;
         }).join('')}
@@ -2598,11 +2598,11 @@ function renderArchiveDayLogger(container, s, defaultDay, currentFish) {
         <div style="font-size:12px;font-weight:900;color:var(--text);">${String(hIdx).padStart(2, '0')}:00</div>
         <div style="margin:2px 0;">${skyIcon}</div>
         <div style="font-size:14px;font-weight:900;color:var(--text);white-space:nowrap;">${tStr}</div>
-        <div style="font-size:11.5px;font-weight:800;color:var(--muted);white-space:nowrap;">${wDir} ${wVal} м/с</div>
-        <div style="font-size:11.5px;font-weight:900;color:var(--accent);white-space:nowrap;">${pVal} мм</div>
+        <div style="font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap;">${wDir} ${wVal} м/с</div>
+        <div style="font-size:12px;font-weight:900;color:var(--accent);white-space:nowrap;">${pVal} мм</div>
         <div style="margin-top:2px;display:flex;flex-direction:column;align-items:center;gap:2px;">
           ${renderFiveFish(sc, 11, curTheme, false)}
-          <span style="font-size:11.5px;font-weight:900;color:${scColor};">Клёв ${sc}%</span>
+          <span style="font-size:12px;font-weight:900;color:${scColor};">Клёв ${sc}%</span>
         </div>
       </div>
     `;
@@ -3082,10 +3082,10 @@ export function openShareForecastAndTackleModal() {
           Отправить в Экипаж (72 ч)
         </button>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button type="button" class="btn" id="fcShareCopyTextBtn" style="min-height:42px;font-weight:800;">
+          <button type="button" class="btn" id="fcShareCopyTextBtn" style="min-height:44px;font-weight:800;">
             Скопировать сводку
           </button>
-          <button type="button" class="btn" id="fcShareSendTgExternalBtn" style="min-height:42px;font-weight:800;">
+          <button type="button" class="btn" id="fcShareSendTgExternalBtn" style="min-height:44px;font-weight:800;">
             В Telegram
           </button>
         </div>
@@ -3147,7 +3147,7 @@ function buildMobileSelectedHourDetailCardInnerHtml(fish, s, activeDayForTackle,
   const tAirStr = `${tAirVal > 0 ? '+' + tAirVal : tAirVal}°C`;
   const scTone = selBreakdown.total >= 60 ? 'var(--good)' : (selBreakdown.total >= 38 ? 'var(--accent)' : 'var(--warn)');
   return `
-    <details class="klev-tactics-accordion" id="fcTacticsAccordionDetails" ${_mobileTacticsExpanded ? 'open' : ''}>
+    <details class="klev-tactics-accordion klev-calm-details" id="fcTacticsAccordionDetails" ${_mobileTacticsExpanded ? 'open' : ''}>
       <summary style="list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:4px;width:100%;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
           <span style="font-size:14px;font-weight:800;color:var(--text);">Тактика и 8 факторов клёва</span>
@@ -3156,13 +3156,13 @@ function buildMobileSelectedHourDetailCardInnerHtml(fish, s, activeDayForTackle,
             <svg class="k-svg klev-acc-chevron" style="width:16px;height:16px;transition:transform 0.2s ease;" viewBox="0 0 24 24" fill="none"><polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
         </div>
-        <div style="font-size:11.5px;color:var(--muted);line-height:1.35;">
+        <div style="font-size:12px;color:var(--muted);line-height:1.35;">
           ${escapeHtml(shortMethodName)} (${escapeHtml(rigTop.weight)}) • ${tAirStr} • ${selHrObj.press ?? activeDayForTackle.pressAvg ?? 754} мм • Нажмите для разбора
         </div>
       </summary>
       <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
         ${fish.legal === 'redbook' ? `
-          <div style="padding:8px 10px;border-radius:10px;background:var(--pill-bad-bg);border:1px solid var(--bad);color:var(--pill-bad-text);font-weight:700;font-size:11.5px;">
+          <div style="padding:8px 10px;border-radius:10px;background:var(--pill-bad-bg);border:1px solid var(--bad);color:var(--pill-bad-text);font-weight:700;font-size:12px;">
             <b>${fish.name} — Красная книга (изъятие запрещено).</b> При поимке бережно отпустите рыбу.
           </div>
         ` : ''}
@@ -3180,7 +3180,7 @@ function buildMobileSelectedHourDetailCardInnerHtml(fish, s, activeDayForTackle,
                   <span>${f.name}</span>
                   <span style="color:var(--accent);font-weight:900;">${pctScore}% (${isPos ? '+' + f.val : f.val}%)</span>
                 </div>
-                <div style="font-size:11px;color:var(--muted);line-height:1.3;">${f.note}</div>
+                <div style="font-size:12px;color:var(--muted);line-height:1.3;">${f.note}</div>
                 <div style="width:100%;height:5px;border-radius:99px;background:rgba(148,163,184,0.16);overflow:hidden;">
                   <div style="width:${pctScore}%;height:100%;background:${col};border-radius:99px;"></div>
                 </div>
@@ -3188,11 +3188,17 @@ function buildMobileSelectedHourDetailCardInnerHtml(fish, s, activeDayForTackle,
             `;
           }).join('')}
         </div>
-        <div style="margin-top:4px;padding:8px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--border);display:flex;flex-direction:column;gap:5px;font-size:11.5px;line-height:1.42;color:var(--muted);">
-          <div><b style="color:var(--text);">Метеоархив (5 дней):</b> ${selBreakdown.archiveEval?.commentary || ''}</div>
-          <div><b style="color:var(--text);">Гидробиология и стоянки:</b> ${guides.standAdvice}</div>
-          <div><b style="color:var(--text);">Подача снасти:</b> ${guides.tackleAdvice}</div>
-        </div>
+        <details class="klev-calm-details" style="margin-top:4px;background:var(--panel);font-size:12px;line-height:1.42;color:var(--muted);">
+          <summary>
+            <span>Метеоархив (5 дней), стоянки и подача снасти</span>
+            <svg class="k-svg klev-calm-chevron" viewBox="0 0 24 24" fill="none"><polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="klev-calm-body">
+            <div><b style="color:var(--text);">Метеоархив (5 дней):</b> ${selBreakdown.archiveEval?.commentary || ''}</div>
+            <div><b style="color:var(--text);">Гидробиология и стоянки:</b> ${guides.standAdvice}</div>
+            <div><b style="color:var(--text);">Подача снасти:</b> ${guides.tackleAdvice}</div>
+          </div>
+        </details>
       </div>
     </details>
   `;
@@ -3341,9 +3347,9 @@ function renderMobileRedesignForecast(container) {
         <div style="min-width:0;flex:1;">
           <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
             <span style="font-size:13.5px;font-weight:800;color:var(--text);">${dayHeader}</span>
-            ${isSelected ? `<span class="pill pill-ice" style="font-size:10px;font-weight:900;padding:2px 7px;border-color:var(--accent);color:var(--accent);letter-spacing:0.3px;">ВЫБРАНО</span>` : ''}
+            ${isSelected ? `<span class="pill pill-ice" style="font-size:12px;font-weight:900;padding:2px 7px;border-color:var(--accent);color:var(--accent);letter-spacing:0.3px;">ВЫБРАНО</span>` : ''}
           </div>
-          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.35;">
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35;">
             Воздух ${tDayS} • Вода ${tWatS} • ${d.pressAvg} мм (${fmtDeltaPress(d.dP)}) • ${d.windDir} ${d.windMax} м/с
           </div>
         </div>
@@ -3415,14 +3421,14 @@ function renderMobileRedesignForecast(container) {
               <div class="glass-panel" style="display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:14px;text-align:left;">
                 <svg class="k-svg" style="width:20px;height:20px;color:var(--accent);flex-shrink:0;"><use href="#ui-sunrise"></use></svg>
                 <div style="display:flex;flex-direction:column;line-height:1.25;min-width:0;">
-                  <span style="font-size:11.5px;font-weight:700;color:var(--text);">Утро (${mPt.sc}%)</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--text);">Утро (${mPt.sc}%)</span>
                   <span style="font-size:12px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;">${mWinStart}–${mWinEnd}</span>
                 </div>
               </div>
               <div class="glass-panel" style="display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:14px;text-align:left;">
                 <svg class="k-svg" style="width:20px;height:20px;color:var(--accent);flex-shrink:0;"><use href="#ui-moon"></use></svg>
                 <div style="display:flex;flex-direction:column;line-height:1.25;min-width:0;">
-                  <span style="font-size:11.5px;font-weight:700;color:var(--text);">Вечер (${ePt.sc}%)</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--text);">Вечер (${ePt.sc}%)</span>
                   <span style="font-size:12px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;">${eWinStart}–${eWinEnd}</span>
                 </div>
               </div>
@@ -3432,10 +3438,10 @@ function renderMobileRedesignForecast(container) {
           <!-- Горизонтальная лента выбора рыбы (пользовательские PNG из assets/fish/*.png через IMG_SEARCH_DIRS) -->
           <div class="chip-scroll-row bento-top-species-strip species-strip-wrap" style="padding:2px 2px 4px;">
             ${speciesStripList.map(item => `
-              <button type="button" class="fish-chip w-chip ${item.fish.id === fish.id ? 'active' : ''}" data-novice-pick-fish="${item.fish.id}" style="padding:6px 12px;min-height:36px;display:inline-flex;align-items:center;gap:7px;flex-shrink:0;white-space:nowrap;border-radius:999px;">
+              <button type="button" class="fish-chip w-chip ${item.fish.id === fish.id ? 'active' : ''}" data-novice-pick-fish="${item.fish.id}" style="padding:6px 12px;min-height:44px;display:inline-flex;align-items:center;gap:7px;flex-shrink:0;white-space:nowrap;border-radius:999px;">
                 <span style="width:28px;height:16px;display:inline-flex;align-items:center;justify-content:center;">${renderFishVisual(item.fish)}</span>
                 <span>${item.fish.name}</span>
-                <span style="font-size:11px;opacity:0.88;font-weight:800;">${item.scDay}%</span>
+                <span style="font-size:12px;opacity:0.88;font-weight:800;">${item.scDay}%</span>
               </button>
             `).join('')}
           </div>
@@ -3457,7 +3463,7 @@ function renderMobileRedesignForecast(container) {
                 <div class="chart-floating-badge" id="bentoChartTimeRangeLabel" style="margin-bottom:0;">
                   ${String(selH).padStart(2, '0')}:00 • ${selHrObj.press ?? activeDayForTackle.pressAvg ?? 754} мм • ${(selHrObj.tAir ?? activeDayForTackle.tDay ?? 0) > 0 ? '+' + (selHrObj.tAir ?? activeDayForTackle.tDay ?? 0) : (selHrObj.tAir ?? activeDayForTackle.tDay ?? 0)}°C • ${selHrObj.windDir || activeDayForTackle.windDir || 'З'} ${selHrObj.wind ?? activeDayForTackle.windMax ?? 3} м/с
                 </div>
-                <span style="font-size:11px;font-weight:800;color:var(--accent);">Восход ${fmtHM(astro.sr)} • Закат ${fmtHM(astro.ss)}</span>
+                <span style="font-size:12px;font-weight:800;color:var(--accent);">Восход ${fmtHM(astro.sr)} • Закат ${fmtHM(astro.ss)}</span>
               </div>
 
               <div class="bento-chart-stage" id="bentoWaveChartStage" style="position:relative;width:100%;height:112px;cursor:ew-resize;user-select:none;touch-action:pan-y;">
@@ -3485,7 +3491,7 @@ function renderMobileRedesignForecast(container) {
                 <div class="bento-scrub-hud-badge" id="bentoScrubHudBadge" style="left:50%;"></div>
               </div>
 
-              <div class="hourly-time-axis" style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--muted);margin-top:6px;">
+              <div class="hourly-time-axis" style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--muted);margin-top:6px;">
                 <span data-scrub-hour="0" style="cursor:pointer;">00:00</span>
                 <span data-scrub-hour="4" style="cursor:pointer;">04:00</span>
                 <span data-scrub-hour="8" style="cursor:pointer;">08:00</span>
@@ -3494,7 +3500,7 @@ function renderMobileRedesignForecast(container) {
                 <span data-scrub-hour="20" style="cursor:pointer;">20:00</span>
                 <span data-scrub-hour="23" style="cursor:pointer;">24:00</span>
               </div>
-              <div id="bentoChartScrubLiveRow" style="display:none;justify-content:space-between;align-items:center;padding:5px 8px;margin-top:5px;border-radius:8px;background:var(--accent-soft-bg);border:1px solid var(--accent);font-size:11.5px;font-weight:800;color:var(--text);flex-wrap:wrap;gap:6px;"></div>
+              <div id="bentoChartScrubLiveRow" style="display:none;justify-content:space-between;align-items:center;padding:5px 8px;margin-top:5px;border-radius:8px;background:var(--accent-soft-bg);border:1px solid var(--accent);font-size:12px;font-weight:800;color:var(--text);flex-wrap:wrap;gap:6px;"></div>
             </div>
 
             <!-- Карточка: Тактика и 8 факторов (свёрнута по умолчанию!) -->
@@ -3513,7 +3519,7 @@ function renderMobileRedesignForecast(container) {
             <div class="bento-card" style="padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
               <div style="min-width:0;flex:1;">
                 <div style="font-size:13.5px;font-weight:800;width:100%;">Сезон открытой воды (Фидер / Карп)</div>
-                <div style="font-size:11px;color:var(--muted);margin-top:2px;">${showCarpSwimBlock ? 'Карта свима, клипса и таймер перезаброса активны' : 'Зимой (лёд) карта свима и таймер скрыты'}</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">${showCarpSwimBlock ? 'Карта свима, клипса и таймер перезаброса активны' : 'Зимой (лёд) карта свима и таймер скрыты'}</div>
               </div>
               <label class="klev-switch" aria-label="Режим открытой воды для карты свима и таймера">
                 <input type="checkbox" id="fcOpenWaterCarpToggle" ${showCarpSwimBlock ? 'checked' : ''}>
@@ -3524,18 +3530,18 @@ function renderMobileRedesignForecast(container) {
             <div class="bento-card" id="fcTackleControlsCard" style="padding:12px 14px;display:flex;flex-direction:column;gap:9px;">
               <div style="width:100%;display:flex;flex-direction:column;gap:4px;">
                 <div style="font-size:14.5px;font-weight:800;width:100%;">Снасть и сезонная насадка</div>
-                <div><span class="pill pill-good" style="font-size:11px;font-weight:800;display:inline-flex;">${rigTop.weight} • Глубина ${s.depth.toFixed(1)} м</span></div>
+                <div><span class="pill pill-good" style="font-size:12px;font-weight:800;display:inline-flex;">${rigTop.weight} • Глубина ${s.depth.toFixed(1)} м</span></div>
               </div>
               <div style="display:flex;flex-direction:column;gap:7px;">
                 <div>
-                  <label for="fcTopMethodSelect" style="display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:3px;">Метод ловли (адаптивно под лёд/открытую воду):</label>
-                  <select id="fcTopMethodSelect" class="form-select" style="width:100%;min-height:40px;">
+                  <label for="fcTopMethodSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:3px;">Метод ловли (адаптивно под лёд/открытую воду):</label>
+                  <select id="fcTopMethodSelect" class="form-select" style="width:100%;min-height:44px;">
                     ${compatibleMethodsTop.map(m => `<option value="${m.val}" ${m.val === s.method ? 'selected' : ''}>${String(m.text || '').replace(/<[^>]+>/g, '').trim()}</option>`).join('')}
                   </select>
                 </div>
                 <div>
-                  <label for="fcTopBaitSelect" style="display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:3px;">Рабочая приманка / насадка:</label>
-                  <select id="fcTopBaitSelect" class="form-select" style="width:100%;min-height:40px;">
+                  <label for="fcTopBaitSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:3px;">Рабочая приманка / насадка:</label>
+                  <select id="fcTopBaitSelect" class="form-select" style="width:100%;min-height:44px;">
                     ${seasonalBaitsTop.map(b => `<option value="${b}" ${b === activeBaitTop ? 'selected' : ''}>${b}</option>`).join('')}
                   </select>
                 </div>
@@ -3561,9 +3567,9 @@ function renderMobileRedesignForecast(container) {
             </div>
 
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
-              <button type="button" class="pill-btn" id="fcOpenRigGuideBtn" style="min-height:42px;font-weight:800;white-space:nowrap;font-size:clamp(11px, 2.8vw, 12.5px);padding:7px 6px;">Монтажи и узлы</button>
-              <button type="button" class="pill-btn" id="fcOpenChecklistBtn" style="min-height:42px;font-weight:800;white-space:nowrap;font-size:clamp(11px, 2.8vw, 12.5px);padding:7px 6px;">Чек-лист</button>
-              <button type="button" class="pill-btn" id="fcShareForecastTgBtn" style="min-height:42px;font-weight:800;white-space:nowrap;font-size:clamp(11px, 2.8vw, 12.5px);padding:7px 6px;">Поделиться</button>
+              <button type="button" class="pill-btn" id="fcOpenRigGuideBtn" style="min-height:44px;font-weight:800;white-space:nowrap;font-size:12px;padding:7px 6px;">Монтажи и узлы</button>
+              <button type="button" class="pill-btn" id="fcOpenChecklistBtn" style="min-height:44px;font-weight:800;white-space:nowrap;font-size:12px;padding:7px 6px;">Чек-лист</button>
+              <button type="button" class="pill-btn" id="fcShareForecastTgBtn" style="min-height:44px;font-weight:800;white-space:nowrap;font-size:12px;padding:7px 6px;">Поделиться</button>
             </div>
           </div>
 
@@ -3587,24 +3593,24 @@ function renderMobileRedesignForecast(container) {
                 <div class="bento-card" id="fcWeatherRoadStormCard" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;border-color:${haz.hasWarning ? statusTone : 'var(--border)'};">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                     <div style="font-size:14px;font-weight:800;">Дорожная и штормовая обстановка</div>
-                    <span class="pill ${haz.hasDanger ? 'pill-bad' : (haz.hasWarning ? 'pill-warn' : 'pill-good')}" style="font-size:11px;white-space:nowrap;">
+                    <span class="pill ${haz.hasDanger ? 'pill-bad' : (haz.hasWarning ? 'pill-warn' : 'pill-good')}" style="font-size:12px;white-space:nowrap;">
                       ${haz.hasDanger ? 'Шторм / Опасно' : (haz.hasWarning ? 'Внимание в пути' : 'Без угроз')}
                     </span>
                   </div>
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                     <div class="glass-panel" style="padding:8px 10px;border-radius:12px;">
-                      <div style="font-size:11px;color:var(--muted);font-weight:700;">Трасса и зимники</div>
+                      <div style="font-size:12px;color:var(--muted);font-weight:700;">Трасса и зимники</div>
                       <div style="font-size:12.5px;font-weight:800;color:var(--text);margin-top:2px;">${roadColdNote}</div>
                     </div>
                     <div class="glass-panel" style="padding:8px 10px;border-radius:12px;">
-                      <div style="font-size:11px;color:var(--muted);font-weight:700;">Ветер и метель</div>
+                      <div style="font-size:12px;color:var(--muted);font-weight:700;">Ветер и метель</div>
                       <div style="font-size:12.5px;font-weight:800;color:var(--text);margin-top:2px;white-space:nowrap;">${windStormNote}</div>
                     </div>
                   </div>
                   ${haz.items.length > 0 ? `
                     <div style="display:flex;flex-direction:column;gap:5px;">
                       ${haz.items.map(it => `
-                        <div style="padding:6px 9px;border-radius:9px;background:${it.tone === 'bad' ? 'rgba(239,68,68,0.14)' : 'rgba(245,158,11,0.14)'};border:1px solid ${it.tone === 'bad' ? 'var(--bad)' : 'var(--warn)'};font-size:11.5px;font-weight:700;color:var(--text);">
+                        <div style="padding:6px 9px;border-radius:9px;background:${it.tone === 'bad' ? 'rgba(239,68,68,0.14)' : 'rgba(245,158,11,0.14)'};border:1px solid ${it.tone === 'bad' ? 'var(--bad)' : 'var(--warn)'};font-size:12px;font-weight:700;color:var(--text);">
                           <span style="color:${it.tone === 'bad' ? 'var(--bad)' : 'var(--warn)'};font-weight:800;">${escapeHtml(it.title)}:</span> ${escapeHtml(it.detail)}
                         </div>
                       `).join('')}
@@ -3615,7 +3621,7 @@ function renderMobileRedesignForecast(container) {
                   <div class="bento-card" id="fcWeatherHourlyWaveCard" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                       <div style="font-size:14px;font-weight:800;">Волна по часам (высота и направление)</div>
-                      <span class="pill ${haz.maxWaveM >= 0.8 ? 'pill-bad' : (haz.maxWaveM >= 0.45 ? 'pill-warn' : 'pill-good')}" style="font-size:11px;white-space:nowrap;">
+                      <span class="pill ${haz.maxWaveM >= 0.8 ? 'pill-bad' : (haz.maxWaveM >= 0.45 ? 'pill-warn' : 'pill-good')}" style="font-size:12px;white-space:nowrap;">
                         Макс. ${haz.maxWaveM.toFixed(1)} м
                       </span>
                     </div>
@@ -3625,9 +3631,9 @@ function renderMobileRedesignForecast(container) {
                         const wCol = wSlot.waveM >= 0.8 ? 'var(--bad)' : (wSlot.waveM >= 0.45 ? 'var(--warn)' : 'var(--good)');
                         return `
                           <div class="glass-panel" style="padding:6px 4px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;">
-                            <span style="font-size:11.5px;font-weight:800;color:var(--muted);">${String(hIdx).padStart(2, '0')}:00</span>
+                            <span style="font-size:12px;font-weight:800;color:var(--muted);">${String(hIdx).padStart(2, '0')}:00</span>
                             <span style="font-size:13.5px;font-weight:900;color:${wCol};white-space:nowrap;">${wSlot.waveM.toFixed(1)} м</span>
-                            <span style="font-size:11.5px;font-weight:800;color:var(--accent);white-space:nowrap;">${escapeHtml(wSlot.dir)} • ${Math.round(wSlot.windMs)} м/с</span>
+                            <span style="font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap;">${escapeHtml(wSlot.dir)} • ${Math.round(wSlot.windMs)} м/с</span>
                           </div>
                         `;
                       }).join('')}
@@ -3641,16 +3647,16 @@ function renderMobileRedesignForecast(container) {
                 <div style="font-size:14px;font-weight:800;width:100%;">Ледовая обстановка</div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                   <div class="glass-panel" style="padding:9px 11px;border-radius:14px;">
-                    <div style="font-size:11px;color:var(--muted);">Река (${escapeHtml(nearWaterTitle)})</div>
+                    <div style="font-size:12px;color:var(--muted);">Река (${escapeHtml(nearWaterTitle)})</div>
                     <div style="font-size:18px;font-weight:900;color:var(--accent);margin:2px 0;">~${iceThickVal} см</div>
-                    <div style="font-size:11px;color:${effIceForTackle === 'ice_safe' ? 'var(--good)' : 'var(--bad)'};font-weight:700;">
+                    <div style="font-size:12px;color:${effIceForTackle === 'ice_safe' ? 'var(--good)' : 'var(--bad)'};font-weight:700;">
                       ${effIceForTackle === 'ice_safe' ? 'Безопасный лёд' : 'Опасный лёд'}
                     </div>
                   </div>
                   <div class="glass-panel" style="padding:9px 11px;border-radius:14px;">
-                    <div style="font-size:11px;color:var(--muted);">Озёра и заливы</div>
+                    <div style="font-size:12px;color:var(--muted);">Озёра и заливы</div>
                     <div style="font-size:18px;font-weight:900;color:var(--accent);margin:2px 0;">~${Math.round(iceThickVal * 1.25)} см</div>
-                    <div style="font-size:11px;color:var(--muted);font-weight:700;">Вода подо льдом ${tWatStr}</div>
+                    <div style="font-size:12px;color:var(--muted);font-weight:700;">Вода подо льдом ${tWatStr}</div>
                   </div>
                 </div>
               </div>
@@ -3659,7 +3665,7 @@ function renderMobileRedesignForecast(container) {
             <div class="bento-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
               <div style="width:100%;display:flex;flex-direction:column;gap:2px;">
                 <div style="font-size:14px;font-weight:800;width:100%;">Давление</div>
-                <div style="font-size:11.5px;color:var(--muted);font-weight:700;">
+                <div style="font-size:12px;color:var(--muted);font-weight:700;">
                   Среднее: <b style="color:var(--text);">${activeDayForTackle.pressAvg || 754} мм</b> • Норма: ${s.normPress} мм • Тренд: <b style="color:${Math.abs(activeDayForTackle.dP || 0) <= 3 ? 'var(--good)' : 'var(--warn)'};">${fmtDeltaPress(activeDayForTackle.dP)}</b>
                 </div>
               </div>
@@ -3681,7 +3687,7 @@ function renderMobileRedesignForecast(container) {
                   const pObj = pPts[hIdx] || pPts[0];
                   return `
                     <div style="display:flex;flex-direction:column;gap:1px;">
-                      <span style="font-size:11.5px;color:var(--muted);font-weight:700;">${String(hIdx).padStart(2, '0')}:00</span>
+                      <span style="font-size:12px;color:var(--muted);font-weight:700;">${String(hIdx).padStart(2, '0')}:00</span>
                       <span style="font-size:12px;font-weight:900;color:var(--text);">${pObj.p}</span>
                     </div>
                   `;
@@ -3699,15 +3705,15 @@ function renderMobileRedesignForecast(container) {
                     </svg>
                   </div>
                   <div style="min-width:0;flex:1;">
-                    <div style="font-size:11px;color:var(--muted);font-weight:700;">Ветер и воздух</div>
+                    <div style="font-size:12px;color:var(--muted);font-weight:700;">Ветер и воздух</div>
                     <div style="font-size:15px;font-weight:900;color:var(--text);white-space:nowrap;">${activeDayForTackle.windDir || 'З'} ${activeDayForTackle.windMax || 3} м/с</div>
-                    <div style="font-size:11px;color:var(--accent);font-weight:800;white-space:nowrap;">${activeDayForTackle.tDay > 0 ? '+' + activeDayForTackle.tDay : activeDayForTackle.tDay}° / ${activeDayForTackle.tNight > 0 ? '+' + activeDayForTackle.tNight : activeDayForTackle.tNight}°C</div>
+                    <div style="font-size:12px;color:var(--accent);font-weight:800;white-space:nowrap;">${activeDayForTackle.tDay > 0 ? '+' + activeDayForTackle.tDay : activeDayForTackle.tDay}° / ${activeDayForTackle.tNight > 0 ? '+' + activeDayForTackle.tNight : activeDayForTackle.tNight}°C</div>
                   </div>
                 </div>
 
                 <div class="glass-panel" style="padding:10px 11px;border-radius:14px;display:flex;flex-direction:column;justify-content:space-between;gap:5px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-                    <span style="font-size:11px;color:var(--muted);font-weight:700;">Магнитосфера</span>
+                    <span style="font-size:12px;color:var(--muted);font-weight:700;">Магнитосфера</span>
                     <span style="font-size:12px;font-weight:900;color:${astro.kpTone};">Kp ${astro.kpVal}</span>
                   </div>
                   <div style="display:grid;grid-template-columns:repeat(9,1fr);gap:2px;height:10px;align-items:end;">
@@ -3718,12 +3724,12 @@ function renderMobileRedesignForecast(container) {
                       return `<div style="height:${hPct}%;border-radius:2px;background:${isOn ? barCol : 'rgba(148,163,184,0.22)'};"></div>`;
                     }).join('')}
                   </div>
-                  <div style="font-size:11px;font-weight:800;color:${astro.kpTone};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${astro.kpLabel}</div>
+                  <div style="font-size:12px;font-weight:800;color:${astro.kpTone};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${astro.kpLabel}</div>
                 </div>
               </div>
 
               <div class="glass-panel" style="padding:9px 12px;border-radius:14px;display:flex;flex-direction:column;gap:5px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:800;">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">
                   <span style="color:var(--muted);">Восход <b style="color:var(--text);">${fmtHM(astro.sr)}</b></span>
                   <span style="color:var(--accent);">Световой день ${astro.daylightStr}</span>
                   <span style="color:var(--muted);">Закат <b style="color:var(--text);">${fmtHM(astro.ss)}</b></span>
@@ -3868,6 +3874,7 @@ function bindForecastEvents(container) {
     const subTabBtn = target.closest('[data-klev-fc-subtab]');
     if (subTabBtn) {
       e.stopPropagation();
+      triggerHaptic('selection');
       const tabId = subTabBtn.getAttribute('data-klev-fc-subtab') || 'overview';
       _activeForecastSubTab = tabId;
       container.querySelectorAll('[data-klev-fc-subtab]').forEach(b => {
@@ -3910,6 +3917,7 @@ function bindForecastEvents(container) {
     }
     const weekCard = target.closest('[data-week-day]');
     if (weekCard) {
+      triggerHaptic('selection');
       const idx = parseInt(weekCard.getAttribute('data-week-day'), 10);
       if (idx !== 2 && typeof window !== 'undefined' && typeof window.__KLEV_IS_MOBILE_GUEST__ === 'function' && window.__KLEV_IS_MOBILE_GUEST__()) {
         if (typeof window.__KLEV_PROMPT_GUEST_AUTH__ === 'function') {
@@ -4048,6 +4056,7 @@ function bindForecastEvents(container) {
     }
     const novFishBtn = target.closest('[data-novice-pick-fish]');
     if (novFishBtn) {
+      triggerHaptic('selection');
       const fid = novFishBtn.getAttribute('data-novice-pick-fish');
       if (fid) {
         store.dispatch({ type: 'SET_FISH', payload: fid });
@@ -4420,11 +4429,13 @@ function bindForecastEvents(container) {
       return;
     }
     if (t.id === 'fcTopMethodSelect') {
+      triggerHaptic('selection');
       store.dispatch({ type: 'SET_METHOD', payload: t.value });
       flashHighlightElement(['#bentoSwipeHeroCard', '#fcTackleControlsCard'], { scroll: false, delayMs: 60 });
       return;
     }
     if (t.id === 'fcTopBaitSelect' || t.id === 'fcSeasonalBaitSel' || t.id === 'archBaitSel') {
+      triggerHaptic('selection');
       store.dispatch({ type: 'SET_BAIT', payload: t.value });
       flashHighlightElement(['#bentoSwipeHeroCard', '#fcTackleControlsCard'], { scroll: false, delayMs: 60 });
       return;

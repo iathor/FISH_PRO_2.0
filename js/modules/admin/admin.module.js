@@ -2,11 +2,11 @@
  * @file admin.module.js
  * @description Изолированный админ-контур (UI консоли Супер-Админа #secAdmin, аудит 7 факторов, управление D1).
  */
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r264';
-import { store } from '../../core/store.js?v=2.9.2-r264';
-import { storage } from '../../core/storage.js?v=2.9.2-r264';
-import { router } from '../../core/router.js?v=2.9.2-r264';
-import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION } from '../../core/config.js?v=2.9.2-r264';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r265';
+import { store } from '../../core/store.js?v=2.9.2-r265';
+import { storage } from '../../core/storage.js?v=2.9.2-r265';
+import { router } from '../../core/router.js?v=2.9.2-r265';
+import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION } from '../../core/config.js?v=2.9.2-r265';
 import {
   escapeHtml,
   showToast,
@@ -19,11 +19,11 @@ import {
   parsePolicySectionsFromEditableText,
   formatPolicySectionsToEditableText,
   DEFAULT_POLICY_SECTIONS
-} from '../../ui/components.js?v=2.9.2-r264';
-import { RELAY_WORKER_URL, getTelegramUser, openBotChatInTelegram } from '../../core/telegram.js?v=2.9.2-r264';
-import { RUSSIA_CITIES, RUSSIA_WATERS } from '../../data/russia-waters.js?v=2.9.2-r264';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r264';
-import { BASIN_CONFIGS, detectBasinByCoords } from '../../data/basins.js?v=2.9.2-r264';
+} from '../../ui/components.js?v=2.9.2-r265';
+import { RELAY_WORKER_URL, getTelegramUser, openBotChatInTelegram } from '../../core/telegram.js?v=2.9.2-r265';
+import { RUSSIA_CITIES, RUSSIA_WATERS } from '../../data/russia-waters.js?v=2.9.2-r265';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r265';
+import { BASIN_CONFIGS, detectBasinByCoords } from '../../data/basins.js?v=2.9.2-r265';
 import {
   OWNER_BOUND_FISHER_ID,
   OWNER_SECONDARY_FISHER_ID,
@@ -34,7 +34,7 @@ import {
   isOwnerAdmin,
   isOwnerFisherId,
   getServerAdminSessionToken
-} from './admin.auth.js?v=2.9.2-r264';
+} from './admin.auth.js?v=2.9.2-r265';
 import {
   DB_GATEWAY_CATALOG,
   DEFAULT_ADMIN_IDS,
@@ -78,7 +78,7 @@ import {
   syncAdminWhitelistWithCloud,
   syncCurrentProfileToCloudIfLoggedIn,
   workerFetch
-} from '../circle/circle.module.js?v=2.9.2-r264';
+} from '../circle/circle.module.js?v=2.9.2-r265';
 
 const SECURITY_AUDIT_LOCAL_KEY = 'klev_pro_security_audit_v1';
 let _adminSecurityFactorFilter = 'all';
@@ -278,7 +278,7 @@ export function buildClientReferenceD1DatabaseJson() {
 
   return {
     schema: 'KlevProD1Database_v1',
-    version: '2.9.2-r264',
+    version: '2.9.2-r265',
     generatedAt: new Date().toISOString(),
     counts: {
       regions: regions.length,

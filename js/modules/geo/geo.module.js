@@ -1,6 +1,6 @@
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r264';
-import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r264';
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r264';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r265';
+import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r265';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r265';
 import {
   ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -14,7 +14,7 @@ import {
   parseTrackTimestampMs,
   extractKmlFromKmzBuffer,
   parseTrackFromExternalFileText
-} from './geo.routing.js?v=2.9.2-r264';
+} from './geo.routing.js?v=2.9.2-r265';
 
 export {
   cleanTrackNameFromFileName,
@@ -33,12 +33,12 @@ import {
   _estimateSatellitesFromAccuracy,
   _gpsFilterIngest as _gpsFilterIngestImpl,
   computeGpsTelemetryStep
-} from './geo.gps.js?v=2.9.2-r264';
+} from './geo.gps.js?v=2.9.2-r265';
 import {
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
   prepareOverlayMarkerLists
-} from './geo.overlays.js?v=2.9.2-r264';
+} from './geo.overlays.js?v=2.9.2-r265';
 import {
   TRACK_START_PROXIMITY_METERS,
   ROUTE_FINISH_ARRIVAL_METERS,
@@ -47,7 +47,7 @@ import {
   computeCrossTrackDeviationMeters,
   buildReversedTrackPayload,
   computeActiveGuidanceTelemetry
-} from './geo.nav-guidance.js?v=2.9.2-r264';
+} from './geo.nav-guidance.js?v=2.9.2-r265';
 import {
   lonLatToTileXY,
   tileXYToBoundsLatLon,
@@ -55,7 +55,7 @@ import {
   enumerateOfflinePackTileCoords,
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
-} from './geo.offline-tiles.js?v=2.9.2-r264';
+} from './geo.offline-tiles.js?v=2.9.2-r265';
 
 export {
   TRACK_START_PROXIMITY_METERS,
@@ -72,14 +72,14 @@ export {
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
 };
-import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r264';
-import { router } from '../../core/router.js?v=2.9.2-r264';
-import { store } from '../../core/store.js?v=2.9.2-r264';
-import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r264';
-import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r264';
-import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r264';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r264';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r264';
+import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r265';
+import { router } from '../../core/router.js?v=2.9.2-r265';
+import { store } from '../../core/store.js?v=2.9.2-r265';
+import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r265';
+import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r265';
+import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r265';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r265';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r265';
 import {
   RUSSIA_CITIES,
   RUSSIA_WATERS,
@@ -87,10 +87,10 @@ import {
   getNearestRussianSettlements,
   getNearestRussianWaters,
   getWaterTypeShortTag
-} from '../../data/russia-waters.js?v=2.9.2-r264';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r264';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r264';
-import { routeBoatRobust } from './boat-router.js?v=2.9.2-r264';
+} from '../../data/russia-waters.js?v=2.9.2-r265';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r265';
+import { routeOnGrid } from './grid-router.js?v=2.9.2-r265';
+import { routeBoatRobust } from './boat-router.js?v=2.9.2-r265';
 import {
   isVoiceGuidanceScreenEnabled,
   isVoiceGuidanceBackgroundEnabled,
@@ -102,7 +102,7 @@ import {
   formatSpokenRouteDistanceRu as _ttsFormatSpokenRouteDistanceRu,
   _normalizeDistanceTokensForSpeechRu,
   speakRouteGuidanceRu
-} from './geo.tts.js?v=2.9.2-r264';
+} from './geo.tts.js?v=2.9.2-r265';
 import {
   COMPASS_DEADBAND_DEG,
   COMPASS_ROT_DEADBAND_DEG,
@@ -115,11 +115,11 @@ import {
   computeMapRotationStep,
   stabilizeOverlayElement,
   stabilizeMapOverlaysInBox
-} from './geo.compass.js?v=2.9.2-r264';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r264';
-import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r264';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r264';
-import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r264';
+} from './geo.compass.js?v=2.9.2-r265';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r265';
+import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r265';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r265';
+import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r265';
 // ============================================================================
 // АВТОНОМНОЕ ЯДРО, РЕПРОЕКТОР EPSG:3395 И ИНСПЕКТОР ПРОВЕРКИ ОФЛАЙН-КАРТ (ФАЗА 1 • v2)
 // Хранение в формате инлайн-DataURL (100% сохранность после перезапуска Android WebView)
@@ -2373,7 +2373,7 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
                 <img src="${sr.dataUrl}" alt="Тайл Z${sr.z}" data-verify-sample-img="${sr.key}" style="width:100%;height:100%;object-fit:cover;display:block;">
                 <span style="position:absolute;top:3px;left:3px;padding:1px 5px;border-radius:4px;background:var(--card);border:1px solid var(--border);color:var(--good);font-size:9.5px;font-weight:900;">Z${sr.z} • ${lyrName}</span>
               </div>
-              <div style="font-size:10px;font-weight:800;color:var(--text);">${formatBytesHuman(sr.sizeBytes)} • X:${sr.x} Y:${sr.y}</div>
+              <div style="font-size:12px;font-weight:800;color:var(--text);">${formatBytesHuman(sr.sizeBytes)} • X:${sr.x} Y:${sr.y}</div>
               <div data-verify-img-dim="${sr.key}" style="font-size:9.5px;color:var(--good);font-weight:800;">Снимок 256x256 px (в памяти)</div>
             </div>
           `;
@@ -2387,30 +2387,30 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
                 <span style="font-weight:900;font-size:12.5px;color:${totalAllTilesInDb > 0 ? 'var(--good)' : 'var(--warn)'};">
                   Физический контроль памяти IndexedDB (v5 • Админ)
                 </span>
-                <span class="pill ${totalAllTilesInDb > 0 ? 'pill-good' : 'pill-warn'}" style="font-size:10.5px;font-weight:800;">
+                <span class="pill ${totalAllTilesInDb > 0 ? 'pill-good' : 'pill-warn'}" style="font-size:12px;font-weight:800;">
                   ${totalAllTilesInDb > 0 ? `Проверено: ${totalAllTilesInDb} тайлов` : 'База тайлов пуста (0 КБ)'}
                 </span>
               </div>
-              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:11px;">
+              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px;">
                 <div style="padding:6px 8px;background:var(--panel);border-radius:7px;border:1px solid var(--border);">
-                  <span style="color:var(--muted);display:block;font-size:10px;">Реальных тайлов в БД:</span>
+                  <span style="color:var(--muted);display:block;font-size:12px;">Реальных тайлов в БД:</span>
                   <b style="color:var(--good);font-size:13px;">${totalAllTilesInDb} шт.</b>
                 </div>
                 <div style="padding:6px 8px;background:var(--panel);border-radius:7px;border:1px solid var(--border);">
-                  <span style="color:var(--muted);display:block;font-size:10px;">Фактический объём:</span>
+                  <span style="color:var(--muted);display:block;font-size:12px;">Фактический объём:</span>
                   <b style="color:var(--text);font-size:13px;">${formatBytesHuman(totalAllBytesInDb)}</b>
                 </div>
                 <div style="padding:6px 8px;background:var(--panel);border-radius:7px;border:1px solid var(--border);">
-                  <span style="color:var(--muted);display:block;font-size:10px;">Свободно на диске:</span>
+                  <span style="color:var(--muted);display:block;font-size:12px;">Свободно на диске:</span>
                   <b style="color:var(--accent);font-size:13px;">${freeSpaceGb ? `~${freeSpaceGb} ГБ` : 'Достаточно'}</b>
                 </div>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 9px;background:var(--panel);border:1px solid ${_forceOfflineTestMode ? 'var(--warn)' : 'var(--border)'};border-radius:8px;">
                 <div style="min-width:0;flex:1;">
-                  <div style="font-weight:900;font-size:11.5px;color:${_forceOfflineTestMode ? 'var(--warn)' : 'var(--text)'};">
+                  <div style="font-weight:900;font-size:12px;color:${_forceOfflineTestMode ? 'var(--warn)' : 'var(--text)'};">
                     Имитация режима «Без сети» (проверка офлайн-карты)
                   </div>
-                  <div style="font-size:10.5px;color:var(--muted);">
+                  <div style="font-size:12px;color:var(--muted);">
                     ${_forceOfflineTestMode ? 'Включено: интернет для карты заблокирован, отображаются только скачанные тайлы из памяти' : 'Отключите подгрузку из интернета, чтобы прямо сейчас проверить скачанную карту на экране'}
                   </div>
                 </div>
@@ -2427,44 +2427,44 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
               1. Скачать карту вокруг выбранной точки (${Number(centerLat).toFixed(4)}°N, ${Number(centerLon).toFixed(4)}°E)
             </div>
             <div>
-              <label style="display:block;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:4px;">НАЗВАНИЕ РАЙОНА / ВОДОЁМА ДЛЯ СОХРАНЕНИЯ:</label>
+              <label style="display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px;">НАЗВАНИЕ РАЙОНА / ВОДОЁМА ДЛЯ СОХРАНЕНИЯ:</label>
               <input type="text" id="offMapTitleInput" class="input" maxlength="54" value="${escapeHtml(customAreaTitle)}" placeholder="Напр.: р. Седе-Яха и р. Ямсовей">
             </div>
             <div>
-              <label style="display:block;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:5px;">2. ВЫБЕРИТЕ УСЛОВИЕ ОХВАТА ЛОКАЦИИ («50 КМ» ИЛИ «120 КМ»):</label>
+              <label style="display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:5px;">2. ВЫБЕРИТЕ УСЛОВИЕ ОХВАТА ЛОКАЦИИ («50 КМ» ИЛИ «120 КМ»):</label>
               <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
                 <button type="button" class="btn ${chosenRadiusKm === 50 ? 'btn-good' : ''}" data-pick-off-radius="50" style="min-height:48px;flex-direction:column;gap:2px;padding:6px 8px;width:100%;">
                   <span style="font-weight:900;font-size:13px;">Радиус 50 км</span>
-                  <span style="font-size:10.5px;opacity:0.88;">Квадрат 100x100 км (выезд 1–2 дня)</span>
+                  <span style="font-size:12px;opacity:0.88;">Квадрат 100x100 км (выезд 1–2 дня)</span>
                 </button>
                 <button type="button" class="btn ${chosenRadiusKm === 120 ? 'btn-accent' : ''}" data-pick-off-radius="120" style="min-height:48px;flex-direction:column;gap:2px;padding:6px 8px;width:100%;">
                   <span style="font-weight:900;font-size:13px;">Радиус 120 км</span>
-                  <span style="font-size:10.5px;opacity:0.88;">Квадрат 240x240 км (экспедиция / море)</span>
+                  <span style="font-size:12px;opacity:0.88;">Квадрат 240x240 км (экспедиция / море)</span>
                 </button>
               </div>
             </div>
             <div>
-              <label style="display:block;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:5px;">3. ВЫБЕРИТЕ ТИП КАРТЫ ДЛЯ РАБОТЫ БЕЗ СЕТИ:</label>
+              <label style="display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:5px;">3. ВЫБЕРИТЕ ТИП КАРТЫ ДЛЯ РАБОТЫ БЕЗ СЕТИ:</label>
               <div style="display:flex;flex-direction:column;gap:6px;">
                 <button type="button" class="btn btn-sm ${chosenLayerMode === 'satellite' ? 'btn-accent' : ''}" data-pick-off-layer="satellite" style="justify-content:space-between;min-height:38px;width:100%;text-align:left;padding:6px 10px;">
                   <span style="font-weight:800;">Яндекс Спутник + Гибрид (дороги и реки до Z18)</span>
-                  <span class="pill pill-good" style="font-size:10px;">Рекомендуется</span>
+                  <span class="pill pill-good" style="font-size:12px;">Рекомендуется</span>
                 </button>
                 <button type="button" class="btn btn-sm ${chosenLayerMode === 'scheme' ? 'btn-accent' : ''}" data-pick-off-layer="scheme" style="justify-content:space-between;min-height:38px;width:100%;text-align:left;padding:6px 10px;">
                   <span style="font-weight:800;">Яндекс Схема (реки, дороги, зимники, рельеф)</span>
-                  <span class="pill pill-neutral" style="font-size:10px;">Быстрая загрузка</span>
+                  <span class="pill pill-neutral" style="font-size:12px;">Быстрая загрузка</span>
                 </button>
                 <button type="button" class="btn btn-sm ${chosenLayerMode === 'full' ? 'btn-accent' : ''}" data-pick-off-layer="full" style="justify-content:space-between;min-height:38px;width:100%;text-align:left;padding:6px 10px;">
                   <span style="font-weight:800;">Полный комплект (Схема + Спутник + Гибрид Z18)</span>
-                  <span class="pill pill-warn" style="font-size:10px;">Оба слоя</span>
+                  <span class="pill pill-warn" style="font-size:12px;">Оба слоя</span>
                 </button>
               </div>
             </div>
-            <label style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:11.5px;line-height:1.35;">
+            <label style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;line-height:1.35;">
               <input type="checkbox" id="offMapSmartHydroChk" ${smartHydroZ15 ? 'checked' : ''} style="margin-top:2px;width:16px;height:16px;flex-shrink:0;">
               <span><b>Комбинированное покрытие (Обзор Z7–Z13 на весь квадрат + Детализация Z14–Z18 до 10 м/см):</b> обзорная карта покрывает весь квадрат ${chosenRadiusKm} км, а детальные масштабы Z14–Z18 загружаются вдоль русел рек, мостов, слипов и ваших точек (защищённое хранилище IndexedDB Persistent).</span>
             </label>
-            <div style="padding:9px 11px;background:var(--panel);border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;">
+            <div style="padding:9px 11px;background:var(--panel);border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:4px;font-size:12px;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
                 <span style="color:var(--muted);">По плану в квадрате ${chosenRadiusKm} км (Z7–Z${smartHydroZ15 ? 18 : 14}):</span>
                 <b>${plan.totalTiles} тайлов (~${formatBytesHuman(plan.estimatedTotalBytes)})</b>
@@ -2485,7 +2485,7 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
 
             <!-- Живой индикатор загрузки (адаптивный для светлой, тёмной и контрастной тем) -->
             <div id="offMapDownloadProgressBox" class="klev-offline-progress-card" style="display:none;flex-direction:column;gap:8px;padding:10px 12px;background:var(--card);border:1.5px solid var(--good);border-radius:10px;box-shadow:var(--shadow);">
-              <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;font-weight:800;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:800;gap:8px;">
                 <span id="offMapProgressStatusText" style="color:var(--good);min-width:0;flex:1;line-height:1.3;">Загрузка и верификация тайлов...</span>
                 <span id="offMapProgressPctText" style="font-family:monospace;font-weight:900;color:var(--accent);white-space:nowrap;flex-shrink:0;">0%</span>
               </div>
@@ -2493,13 +2493,13 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
                 <div id="offMapProgressBarFill" style="width:0%;height:100%;background:linear-gradient(90deg,var(--accent),var(--good));border-radius:999px;transition:width 0.15s ease;"></div>
               </div>
               <div style="display:flex;align-items:center;gap:10px;">
-                <div id="offMapLiveTilePreviewWrap" style="width:58px;height:58px;border-radius:8px;overflow:hidden;border:1.5px solid var(--good);background:var(--panel);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--muted);text-align:center;">
+                <div id="offMapLiveTilePreviewWrap" style="width:58px;height:58px;border-radius:8px;overflow:hidden;border:1.5px solid var(--good);background:var(--panel);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);text-align:center;">
                   <img id="offMapLiveTilePreviewImg" alt="" style="width:100%;height:100%;object-fit:cover;display:none;">
                   <span id="offMapLiveTilePreviewPlaceholder">Контроль<br>тайла</span>
                 </div>
                 <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;">
-                  <div id="offMapProgressSubMeta" style="font-size:11px;color:var(--text);font-weight:800;line-height:1.3;">Скачано новых: 0 • Записано: 0 КБ</div>
-                  <div id="offMapProgressSampleMeta" style="font-size:10.5px;color:var(--good);font-weight:700;line-height:1.25;">Ожидание первого проверенного тайла...</div>
+                  <div id="offMapProgressSubMeta" style="font-size:12px;color:var(--text);font-weight:800;line-height:1.3;">Скачано новых: 0 • Записано: 0 КБ</div>
+                  <div id="offMapProgressSampleMeta" style="font-size:12px;color:var(--good);font-weight:700;line-height:1.25;">Ожидание первого проверенного тайла...</div>
                 </div>
               </div>
               <button type="button" class="btn btn-sm" id="offMapCancelDownloadBtn" style="min-height:36px;width:100%;justify-content:center;font-weight:800;color:var(--bad);border-color:var(--bad);background:var(--panel);">Остановить (сохранить скачанное)</button>
@@ -2518,13 +2518,13 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
                 <div style="font-weight:900;font-size:13px;color:var(--text);">
                   Инструмент проверки загруженных данных ${inspectedPack ? `«${escapeHtml(inspectedPack.title)}»` : ''} (Админ)
                 </div>
-                <button type="button" class="btn btn-sm" id="offMapRunVerifyNowBtn" style="min-height:28px;padding:2px 9px;font-size:11px;font-weight:800;">
+                <button type="button" class="btn btn-sm" id="offMapRunVerifyNowBtn" style="min-height:28px;padding:2px 9px;font-size:12px;font-weight:800;">
                   Перепроверить БД
                 </button>
               </div>
 
               ${packAudit.validBlobs > 0 ? `
-                <div style="padding:8px 10px;background:rgba(16,185,129,0.10);border:1px solid var(--good);border-radius:8px;font-size:11.5px;display:flex;flex-direction:column;gap:4px;">
+                <div style="padding:8px 10px;background:rgba(16,185,129,0.10);border:1px solid var(--good);border-radius:8px;font-size:12px;display:flex;flex-direction:column;gap:4px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;">
                     <span style="color:var(--muted);">Статус проверки данных:</span>
                     <b style="color:var(--good);">ДАННЫЕ ПОДТВЕРЖДЕНЫ (${packAudit.validBlobs} тайлов)</b>
@@ -2540,10 +2540,10 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
                 </div>
 
                 <div>
-                  <div style="font-size:10.5px;font-weight:800;color:var(--muted);margin-bottom:5px;text-transform:uppercase;">
+                  <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:5px;text-transform:uppercase;">
                     Распределение физических тайлов по масштабам (Z7 – Z18 • максимальная детализация):
                   </div>
-                  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;font-size:10.5px;">
+                  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;font-size:12px;">
                     ${zoomKeys.map(zk => {
                       const zStat = packAudit.byZoom[zk] || { count: 0, bytes: 0 };
                       const hasZ = zStat.count > 0;
@@ -2559,7 +2559,7 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
 
                 ${sampleCardsHtml ? `
                   <div>
-                    <div style="font-size:10.5px;font-weight:800;color:var(--muted);margin-bottom:5px;text-transform:uppercase;">
+                    <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:5px;text-transform:uppercase;">
                       Контрольные снимки напрямую из памяти устройства (живая выгрузка из IndexedDB):
                     </div>
                     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;">
@@ -2568,7 +2568,7 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
                   </div>
                 ` : ''}
               ` : `
-                <div style="padding:12px;background:rgba(245,158,11,0.10);border:1.5px solid var(--warn);border-radius:8px;color:var(--text);font-size:11.5px;line-height:1.45;">
+                <div style="padding:12px;background:rgba(245,158,11,0.10);border:1.5px solid var(--warn);border-radius:8px;color:var(--text);font-size:12px;line-height:1.45;">
                   <b style="color:var(--warn);display:block;margin-bottom:4px;">Нет загруженных тайлов для выбранного района</b>
                   Нажмите кнопку <b>«Скачать офлайн-карту»</b> выше для загрузки полной пирамиды масштабов <b>Z7–Z18</b>.
                 </div>
@@ -2580,7 +2580,7 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
           <div class="card" style="padding:11px 12px;background:var(--card);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <div style="font-weight:900;font-size:12.5px;color:var(--text);">Сохранённые районы в памяти (${packs.length})</div>
-              <label style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);cursor:pointer;">
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;">
                 <input type="checkbox" id="offMapShowPerimetersChk" ${_showOfflinePerimetersOnMap ? 'checked' : ''}>
                 <span>Рамки зон на карте</span>
               </label>
@@ -2588,10 +2588,10 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
             ${packs.length > 0 ? `
               <div style="display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span style="font-size:11px;font-weight:800;color:var(--muted);">Пакетная очистка места (выбрано: <b style="color:var(--text);">${selectedToDeleteCount}</b> из ${packs.length}):</span>
+                  <span style="font-size:12px;font-weight:800;color:var(--muted);">Пакетная очистка места (выбрано: <b style="color:var(--text);">${selectedToDeleteCount}</b> из ${packs.length}):</span>
                   <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                    <button type="button" class="btn btn-sm" id="offMapSelectAllBtn" style="min-height:28px;padding:2px 8px;font-size:11px;">Выбрать все</button>
-                    <button type="button" class="btn btn-sm" id="offMapClearSelBtn" style="min-height:28px;padding:2px 8px;font-size:11px;">Снять выбор</button>
+                    <button type="button" class="btn btn-sm" id="offMapSelectAllBtn" style="min-height:28px;padding:2px 8px;font-size:12px;">Выбрать все</button>
+                    <button type="button" class="btn btn-sm" id="offMapClearSelBtn" style="min-height:28px;padding:2px 8px;font-size:12px;">Снять выбор</button>
                   </div>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
@@ -2618,32 +2618,32 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
                         <div style="min-width:0;flex:1;">
                           <div style="font-weight:900;font-size:12.5px;color:var(--text);display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                             <span>${escapeHtml(pk.title)}</span>
-                            <span class="pill ${pk.radiusKm >= 100 ? 'pill-ice' : 'pill-good'}" style="font-size:10px;padding:1px 6px;">${pk.radiusKm} км</span>
+                            <span class="pill ${pk.radiusKm >= 100 ? 'pill-ice' : 'pill-good'}" style="font-size:12px;padding:1px 6px;">${pk.radiusKm} км</span>
                             <span class="pill ${realTiles > 0 ? 'pill-good' : 'pill-bad'}" style="font-size:9.5px;padding:1px 6px;">
                               ${realTiles > 0 ? `${realTiles} тайлов` : '0 тайлов'}
                             </span>
                           </div>
-                          <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+                          <div style="font-size:12px;color:var(--muted);margin-top:2px;">
                             ${modeLbl} • В памяти: <b style="color:${realTiles > 0 ? 'var(--good)' : 'var(--bad)'};">${formatBytesHuman(realBytes)}</b> • от ${dateStr}
                           </div>
                         </div>
                       </label>
                       <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-                        <button type="button" class="btn btn-sm btn-good" data-off-pack-redownload="${escapeHtml(pk.id)}" style="min-height:28px;padding:2px 9px;font-size:11px;font-weight:800;">
+                        <button type="button" class="btn btn-sm btn-good" data-off-pack-redownload="${escapeHtml(pk.id)}" style="min-height:28px;padding:2px 9px;font-size:12px;font-weight:800;">
                           Обновить
                         </button>
                         ${adminNow ? `
-                          <button type="button" class="btn btn-sm" data-off-pack-inspect="${escapeHtml(pk.id)}" style="min-height:28px;padding:2px 9px;font-size:11px;">
+                          <button type="button" class="btn btn-sm" data-off-pack-inspect="${escapeHtml(pk.id)}" style="min-height:28px;padding:2px 9px;font-size:12px;">
                             Проверить
                           </button>
                         ` : ''}
-                        <button type="button" class="btn btn-sm btn-accent" data-off-pack-goto="${escapeHtml(pk.id)}" style="min-height:28px;padding:2px 9px;font-size:11px;">
+                        <button type="button" class="btn btn-sm btn-accent" data-off-pack-goto="${escapeHtml(pk.id)}" style="min-height:28px;padding:2px 9px;font-size:12px;">
                           На карту
                         </button>
-                        <button type="button" class="btn btn-sm" data-off-pack-export="${escapeHtml(pk.id)}" style="min-height:28px;padding:2px 9px;font-size:11px;">
+                        <button type="button" class="btn btn-sm" data-off-pack-export="${escapeHtml(pk.id)}" style="min-height:28px;padding:2px 9px;font-size:12px;">
                           В файл
                         </button>
-                        <button type="button" class="btn btn-sm" data-off-pack-del-single="${escapeHtml(pk.id)}" style="min-height:28px;padding:2px 8px;font-size:11px;color:var(--bad);border-color:rgba(239,68,68,0.4);">
+                        <button type="button" class="btn btn-sm" data-off-pack-del-single="${escapeHtml(pk.id)}" style="min-height:28px;padding:2px 8px;font-size:12px;color:var(--bad);border-color:rgba(239,68,68,0.4);">
                           Удалить
                         </button>
                       </div>
@@ -2657,8 +2657,8 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
               </div>
             `}
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed var(--border);">
-              <span style="font-size:11px;color:var(--muted);">Обмен картами с напарником без интернета (.klevmap):</span>
-              <label class="btn btn-sm" style="cursor:pointer;margin:0;min-height:30px;padding:3px 10px;font-size:11px;">
+              <span style="font-size:12px;color:var(--muted);">Обмен картами с напарником без интернета (.klevmap):</span>
+              <label class="btn btn-sm" style="cursor:pointer;margin:0;min-height:30px;padding:3px 10px;font-size:12px;">
                 Загрузить карту из файла
                 <input type="file" id="offMapImportFileInput" accept=".json,.klevmap,application/json,*/*" style="display:none;">
               </label>
@@ -4095,7 +4095,7 @@ export function openSaveSpotModal(defaultCat = 'bite') {
         <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" fill="rgba(239,68,68,0.22)" stroke="#ef4444" stroke-width="1.9"/><circle cx="12" cy="11" r="2.3" fill="#ef4444"/></svg> Координаты: <b>${s.lat.toFixed(4)}°N, ${s.lon.toFixed(4)}°E</b> • Глубина: <b>~${s.depth.toFixed(1)} м</b>
       </div>
       <div>
-        <label style="display:block;font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:5px;">1. ВЫБЕРИТЕ ТИП ТОЧКИ НА КАРТЕ:</label>
+        <label style="display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:5px;">1. ВЫБЕРИТЕ ТИП ТОЧКИ НА КАРТЕ:</label>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px;" id="spotCatPickerGrid">
           ${Object.values(SPOT_CATEGORIES).map(cat => `
             <button type="button" class="btn btn-sm ${cat.id === 'bite' ? 'btn-accent' : ''}" data-pick-spot-cat="${cat.id}" style="justify-content:flex-start;min-height:40px;font-size:12px;">
@@ -4105,7 +4105,7 @@ export function openSaveSpotModal(defaultCat = 'bite') {
         </div>
       </div>
       <div>
-        <label for="saveSpotCustomNameInp" style="display:block;font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:4px;">2. НАЗВАНИЕ ТОЧКИ / ОРИЕНТИР:</label>
+        <label for="saveSpotCustomNameInp" style="display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px;">2. НАЗВАНИЕ ТОЧКИ / ОРИЕНТИР:</label>
         <input type="text" id="saveSpotCustomNameInp" class="input" value="${escapeHtml(defName)}" maxlength="64" placeholder="Например: Бровка у коряги, Слип у моста...">
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;">
@@ -4694,7 +4694,7 @@ export function promptLoadedTrackStartChoice(trackObj, onAfterAction = null) {
         <div style="padding:11px 12px;background:var(--panel);border:1.5px solid var(--accent);border-radius:var(--r-sm);display:flex;flex-direction:column;gap:6px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <span style="font-weight:900;font-size:14px;color:var(--text);">Трек: «${escapeHtml(trkTitle)}»</span>
-            <span class="pill pill-good" style="font-size:11.5px;font-weight:800;">${formatExactRouteDistanceRu(totalKm, 10)}</span>
+            <span class="pill pill-good" style="font-size:12px;font-weight:800;">${formatExactRouteDistanceRu(totalKm, 10)}</span>
           </div>
           <div style="display:grid;grid-template-columns:1fr;gap:4px;font-size:12px;color:var(--text);padding-top:4px;border-top:1px dashed var(--border);">
             <div><b style="color:#10b981;">Старт (А):</b> <code style="font-weight:800;">${curStart.lat.toFixed(5)}°N, ${curStart.lon.toFixed(5)}°E</code></div>
@@ -4704,12 +4704,12 @@ export function promptLoadedTrackStartChoice(trackObj, onAfterAction = null) {
         </div>
 
         <div style="display:flex;flex-direction:column;gap:6px;">
-          <div style="font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;">Направление движения по треку:</div>
+          <div style="font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;">Направление движения по треку:</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
-            <button type="button" class="btn btn-sm ${direction === 'forward' ? 'btn-accent' : ''}" data-trk-dir-btn="forward" style="min-height:38px;font-size:11.5px;font-weight:800;justify-content:center;">
+            <button type="button" class="btn btn-sm ${direction === 'forward' ? 'btn-accent' : ''}" data-trk-dir-btn="forward" style="min-height:38px;font-size:12px;font-weight:800;justify-content:center;">
               Прямое: Старт А -> Финиш Б
             </button>
-            <button type="button" class="btn btn-sm ${direction === 'reverse' ? 'btn-accent' : ''}" data-trk-dir-btn="reverse" style="min-height:38px;font-size:11.5px;font-weight:800;justify-content:center;">
+            <button type="button" class="btn btn-sm ${direction === 'reverse' ? 'btn-accent' : ''}" data-trk-dir-btn="reverse" style="min-height:38px;font-size:12px;font-weight:800;justify-content:center;">
               Обратное: Финиш Б -> Старт А
             </button>
           </div>
@@ -4976,22 +4976,22 @@ export function ensureRoutePermissionsBeforeAction(actionLabel, onProceed) {
       <div style="padding:10px 12px;background:var(--panel);border:1.5px solid var(--accent);border-radius:var(--r-sm);color:var(--text);">
         Для безотказной работы функции <b>«${escapeHtml(actionLabel)}»</b> в фоновом режиме и при выключенном экране активируйте недостающие системные разрешения (в дальнейшем они доступны в разделе <b>Настройки -> 3. Приложение и Звук</b>):
       </div>
-      <div style="display:flex;flex-direction:column;gap:6px;font-size:11.5px;">
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
         ${!perms.sysGpsEnabled ? `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border:1px solid var(--border);border-radius:6px;">
-            <div><b>1. Системная геолокация (GPS/ГЛОНАСС)</b><div style="font-size:10.5px;color:var(--warn);">Требуется включить точный GPS</div></div>
+            <div><b>1. Системная геолокация (GPS/ГЛОНАСС)</b><div style="font-size:12px;color:var(--warn);">Требуется включить точный GPS</div></div>
             <button type="button" class="btn btn-sm" id="ftPermGpsBtn">Включить GPS</button>
           </div>
         ` : ''}
         ${!perms.bgLocGranted ? `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border:1px solid var(--border);border-radius:6px;">
-            <div><b>2. Фоновый режим геолокации</b><div style="font-size:10.5px;color:var(--muted);">Запись пути и голосовое ведение при погашенном экране</div></div>
+            <div><b>2. Фоновый режим геолокации</b><div style="font-size:12px;color:var(--muted);">Запись пути и голосовое ведение при погашенном экране</div></div>
             <button type="button" class="btn btn-sm btn-accent" id="ftPermBgBtn">Разрешить фон</button>
           </div>
         ` : ''}
         ${!perms.batteryUnrestricted ? `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border:1px solid var(--border);border-radius:6px;">
-            <div><b>3. Отключение экономии батареи</b><div style="font-size:10.5px;color:var(--warn);">Чтобы система не останавливала трекер в лесу/на воде</div></div>
+            <div><b>3. Отключение экономии батареи</b><div style="font-size:12px;color:var(--warn);">Чтобы система не останавливала трекер в лесу/на воде</div></div>
             <button type="button" class="btn btn-sm btn-good" id="ftPermBatBtn">Снять экономию</button>
           </div>
         ` : ''}
@@ -5210,7 +5210,7 @@ export function openNavigateToSpotChoiceModal({ lat, lon, title = 'Точка л
     <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--fs-sm);line-height:1.45;">
       <div style="padding:10px 12px;background:var(--panel);border:1.5px solid var(--accent);border-radius:var(--r-sm);">
         <div style="font-weight:900;font-size:13.5px;color:var(--text);">${escapeHtml(categoryLabel)}: «${escapeHtml(title)}»</div>
-        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">
           Координаты: <b>${destLat.toFixed(5)}°N, ${destLon.toFixed(5)}°E</b> • Дистанция по прямой: <b id="navChoiceDirectDistLbl">${formatExactRouteDistanceRu(directDistKm, 10)}</b>
         </div>
         ${(() => {
@@ -5218,7 +5218,7 @@ export function openNavigateToSpotChoiceModal({ lat, lon, title = 'Точка л
             ? window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__(_arcTransportMode || 'car')
             : null;
           if (!mHaz || !mHaz.hasHazards || !mHaz.summaryText) return '';
-          return `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:${mHaz.severity === 'bad' ? 'rgba(239,68,68,0.16)' : 'rgba(245,158,11,0.14)'};border:1px solid ${mHaz.severity === 'bad' ? 'var(--bad)' : 'var(--warn)'};color:${mHaz.severity === 'bad' ? 'var(--bad)' : 'var(--warn)'};font-size:11.5px;font-weight:800;">Погодная сводка по маршруту: ${escapeHtml(mHaz.summaryText)}</div>`;
+          return `<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:${mHaz.severity === 'bad' ? 'rgba(239,68,68,0.16)' : 'rgba(245,158,11,0.14)'};border:1px solid ${mHaz.severity === 'bad' ? 'var(--bad)' : 'var(--warn)'};color:${mHaz.severity === 'bad' ? 'var(--bad)' : 'var(--warn)'};font-size:12px;font-weight:800;">Погодная сводка по маршруту: ${escapeHtml(mHaz.summaryText)}</div>`;
         })()}
       </div>
 
@@ -5228,7 +5228,7 @@ export function openNavigateToSpotChoiceModal({ lat, lon, title = 'Точка л
           <div style="font-weight:900;font-size:13px;color:var(--good);">
             1. Ведение до точки по нашей карте (с привязкой к дорогам/тропам и голосом)
           </div>
-          <div style="font-size:11.5px;color:var(--muted);">
+          <div style="font-size:12px;color:var(--muted);">
             Маршрут строится с точной привязкой к дорогам и тропам (шаг сегментов 10 м), определяет дистанцию с точностью до 10 м и ведёт голосом без сброса записываемого пути.
           </div>
           <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;font-weight:800;color:var(--text);">
@@ -6373,7 +6373,7 @@ function _updateActiveRouteOnScreenHud() {
         <div style="font-weight:900;font-size:13px;color:var(--text);">
           ${escapeHtml(trk.title || 'Активный маршрут')}
         </div>
-        <span class="pill ${navState && navState.offTrackMeters >= 45 ? 'pill-bad' : 'pill-good'}" style="font-size:10.5px;font-weight:800;">
+        <span class="pill ${navState && navState.offTrackMeters >= 45 ? 'pill-bad' : 'pill-good'}" style="font-size:12px;font-weight:800;">
           ${isNav ? `Осталось: ${formatExactRouteDistanceRu(remKm, 10)}` : `Записано: ${formatExactRouteDistanceRu(walkedKm, 10)}`}
         </span>
       </div>
@@ -6384,21 +6384,21 @@ function _updateActiveRouteOnScreenHud() {
             : (trk.lastTurnText ? `${escapeHtml(trk.lastTurnText)} • Курс на ${dirWord} (${navState?.bearingDeg || 0}°)` : `Двигайтесь по маршруту на ${dirWord} (${navState?.bearingDeg || 0}°) • Пройдено: ${formatExactRouteDistanceRu(walkedKm, 10)}`)}
         </div>
       ` : `
-        <div style="font-size:11.5px;color:var(--muted);">
+        <div style="font-size:12px;color:var(--muted);">
           Фоновая запись GPS и привязка к дорогам активны • Точек: <b>${pts.length}</b> • Точность: <b>±${_liveGpsFix.hasRealFix ? _liveGpsFix.acc : 10} м</b>
         </div>
       `}
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
-        <button type="button" class="btn btn-sm ${isVoiceGuidanceScreenEnabled() ? 'btn-good' : ''}" id="hudToggleScreenVoiceBtn" style="min-height:34px;font-size:11px;font-weight:800;justify-content:center;">
+        <button type="button" class="btn btn-sm ${isVoiceGuidanceScreenEnabled() ? 'btn-good' : ''}" id="hudToggleScreenVoiceBtn" style="min-height:34px;font-size:12px;font-weight:800;justify-content:center;">
           Звук на экране: ${isVoiceGuidanceScreenEnabled() ? 'ВКЛ' : 'ВЫКЛ'}
         </button>
-        <button type="button" class="btn btn-sm ${isVoiceGuidanceBackgroundEnabled() ? 'btn-accent' : ''}" id="hudToggleBgVoiceBtn" style="min-height:34px;font-size:11px;font-weight:800;justify-content:center;">
+        <button type="button" class="btn btn-sm ${isVoiceGuidanceBackgroundEnabled() ? 'btn-accent' : ''}" id="hudToggleBgVoiceBtn" style="min-height:34px;font-size:12px;font-weight:800;justify-content:center;">
           Звук в фоне: ${isVoiceGuidanceBackgroundEnabled() ? 'ВКЛ' : 'ВЫКЛ'}
         </button>
-        <button type="button" class="btn btn-sm" id="hudTestVoiceBtn" style="min-height:34px;font-size:11px;font-weight:800;justify-content:center;">
+        <button type="button" class="btn btn-sm" id="hudTestVoiceBtn" style="min-height:34px;font-size:12px;font-weight:800;justify-content:center;">
           Проверить голос
         </button>
-        <button type="button" class="btn btn-sm" id="hudStopRouteBtn" style="min-height:34px;font-size:11px;font-weight:800;justify-content:center;color:var(--bad);border-color:rgba(239,68,68,0.45);">
+        <button type="button" class="btn btn-sm" id="hudStopRouteBtn" style="min-height:34px;font-size:12px;font-weight:800;justify-content:center;color:var(--bad);border-color:rgba(239,68,68,0.45);">
           Завершить маршрут
         </button>
       </div>
@@ -6506,7 +6506,7 @@ function renderPhase3TrackOnMap() {
           className: 'klev-p3-start-pin',
           iconSize: [26, 26],
           iconAnchor: [13, 13],
-          html: `<div class="klev-map-pin-rot-inner" title="Старт (А)" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:26px;height:26px;border-radius:999px;background:#10b981;border:2.5px solid #ffffff;color:#ffffff;font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.6);">${isGpsApproachStart ? 'GPS' : 'А'}</div>`
+          html: `<div class="klev-map-pin-rot-inner" title="Старт (А)" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:26px;height:26px;border-radius:999px;background:#10b981;border:2.5px solid #ffffff;color:#ffffff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.6);">${isGpsApproachStart ? 'GPS' : 'А'}</div>`
         })
       }).bindPopup(
         `<b>${isGpsApproachStart ? 'Старт подхода (Мой GPS)' : 'Старт (А)'}:</b> ${escapeHtml(trkTitle)}<br>` +
@@ -6538,7 +6538,7 @@ function renderPhase3TrackOnMap() {
           className: 'klev-p3-track-entry-pin',
           iconSize: [28, 28],
           iconAnchor: [14, 14],
-          html: `<div class="klev-map-pin-rot-inner" title="Старт трека (А)" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:28px;height:28px;border-radius:999px;background:#f59e0b;border:2.5px solid #ffffff;color:#ffffff;font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.65);">А</div>`
+          html: `<div class="klev-map-pin-rot-inner" title="Старт трека (А)" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:28px;height:28px;border-radius:999px;background:#f59e0b;border:2.5px solid #ffffff;color:#ffffff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.65);">А</div>`
         })
       }).bindPopup(
         `<b>Старт трека (А):</b> ${escapeHtml(trkTitle)}<br>` +
@@ -6557,7 +6557,7 @@ function renderPhase3TrackOnMap() {
           className: 'klev-p3-finish-pin',
           iconSize: [26, 26],
           iconAnchor: [13, 13],
-          html: `<div class="klev-map-pin-rot-inner" title="Финиш (Б)" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:26px;height:26px;border-radius:999px;background:#0ea5e9;border:2.5px solid #ffffff;color:#ffffff;font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.6);">Б</div>`
+          html: `<div class="klev-map-pin-rot-inner" title="Финиш (Б)" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:26px;height:26px;border-radius:999px;background:#0ea5e9;border:2.5px solid #ffffff;color:#ffffff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.6);">Б</div>`
         })
       }).bindPopup(
         `<b>Финиш (Б):</b> ${escapeHtml(trkTitle)}<br>` +
@@ -6649,18 +6649,18 @@ export function openPhase3RoutesModal(container = null) {
             <span style="font-weight:900;font-size:12.5px;color:${isStrongLock ? 'var(--good)' : 'var(--warn)'};">
               Спутники GPS / ГЛОНАСС: ${ _liveGpsFix.hasRealFix ? `${satsUsed} в работе (видно ${satsVis})` : 'Поиск спутников...' }
             </span>
-            <span class="pill ${isStrongLock ? 'pill-good' : 'pill-warn'}" style="font-size:10.5px;font-weight:800;">
+            <span class="pill ${isStrongLock ? 'pill-good' : 'pill-warn'}" style="font-size:12px;font-weight:800;">
               ${ gpsAcc !== null ? `Точность ±${gpsAcc} м` : 'Ожидание сигнала' }
             </span>
           </div>
-          <div style="font-size:11.5px;color:var(--muted);line-height:1.38;">
+          <div style="font-size:12px;color:var(--muted);line-height:1.38;">
             ${ isStrongLock
               ? `Уверенный захват (${satsUsed} спутников, ±${gpsAcc} м): ваши точные координаты (${_liveGpsFix.lat.toFixed(5)}°N, ${_liveGpsFix.lon.toFixed(5)}°E) готовы к записи пути с точностью до метра.`
               : `Для точной записи маршрута рекомендуется связь с 8–12 спутниками (сейчас: ${satsUsed}, погрешность ${gpsAcc !== null ? '±' + gpsAcc + ' м' : 'не определена'}). Нажмите «Обновить захват GPS» на открытом воздухе перед стартом.` }
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px dashed var(--border);">
 <span>Запись точного трека GPS (шаг от 0.8 м, без притягивания к дорогам)</span>
-            <button type="button" class="btn btn-sm" id="p3RefreshGpsLockBtn" style="min-height:28px;padding:2px 9px;font-size:11px;font-weight:800;">
+            <button type="button" class="btn btn-sm" id="p3RefreshGpsLockBtn" style="min-height:28px;padding:2px 9px;font-size:12px;font-weight:800;">
               Обновить захват GPS
             </button>
           </div>
@@ -6671,7 +6671,7 @@ export function openPhase3RoutesModal(container = null) {
             <div style="font-weight:900;color:var(--bad);font-size:13px;">
               Внимание: слабая связь со спутниками (${satsUsed} спутн., точность ${gpsAcc !== null ? '±' + gpsAcc + ' м' : 'низкая'})!
             </div>
-            <div style="font-size:11.5px;color:var(--text);line-height:1.4;">
+            <div style="font-size:12px;color:var(--text);line-height:1.4;">
               Для чистой записи тропы без скачков требуется минимум 8–12 спутников и точность до ±15 м. При слабом сигнале маршрут может записаться некорректно.
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -6687,7 +6687,7 @@ export function openPhase3RoutesModal(container = null) {
             <span style="font-weight:900;font-size:14px;color:${trk?.returnMode === 'lost_emergency' ? 'var(--bad)' : 'var(--warn)'};">
               ${trk?.returnMode === 'lost_emergency' ? 'АКТИВЕН РЕЖИМ «Я ПОТЕРЯЛСЯ — ВОЗВРАТ К СТАРТУ»' : 'Запись маршрута в фоне и возврат по следу'}
             </span>
-            <span class="pill ${trk ? 'pill-good' : 'pill-neutral'}" style="font-size:10.5px;">
+            <span class="pill ${trk ? 'pill-good' : 'pill-neutral'}" style="font-size:12px;">
               ${trk ? (isRet ? 'Ведение назад по тропе' : 'Идёт запись (шаг 1.5 м)') : 'Ожидание'}
             </span>
           </div>
@@ -6699,19 +6699,19 @@ export function openPhase3RoutesModal(container = null) {
           ${trk ? `
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0;padding:8px;background:var(--card);border:1px solid var(--border);border-radius:8px;text-align:center;">
               <div>
-                <div style="font-size:10px;color:var(--muted);">${isRet ? 'ДЛИНА ТРОПЫ' : 'ПРОЙДЕНО'}</div>
+                <div style="font-size:12px;color:var(--muted);">${isRet ? 'ДЛИНА ТРОПЫ' : 'ПРОЙДЕНО'}</div>
                 <div style="font-weight:900;font-size:13px;color:var(--accent);">${formatExactRouteDistanceRu(trk.recordedDistKm || trk.totalDistKm || 0, 10)}</div>
               </div>
               <div>
-                <div style="font-size:10px;color:var(--muted);">ОСТАЛОСЬ ПО ТРОПЕ</div>
+                <div style="font-size:12px;color:var(--muted);">ОСТАЛОСЬ ПО ТРОПЕ</div>
                 <div style="font-weight:900;font-size:13px;color:var(--good);">${formatExactRouteDistanceRu(distToStartKm, 10)}</div>
               </div>
               <div>
-                <div style="font-size:10px;color:var(--muted);">КУРС ПО ТРОПЕ НАЗАД</div>
+                <div style="font-size:12px;color:var(--muted);">КУРС ПО ТРОПЕ НАЗАД</div>
                 <div style="font-weight:900;font-size:13px;color:var(--warn);">${bearingToStart}° (${compassToStart.split(' ')[0]})</div>
               </div>
             </div>
-            <div style="font-size:11.5px;color:var(--text);margin-bottom:8px;">
+            <div style="font-size:12px;color:var(--text);margin-bottom:8px;">
               Точка старта: <b>${escapeHtml(trk.startLabel)}</b> • Точек следа: <b>${trk.points.length}</b> ${isRet ? `• Отклонение от тропы: <b>${navState?.offTrackMeters || 0} м</b>` : ''}
             </div>
           ` : `
@@ -6744,7 +6744,7 @@ export function openPhase3RoutesModal(container = null) {
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
             <div style="min-width:0;flex:1;">
               <div style="font-size:12.5px;font-weight:800;color:var(--text);">Голосовое сопровождение на экране</div>
-              <div style="font-size:11px;color:var(--muted);">Повороты, сход с маршрута, прибытие</div>
+              <div style="font-size:12px;color:var(--muted);">Повороты, сход с маршрута, прибытие</div>
             </div>
             <label class="klev-switch" aria-label="Голосовое сопровождение на экране">
               <input type="checkbox" id="p3ToggleVoiceGuidanceChk" ${isVoiceGuidanceScreenEnabled() ? 'checked' : ''}>
@@ -6752,12 +6752,12 @@ export function openPhase3RoutesModal(container = null) {
             </label>
           </div>
           <div>
-            <button type="button" class="pill-btn" id="p3TestVoiceModalBtn" style="min-height:30px;padding:4px 12px;font-size:11.5px;font-weight:800;">Проверить звук</button>
+            <button type="button" class="pill-btn" id="p3TestVoiceModalBtn" style="min-height:30px;padding:4px 12px;font-size:12px;font-weight:800;">Проверить звук</button>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:8px;border-top:1px dashed var(--border);">
             <div style="min-width:0;flex:1;">
               <div style="font-size:12.5px;font-weight:800;color:var(--accent);">Звуковое сопровождение в фоне</div>
-              <div style="font-size:11px;color:var(--muted);">Когда приложение свёрнуто или экран погашен</div>
+              <div style="font-size:12px;color:var(--muted);">Когда приложение свёрнуто или экран погашен</div>
             </div>
             <label class="klev-switch" aria-label="Звуковое сопровождение в фоне">
               <input type="checkbox" id="p3ToggleBgVoiceGuidanceChk" ${isVoiceGuidanceBackgroundEnabled() ? 'checked' : ''}>
@@ -6780,7 +6780,7 @@ export function openPhase3RoutesModal(container = null) {
             <input type="file" id="p3ImportTrackFileInput" accept=".gpx,.bin,.gpx.bin,.kml,.kmz,.geojson,.json,.xml,.trk,.plt,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/octet-stream,*/*" style="display:none;">
           </div>
           ${savedRoutes.length === 0 ? `
-            <div style="font-size:11.5px;color:var(--muted);">У вас пока нет сохранённых или загруженных маршрутов.</div>
+            <div style="font-size:12px;color:var(--muted);">У вас пока нет сохранённых или загруженных маршрутов.</div>
           ` : `
             <div style="display:flex;flex-direction:column;gap:7px;max-height:220px;overflow-y:auto;">
               ${savedRoutes.map(rt => {
@@ -6799,15 +6799,15 @@ export function openPhase3RoutesModal(container = null) {
                   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
                     <div style="min-width:0;flex:1;">
                       <div style="font-weight:800;font-size:12.5px;color:var(--text);">${escapeHtml(rt.title || rt.name || 'Маршрут')}</div>
-                      <div style="font-size:11.5px;color:var(--muted);">${formatExactRouteDistanceRu(rt.totalDistKm || 0, 10)} • Точек: ${ptsList.length}</div>
-                      ${coordsInfo ? `<div style="font-size:11px;color:var(--accent);font-family:monospace;margin-top:2px;">${escapeHtml(coordsInfo)}</div>` : ''}
+                      <div style="font-size:12px;color:var(--muted);">${formatExactRouteDistanceRu(rt.totalDistKm || 0, 10)} • Точек: ${ptsList.length}</div>
+                      ${coordsInfo ? `<div style="font-size:12px;color:var(--accent);font-family:monospace;margin-top:2px;">${escapeHtml(coordsInfo)}</div>` : ''}
                     </div>
                   </div>
                   <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
-                    <button type="button" class="btn btn-sm btn-good" data-start-saved-route="${escapeHtml(rt.id)}" style="min-height:30px;padding:3px 9px;font-size:11.5px;font-weight:800;">Старт по треку</button>
-                    <button type="button" class="btn btn-sm btn-accent" data-load-saved-route="${escapeHtml(rt.id)}" style="min-height:30px;padding:3px 9px;font-size:11.5px;font-weight:800;">Вести назад</button>
-                    <button type="button" class="btn btn-sm" data-export-saved-route-gpx="${escapeHtml(rt.id)}" style="min-height:30px;padding:3px 8px;font-size:11.5px;font-weight:800;">GPX</button>
-                    <button type="button" class="btn btn-sm" data-del-saved-route="${escapeHtml(rt.id)}" style="min-height:30px;padding:3px 8px;font-size:11.5px;font-weight:800;color:var(--bad);margin-left:auto;">Удалить</button>
+                    <button type="button" class="btn btn-sm btn-good" data-start-saved-route="${escapeHtml(rt.id)}" style="min-height:30px;padding:3px 9px;font-size:12px;font-weight:800;">Старт по треку</button>
+                    <button type="button" class="btn btn-sm btn-accent" data-load-saved-route="${escapeHtml(rt.id)}" style="min-height:30px;padding:3px 9px;font-size:12px;font-weight:800;">Вести назад</button>
+                    <button type="button" class="btn btn-sm" data-export-saved-route-gpx="${escapeHtml(rt.id)}" style="min-height:30px;padding:3px 8px;font-size:12px;font-weight:800;">GPX</button>
+                    <button type="button" class="btn btn-sm" data-del-saved-route="${escapeHtml(rt.id)}" style="min-height:30px;padding:3px 8px;font-size:12px;font-weight:800;color:var(--bad);margin-left:auto;">Удалить</button>
                   </div>
                 </div>
                 `;
@@ -7136,9 +7136,9 @@ function renderMapOverlays(stateObj = null) {
         const catObj = SPOT_CATEGORIES[pt.catKey] || SPOT_CATEGORIES.slip;
         const canDelSpotOnMap = Boolean(pt.mine || (typeof window !== 'undefined' && window.__KLEV_ADMIN_CONTOUR__ === true && Boolean(ident.isOwner)));
         const delOrHideBtn = pt.isSavedSpot
-          ? `<button type="button" class="btn btn-sm" data-popup-del-spot="${escapeHtml(pt.id)}" style="margin-top:5px;min-height:28px;padding:3px 9px;border-color:#ef4444;background:#ef4444;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">Удалить закладку</button>`
+          ? `<button type="button" class="btn btn-sm" data-popup-del-spot="${escapeHtml(pt.id)}" style="margin-top:5px;min-height:28px;padding:3px 9px;border-color:#ef4444;background:#ef4444;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">Удалить закладку</button>`
           : (canDelSpotOnMap
-              ? `<button type="button" class="btn btn-sm" data-popup-del-circle="${escapeHtml(pt.id)}" style="margin-top:5px;min-height:28px;padding:3px 9px;border-color:#ef4444;background:#ef4444;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">Удалить точку</button>`
+              ? `<button type="button" class="btn btn-sm" data-popup-del-circle="${escapeHtml(pt.id)}" style="margin-top:5px;min-height:28px;padding:3px 9px;border-color:#ef4444;background:#ef4444;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">Удалить точку</button>`
               : "");
         let marker;
         if (typeof L.divIcon === 'function' && typeof L.marker === 'function') {
@@ -7176,7 +7176,7 @@ function renderMapOverlays(stateObj = null) {
         } else if (showDepth || showClip) {
           detailLine = `<span class="klev-popup-detail">${showDepth ? `Глубина: ${pt.depth} м` : ''}${showDepth && showClip ? ' • ' : ''}${showClip ? `Клипса: ${pt.clipMeters} м` : ''}</span><br>`;
         }
-        const navRouteBtn = `<button type="button" class="btn btn-sm btn-good" data-popup-nav-spot="1" data-nav-lat="${pt.lat}" data-nav-lon="${pt.lon}" data-nav-title="${escapeHtml(pt.name)}" data-nav-cat="${escapeHtml(catObj.short)}" style="margin-top:5px;margin-right:5px;min-height:28px;padding:3px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">Маршрут до точки</button>`;
+        const navRouteBtn = `<button type="button" class="btn btn-sm btn-good" data-popup-nav-spot="1" data-nav-lat="${pt.lat}" data-nav-lon="${pt.lon}" data-nav-title="${escapeHtml(pt.name)}" data-nav-cat="${escapeHtml(catObj.short)}" style="margin-top:5px;margin-right:5px;min-height:28px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;">Маршрут до точки</button>`;
         if (_bathymetryLayerEnabled && Number(pt.depth) > 0 && (pt.catKey === 'bite' || pt.catKey === 'snag' || pt.isBathymetryPoint)) {
           const dVal = Number(pt.depth);
           const bathyCol = dVal >= 8 ? '#1d4ed8' : (dVal >= 4 ? '#0284c7' : '#38bdf8');
@@ -7194,7 +7194,7 @@ function renderMapOverlays(stateObj = null) {
           `<div style="font-size:12.5px;line-height:1.45;">` +
           `<b style="color:${catObj.color};">${catObj.icon} ${escapeHtml(catObj.short)}:</b> <span class="klev-popup-title">${escapeHtml(pt.name)}</span><br>` +
           detailLine +
-          `<span class="klev-popup-sub" style="font-size:11px;">${pt.isSavedSpot ? 'Личная закладка' : `Общая точка (${escapeHtml(pt.au)})`}</span><br>` +
+          `<span class="klev-popup-sub" style="font-size:12px;">${pt.isSavedSpot ? 'Личная закладка' : `Общая точка (${escapeHtml(pt.au)})`}</span><br>` +
           `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">${navRouteBtn}${delOrHideBtn}</div></div>`
         );
         overlayLayerGroup.addLayer(marker);
@@ -7230,7 +7230,7 @@ function renderMapOverlays(stateObj = null) {
             zIndexOffset: 950,
             icon: L.divIcon({
               className: 'klev-thematic-cluster-icon',
-              html: `<div class="klev-map-pin-rot-inner" title="Точек: ${count} (нажмите для приближения < 1 км/см)" style="width:26px;height:26px;border-radius:50%;background:rgba(15,23,42,0.88);border:2px solid ${firstCat.color};color:#fff;font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.5);cursor:pointer;transform:rotate(${(-_mapRotCur).toFixed(2)}deg);">${count}</div>`,
+              html: `<div class="klev-map-pin-rot-inner" title="Точек: ${count} (нажмите для приближения < 1 км/см)" style="width:26px;height:26px;border-radius:50%;background:rgba(15,23,42,0.88);border:2px solid ${firstCat.color};color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.5);cursor:pointer;transform:rotate(${(-_mapRotCur).toFixed(2)}deg);">${count}</div>`,
               iconSize: [26, 26],
               iconAnchor: [13, 13]
             })
@@ -7270,7 +7270,7 @@ function renderMapOverlays(stateObj = null) {
       : `<span style="color:#38bdf8;font-weight:800;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"12\" cy=\"12\" r=\"9\" stroke=\"currentColor\" stroke-width=\"1.8\"/><path d=\"M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18\" stroke=\"currentColor\" stroke-width=\"1.6\"/></svg> Чужая</span>`;
     const canDelCircleOnMap = Boolean(mine || (typeof window !== 'undefined' && window.__KLEV_ADMIN_CONTOUR__ === true && Boolean(ident.isOwner)));
     const actionBtnHtml = canDelCircleOnMap
-      ? `<button type="button" class="btn btn-sm" data-popup-del-circle="${escapeHtml(item.id)}" style="margin-top:5px;min-height:28px;padding:3px 9px;border-color:#ef4444;background:#ef4444;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> Удалить точку</button>`
+      ? `<button type="button" class="btn btn-sm" data-popup-del-circle="${escapeHtml(item.id)}" style="margin-top:5px;min-height:28px;padding:3px 9px;border-color:#ef4444;background:#ef4444;color:#fff;font-size:12px;font-weight:800;cursor:pointer;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> Удалить точку</button>`
       : "";
     const isFocused = (_focusedCircleId && String(_focusedCircleId) === String(item.id));
     if (item.sos) {
@@ -7295,7 +7295,7 @@ function renderMapOverlays(stateObj = null) {
         `<b>Причина SOS:</b> <span style="color:#fca5a5;font-weight:800;">«${escapeHtml(cleanSosReason)}»</span><br>` +
         `<b>Отправитель:</b> ${escapeHtml(item.au || "Рыболов")} (${escapeHtml(item.fid || "")}) • ${sosTimeStr}` +
         `</div>` +
-        `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;"><button type="button" class="btn btn-sm btn-good" data-popup-nav-spot="1" data-nav-lat="${item.lat}" data-nav-lon="${item.lon}" data-nav-title="${escapeHtml('SOS: ' + (item.wn || item.lb || 'Сигнал помощи'))}" data-nav-cat="SOS" style="margin-top:5px;margin-right:5px;min-height:28px;padding:3px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">Маршрут до точки</button>${actionBtnHtml}</div></div>`;
+        `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;"><button type="button" class="btn btn-sm btn-good" data-popup-nav-spot="1" data-nav-lat="${item.lat}" data-nav-lon="${item.lon}" data-nav-title="${escapeHtml('SOS: ' + (item.wn || item.lb || 'Сигнал помощи'))}" data-nav-cat="SOS" style="margin-top:5px;margin-right:5px;min-height:28px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;">Маршрут до точки</button>${actionBtnHtml}</div></div>`;
       sosMarker.bindPopup(sosPopupHtml);
       overlayLayerGroup.addLayer(sosMarker);
       _circleLayersMap.set(item.id, sosMarker);
@@ -7333,8 +7333,8 @@ function renderMapOverlays(stateObj = null) {
         `<svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" fill="rgba(56,189,248,0.22)" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Напарник: <b>${escapeHtml(item.au || "Экипаж")}</b><br>` +
         `<svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 2" stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round"/></svg> Статус: <b>${item.isExpedition && item.expStart && item.expEnd ? `Экспедиция (${escapeHtml(item.expStart)}..${escapeHtml(item.expEnd)}) • Сохранено навсегда` : (isLinkActive ? `Ссылка активна ~${hrsLeft} ч • Точка сохранена навсегда` : 'Точка экипажа сохранена навсегда')}</b><br>` +
         (item.nt ? `<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" fill="rgba(56,189,248,0.18)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> «${escapeHtml(item.nt)}»<br>` : "") +
-        (cKey ? `<button type="button" class="btn btn-sm btn-good" data-popup-crew-chat="${escapeHtml(cKey)}" data-popup-open-crew-chat="${escapeHtml(cKey)}" style="margin-top:6px;min-height:28px;padding:3px 10px;font-size:11.5px;font-weight:800;cursor:pointer;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" fill="rgba(56,189,248,0.18)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Чат экипажа (${escapeHtml(cKey)})</button><br>` : "") +
-        (isMobileOrTabletMapMode() ? `<button type="button" class="btn btn-sm btn-accent" data-popup-nav-spot="1" data-nav-lat="${item.lat}" data-nav-lon="${item.lon}" data-nav-title="${escapeHtml(item.wn || item.lb || 'Точка экипажа')}" data-nav-cat="Экипаж" style="margin-top:5px;margin-right:5px;min-height:28px;padding:3px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">Маршрут до точки</button>` : "") + `${actionBtnHtml}</div>`;
+        (cKey ? `<button type="button" class="btn btn-sm btn-good" data-popup-crew-chat="${escapeHtml(cKey)}" data-popup-open-crew-chat="${escapeHtml(cKey)}" style="margin-top:6px;min-height:28px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" fill="rgba(56,189,248,0.18)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Чат экипажа (${escapeHtml(cKey)})</button><br>` : "") +
+        (isMobileOrTabletMapMode() ? `<button type="button" class="btn btn-sm btn-accent" data-popup-nav-spot="1" data-nav-lat="${item.lat}" data-nav-lon="${item.lon}" data-nav-title="${escapeHtml(item.wn || item.lb || 'Точка экипажа')}" data-nav-cat="Экипаж" style="margin-top:5px;margin-right:5px;min-height:28px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;">Маршрут до точки</button>` : "") + `${actionBtnHtml}</div>`;
       crewZone.bindPopup(crewPopupHtml);
       crewMarker.bindPopup(crewPopupHtml);
       overlayLayerGroup.addLayer(crewZone);
@@ -7386,7 +7386,7 @@ function renderMapOverlays(stateObj = null) {
       ].filter(pt => calcHaversineKm(centerLat, centerLon, pt.lat, pt.lon) <= (decay.radiusKm + 0.6));
       const innerPointsHtml = overlappingPoints.length > 0
         ? `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(15,23,42,0.55);border:1px solid rgba(56,189,248,0.35);">` +
-          `<div style="font-size:11.5px;font-weight:900;color:#38bdf8;margin-bottom:4px;">Точки внутри этого гексагона (${overlappingPoints.length}):</div>` +
+          `<div style="font-size:12px;font-weight:900;color:#38bdf8;margin-bottom:4px;">Точки внутри этого гексагона (${overlappingPoints.length}):</div>` +
           overlappingPoints.map(pt => {
             const ptLbl = pt.sos
               ? `SOS: ${escapeHtml(pt.wn || pt.lb || "Сигнал помощи")}`
@@ -7394,21 +7394,21 @@ function renderMapOverlays(stateObj = null) {
                   ? `${escapeHtml((SPOT_CATEGORIES[pt.cat] || SPOT_CATEGORIES.slip).short)}: ${escapeHtml(pt.wn || pt.fn || pt.lb || "Точка")}`
                   : `Экипаж <code>${escapeHtml(pt.crewKey)}</code>: ${escapeHtml(pt.wn || pt.lb || "Стоянка")}`);
             const btnCol = pt.sos ? "#ef4444" : (pt.t === "spot" ? (SPOT_CATEGORIES[pt.cat]?.color || "#38bdf8") : "#10b981");
-            return `<button type="button" class="btn btn-sm" data-popup-focus-point="${escapeHtml(pt.id)}" data-popup-open-crew-chat="${escapeHtml(pt.crewKey)}" data-popup-focus-lat="${pt.lat}" data-popup-focus-lon="${pt.lon}" style="display:flex;width:100%;justify-content:flex-start;text-align:left;margin-top:3px;min-height:28px;padding:4px 8px;border-color:${btnCol};background:rgba(15,23,42,0.85);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">→ Открыть: ${ptLbl}</button>`;
+            return `<button type="button" class="btn btn-sm" data-popup-focus-point="${escapeHtml(pt.id)}" data-popup-open-crew-chat="${escapeHtml(pt.crewKey)}" data-popup-focus-lat="${pt.lat}" data-popup-focus-lon="${pt.lon}" style="display:flex;width:100%;justify-content:flex-start;text-align:left;margin-top:3px;min-height:28px;padding:4px 8px;border-color:${btnCol};background:rgba(15,23,42,0.85);color:#fff;font-size:12px;font-weight:800;cursor:pointer;">→ Открыть: ${ptLbl}</button>`;
           }).join("") +
           `</div>`
         : "";
       const freshnessPct = Math.round(decay.freshness * 100);
       const circlePopupHtml = `<div style="font-size:12px;line-height:1.42;">` +
         `<b style="color:${polyColor};font-size:13px;">⬡ Гексагон Круга ±${decay.radiusKm} км (${ownerBadgeHtml}):</b><br>` +
-        `<span style="display:inline-block;margin:2px 0 4px;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,0.16);border:1px solid ${polyColor};font-size:11.5px;font-weight:800;color:${polyColor};">${decay.stageLabel} • Свежесть ${freshnessPct}% (осталось ~${decay.hoursLeft} ч из 72 ч)</span><br>` +
+        `<span style="display:inline-block;margin:2px 0 4px;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,0.16);border:1px solid ${polyColor};font-size:12px;font-weight:800;color:${polyColor};">${decay.stageLabel} • Свежесть ${freshnessPct}% (осталось ~${decay.hoursLeft} ч из 72 ч)</span><br>` +
         `<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" fill="rgba(239,68,68,0.22)" stroke="#ef4444" stroke-width="1.9"/><circle cx="12" cy="11" r="2.3" fill="#ef4444"/></svg> <b>${escapeHtml(item.wn || item.lb || "Водоём")}</b> (глубина ~${item.dp || 1.5} м)<br>` +
         `<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 12s4-6 11-6c4.2 0 7 2.5 9 6-2 3.5-4.8 6-9 6-7 0-11-6-11-6z" fill="rgba(56,189,248,0.28)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M2 12l-1.5-3.5L5 10.5M2 12l-1.5 3.5L5 13.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="16.5" cy="10.8" r="1.3" fill="currentColor"/></svg> <b>${escapeHtml(item.fn || "Рыба")}${item.kg ? ` (${item.kg} кг)` : ""}</b> • <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 3c0 0-6 7.1-6 11.5a6 6 0 0 0 12 0C18 10.1 12 3 12 3z" fill="rgba(56,189,248,0.32)" stroke="#38bdf8" stroke-width="1.8"/><path d="M9.5 15.5c.5 1.2 1.7 2 3 2" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg> Вода ~${item.tw ?? 8}°C<br>` +
         `<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 18c0-4 4-4 4-8s4-4 4-6 5-1 5 3-3 5-3 8 4 4 6 2" stroke="#f43f5e" stroke-width="2.2" stroke-linecap="round"/></svg> Приманка: <b>${escapeHtml(item.bt || "по сезону")}</b><br>` +
         `<svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" fill="rgba(56,189,248,0.22)" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> От: <b>${escapeHtml(item.au || "Рыболов")}</b><br>` +
         (item.nt ? `<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" fill="rgba(56,189,248,0.18)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> «${escapeHtml(item.nt)}»<br>` : "") +
         innerPointsHtml +
-        `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;"><button type="button" class="btn btn-sm btn-good" data-popup-nav-spot="1" data-nav-lat="${centerLat}" data-nav-lon="${centerLon}" data-nav-title="${escapeHtml(item.wn || item.lb || 'Сектор Круга')}" data-nav-cat="Круг" style="margin-top:5px;margin-right:5px;min-height:28px;padding:3px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">Маршрут до точки</button>${actionBtnHtml}</div></div>`;
+        `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;"><button type="button" class="btn btn-sm btn-good" data-popup-nav-spot="1" data-nav-lat="${centerLat}" data-nav-lon="${centerLon}" data-nav-title="${escapeHtml(item.wn || item.lb || 'Сектор Круга')}" data-nav-cat="Круг" style="margin-top:5px;margin-right:5px;min-height:28px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;">Маршрут до точки</button>${actionBtnHtml}</div></div>`;
       blurZone.bindPopup(circlePopupHtml);
       fishIconMarker.bindPopup(circlePopupHtml);
       overlayLayerGroup.addLayer(blurZone);
@@ -7965,6 +7965,7 @@ export function getMethodOptions(iceState, waterType) {
 
 let _arcUiOverride = null; // null | 'mobile' | 'desktop'
 let _arcActivePopover = null; // null | 'layers' | 'spotGrid' | 'transport' | 'search'
+let _arcPopoverAnchor = 'top'; // 'top' | 'bottom' (Thumb Zone adaptive popover anchor)
 let _arcTransportMode = 'car'; // 'car' (по умолчанию) | 'snowmobile' | 'bike' | 'boat' | 'walk'
 let _arcGpsCompassState = 'off'; // 'off' | 'centered' | 'compass'
 let _isMapCenteredOnUser = false;
@@ -9058,7 +9059,7 @@ function renderArcRouteDraftAndActiveOnMap() {
           className: 'klev-arc-wp-pin',
           iconSize: [24, 24],
           iconAnchor: [12, 12],
-          html: `<div class="klev-map-pin-rot-inner" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:24px;height:24px;border-radius:999px;background:#0ea5e9;border:2px solid #ffffff;color:#ffffff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.55);">${idx + 1}</div>`
+          html: `<div class="klev-map-pin-rot-inner" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:24px;height:24px;border-radius:999px;background:#0ea5e9;border:2px solid #ffffff;color:#ffffff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.55);">${idx + 1}</div>`
         })
       });
       _arcRouteDraftLayerGroup.addLayer(m);
@@ -9154,7 +9155,7 @@ function renderArcRouteDraftAndActiveOnMap() {
           className: 'klev-arc-start-pin',
           iconSize: [26, 26],
           iconAnchor: [13, 13],
-          html: `<div class="klev-map-pin-rot-inner" title="${hasApproach ? 'Старт от вашего GPS' : 'Старт (А)'}" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:26px;height:26px;border-radius:999px;background:#10b981;border:2.5px solid #ffffff;color:#ffffff;font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.6);">${hasApproach ? 'GPS' : 'А'}</div>`
+          html: `<div class="klev-map-pin-rot-inner" title="${hasApproach ? 'Старт от вашего GPS' : 'Старт (А)'}" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:26px;height:26px;border-radius:999px;background:#10b981;border:2.5px solid #ffffff;color:#ffffff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.6);">${hasApproach ? 'GPS' : 'А'}</div>`
         })
       }).bindPopup(
         `<b>${hasApproach ? 'Старт подхода (Мой GPS)' : 'Старт (А)'}:</b> ${escapeHtml(trkTitle)}<br>` +
@@ -9174,7 +9175,7 @@ function renderArcRouteDraftAndActiveOnMap() {
             className: 'klev-arc-track-entry-pin',
             iconSize: [28, 28],
             iconAnchor: [14, 14],
-            html: `<div class="klev-map-pin-rot-inner" title="Старт трека (А)" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:28px;height:28px;border-radius:999px;background:#f59e0b;border:2.5px solid #ffffff;color:#ffffff;font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.65);">А</div>`
+            html: `<div class="klev-map-pin-rot-inner" title="Старт трека (А)" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:28px;height:28px;border-radius:999px;background:#f59e0b;border:2.5px solid #ffffff;color:#ffffff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.65);">А</div>`
           })
         }).bindPopup(
           `<b>Старт трека (А):</b> ${escapeHtml(trkTitle)}<br>` +
@@ -9190,7 +9191,7 @@ function renderArcRouteDraftAndActiveOnMap() {
           className: 'klev-arc-finish-pin',
           iconSize: [26, 26],
           iconAnchor: [13, 13],
-          html: `<div class="klev-map-pin-rot-inner" title="Финиш (Б)" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:26px;height:26px;border-radius:999px;background:${col};border:2.5px solid #ffffff;color:#ffffff;font-size:11.5px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.6);">Б</div>`
+          html: `<div class="klev-map-pin-rot-inner" title="Финиш (Б)" style="transform:rotate(${(-_mapRotCur).toFixed(2)}deg);width:26px;height:26px;border-radius:999px;background:${col};border:2.5px solid #ffffff;color:#ffffff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.6);">Б</div>`
         })
       }).bindPopup(
         `<b>Финиш (Б):</b> ${escapeHtml(trkTitle)}<br>` +
@@ -10726,7 +10727,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
           </button>
           <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
             ${top10.map((item, idx) => `
-              <button type="button" class="btn btn-sm ${_arcSelectedSpecificFishId === item.fish.id ? 'btn-accent' : ''}" data-arc-pick-fish="${item.fish.id}" style="justify-content:space-between;min-height:42px;padding:4px 8px;font-size:11.5px;font-weight:800;">
+              <button type="button" class="btn btn-sm ${_arcSelectedSpecificFishId === item.fish.id ? 'btn-accent' : ''}" data-arc-pick-fish="${item.fish.id}" style="justify-content:space-between;min-height:42px;padding:4px 8px;font-size:12px;font-weight:800;">
                 <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;">
                   <span class="arc-fish-svg-slot" style="width:28px;height:16px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${renderFishVisual(item.fish)}</span>
                   <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx + 1}. ${escapeHtml(getLocalizedFishDisplayName(item.fish, s.basinCode, s.locAdmin1, s.lat, s.lon))}</span>
@@ -10740,10 +10741,17 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
     } else if (_arcExpandedPlaqueId === '8.2') {
       pTitle = nearestBase ? `До ближайшей базы: ${nearestBase.distKm.toFixed(1)} км (${escapeHtml(nearestBase.name)})` : 'До ближайшей базы км';
       pBody = `
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">
-          <button type="button" class="btn btn-sm btn-accent" id="arcPlaqueBtnLost" style="min-height:44px;font-weight:900;font-size:11.5px;border-color:transparent;">Мои маршруты</button>
-          <button type="button" class="btn btn-sm btn-accent" id="arcPlaqueBtnWaypoints" style="min-height:44px;font-weight:900;font-size:11.5px;">Маршрут по точкам</button>
-          <button type="button" class="btn btn-sm btn-good" id="arcPlaqueBtnFreehand" style="min-height:44px;font-weight:900;font-size:11.5px;">Нарисовать пальцем</button>
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">
+            <button type="button" class="btn btn-sm btn-accent" id="arcPlaqueBtnLost" style="min-height:44px;font-weight:900;font-size:12px;border-color:transparent;">Мои маршруты</button>
+            <button type="button" class="btn btn-sm btn-accent" id="arcPlaqueBtnWaypoints" style="min-height:44px;font-weight:900;font-size:12px;">Маршрут по точкам</button>
+            <button type="button" class="btn btn-sm btn-good" id="arcPlaqueBtnFreehand" style="min-height:44px;font-weight:900;font-size:12px;">Нарисовать пальцем</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">
+            <button type="button" class="btn btn-sm ${_arcActivePopover === 'search' ? 'btn-accent' : ''}" data-arc-thumb-popover="search" style="min-height:44px;font-weight:800;font-size:12px;">Поиск водоёма</button>
+            <button type="button" class="btn btn-sm ${_arcActivePopover === 'transport' ? 'btn-accent' : ''}" data-arc-thumb-popover="transport" style="min-height:44px;font-weight:800;font-size:12px;">Транспорт: ${escapeHtml(curTransport.label)}</button>
+            <button type="button" class="btn btn-sm ${_arcActivePopover === 'layers' ? 'btn-accent' : ''}" data-arc-thumb-popover="layers" style="min-height:44px;font-weight:800;font-size:12px;">Слои карты</button>
+          </div>
         </div>
       `;
     } else if (_arcExpandedPlaqueId === '8.3') {
@@ -10759,20 +10767,20 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
       pBody = `
         <div style="display:flex;flex-direction:column;gap:8px;">
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;">
-            <button type="button" class="btn btn-sm ${visibleMapLayers.mySpots ? 'btn-accent' : ''}" data-arc-filter-src="mySpots" style="min-height:34px;font-size:11px;font-weight:800;${visibleMapLayers.mySpots ? '' : offStyle}">Ориентиры (${mapCounts.thematicCount})</button>
-            <button type="button" class="btn btn-sm ${visibleMapLayers.circleBlur ? 'btn-accent' : ''}" data-arc-filter-src="circleBlur" style="min-height:34px;font-size:11px;font-weight:800;${visibleMapLayers.circleBlur ? '' : offStyle}">Круг (${mapCounts.circleBlurCount})</button>
-            <button type="button" class="btn btn-sm ${visibleMapLayers.crewExact ? 'btn-accent' : ''}" data-arc-filter-src="crewExact" style="min-height:34px;font-size:11px;font-weight:800;${visibleMapLayers.crewExact ? '' : offStyle}">Экипаж (${mapCounts.crewExactCount})</button>
+            <button type="button" class="btn btn-sm ${visibleMapLayers.mySpots ? 'btn-accent' : ''}" data-arc-filter-src="mySpots" style="min-height:34px;font-size:12px;font-weight:800;${visibleMapLayers.mySpots ? '' : offStyle}">Ориентиры (${mapCounts.thematicCount})</button>
+            <button type="button" class="btn btn-sm ${visibleMapLayers.circleBlur ? 'btn-accent' : ''}" data-arc-filter-src="circleBlur" style="min-height:34px;font-size:12px;font-weight:800;${visibleMapLayers.circleBlur ? '' : offStyle}">Круг (${mapCounts.circleBlurCount})</button>
+            <button type="button" class="btn btn-sm ${visibleMapLayers.crewExact ? 'btn-accent' : ''}" data-arc-filter-src="crewExact" style="min-height:34px;font-size:12px;font-weight:800;${visibleMapLayers.crewExact ? '' : offStyle}">Экипаж (${mapCounts.crewExactCount})</button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;">
-            <button type="button" class="btn btn-sm ${visibleMapLayers.showMine ? 'btn-good' : ''}" data-arc-filter-own="mine" style="min-height:34px;font-size:11px;font-weight:800;${visibleMapLayers.showMine ? '' : offStyle}">Мои (${mapCounts.mineMapCount})</button>
-            <button type="button" class="btn btn-sm ${visibleMapLayers.showForeign ? 'btn-accent' : ''}" data-arc-filter-own="foreign" style="min-height:34px;font-size:11px;font-weight:800;${visibleMapLayers.showForeign ? '' : offStyle}">Чужие (${mapCounts.foreignMapCount})</button>
+            <button type="button" class="btn btn-sm ${visibleMapLayers.showMine ? 'btn-good' : ''}" data-arc-filter-own="mine" style="min-height:34px;font-size:12px;font-weight:800;${visibleMapLayers.showMine ? '' : offStyle}">Мои (${mapCounts.mineMapCount})</button>
+            <button type="button" class="btn btn-sm ${visibleMapLayers.showForeign ? 'btn-accent' : ''}" data-arc-filter-own="foreign" style="min-height:34px;font-size:12px;font-weight:800;${visibleMapLayers.showForeign ? '' : offStyle}">Чужие (${mapCounts.foreignMapCount})</button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;">
             ${allCatsList.map(cat => {
               const isCatOn = selCats.has(cat.id);
               const cnt = catCounts[cat.id] || 0;
               return `
-                <button type="button" class="btn btn-sm ${isCatOn ? 'btn-accent' : ''}" data-arc-filter-cat="${cat.id}" style="min-height:34px;font-size:11px;font-weight:800;gap:4px;${isCatOn ? '' : offStyle}">
+                <button type="button" class="btn btn-sm ${isCatOn ? 'btn-accent' : ''}" data-arc-filter-cat="${cat.id}" style="min-height:34px;font-size:12px;font-weight:800;gap:4px;${isCatOn ? '' : offStyle}">
                   ${cat.icon} <span>${escapeHtml(cat.short)}${cnt > 0 ? ` (${cnt})` : ''}</span>
                 </button>
               `;
@@ -10792,9 +10800,9 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
                     <button type="button" data-load-spot="${escapeHtml(u.id)}" data-load-spot-lat="${u.lat}" data-load-spot-lon="${u.lon}" style="background:none;border:none;color:var(--text);text-align:left;cursor:pointer;flex:1;display:flex;flex-direction:column;gap:2px;min-width:0;">
                       <div style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:12px;">
                         ${catObj.icon} <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(spTitle)}</span>
-                        <span class="code-tag" style="margin-left:auto;font-size:10px;padding:1px 6px;">${escapeHtml(distLbl)}</span>
+                        <span class="code-tag" style="margin-left:auto;font-size:12px;padding:1px 6px;">${escapeHtml(distLbl)}</span>
                       </div>
-                      <div style="font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                      <div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                         ${escapeHtml(catObj.short)}${rawMeta && rawMeta !== catObj.short ? ` • ${escapeHtml(rawMeta)}` : ''} • ${coordsLbl}
                       </div>
                     </button>
@@ -10804,7 +10812,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
               }).join('')}
             </div>
           ` : `
-            <div style="font-size:11px;color:var(--muted);text-align:center;padding:4px 0;">
+            <div style="font-size:12px;color:var(--muted);text-align:center;padding:4px 0;">
               Нет точек для выбранных категорий (нажмите на категорию выше для отображения)
             </div>
           `}
@@ -10933,7 +10941,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
           ? window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__(_arcBuiltRoute.transport || _arcTransportMode)
           : (_arcBuiltRoute.hazards || { hasHazards: false, summaryText: '' });
         const hazRowHtml = liveHaz && liveHaz.hasHazards && liveHaz.summaryText
-          ? `<div id="arcRouteHazardAlertRow" style="margin-top:6px;padding:5px 9px;border-radius:10px;background:${liveHaz.severity === 'bad' ? 'rgba(239,68,68,0.20)' : 'rgba(245,158,11,0.18)'};border:1px solid ${liveHaz.severity === 'bad' ? 'rgba(239,68,68,0.55)' : 'rgba(245,158,11,0.50)'};color:${liveHaz.severity === 'bad' ? '#fca5a5' : '#fde68a'};font-size:11px;font-weight:800;line-height:1.25;">Внимание на маршруте: ${escapeHtml(liveHaz.summaryText)}</div>`
+          ? `<div id="arcRouteHazardAlertRow" style="margin-top:6px;padding:5px 9px;border-radius:10px;background:${liveHaz.severity === 'bad' ? 'rgba(239,68,68,0.20)' : 'rgba(245,158,11,0.18)'};border:1px solid ${liveHaz.severity === 'bad' ? 'rgba(239,68,68,0.55)' : 'rgba(245,158,11,0.50)'};color:${liveHaz.severity === 'bad' ? '#fca5a5' : '#fde68a'};font-size:12px;font-weight:800;line-height:1.25;">Внимание на маршруте: ${escapeHtml(liveHaz.summaryText)}</div>`
           : '';
         const hasBoatGaps = Boolean(_arcBuiltRoute.transport === 'boat' && (_arcBuiltRoute.hasBoatGaps || (Array.isArray(_arcBuiltRoute.boatGaps) && _arcBuiltRoute.boatGaps.length > 0)));
         const gapNote = hasBoatGaps ? ' * (участок не по воде)' : '';
@@ -10942,7 +10950,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
           ? formatBoatDiagBannerText(window.__KLEV_BOAT_DIAG__)
           : '';
         const diagRowHtml = boatDiagLine
-          ? `<div id="arcBoatDiagBannerRow" style="margin-top:5px;padding:4px 8px;border-radius:8px;background:rgba(15,23,42,0.84);border:1px solid rgba(56,189,248,0.4);color:#93c5fd;font-family:monospace;font-size:10.5px;font-weight:700;line-height:1.3;word-break:break-word;">${escapeHtml(boatDiagLine)}</div>`
+          ? `<div id="arcBoatDiagBannerRow" style="margin-top:5px;padding:4px 8px;border-radius:8px;background:rgba(15,23,42,0.84);border:1px solid rgba(56,189,248,0.4);color:#93c5fd;font-family:monospace;font-size:12px;font-weight:700;line-height:1.3;word-break:break-word;">${escapeHtml(boatDiagLine)}</div>`
           : '';
         return `
         <div class="klev-arc-glass" id="arcActiveRouteBanner" style="position:absolute;top:84px;left:12px;right:12px;z-index:922;border-radius:18px;padding:9px 13px;display:flex;flex-direction:column;">
@@ -10958,7 +10966,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
                   </div>
                   <div style="min-width:0;">
                     <div style="font-size:15px;font-weight:900;line-height:1.15;">${nextDistM} м • ${nextDir}</div>
-                    <div style="font-size:11.5px;font-weight:800;color:var(--muted);">${_arcBuiltRoute.distKm.toFixed(1).replace('.', ',')} км • ${_arcBuiltRoute.etaMin} мин${gapNote}</div>
+                    <div style="font-size:12px;font-weight:800;color:var(--muted);">${_arcBuiltRoute.distKm.toFixed(1).replace('.', ',')} км • ${_arcBuiltRoute.etaMin} мин${gapNote}</div>
                   </div>
                 </div>
               `;
@@ -11016,7 +11024,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
             <div style="min-width:0;flex:1;">
               <div style="font-size:15px;font-weight:900;color:var(--text);line-height:1.25;">${escapeHtml(_arcPickedSpot.title || 'Точка на карте')}</div>
               <div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3;">${escapeHtml(_arcPickedSpot.subtitle || '')}</div>
-              <div style="display:inline-flex;align-items:center;gap:6px;margin-top:5px;font-size:11.5px;font-family:monospace;color:var(--accent);cursor:pointer;" id="arcPickedSpotCopyCoordsBtn">
+              <div style="display:inline-flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;font-family:monospace;color:var(--accent);cursor:pointer;" id="arcPickedSpotCopyCoordsBtn">
                 <span>${_arcPickedSpot.lat.toFixed(6)}, ${_arcPickedSpot.lon.toFixed(6)}</span>
                 <span style="font-family:inherit;font-weight:800;">Копировать</span>
               </div>
@@ -11024,25 +11032,25 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
             <button type="button" class="btn btn-sm" id="arcPickedSpotCloseBtn" style="min-width:32px;min-height:32px;padding:0;font-weight:900;">&times;</button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">
-            <button type="button" class="btn btn-sm btn-accent" id="arcPickedSpotForecastBtn" style="min-height:36px;font-weight:800;font-size:11.5px;">Прогноз здесь</button>
-            <button type="button" class="btn btn-sm btn-good" id="arcPickedSpotRouteBtn" style="min-height:36px;font-weight:800;font-size:11.5px;">Сюда</button>
-            <button type="button" class="btn btn-sm" id="arcPickedSpotSaveBtn" style="min-height:36px;font-weight:800;font-size:11.5px;">В точки</button>
+            <button type="button" class="btn btn-sm btn-accent" id="arcPickedSpotForecastBtn" style="min-height:36px;font-weight:800;font-size:12px;">Прогноз здесь</button>
+            <button type="button" class="btn btn-sm btn-good" id="arcPickedSpotRouteBtn" style="min-height:36px;font-weight:800;font-size:12px;">Сюда</button>
+            <button type="button" class="btn btn-sm" id="arcPickedSpotSaveBtn" style="min-height:36px;font-weight:800;font-size:12px;">В точки</button>
           </div>
         </div>
       ` : ''}
 
-      <!-- Всплывающее меню 2.1: Слои карты -->
-      <div class="klev-arc-glass" id="arcPopoverLayers" style="display:${_arcActivePopover === 'layers' ? 'flex' : 'none'};position:absolute;top:84px;left:10px;right:10px;z-index:940;border-radius:22px;padding:12px;flex-direction:column;gap:10px;">
+      <!-- Всплывающее меню 2.1: Слои карты (адаптивное позиционирование: сверху или в нижней зоне большого пальца) -->
+      <div class="klev-arc-glass" id="arcPopoverLayers" style="display:${_arcActivePopover === 'layers' ? 'flex' : 'none'};position:absolute;${_arcPopoverAnchor === 'bottom' ? 'bottom:calc(132px + env(safe-area-inset-bottom, 0px));' : 'top:84px;'}left:10px;right:10px;z-index:940;border-radius:22px;padding:12px;flex-direction:column;gap:10px;">
         <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
           ${Object.entries(MAP_LAYERS).map(([k, v]) => `
-            <button type="button" class="btn btn-sm ${currentLayerKey === k ? 'btn-accent' : ''}" data-arc-layer="${k}" style="min-height:38px;font-size:11px;font-weight:800;padding:4px 4px;">${v.name.replace('Яндекс ', '')}</button>
+            <button type="button" class="btn btn-sm ${currentLayerKey === k ? 'btn-accent' : ''}" data-arc-layer="${k}" style="min-height:38px;font-size:12px;font-weight:800;padding:4px 4px;">${v.name.replace('Яндекс ', '')}</button>
           `).join('')}
         </div>
         <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
-          <button type="button" class="btn btn-sm ${yandexMapFilters.hydro ? 'btn-accent' : ''}" data-arc-ymap-filter="hydro" style="min-height:36px;font-size:11px;font-weight:800;">Контраст русел</button>
-          <button type="button" class="btn btn-sm ${(yandexMapFilters.labels || currentLayerKey === 'yandex_hybrid') ? 'btn-accent' : ''}" data-arc-ymap-filter="labels" style="min-height:36px;font-size:11px;font-weight:800;">Названия рек</button>
-          <button type="button" class="btn btn-sm ${yandexMapFilters.dim ? 'btn-accent' : ''}" data-arc-ymap-filter="dim" style="min-height:36px;font-size:11px;font-weight:800;">Антиблик</button>
-          <button type="button" class="btn btn-sm ${_arcRiverFlowEnabled ? 'btn-accent' : ''}" id="arcToggleRiverArrowsBtn" style="min-height:36px;font-size:11px;font-weight:800;">Течение рек</button>
+          <button type="button" class="btn btn-sm ${yandexMapFilters.hydro ? 'btn-accent' : ''}" data-arc-ymap-filter="hydro" style="min-height:36px;font-size:12px;font-weight:800;">Контраст русел</button>
+          <button type="button" class="btn btn-sm ${(yandexMapFilters.labels || currentLayerKey === 'yandex_hybrid') ? 'btn-accent' : ''}" data-arc-ymap-filter="labels" style="min-height:36px;font-size:12px;font-weight:800;">Названия рек</button>
+          <button type="button" class="btn btn-sm ${yandexMapFilters.dim ? 'btn-accent' : ''}" data-arc-ymap-filter="dim" style="min-height:36px;font-size:12px;font-weight:800;">Антиблик</button>
+          <button type="button" class="btn btn-sm ${_arcRiverFlowEnabled ? 'btn-accent' : ''}" id="arcToggleRiverArrowsBtn" style="min-height:36px;font-size:12px;font-weight:800;">Течение рек</button>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;border-top:1px solid var(--border);">
           <span style="font-size:12px;font-weight:800;color:var(--text);">Автоцентрация в движении (7 с)</span>
@@ -11053,8 +11061,8 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
         </div>
       </div>
 
-      <!-- Всплывающее меню 2.8: Выбор способа передвижения (Автомобиль по умолчанию, Снегоход/Мотособака, Велосипед, Лодка, Пешком) -->
-      <div class="klev-arc-glass" id="arcPopoverTransport" style="display:${_arcActivePopover === 'transport' ? 'flex' : 'none'};position:absolute;top:84px;right:10px;width:235px;z-index:940;border-radius:20px;padding:8px;flex-direction:column;gap:5px;">
+      <!-- Всплывающее меню 2.8: Выбор способа передвижения (адаптивное позиционирование: сверху или в нижней зоне большого пальца) -->
+      <div class="klev-arc-glass" id="arcPopoverTransport" style="display:${_arcActivePopover === 'transport' ? 'flex' : 'none'};position:absolute;${_arcPopoverAnchor === 'bottom' ? 'bottom:calc(132px + env(safe-area-inset-bottom, 0px));left:10px;right:10px;width:auto;' : 'top:84px;right:10px;width:235px;'}z-index:940;border-radius:20px;padding:8px;flex-direction:column;gap:5px;">
         ${Object.values(ARC_TRANSPORT_MODES).map(tm => `
           <button type="button" class="btn btn-sm ${_arcTransportMode === tm.id ? 'btn-accent' : ''}" data-arc-transport="${tm.id}" style="justify-content:flex-start;gap:10px;min-height:40px;font-size:12px;font-weight:800;padding:6px 10px;">
             ${tm.svg}
@@ -11066,15 +11074,15 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
       <!-- Всплывающее меню 2.7: Плитка 2x3 выбора типа точки (при выборе — переход в окно «Добавить точку на карту» с выбранным типом) -->
       <div class="klev-arc-glass" id="arcPopoverSpotGrid" style="display:${_arcActivePopover === 'spotGrid' ? 'grid' : 'none'};position:absolute;right:62px;top:50%;transform:translateY(-50%);width:248px;z-index:940;border-radius:22px;padding:10px;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;">
         ${Object.values(SPOT_CATEGORIES).map(cat => `
-          <button type="button" class="btn btn-sm" data-arc-quick-spot-cat="${cat.id}" style="min-height:46px;flex-direction:column;gap:3px;font-size:11px;font-weight:800;padding:6px 4px;">
+          <button type="button" class="btn btn-sm" data-arc-quick-spot-cat="${cat.id}" style="min-height:46px;flex-direction:column;gap:3px;font-size:12px;font-weight:800;padding:6px 4px;">
             ${cat.icon}
             <span>${escapeHtml(cat.short)}</span>
           </button>
         `).join('')}
       </div>
 
-      <!-- Всплывающее меню поиска водоёма и населённого пункта -->
-      <div class="klev-arc-glass" id="arcPopoverSearch" style="display:${_arcActivePopover === 'search' ? 'flex' : 'none'};position:absolute;top:84px;left:10px;right:10px;z-index:940;border-radius:22px;padding:12px;flex-direction:column;gap:8px;">
+      <!-- Всплывающее меню поиска водоёма и населённого пункта (адаптивное позиционирование: сверху или в нижней зоне большого пальца) -->
+      <div class="klev-arc-glass" id="arcPopoverSearch" style="display:${_arcActivePopover === 'search' ? 'flex' : 'none'};position:absolute;${_arcPopoverAnchor === 'bottom' ? 'bottom:calc(132px + env(safe-area-inset-bottom, 0px));' : 'top:84px;'}left:10px;right:10px;z-index:940;border-radius:22px;padding:12px;flex-direction:column;gap:8px;">
         <div style="display:flex;gap:6px;">
           <input type="search" id="arcSearchInput" class="input" style="flex:1;min-height:38px;" placeholder="Река, озеро, город РФ...">
           <button type="button" class="btn btn-sm btn-accent" id="arcSearchSubmitBtn" style="min-height:38px;padding:0 12px;font-weight:800;">Найти</button>
@@ -11111,7 +11119,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
 
       <!-- П. 8.2.3: Подсказка режима рисования пальцем (1 палец — линия по карте, 2 пальца — сдвиг/зум карты) -->
       ${_arcRouteBuilderMode === 'freehand' ? `
-        <div class="klev-arc-glass" style="position:absolute;top:34px;left:50%;transform:translateX(-50%);z-index:935;border-radius:999px;padding:6px 14px;font-size:11.5px;font-weight:800;white-space:nowrap;pointer-events:none;">
+        <div class="klev-arc-glass" style="position:absolute;top:34px;left:50%;transform:translateX(-50%);z-index:935;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;white-space:nowrap;pointer-events:none;">
           1 палец — рисовать • 2 пальца — двигать карту
         </div>
       ` : ''}
@@ -11183,6 +11191,18 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
             </button>
             <button type="button" class="map-single-pill" data-arc-open-plaque="8.6">
               Уловы (${catches120Count})
+            </button>
+            <button type="button" class="map-single-pill map-thumb-action-pill ${_arcActivePopover === 'search' ? 'active' : ''}" id="arcThumbBtnSearch" data-arc-thumb-popover="search" aria-label="Быстрый поиск водоёма и города">
+              <svg class="k-svg" viewBox="0 0 24 24" fill="none"><use href="#map-search"/></svg>
+              <span>Поиск</span>
+            </button>
+            <button type="button" class="map-single-pill map-thumb-action-pill ${_arcActivePopover === 'transport' ? 'active' : ''}" id="arcThumbBtnTransport" data-arc-thumb-popover="transport" aria-label="Выбор транспорта">
+              ${curTransport.svg}
+              <span>${escapeHtml(curTransport.label)}</span>
+            </button>
+            <button type="button" class="map-single-pill map-thumb-action-pill ${_arcActivePopover === 'layers' ? 'active' : ''}" id="arcThumbBtnLayers" data-arc-thumb-popover="layers" aria-label="Слои карты">
+              <svg class="k-svg" viewBox="0 0 24 24" fill="none"><use href="#map-layers"/></svg>
+              <span>Слои</span>
             </button>
           </div>
         `}
@@ -11307,11 +11327,33 @@ function bindArcMobileMapEvents(container) {
     });
   }
 
-  // П. 2.1: Кнопка Слои
+  // П. 2.1: Кнопка Слои (верхняя панель + нижняя Thumb Zone)
   container.querySelector('#arcBtnLayers')?.addEventListener('click', (e) => {
     e.stopPropagation();
+    triggerHaptic('selection');
+    _arcPopoverAnchor = 'top';
     _arcActivePopover = _arcActivePopover === 'layers' ? null : 'layers';
     render(container);
+  });
+
+  // Нижняя зона большого пальца (Thumb Zone): быстрый вызов Поиска, Транспорта и Слоёв одной рукой
+  container.querySelectorAll('[data-arc-thumb-popover]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      triggerHaptic('selection');
+      const targetPop = btn.getAttribute('data-arc-thumb-popover');
+      if (!targetPop) return;
+      _arcPopoverAnchor = 'bottom';
+      _arcExpandedPlaqueId = null;
+      _arcExpandedPlaqueTall = false;
+      _arcActivePopover = (_arcActivePopover === targetPop) ? null : targetPop;
+      render(container);
+      if (_arcActivePopover === 'search') {
+        setTimeout(() => {
+          container.querySelector('#arcSearchInput')?.focus?.();
+        }, 40);
+      }
+    });
   });
 
   container.querySelectorAll('[data-arc-layer]').forEach(btn => {
@@ -11362,6 +11404,8 @@ function bindArcMobileMapEvents(container) {
   // Поиск водоёма и города
   container.querySelector('#arcBtnSearchToggle')?.addEventListener('click', (e) => {
     e.stopPropagation();
+    triggerHaptic('selection');
+    _arcPopoverAnchor = 'top';
     _arcActivePopover = _arcActivePopover === 'search' ? null : 'search';
     render(container);
   });
@@ -11421,6 +11465,8 @@ function bindArcMobileMapEvents(container) {
   // П. 2.8: Выбор способа передвижения
   container.querySelector('#arcBtnTransport')?.addEventListener('click', (e) => {
     e.stopPropagation();
+    triggerHaptic('selection');
+    _arcPopoverAnchor = 'top';
     _arcActivePopover = _arcActivePopover === 'transport' ? null : 'transport';
     render(container);
   });
@@ -12468,17 +12514,17 @@ export function render(container) {
           </button>
           <button type="button" class="btn btn-sm geo-auth-only-block" id="geoSaveSpotBtn" style="width:100%;min-height:40px;padding:6px 10px;font-size:12px;font-weight:800;justify-content:center;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"#fbbf24\" stroke=\"#f59e0b\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></svg> + Точка в закладки</button>
           <button type="button" class="btn btn-sm btn-good geo-auth-only-block" id="geoQuickLogCatchBtn" style="width:100%;min-height:40px;padding:6px 10px;font-size:12px;font-weight:800;justify-content:center;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M4 20C5 11 11 5 20 4\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M20 4v7c0 1.7-1.3 3-3 3s-3-1.3-3-3\" stroke=\"#38bdf8\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><circle cx=\"14\" cy=\"16\" r=\"2.2\" fill=\"#10b981\"/></svg> + Записать в журнал</button>
-          <button type="button" class="btn btn-sm btn-accent geo-auth-only-block" id="geoOpenOfflineMapsBtn" style="width:100%;min-height:40px;padding:6px 10px;font-size:11.5px;font-weight:900;justify-content:center;" title="Скачать карту выбранной локации (50 км или 120 км) для работы без сети">
+          <button type="button" class="btn btn-sm btn-accent geo-auth-only-block" id="geoOpenOfflineMapsBtn" style="width:100%;min-height:40px;padding:6px 10px;font-size:12px;font-weight:900;justify-content:center;" title="Скачать карту выбранной локации (50 км или 120 км) для работы без сети">
             <svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>
             <span>Офлайн-карты 50/120 км${getCachedOfflineMapPacksSync().length > 0 ? ` (${getCachedOfflineMapPacksSync().length})` : ''}</span>
           </button>
-          <button type="button" class="btn btn-sm btn-accent geo-auth-only-block" id="geoOpenPhase3RoutesBtn" style="width:100%;min-height:40px;padding:6px 10px;font-size:11.5px;font-weight:900;justify-content:center;border-color:transparent;" title="Мои маршруты, загрузка GPX/KML/KMZ, запись пути и возврат по следу">
+          <button type="button" class="btn btn-sm btn-accent geo-auth-only-block" id="geoOpenPhase3RoutesBtn" style="width:100%;min-height:40px;padding:6px 10px;font-size:12px;font-weight:900;justify-content:center;border-color:transparent;" title="Мои маршруты, загрузка GPX/KML/KMZ, запись пути и возврат по следу">
             <svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"12\" cy=\"12\" r=\"9\" stroke=\"currentColor\" stroke-width=\"1.8\"/><polygon points=\"16,8 13.5,13.5 8,16 10.5,10.5\" fill=\"currentColor\"/></svg>
             <span>${_phase3ActiveTrack ? (_phase3ActiveTrack.status === 'returning' ? 'Возврат по следу ВКЛ' : `Маршрут: ${(_phase3ActiveTrack.totalDistKm || 0).toFixed(1)} км`) : 'Мои маршруты'}</span>
           </button>
         </div>
         <!-- Статус согласия на передачу геоданных в сеть Интернет (ст. 10.1 152-ФЗ) с кнопкой отзыва -->
-        <div class="geo-auth-only-block" style="margin-top:8px;padding:7px 10px;background:var(--card);border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;">
+        <div class="geo-auth-only-block" style="margin-top:8px;padding:7px 10px;background:var(--card);border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
           <div style="display:flex;align-items:center;gap:6px;">
             <span style="font-weight:800;color:${isGeoDistributionConsentActive() ? 'var(--good)' : 'var(--muted)'};">
               ${isGeoDistributionConsentActive() ? '[✓] Согласие на передачу геоданных в сеть активно' : '[ ] Передача геоданных в сеть не активирована (100% локально)'}
@@ -12486,11 +12532,11 @@ export function render(container) {
           </div>
           <div style="display:flex;gap:6px;">
             ${isGeoDistributionConsentActive() ? `
-              <button type="button" class="btn btn-sm" id="geoRevokeConsentQuickBtn" style="min-height:26px;padding:2px 8px;font-size:10.5px;color:var(--bad);border-color:rgba(239,68,68,0.45);">
+              <button type="button" class="btn btn-sm" id="geoRevokeConsentQuickBtn" style="min-height:26px;padding:2px 8px;font-size:12px;color:var(--bad);border-color:rgba(239,68,68,0.45);">
                 Отозвать и удалить геоданные
               </button>
             ` : `
-              <button type="button" class="btn btn-sm btn-accent" id="geoGrantConsentQuickBtn" style="min-height:26px;padding:2px 8px;font-size:10.5px;">
+              <button type="button" class="btn btn-sm btn-accent" id="geoGrantConsentQuickBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">
                 Дать согласие на отправку
               </button>
             `}
@@ -12504,7 +12550,7 @@ export function render(container) {
           <input type="search" id="geoSearchInput" class="input" style="flex:1;" placeholder="Поиск реки, озера, города или посёлка РФ...">
           <button type="button" class="btn btn-sm btn-accent" id="geoSearchBtn" style="min-height:38px;padding:0 14px;">Найти</button>
         </div>
-        <div style="font-size:10.5px;color:var(--muted);font-weight:800;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.3px;">
+        <div style="font-size:12px;color:var(--muted);font-weight:800;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.3px;">
           Режим Яндекс Карты:
         </div>
         <div class="map-layers-row" style="margin-bottom:6px;">
@@ -12513,21 +12559,21 @@ export function render(container) {
           `).join('')}
         </div>
         <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
-          <span style="font-size:10.5px;color:var(--muted);font-weight:800;">Фильтры Яндекс Карты:</span>
-          <button type="button" class="w-chip ${yandexMapFilters.hydro ? 'active' : ''}" data-ymap-filter="hydro" style="min-height:26px;padding:2px 9px;font-size:11px;" title="Усилить контраст проток, стариц, песчаных кос и береговой линии">
+          <span style="font-size:12px;color:var(--muted);font-weight:800;">Фильтры Яндекс Карты:</span>
+          <button type="button" class="w-chip ${yandexMapFilters.hydro ? 'active' : ''}" data-ymap-filter="hydro" style="min-height:26px;padding:2px 9px;font-size:12px;" title="Усилить контраст проток, стариц, песчаных кос и береговой линии">
             Контраст русел и проток
           </button>
-          <button type="button" class="w-chip ${(yandexMapFilters.labels || currentLayerKey === 'yandex_hybrid') ? 'active' : ''}" data-ymap-filter="labels" style="min-height:26px;padding:2px 9px;font-size:11px;" title="Наложить векторные названия рек, озёр и ориентиров Яндекса поверх спутника">
+          <button type="button" class="w-chip ${(yandexMapFilters.labels || currentLayerKey === 'yandex_hybrid') ? 'active' : ''}" data-ymap-filter="labels" style="min-height:26px;padding:2px 9px;font-size:12px;" title="Наложить векторные названия рек, озёр и ориентиров Яндекса поверх спутника">
             Названия рек и дорог
           </button>
-          <button type="button" class="w-chip ${yandexMapFilters.dim ? 'active' : ''}" data-ymap-filter="dim" style="min-height:26px;padding:2px 9px;font-size:11px;" title="Приглушить яркость карты для комфортного просмотра в сумерках и ночью">
+          <button type="button" class="w-chip ${yandexMapFilters.dim ? 'active' : ''}" data-ymap-filter="dim" style="min-height:26px;padding:2px 9px;font-size:12px;" title="Приглушить яркость карты для комфортного просмотра в сумерках и ночью">
             Антиблик (вечерний)
           </button>
-          ${isUserAdmin(s) ? `<button type="button" class="w-chip ${_forceOfflineTestMode ? 'active' : ''}" id="geoToggleOfflineSimChip" style="min-height:26px;padding:2px 9px;font-size:11px;${_forceOfflineTestMode ? 'border-color:var(--good);color:var(--good);font-weight:900;' : ''}" title="Включить или выключить режим проверки офлайн-карты без интернета (только для Админа)">
+          ${isUserAdmin(s) ? `<button type="button" class="w-chip ${_forceOfflineTestMode ? 'active' : ''}" id="geoToggleOfflineSimChip" style="min-height:26px;padding:2px 9px;font-size:12px;${_forceOfflineTestMode ? 'border-color:var(--good);color:var(--good);font-weight:900;' : ''}" title="Включить или выключить режим проверки офлайн-карты без интернета (только для Админа)">
             ${_forceOfflineTestMode ? 'Тест офлайн: ВКЛ' : 'Тест без сети'}
           </button>` : ''}
         </div>
-        ${(_forceOfflineTestMode && isUserAdmin(s)) ? `<div style="margin-bottom:6px;padding:6px 10px;border-radius:8px;background:rgba(16,185,129,0.14);border:1.5px solid var(--good);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;font-weight:800;color:var(--good);"><span>РЕЖИМ ПРОВЕРКИ ОФЛАЙН-КАРТЫ: интернет отключён, карта читается из памяти устройства</span><button type="button" class="btn btn-sm" id="geoDisableOfflineSimBannerBtn" style="min-height:24px;padding:1px 8px;font-size:10.5px;">Выключить</button></div>` : ''}
+        ${(_forceOfflineTestMode && isUserAdmin(s)) ? `<div style="margin-bottom:6px;padding:6px 10px;border-radius:8px;background:rgba(16,185,129,0.14);border:1.5px solid var(--good);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--good);"><span>РЕЖИМ ПРОВЕРКИ ОФЛАЙН-КАРТЫ: интернет отключён, карта читается из памяти устройства</span><button type="button" class="btn btn-sm" id="geoDisableOfflineSimBannerBtn" style="min-height:24px;padding:1px 8px;font-size:12px;">Выключить</button></div>` : ''}
         </div>
         ${(typeof window !== 'undefined' && window.__KLEV_CATCH_WIZARD_PICK_SPOT__?.active) ? `
           <div id="cwMapPickFloatingBanner" style="margin-bottom:8px;padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.16);border:1.5px solid var(--good);display:flex;flex-direction:column;gap:8px;">
@@ -12585,96 +12631,96 @@ export function render(container) {
           return `
         <div id="geoMapLayersMultiSelectCard" style="margin-top:8px;margin-bottom:6px;padding:7px 9px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-sm);width:100%;max-width:100%;display:flex;flex-direction:column;gap:5px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span style="font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:0.2px;">
+            <span style="font-size:12px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:0.2px;">
               Слои меток на карте:
             </span>
           </div>
 
           <!-- Компактная сетка кнопок: 1 и 2 в одной строке, 3 под ними -->
           <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;">
-            <button type="button" class="btn btn-sm ${allSourcesSelected ? 'btn-accent' : ''}" data-ms-dropdown-toggle="sources" style="width:100%;min-width:0;min-height:30px;justify-content:space-between;padding:3px 8px;font-size:11px;font-weight:800;text-align:left;">
+            <button type="button" class="btn btn-sm ${allSourcesSelected ? 'btn-accent' : ''}" data-ms-dropdown-toggle="sources" style="width:100%;min-width:0;min-height:30px;justify-content:space-between;padding:3px 8px;font-size:12px;font-weight:800;text-align:left;">
               <span id="msSourcesSummaryLbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(sourcesBtnText)}</span>
-              <span style="flex-shrink:0;margin-left:4px;font-size:10px;">▾</span>
+              <span style="flex-shrink:0;margin-left:4px;font-size:12px;">▾</span>
             </button>
-            <button type="button" class="btn btn-sm ${bothOwnersSelected ? 'btn-accent' : 'btn-good'}" data-ms-dropdown-toggle="ownership" style="width:100%;min-width:0;min-height:30px;justify-content:space-between;padding:3px 8px;font-size:11px;font-weight:800;text-align:left;">
+            <button type="button" class="btn btn-sm ${bothOwnersSelected ? 'btn-accent' : 'btn-good'}" data-ms-dropdown-toggle="ownership" style="width:100%;min-width:0;min-height:30px;justify-content:space-between;padding:3px 8px;font-size:12px;font-weight:800;text-align:left;">
               <span id="msOwnershipSummaryLbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(ownerBtnText)}</span>
-              <span style="flex-shrink:0;margin-left:4px;font-size:10px;">▾</span>
+              <span style="flex-shrink:0;margin-left:4px;font-size:12px;">▾</span>
             </button>
-            <button type="button" class="btn btn-sm ${allCatsSelected ? 'btn-accent' : ''}" data-ms-dropdown-toggle="categories" style="grid-column:1 / -1;width:100%;min-width:0;min-height:30px;justify-content:space-between;padding:3px 8px;font-size:11px;font-weight:800;text-align:left;">
+            <button type="button" class="btn btn-sm ${allCatsSelected ? 'btn-accent' : ''}" data-ms-dropdown-toggle="categories" style="grid-column:1 / -1;width:100%;min-width:0;min-height:30px;justify-content:space-between;padding:3px 8px;font-size:12px;font-weight:800;text-align:left;">
               <span id="msCategoriesSummaryLbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(catBtnText)}</span>
-              <span style="flex-shrink:0;margin-left:4px;font-size:10px;">▾</span>
+              <span style="flex-shrink:0;margin-left:4px;font-size:12px;">▾</span>
             </button>
           </div>
 
           <!-- Раскрывающийся список 1: Источники меток -->
           <div id="msDropdownPanel_sources" style="display:${visibleMapLayers.openDropdown === 'sources' ? 'flex' : 'none'};flex-direction:column;gap:5px;padding:7px 9px;background:var(--card);border:1px solid var(--accent);border-radius:8px;">
-            <div style="font-size:10.5px;color:var(--muted);line-height:1.3;">
+            <div style="font-size:12px;color:var(--muted);line-height:1.3;">
               <b>1. Источники меток:</b> выберите, какие слои показывать на карте (можно отметить сразу несколько).
             </div>
-            <label style="display:flex;align-items:center;gap:7px;padding:4px 4px;border-bottom:1px dashed var(--border);cursor:pointer;font-size:11px;font-weight:900;color:var(--accent);">
+            <label style="display:flex;align-items:center;gap:7px;padding:4px 4px;border-bottom:1px dashed var(--border);cursor:pointer;font-size:12px;font-weight:900;color:var(--accent);">
               <input type="checkbox" data-ms-source-all="1" ${allSourcesSelected ? 'checked' : ''} style="width:15px;height:15px;flex-shrink:0;">
               <span>Все точки и слои на карте (${totalSourcesPts})</span>
             </label>
-            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:11px;">
+            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
               <input type="checkbox" data-ms-source-item="mySpots" ${visibleMapLayers.mySpots ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
               <div>
                 <div style="font-weight:800;color:var(--text);">Ориентиры водоёма и закладки (${thematicCount})</div>
-                <div style="font-size:10px;color:var(--muted);">Точные береговые и водные метки: слипы, ямы, коряги, стоянки, опасный лёд и магазины</div>
+                <div style="font-size:12px;color:var(--muted);">Точные береговые и водные метки: слипы, ямы, коряги, стоянки, опасный лёд и магазины</div>
               </div>
             </label>
-            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:11px;">
+            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
               <input type="checkbox" data-ms-source-item="circleBlur" ${visibleMapLayers.circleBlur ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
               <div>
                 <div style="font-weight:800;color:var(--text);">Сводки сообщества «Круг» ±5 км (${circleBlurCount})</div>
-                <div style="font-size:10px;color:var(--muted);">Отчёты рыбаков за 72 ч в виде шестиугольных зон (показывают район клёва без сдачи секретной лунки)</div>
+                <div style="font-size:12px;color:var(--muted);">Отчёты рыбаков за 72 ч в виде шестиугольных зон (показывают район клёва без сдачи секретной лунки)</div>
               </div>
             </label>
-            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:11px;">
+            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
               <input type="checkbox" data-ms-source-item="crewExact" ${visibleMapLayers.crewExact ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
               <div>
                 <div style="font-weight:800;color:var(--text);">Точные точки закрытого «Экипажа» (${crewExactCount})</div>
-                <div style="font-size:10px;color:var(--muted);">Координаты стоянок и рабочих лунок вашей группы по ключу KP-...</div>
+                <div style="font-size:12px;color:var(--muted);">Координаты стоянок и рабочих лунок вашей группы по ключу KP-...</div>
               </div>
             </label>
           </div>
 
           <!-- Раскрывающийся список 2: Принадлежность точек -->
           <div id="msDropdownPanel_ownership" style="display:${visibleMapLayers.openDropdown === 'ownership' ? 'flex' : 'none'};flex-direction:column;gap:5px;padding:7px 9px;background:var(--card);border:1px solid var(--accent);border-radius:8px;">
-            <div style="font-size:10.5px;color:var(--muted);line-height:1.3;">
+            <div style="font-size:12px;color:var(--muted);line-height:1.3;">
               <b>2. Принадлежность точек:</b> оставьте только свои личные наработки или включите метки других рыболовов.
             </div>
-            <label style="display:flex;align-items:center;gap:7px;padding:4px 4px;border-bottom:1px dashed var(--border);cursor:pointer;font-size:11px;font-weight:900;color:var(--accent);">
+            <label style="display:flex;align-items:center;gap:7px;padding:4px 4px;border-bottom:1px dashed var(--border);cursor:pointer;font-size:12px;font-weight:900;color:var(--accent);">
               <input type="checkbox" data-ms-owner-all="1" ${bothOwnersSelected ? 'checked' : ''} style="width:15px;height:15px;flex-shrink:0;">
               <span>Все точки: Мои и Чужие (${totalOwnerPts})</span>
             </label>
-            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:11px;">
+            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
               <input type="checkbox" data-ms-owner-item="mine" ${visibleMapLayers.showMine ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
               <div>
                 <div style="font-weight:800;color:var(--text);">Мои личные точки и закладки (${mineMapCount})</div>
-                <div style="font-size:10px;color:var(--muted);">Ваши приватные закладки на устройстве и опубликованные вами отчёты</div>
+                <div style="font-size:12px;color:var(--muted);">Ваши приватные закладки на устройстве и опубликованные вами отчёты</div>
               </div>
             </label>
-            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:11px;">
+            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
               <input type="checkbox" data-ms-owner-item="foreign" ${visibleMapLayers.showForeign ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
               <div>
                 <div style="font-weight:800;color:var(--text);">Точки других рыболовов (${foreignMapCount})</div>
-                <div style="font-size:10px;color:var(--muted);">Общедоступные слипы, опасный лёд и сводки участников сообщества</div>
+                <div style="font-size:12px;color:var(--muted);">Общедоступные слипы, опасный лёд и сводки участников сообщества</div>
               </div>
             </label>
           </div>
 
           <!-- Раскрывающийся список 3: Категории ориентиров водоёма -->
           <div id="msDropdownPanel_categories" style="display:${visibleMapLayers.openDropdown === 'categories' ? 'flex' : 'none'};flex-direction:column;gap:5px;padding:7px 9px;background:var(--card);border:1px solid var(--accent);border-radius:8px;">
-            <div style="font-size:10.5px;color:var(--muted);line-height:1.3;">
+            <div style="font-size:12px;color:var(--muted);line-height:1.3;">
               <b>3. Типы ориентиров на водоёме:</b> отметьте нужные категории объектов для отображения на карте.
             </div>
-            <label style="display:flex;align-items:center;gap:7px;padding:4px 4px;border-bottom:1px dashed var(--border);cursor:pointer;font-size:11px;font-weight:900;color:var(--accent);">
+            <label style="display:flex;align-items:center;gap:7px;padding:4px 4px;border-bottom:1px dashed var(--border);cursor:pointer;font-size:12px;font-weight:900;color:var(--accent);">
               <input type="checkbox" data-ms-cat-all="1" ${allCatsSelected ? 'checked' : ''} style="width:15px;height:15px;flex-shrink:0;">
               <span>Все типы точек водоёма (${thematicCount})</span>
             </label>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px;">
               ${allCatsList.map(cat => `
-                <label style="display:flex;align-items:flex-start;gap:6px;padding:3px 4px;cursor:pointer;font-size:11px;">
+                <label style="display:flex;align-items:flex-start;gap:6px;padding:3px 4px;cursor:pointer;font-size:12px;">
                   <input type="checkbox" data-ms-cat-item="${cat.id}" ${selCats.has(cat.id) ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
                   <div>
                     <div style="font-weight:800;color:var(--text);display:flex;align-items:center;gap:4px;">
@@ -12688,9 +12734,9 @@ export function render(container) {
           </div>
           `;
         })()}
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;font-size:10.5px;color:${inspectMode ? 'var(--good)' : 'var(--muted)'};font-weight:700;margin-top:2px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;font-size:12px;color:${inspectMode ? 'var(--good)' : 'var(--muted)'};font-weight:700;margin-top:2px;">
             ${inspectMode ? '<span><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"11\" cy=\"11\" r=\"6.5\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M16 16l4.5 4.5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg> Режим разведки активен: нажмите в любое место карты</span>' : ''}
-            <span id="geoZoomScaleHintBadge" style="color:var(--accent);font-size:10.5px;">${(mapInstance && mapInstance.getZoom && mapInstance.getZoom() >= 12) ? 'Масштаб &lt; 1 км/см: показаны отдельные точки (слипы, коряги, стоянки)' : 'Обзорный масштаб: точки сгруппированы в круги с цифрой (приблизьте для деталей)'}</span>
+            <span id="geoZoomScaleHintBadge" style="color:var(--accent);font-size:12px;">${(mapInstance && mapInstance.getZoom && mapInstance.getZoom() >= 12) ? 'Масштаб &lt; 1 км/см: показаны отдельные точки (слипы, коряги, стоянки)' : 'Обзорный масштаб: точки сгруппированы в круги с цифрой (приблизьте для деталей)'}</span>
           </div>
         </div>
         <!-- Карточка мгновенной разведки «<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"11\" cy=\"11\" r=\"6.5\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M16 16l4.5 4.5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg> Что здесь клюёт?» (Шаг 1) -->
@@ -12698,7 +12744,7 @@ export function render(container) {
           <div class="card" id="geoScoutResultCard" style="margin-top:10px;background:var(--card);border:1.5px solid var(--good);padding:10px 12px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
               <div>
-                <span class="pill pill-good" style="font-size:10px;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"11\" cy=\"11\" r=\"6.5\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M16 16l4.5 4.5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg> Разведка точки (без перезаписи вашей локации)</span>
+                <span class="pill pill-good" style="font-size:12px;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"11\" cy=\"11\" r=\"6.5\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M16 16l4.5 4.5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg> Разведка точки (без перезаписи вашей локации)</span>
                 <div style="font-weight:800;font-size:var(--fs-md);margin-top:4px;">
                   <svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z\" fill=\"rgba(239,68,68,0.22)\" stroke=\"#ef4444\" stroke-width=\"1.9\"/><circle cx=\"12\" cy=\"11\" r=\"2.3\" fill=\"#ef4444\"/></svg> ${escapeHtml(inspectedPoint.settlementLabel)} • ${escapeHtml(inspectedPoint.primaryWaterName)}
                 </div>
@@ -12719,7 +12765,7 @@ export function render(container) {
                       <b>${escapeHtml(item.fish.name)}</b>
                       <span style="font-weight:800;color:${tone};">${item.score}%</span>
                     </div>
-                    <div style="font-size:10px;color:var(--muted);margin-top:2px;">${escapeHtml(item.methodText)}</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(item.methodText)}</div>
                   </div>
                 `;
               }).join('')}
@@ -12760,11 +12806,11 @@ export function render(container) {
         ${s.savedSpots.length ? `
           <div style="margin-top:8px;">
             <div style="font-size:var(--fs-xs);color:var(--muted);font-weight:700;margin-bottom:4px;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z\" fill=\"rgba(239,68,68,0.22)\" stroke=\"#ef4444\" stroke-width=\"1.9\"/><circle cx=\"12\" cy=\"11\" r=\"2.3\" fill=\"#ef4444\"/></svg> ВАШИ СОХРАНЁННЫЕ ЗАКЛАДКИ (<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2.5\" fill=\"rgba(251,191,36,0.22)\" stroke=\"#fbbf24\" stroke-width=\"1.8\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg> 100% ПРИВАТНО НА УСТРОЙСТВЕ):</div>
-            <div style="font-size:10.5px;color:var(--muted);margin-bottom:4px;">Фильтр ваших закладок по назначению:</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Фильтр ваших закладок по назначению:</div>
             <div class="chip-scroll-row" style="margin-bottom:6px;padding-bottom:2px;">
-              <button type="button" class="w-chip ${visibleMapLayers.spotCategory === 'all' ? 'active' : ''}" data-spot-cat-filter="all" style="min-height:28px;padding:3px 9px;font-size:11px;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z\" fill=\"rgba(56,189,248,0.18)\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9 3v15M15 6v15\" stroke=\"currentColor\" stroke-width=\"1.6\"/><circle cx=\"12\" cy=\"10\" r=\"2.2\" fill=\"#38bdf8\" stroke=\"#fff\" stroke-width=\"1\"/></svg> Все закладки (${s.savedSpots.length})</button>
+              <button type="button" class="w-chip ${visibleMapLayers.spotCategory === 'all' ? 'active' : ''}" data-spot-cat-filter="all" style="min-height:28px;padding:3px 9px;font-size:12px;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z\" fill=\"rgba(56,189,248,0.18)\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9 3v15M15 6v15\" stroke=\"currentColor\" stroke-width=\"1.6\"/><circle cx=\"12\" cy=\"10\" r=\"2.2\" fill=\"#38bdf8\" stroke=\"#fff\" stroke-width=\"1\"/></svg> Все закладки (${s.savedSpots.length})</button>
               ${Object.values(SPOT_CATEGORIES).map(cat => `
-                <button type="button" class="w-chip ${visibleMapLayers.spotCategory === cat.id ? 'active' : ''}" data-spot-cat-filter="${cat.id}" style="min-height:28px;padding:3px 9px;font-size:11px;">
+                <button type="button" class="w-chip ${visibleMapLayers.spotCategory === cat.id ? 'active' : ''}" data-spot-cat-filter="${cat.id}" style="min-height:28px;padding:3px 9px;font-size:12px;">
                   ${cat.icon} ${cat.label}
                 </button>
               `).join('')}
@@ -12852,15 +12898,15 @@ export function render(container) {
         if (!ranked.length) return '';
         return `
           <div id="geoWaterIchthyoCard" style="margin-top:8px;padding:9px 11px;background:var(--panel);border:1.5px solid var(--border);border-radius:var(--r-sm);transition:border-color 0.25s ease, box-shadow 0.25s ease;">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;font-size:11.5px;margin-bottom:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;font-size:12px;margin-bottom:6px;">
               <span style="font-weight:800;color:var(--accent);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 12s4-6 11-6c4.2 0 7 2.5 9 6-2 3.5-4.8 6-9 6-7 0-11-6-11-6z" fill="rgba(56,189,248,0.28)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="16.5" cy="10.8" r="1.3" fill="currentColor"/></svg> Ихтиобаза водоёма «${escapeHtml(activeWaterTitle)}» (${waterSpecies.length} видов):</span>
-              <span style="color:var(--muted);font-size:10.5px;">${escapeHtml(basinTitle)}</span>
+              <span style="color:var(--muted);font-size:12px;">${escapeHtml(basinTitle)}</span>
             </div>
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;">
               ${ranked.map(item => {
                 const isCur = item.fish.id === s.fishId;
                 const col = item.score >= 65 ? 'var(--good)' : (item.score >= 42 ? 'var(--warn)' : 'var(--muted)');
-                return `<button type="button" class="btn btn-sm ${isCur ? 'btn-accent' : ''}" data-water-ichthyo-fish="${item.fish.id}" style="min-height:32px;padding:3px 6px;font-size:11px;justify-content:space-between;">
+                return `<button type="button" class="btn btn-sm ${isCur ? 'btn-accent' : ''}" data-water-ichthyo-fish="${item.fish.id}" style="min-height:32px;padding:3px 6px;font-size:12px;justify-content:space-between;">
                   <span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.fish.name.split(' ')[0])}</span>
                   <b style="color:${isCur ? '#fff' : col};margin-left:3px;">${item.score}%</b>
                 </button>`;
@@ -12891,12 +12937,12 @@ export function render(container) {
  <div style="font-weight:700;color:var(--good);">Изобаты глубин (.GPX, .CSV, .KML, .JSON)</div>
  </div>
  </div>
- <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:1px dashed var(--border);font-size:11px;">
+ <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:1px dashed var(--border);font-size:12px;">
    <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:800;color:var(--text);">
      <input type="checkbox" id="geoToggleBathymetryLayerChk" ${_bathymetryLayerEnabled ? 'checked' : ''} style="width:15px;height:15px;accent-color:var(--accent);">
      <span>Показывать цветовой слой глубин (изобаты) на карте</span>
    </label>
-   <label class="btn btn-sm btn-accent" style="cursor:pointer;margin:0;min-height:30px;padding:3px 10px;font-size:11px;font-weight:800;">
+   <label class="btn btn-sm btn-accent" style="cursor:pointer;margin:0;min-height:30px;padding:3px 10px;font-size:12px;font-weight:800;">
      Загрузить лог глубин (.GPX / .CSV / .KML / .JSON)
      <input type="file" id="geoBathymetryFileInput" accept=".gpx,.csv,.kml,.xml,.json,*/*" style="display:none;">
    </label>

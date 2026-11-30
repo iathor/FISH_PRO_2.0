@@ -71,7 +71,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob: https://klevpro.ru https://www.klevpro.ru https://xn--b1apdneg0j.xn--p1ai https://api.github.com https://klevprohbot.thorantony82.workers.dev https://*.workers.dev https://generativelanguage.googleapis.com https://text.pollinations.ai https://ia-thor.github.io https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://allorigins.hexlet.app https://*.hexlet.app https://corsproxy-seven.vercel.app https://every-origin.vercel.app https://*.vercel.app https://script.google.com https://script.googleusercontent.com https://*.yandexcloud.net https://maps.mail.ru https://overpass.kumi.systems https://overpass.private.coffee https://overpass-api.de https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co https://raw.githubusercontent.com https://github.com https://*.githubusercontent.com https://appassets.androidplatform.net;">
-    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-59DLjVjo83j+NT/psUnlSrFcO3GSvO1gKoQ1tYzlDTw=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-aLM3Yt4j1taDGWMVSOAB/XTI3/ssW0lvSuMYGbpZFDY='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
+    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-hwcOc9T8IugmEmWSHNZJqsJPEONl8pdYm5a46LMmrVg=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-aLM3Yt4j1taDGWMVSOAB/XTI3/ssW0lvSuMYGbpZFDY='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <meta name="mobile-web-app-capable" content="yes">
@@ -108,7 +108,7 @@
     "applicationCategory": "SportsApplication",
     "operatingSystem": "Android, iOS, Windows, Web",
     "inLanguage": "ru-RU",
-    "softwareVersion": "2.9.2-r264",
+    "softwareVersion": "2.9.2-r265",
     "contentRating": "12+",
     "image": "https://klevpro.ru/icon-512.png",
     "downloadUrl": "https://klevpro.ru/apk/klev-pro-v2.9.2.apk",
@@ -120,9 +120,9 @@
   }
   </script>
   <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__KLEV_ON_TG_SDK_LOAD__&&window.__KLEV_ON_TG_SDK_LOAD__()"></script>
-  <link rel="manifest" href="manifest.json?v=2.9.2-r264">
-  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.9.2-r264">
-  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r264">
+  <link rel="manifest" href="manifest.json?v=2.9.2-r265">
+  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.9.2-r265">
+  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r265">
   <script>
     window.__KLEV_ADMIN_CONTOUR__ = false;
     (function() {
@@ -176,7 +176,7 @@
             regs.forEach(function(r) { r.unregister(); });
           }).catch(function() {});
         }
-        var MIGRATION_KEY = 'klev_pro_migrated_v292_r264_clean';
+        var MIGRATION_KEY = 'klev_pro_migrated_v292_r265_clean';
         var needCleanMigration = localStorage.getItem(MIGRATION_KEY) !== '1';
         if (localStorage.getItem(MIGRATION_KEY) !== '1') {
           try {
@@ -203,7 +203,7 @@
         if ((inApkNow || localStorage.getItem(MIGRATION_KEY) !== '1') && 'caches' in window) {
           caches.keys().then(function(keys) {
             return Promise.all(
-              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r264-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
+              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r265-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
             );
           }).then(function() {
             localStorage.setItem(MIGRATION_KEY, '1');
@@ -212,10 +212,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r264">
-  <link rel="stylesheet" href="css/base.css?v=2.9.2-r264">
-  <link rel="stylesheet" href="css/components.css?v=2.9.2-r264">
-  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r264">
+  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r265">
+  <link rel="stylesheet" href="css/base.css?v=2.9.2-r265">
+  <link rel="stylesheet" href="css/components.css?v=2.9.2-r265">
+  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r265">
   <style id="klevCoreBundledCss">
 :root,
 [data-theme="dark"] {
@@ -265,10 +265,12 @@
 
   --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --fs-2xs: 12px;
   --fs-xs: 13px;
   --fs-sm: 15px;
   --fs-md: 17px;
   --fs-lg: 19px;
+  --touch-min: 44px;
 
   --r-sm: 11px;
   --r-md: 16px;
@@ -763,7 +765,7 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--accent);
   background: rgba(15, 23, 42, 0.82);
@@ -1229,9 +1231,9 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
 .settings-zone-tab {
   min-width: 0 !important;
   width: 100%;
-  min-height: 40px !important;
+  min-height: 44px !important;
   padding: 4px 2px !important;
-  font-size: 11px !important;
+  font-size: var(--fs-2xs, 12px) !important;
   font-weight: 800 !important;
   display: flex !important;
   flex-direction: column !important;
@@ -1289,7 +1291,7 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   line-height: 1.25;
 }
 .settings-hub-card-sub {
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   color: var(--muted);
   line-height: 1.35;
   word-break: normal;
@@ -1799,7 +1801,7 @@ html[data-liquid-glass="0"] .bottom-nav-inner {
   gap: 5px;
 }
 .klev-select-group-lbl {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   color: var(--muted);
   text-transform: uppercase;
@@ -1846,7 +1848,7 @@ html[data-liquid-glass="0"] .bottom-nav-inner {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   color: transparent;
 }
 .klev-select-opt.selected .klev-select-check {
@@ -2074,7 +2076,7 @@ html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .nav-
   justify-content: center !important;
   gap: 3px !important;
   padding: 4px 2px !important;
-  font-size: 11px !important;
+  font-size: var(--fs-2xs, 12px) !important;
   font-weight: 700 !important;
 }
 
@@ -2151,7 +2153,7 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
 
 .code-tag {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 7px;
@@ -2236,7 +2238,7 @@ html[data-theme="light"] .seg-bar {
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   padding: 7px 2px;
   border-radius: 9999px;
@@ -2280,7 +2282,7 @@ html[data-theme="light"] .seg-bar {
   gap: 6px;
   padding: 5px 11px;
   border-radius: 9999px;
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   background: var(--panel);
   border: 1px solid var(--accent);
@@ -2913,7 +2915,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   padding: 1px 6px;
   border-radius: 999px;
@@ -2927,7 +2929,7 @@ body {
 }
 
 .header-season-verdict {
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   letter-spacing: -0.2px;
   color: var(--text);
@@ -2943,7 +2945,7 @@ body {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--text);
   opacity: 0.94;
@@ -3022,7 +3024,7 @@ body {
 
 .header-id-code {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   color: var(--text);
   white-space: nowrap;
@@ -3032,7 +3034,7 @@ body {
 }
 
 .header-id-sub {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--muted);
   white-space: nowrap;
@@ -3122,7 +3124,7 @@ body {
 }
 
 .top-nav-lbl {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   letter-spacing: -0.15px;
   white-space: nowrap;
@@ -3254,7 +3256,7 @@ body {
 }
 
 .bento-card-sub {
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   color: var(--muted);
   font-weight: 700;
   margin-top: 2px;
@@ -3330,7 +3332,7 @@ body {
 }
 
 .bento-top3-label {
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--muted);
   margin-bottom: 6px;
@@ -3376,7 +3378,7 @@ body {
 }
 
 .bento-top3-name {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--text);
   white-space: nowrap;
@@ -3386,7 +3388,7 @@ body {
 }
 
 .bento-top3-pct {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   color: var(--good);
 }
@@ -3419,7 +3421,7 @@ body {
 }
 
 .bento-gauge-sub {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   color: var(--muted);
 }
@@ -3452,7 +3454,7 @@ body {
 }
 
 .bento-tackle-rec {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   color: var(--muted);
   margin-top: 2px;
   line-height: 1.28;
@@ -3497,7 +3499,7 @@ body {
 }
 
 .bento-metric-label {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--muted);
   display: flex;
@@ -3513,7 +3515,7 @@ body {
 }
 
 .bento-metric-sub {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   color: var(--muted);
   line-height: 1.3;
 }
@@ -3557,7 +3559,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 3px 7px;
-  font-size: 10.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   line-height: 1.15;
   color: var(--text);
@@ -3572,7 +3574,7 @@ body {
   border: 1px solid var(--good);
   border-radius: 999px;
   padding: 2px 9px;
-  font-size: 10.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--good);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
@@ -3896,7 +3898,7 @@ body {
   background: transparent;
   color: var(--text);
   opacity: 0.86;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   border-radius: 15px;
   cursor: pointer;
@@ -3943,7 +3945,7 @@ body {
   background: radial-gradient(circle at 35% 28%, #ff8787 0%, #ef4444 52%, #991b1b 100%);
   border: 2px solid #fecaca;
   color: #ffffff;
-  font-size: 10px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   letter-spacing: 0.3px;
   display: inline-flex;
@@ -3953,7 +3955,7 @@ body {
 }
 
 .sos-lbl-text {
-  font-size: 10.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   color: #ef4444;
 }
@@ -3999,7 +4001,7 @@ body {
 
 @media (max-width: 720px) {
   .factor-row { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 5px !important; font-size: var(--fs-xs); }
-  .nav-tab { font-size: 10.5px; padding: 3px 1px; }
+  .nav-tab { font-size: var(--fs-2xs, 12px); padding: 3px 1px; }
 }
 
 .circle-chats-hub-bar {
@@ -4014,7 +4016,7 @@ body {
 }
 
 .circle-chats-hub-btn {
-  min-height: 40px !important;
+  min-height: 44px !important;
   padding: 5px 6px !important;
   border-radius: 11px !important;
   font-weight: 900 !important;
@@ -4216,7 +4218,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--text, #f8fafc);
   white-space: nowrap;
@@ -4250,13 +4252,13 @@ body {
 }
 
 .bento-chart-tick-hr {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   color: var(--muted);
 }
 
 .bento-chart-tick-val {
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
 }
 
@@ -4638,7 +4640,7 @@ html[data-mobile-guest="1"] .geo-full-only-inline {
   background: rgba(9, 16, 32, 0.94);
   border: 1.5px solid #fbbf24;
   color: #f8fafc;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   line-height: 1.28;
   white-space: nowrap;
@@ -4982,7 +4984,7 @@ html[data-desktop-web="1"] .bottom-nav {
   transform: translateX(-50%);
   z-index: 950;
   padding: 4px 16px;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   letter-spacing: 0.2px;
   display: inline-flex;
@@ -5133,7 +5135,7 @@ body:has(#appModalBackdrop.open) .klev-arc-edge-handle {
   text-shadow: 0 1px 4px rgba(255, 255, 255, 0.92);
 }
 .bento-gauge-sub {
-  font-size: 11.5px !important;
+  font-size: var(--fs-2xs, 12px) !important;
   font-weight: 700 !important;
   color: var(--muted);
 }
@@ -5317,7 +5319,163 @@ html[data-scroll-compact="1"]:not([data-arc-map-active="1"]) .bottom-nav {
   gap: 8px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
-</style>
+
+
+/* ==========================================================================
+   КЛЁВ ПРО 2.0 • v2.9.2 r265 MOBILE UX/UI CHECKLIST (POINTS 1–7)
+   1. Touch targets >= 44x44px (Fitts's Law / WCAG 2.2 / Apple HIG / M3)
+   2. One-Handed Ergonomics (Thumb Zone) pills & adaptive popovers
+   3. Design System Tokens (--fs-2xs: 12px, --touch-min: 44px) & Cascade Cleanup
+   4. Liquid Glass Dosing (backdrop-filter only on top floating layers, zero nested card GPU overdraw)
+   5. Minimum Readable Font Size >= 12px (var(--fs-2xs, 12px))
+   6. Shimmer Skeletons (.klev-skeleton)
+   7. Calm UI & Progressive Disclosure (.klev-calm-details)
+   ========================================================================== */
+
+/* Point 1: Mobile Touch Targets >= 44x44px */
+html:not([data-desktop-web="1"]) .btn,
+html:not([data-desktop-web="1"]) .btn-sm,
+html:not([data-desktop-web="1"]) .w-chip,
+html:not([data-desktop-web="1"]) .pill-btn,
+html:not([data-desktop-web="1"]) .seg-btn,
+html:not([data-desktop-web="1"]) .map-single-pill,
+html:not([data-desktop-web="1"]) .top-nav-item,
+html:not([data-desktop-web="1"]) .input,
+html:not([data-desktop-web="1"]) select,
+html:not([data-desktop-web="1"]) .form-select,
+html:not([data-desktop-web="1"]) .cw-date-plaque,
+html:not([data-desktop-web="1"]) .klev-select-opt,
+html:not([data-desktop-web="1"]) .fish-toolbar-onerow .btn,
+html:not([data-desktop-web="1"]) .map-layer-btn,
+html:not([data-desktop-web="1"]) .header-status-block,
+html:not([data-desktop-web="1"]) .header-id-profile-btn,
+html:not([data-desktop-web="1"]) .nav-tab,
+html:not([data-desktop-web="1"]) .settings-zone-tab,
+html:not([data-desktop-web="1"]) .circle-chats-hub-btn {
+  min-height: var(--touch-min, 44px) !important;
+}
+
+html:not([data-desktop-web="1"]) .btn-icon,
+html:not([data-desktop-web="1"]) .klev-arc-icon-btn,
+html:not([data-desktop-web="1"]) .fav-btn,
+html:not([data-desktop-web="1"]) .toast-close-btn,
+html:not([data-desktop-web="1"]) .leaflet-control-zoom a {
+  min-width: var(--touch-min, 44px) !important;
+  min-height: var(--touch-min, 44px) !important;
+}
+
+html:not([data-desktop-web="1"]) .btn-theme-chip,
+html:not([data-desktop-web="1"]) .klev-switch,
+html:not([data-desktop-web="1"]) .klev-arc-edge-handle {
+  position: relative;
+}
+html:not([data-desktop-web="1"]) .btn-theme-chip::after,
+html:not([data-desktop-web="1"]) .klev-switch::after,
+html:not([data-desktop-web="1"]) .klev-arc-edge-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--touch-min, 44px);
+  height: var(--touch-min, 44px);
+  transform: translate(-50%, -50%);
+}
+
+/* Point 2: Thumb Zone Quick Pills on Map */
+.map-single-pill.map-thumb-action-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-color: rgba(56, 189, 248, 0.42);
+}
+.map-single-pill.map-thumb-action-pill svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  flex-shrink: 0;
+}
+
+/* Point 4: Liquid Glass Dosing — remove nested backdrop-filter from mass-rendered cards and inner buttons while preserving blur on top-level floating bars/modals/popovers */
+html:not([data-desktop-web="1"]) .card,
+html:not([data-desktop-web="1"]) .bento-card,
+html:not([data-desktop-web="1"]) .fish-card,
+html:not([data-desktop-web="1"]) .glass-panel,
+html:not([data-desktop-web="1"]) .card .btn,
+html:not([data-desktop-web="1"]) .bento-card .btn,
+html:not([data-desktop-web="1"]) .card .w-chip,
+html:not([data-desktop-web="1"]) .bento-card .w-chip,
+html:not([data-desktop-web="1"]) .klev-arc-glass .btn {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Point 6: Animated Shimmer Skeletons (.klev-skeleton) */
+@keyframes klevSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.klev-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.klev-skeleton,
+.klev-skeleton-line {
+  height: 14px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.12) 25%, rgba(56, 189, 248, 0.24) 50%, rgba(148, 163, 184, 0.12) 75%);
+  background-size: 200% 100%;
+  animation: klevSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+/* Point 7: Calm UI & Progressive Disclosure (.klev-calm-details) */
+details.klev-calm-details {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+  transition: border-color 0.18s ease;
+}
+details.klev-calm-details[open] {
+  border-color: var(--accent);
+}
+details.klev-calm-details > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  font-size: var(--fs-xs, 13px);
+  font-weight: 800;
+  color: var(--accent);
+  user-select: none;
+}
+details.klev-calm-details > summary::-webkit-details-marker {
+  display: none;
+}
+details.klev-calm-details > summary .klev-calm-chevron {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+details.klev-calm-details[open] > summary .klev-calm-chevron {
+  transform: rotate(180deg);
+}
+details.klev-calm-details .klev-calm-body {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+  </style>
   <style id="klevCoreLeafletOfflineCss">
     .leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,.leaflet-pane>svg,.leaflet-pane>canvas,.leaflet-zoom-box,.leaflet-image-layer,.leaflet-map-pane,.leaflet-overlay-pane svg,.leaflet-overlay-pane canvas{position:absolute;left:0;top:0}
     .leaflet-container{overflow:hidden;position:relative;outline:0;background:#0b1120;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -5434,7 +5592,7 @@ html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .nav-
   justify-content: center !important;
   gap: 3px !important;
   padding: 4px 2px !important;
-  font-size: 11px !important;
+  font-size: var(--fs-2xs, 12px) !important;
   font-weight: 700 !important;
 }
 
@@ -5511,7 +5669,7 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
 
 .code-tag {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 7px;
@@ -5578,7 +5736,7 @@ html[data-theme="light"] .seg-bar {
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   padding: 7px 4px;
   border-radius: 9999px;
@@ -5621,7 +5779,7 @@ html[data-theme="light"] .seg-bar {
   gap: 6px;
   padding: 5px 11px;
   border-radius: 9999px;
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   background: var(--panel);
   border: 1px solid var(--accent);
@@ -5789,7 +5947,7 @@ span.klev-switch input {
 }
 .lens-label {
   margin-top: 5px;
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   color: var(--accent);
   line-height: 1.2;
@@ -7027,7 +7185,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      font-size: 11px;
+      font-size: var(--fs-2xs, 12px);
       font-weight: 800;
     }
     .klev-splash-stage-txt {
@@ -7690,11 +7848,11 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
   <main id="app" class="app-main">
     <div id="androidApkSiteBanner" class="bento-card" style="display:none;background:rgba(16,185,129,0.12);border:1.5px solid var(--good);padding:9px 12px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
       <div style="min-width:0;flex:1;">
-        <div id="androidApkBannerTitle" style="font-weight:800;font-size:var(--fs-xs);color:var(--good);">Приложение «Клёв ПРО 2.0» для Android (v2.9.2 r264)</div>
-        <div style="font-size:11px;color:var(--muted);">Установите автономное приложение (.APK) на ваш смартфон</div>
+        <div id="androidApkBannerTitle" style="font-weight:800;font-size:var(--fs-xs);color:var(--good);">Приложение «Клёв ПРО 2.0» для Android (v2.9.2 r265)</div>
+        <div style="font-size: var(--fs-2xs, 12px);color:var(--muted);">Установите автономное приложение (.APK) на ваш смартфон</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-        <button type="button" class="btn btn-sm btn-good" id="androidApkBannerDownloadBtn" style="min-height:32px;padding:4px 10px;font-size:11.5px;font-weight:800;">Скачать APK (v2.9.2 r264)</button>
+        <button type="button" class="btn btn-sm btn-good" id="androidApkBannerDownloadBtn" style="min-height:32px;padding:4px 10px;font-size: var(--fs-2xs, 12px);font-weight:800;">Скачать APK (v2.9.2 r265)</button>
         <button type="button" class="btn btn-sm" id="androidApkBannerCloseBtn" title="Скрыть плашку" aria-label="Закрыть плашку загрузки APK" style="min-height:32px;padding:4px 8px;font-size:12px;">Закрыть</button>
       </div>
     </div>
@@ -7726,7 +7884,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
       </article>
     </noscript>
     <div id="appLegalScannerMeta" style="display:none;" aria-hidden="true">
-      © 2025–2026 «Клёв ПРО 2.0: Круг» (версия 2.9.2 r264) • Возрастная маркировка: 12+ (ст. 6 ФЗ № 436-ФЗ).
+      © 2025–2026 «Клёв ПРО 2.0: Круг» (версия 2.9.2 r265) • Возрастная маркировка: 12+ (ст. 6 ФЗ № 436-ФЗ).
       Правообладатель программы для ЭВМ, базы данных и графических иллюстраций (ст. 1259, 1260, 1261, 1334 ГК РФ): Тхор Антон Сергеевич (Тхор А. С.) • Контакт для обращений (ст. 10 и ст. 10.2-2 ФЗ № 149-ФЗ): i@athor.ru.
       Правовой статус: бесплатный некоммерческий информационно-справочный проект (возмездные услуги и торговая деятельность не осуществляются; реквизиты ИНН / ОГРН / ОГРНИП по ст. 9 ЗоЗПП РФ не применяются).
       Политика конфиденциальности (ФЗ № 152-ФЗ ст. 3, 12, 18.1, 22): архитектура Zero-PII с вымышленными рыболовными позывными без сбора ФИО, телефонов и e-mail. При фоновом прогнозе координаты обрабатываются локально на устройстве; при публикации в «Круг» размываются гексагоном ±5..10 км; передача точных координат точки осуществляется только при добровольной публикации пользователем в «Экипаж (72 ч)», «Слипы/Точки», личный диалог или при активации вспомогательного сигнала «SOS на воде».
@@ -7781,7 +7939,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
       <div class="sheet-grabber"></div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <span style="font-size:13px;font-weight:800;letter-spacing:0.4px;">ИНСТРУМЕНТЫ И РАЗДЕЛЫ</span>
-        <span style="font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:5px;">
+        <span style="font-size: var(--fs-2xs, 12px);color:var(--muted);display:inline-flex;align-items:center;gap:5px;">
           <span class="status-dot"></span><span id="klevMenuOnlineStatusLbl">Онлайн • Офлайн-карты</span>
         </span>
       </div>
@@ -7843,6 +8001,6 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
     </div>
   </div>
 
-  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r264"></script>
+  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r265"></script>
 </body>
 </html>

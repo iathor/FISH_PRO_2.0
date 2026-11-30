@@ -46,10 +46,12 @@
 
   --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --fs-2xs: 12px;
   --fs-xs: 13px;
   --fs-sm: 15px;
   --fs-md: 17px;
   --fs-lg: 19px;
+  --touch-min: 44px;
 
   --r-sm: 11px;
   --r-md: 16px;

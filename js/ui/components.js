@@ -1,4 +1,4 @@
-import { svgIcon } from './icons.js?v=2.9.2-r264';
+import { svgIcon } from './icons.js?v=2.9.2-r265';
 import {
   KLEV_ACTIVE_OVERLAY_SELECTORS,
   KLEV_SCROLLABLE_INNER_SELECTOR,
@@ -11,7 +11,7 @@ import {
   getActiveModalIds,
   bindGlobalOverlayScrollLock,
   getModalManagerDiagnostics
-} from './modal-manager.js?v=2.9.2-r264';
+} from './modal-manager.js?v=2.9.2-r265';
 
 export {
   KLEV_ACTIVE_OVERLAY_SELECTORS,
@@ -85,10 +85,29 @@ export function createCard({ title = '', rightHtml = '', bodyHtml = '', extraCla
     : '';
   return `<div class="card ${extraClass}">${head}${bodyHtml}</div>`;
 }
+export function triggerUiHaptic(type = 'selection') {
+  try {
+    const hf = typeof window !== 'undefined' ? window.Telegram?.WebApp?.HapticFeedback : null;
+    if (hf) {
+      if (type === 'success' || type === 'warning' || type === 'error') {
+        hf.notificationOccurred(type);
+      } else if (type === 'selection') {
+        hf.selectionChanged();
+      } else {
+        hf.impactOccurred(type);
+      }
+      return;
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) {
+      navigator.vibrate(type === 'heavy' ? 22 : 10);
+    }
+  } catch (_e) {}
+}
+
 export function createSkeleton(lines = 3) {
-  let out = '<div class="card" aria-busy="true">';
+  let out = '<div class="card klev-skeleton-card" aria-busy="true">';
   for (let i = 0; i < lines; i++) {
-    out += `<div style="height:14px;background:var(--border);border-radius:6px;margin-bottom:8px;width:${90 - i * 15}%;"></div>`;
+    out += `<div class="klev-skeleton klev-skeleton-line" style="height:14px;border-radius:8px;width:${Math.max(40, 92 - i * 14)}%;"></div>`;
   }
   return out + '</div>';
 }
@@ -141,7 +160,7 @@ export function showToast(message, tone = 'info', options = {}) {
     <div class="toast-body" data-toast-body="1">
       <span style="flex-shrink:0;display:inline-flex;align-items:center;">${svgIcon(icoName, accentCol)}</span>
       <span style="flex:1;min-width:0;">${escapeHtml(cleanText)}</span>
-      ${actionLabel ? `<span class="pill" style="font-size:11.5px;padding:2px 7px;border-color:${accentCol};color:${accentCol};font-weight:900;flex-shrink:0;">${escapeHtml(actionLabel)} →</span>` : ''}
+      ${actionLabel ? `<span class="pill" style="font-size:12px;padding:2px 7px;border-color:${accentCol};color:${accentCol};font-weight:900;flex-shrink:0;">${escapeHtml(actionLabel)} →</span>` : ''}
     </div>
     <button type="button" class="toast-close-btn" data-toast-close="1" aria-label="Закрыть уведомление" title="Закрыть">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -368,6 +387,7 @@ export function openModal(title, contentHtml, onMount = null, canClose = true, o
   `;
   backdrop.classList.add('open');
   backdrop.classList.add('active');
+  triggerUiHaptic('light');
   pushModalStack('app-modal', { onClose: closeModal, closeOnEscape: Boolean(canClose) });
   syncGlobalOverlayScrollLock();
   if (typeof window !== 'undefined' && typeof window.__KLEV_PUSH_BACK_GUARD__ === 'function') {
@@ -454,10 +474,10 @@ export function openConfirmDeleteModal({
         </label>
       ` : ''}
       <div style="display:flex;gap:8px;margin-top:4px;">
-        <button type="button" class="btn" id="klevConfirmCancelBtn" style="flex:1;min-height:40px;font-weight:800;">
+        <button type="button" class="btn" id="klevConfirmCancelBtn" style="flex:1;min-height:44px;font-weight:800;">
           ${cancelLabel}
         </button>
-        <button type="button" class="btn" id="klevConfirmOkBtn" style="flex:1.2;min-height:40px;font-weight:900;background:rgba(239,68,68,0.18);border-color:var(--bad);color:var(--bad);">
+        <button type="button" class="btn" id="klevConfirmOkBtn" style="flex:1.2;min-height:44px;font-weight:900;background:rgba(239,68,68,0.18);border-color:var(--bad);color:var(--bad);">
           ${confirmLabel}
         </button>
       </div>
@@ -694,7 +714,7 @@ export function ensureGeoDistributionConsent(actionLabel = 'отправки г�
         <svg class="k-ico" style="color:var(--accent);width:22px;height:22px;flex-shrink:0;" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1.9"/><circle cx="12" cy="11" r="2.3" fill="#38bdf8"/></svg>
         <div>
           <div style="font-size:var(--fs-md);font-weight:900;color:var(--accent);">Согласие на передачу геоданных в сеть Интернет</div>
-          <div style="font-size:11px;color:var(--muted);">Требуется для действия: ${escapeHtml(actionLabel)} (ст. 10.1 ФЗ № 152-ФЗ)</div>
+          <div style="font-size:12px;color:var(--muted);">Требуется для действия: ${escapeHtml(actionLabel)} (ст. 10.1 ФЗ № 152-ФЗ)</div>
         </div>
       </div>
       <div style="padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;line-height:1.48;color:var(--text);">
@@ -710,8 +730,8 @@ export function ensureGeoDistributionConsent(actionLabel = 'отправки г�
         <span class="klev-switch"><input type="checkbox" id="geoConsentChk2" data-geo-consent-checkbox="2"><span class="klev-switch-slider"></span></span>
       </label>
       <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px;margin-top:2px;">
-        <button type="button" class="btn" id="geoConsentCancelBtn" style="min-height:40px;font-weight:800;">Отмена</button>
-        <button type="button" class="btn btn-good" id="geoConsentConfirmBtn" disabled style="min-height:40px;font-weight:900;opacity:0.5;">Подтвердить согласие</button>
+        <button type="button" class="btn" id="geoConsentCancelBtn" style="min-height:44px;font-weight:800;">Отмена</button>
+        <button type="button" class="btn btn-good" id="geoConsentConfirmBtn" disabled style="min-height:44px;font-weight:900;opacity:0.5;">Подтвердить согласие</button>
       </div>
     </div>
   `;
@@ -807,11 +827,11 @@ export function openUserAgreementModal({
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
             <div style="font-size:14.5px;font-weight:900;line-height:1.22;color:var(--accent);">Пользовательское соглашение и Политика (152-ФЗ)</div>
             <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;">
-              <span class="pill pill-good" style="font-size:11.5px;font-weight:900;padding:2px 7px;">Ред. ${escapeHtml(envPol.policyVersion)}</span>
-              <span class="pill" style="font-size:11.5px;font-weight:900;padding:2px 6px;">12+</span>
+              <span class="pill pill-good" style="font-size:12px;font-weight:900;padding:2px 7px;">Ред. ${escapeHtml(envPol.policyVersion)}</span>
+              <span class="pill" style="font-size:12px;font-weight:900;padding:2px 6px;">12+</span>
             </div>
           </div>
-          <div style="font-size:11.5px;line-height:1.28;color:var(--muted);margin-top:2px;">
+          <div style="font-size:12px;line-height:1.28;color:var(--muted);margin-top:2px;">
             ${requireVerification
               ? 'Для завершения регистрации внимательно прочитайте соглашение и пролистайте его до конца'
               : (isRemotePushUpdate ? 'Обновлена редакция Политики и Пользовательского соглашения — ознакомьтесь и подтвердите согласие' : 'Правовой статус (ЗоЗПП / 149-ФЗ), защита данных (152-ФЗ), авторские права (ГК РФ) и безопасность')}
@@ -819,7 +839,7 @@ export function openUserAgreementModal({
         </div>
       </div>
       ${requireVerification ? `
-        <div style="flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11.5px;">
+        <div style="flex-shrink:0;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;">
           <div id="uaScrollStatusBox" style="padding:5px 7px;border-radius:6px;background:rgba(245,158,11,0.12);border:1px solid var(--warn);color:var(--warn);font-weight:800;text-align:center;">
             Пролистайте текст до конца
           </div>
@@ -830,17 +850,17 @@ export function openUserAgreementModal({
       ` : ''}
       <div id="uaScrollTextContainer" style="flex:1 1 0%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 11px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;line-height:1.48;color:var(--text);display:flex;flex-direction:column;gap:9px;">
         ${envPol.summary ? `
-          <div id="uaSummaryBannerBox" style="padding:7px 9px;border-radius:7px;background:var(--accent-soft-bg);border:1px solid var(--accent);font-size:11.5px;line-height:1.38;color:var(--text);">
+          <div id="uaSummaryBannerBox" style="padding:7px 9px;border-radius:7px;background:var(--accent-soft-bg);border:1px solid var(--accent);font-size:12px;line-height:1.38;color:var(--text);">
             <b style="color:var(--accent);">Актуальная сводка редакции (${escapeHtml(envPol.policyVersion)}):</b> ${escapeHtml(envPol.summary)}
           </div>
         ` : ''}
         ${sectionsHtml}
-        <div id="uaBottomSentinel" style="padding:7px 9px;background:rgba(16,185,129,0.10);border:1px dashed var(--good);border-radius:6px;font-size:11px;color:var(--good);font-weight:800;text-align:center;">
+        <div id="uaBottomSentinel" style="padding:7px 9px;background:rgba(16,185,129,0.10);border:1px dashed var(--good);border-radius:6px;font-size:12px;color:var(--good);font-weight:800;text-align:center;">
           Конец текста Пользовательского соглашения и Политики конфиденциальности «Клёв ПРО 2.0» (Редакция ${escapeHtml(envPol.policyVersion)})
         </div>
       </div>
       ${needCheckboxes ? `
-        <div style="flex-shrink:0;display:flex;flex-direction:column;gap:4px;font-size:11px;">
+        <div style="flex-shrink:0;display:flex;flex-direction:column;gap:4px;font-size:12px;">
           <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;background:var(--accent-soft-bg);border:1px solid var(--border);border-radius:7px;cursor:pointer;line-height:1.26;">
             <span style="min-width:0;flex:1;">Я ознакомился(лась) и принимаю Политику конфиденциальности (ФЗ № 152-ФЗ)</span>
             <span class="klev-switch"><input type="checkbox" id="uaChkPrivacy" data-ua-accept-checkbox="1" checked><span class="klev-switch-slider"></span></span>
@@ -852,15 +872,15 @@ export function openUserAgreementModal({
         </div>
       ` : ''}
       <div id="uaModalFooterButtons" style="flex-shrink:0;display:grid;grid-template-columns:1fr 1.45fr;gap:8px;padding-top:2px;width:100%;">
-        <button type="button" class="btn btn-sm" id="uaCancelCloseBtn" style="width:100%;min-height:40px;padding:5px 10px;font-size:12.5px;font-weight:800;">
+        <button type="button" class="btn btn-sm" id="uaCancelCloseBtn" style="width:100%;min-height:44px;padding:5px 10px;font-size:12.5px;font-weight:800;">
           Закрыть
         </button>
         ${requireVerification ? `
-          <button type="button" class="btn btn-sm" id="uaAcceptConfirmBtn" disabled style="width:100%;min-height:40px;padding:5px 10px;font-size:12px;font-weight:800;line-height:1.18;white-space:normal;text-align:center;opacity:0.55;cursor:not-allowed;">
+          <button type="button" class="btn btn-sm" id="uaAcceptConfirmBtn" disabled style="width:100%;min-height:44px;padding:5px 10px;font-size:12px;font-weight:800;line-height:1.18;white-space:normal;text-align:center;opacity:0.55;cursor:not-allowed;">
             Прочитайте (${secondsLeft} с)
           </button>
         ` : `
-          <button type="button" class="btn btn-sm btn-good" id="uaAcceptConfirmBtn" style="width:100%;min-height:40px;padding:5px 10px;font-size:12.5px;font-weight:800;line-height:1.18;white-space:normal;text-align:center;">
+          <button type="button" class="btn btn-sm btn-good" id="uaAcceptConfirmBtn" style="width:100%;min-height:44px;padding:5px 10px;font-size:12.5px;font-weight:800;line-height:1.18;white-space:normal;text-align:center;">
             ${alreadyAcceptedCurrent && !isRemotePushUpdate ? 'Принять / Понятно' : 'Принять соглашение'}
           </button>
         `}
@@ -987,7 +1007,7 @@ export function openFishLightbox(fishTitle, latinTitle, visualHtml, fishId = nul
           <div style="font-weight:800;font-size:var(--fs-md);color:var(--text);">${fishTitle}</div>
           ${latinTitle ? `<div style="font-size:var(--fs-xs);color:var(--muted);font-style:italic;">${latinTitle}</div>` : ''}
         </div>
-        <button type="button" class="btn btn-sm" id="fishLightboxTopCloseBtn" aria-label="Закрыть увеличение" style="min-height:30px;padding:2px 9px;font-weight:800;">Закрыть</button>
+        <button type="button" class="btn btn-sm" id="fishLightboxTopCloseBtn" aria-label="Закрыть увеличение" style="min-height:44px;padding:2px 9px;font-weight:800;">Закрыть</button>
       </div>
       <div class="fish-lightbox-stage" id="fishLightboxStage" title="Нажмите, чтобы закрыть">
         ${visualHtml}
@@ -1240,11 +1260,11 @@ export function openCustomSelectSheet(selectEl) {
     <div class="klev-select-sheet" role="listbox" aria-label="${escapeHtml(titleText)}">
       <div class="klev-select-head">
         <div class="klev-select-title">${escapeHtml(titleText)}</div>
-        <button type="button" class="btn btn-sm" id="klevSelectCloseBtn" style="min-height:30px;padding:2px 9px;font-weight:900;">✕</button>
+        <button type="button" class="btn btn-sm" id="klevSelectCloseBtn" style="min-height:44px;padding:2px 9px;font-weight:900;">✕</button>
       </div>
       ${showSearch ? `
         <div class="klev-select-search-wrap">
-          <input type="search" class="input" id="klevSelectSearchInp" placeholder="Быстрый поиск по списку..." style="min-height:36px;font-size:12.5px;">
+          <input type="search" class="input" id="klevSelectSearchInp" placeholder="Быстрый поиск по списку..." style="min-height:44px;font-size:12.5px;">
         </div>
       ` : ""}
       <div class="klev-select-list klev-select-sheet-list" id="klevSelectListBox">
@@ -1276,6 +1296,7 @@ export function openCustomSelectSheet(selectEl) {
       btn.addEventListener("click", () => {
         const val = btn.getAttribute("data-klev-opt-val");
         if (val !== null && selectEl.value !== val) {
+          triggerUiHaptic("selection");
           selectEl.value = val;
           selectEl.dispatchEvent(new Event("input", { bubbles: true }));
           selectEl.dispatchEvent(new Event("change", { bubbles: true }));

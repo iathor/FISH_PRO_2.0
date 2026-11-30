@@ -1,15 +1,16 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r264';
-import { events } from '../../core/events.js?v=2.9.2-r264';
-import { store } from '../../core/store.js?v=2.9.2-r264';
-import { router } from '../../core/router.js?v=2.9.2-r264';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r264';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r264';
-import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r264';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r264';
-import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r264';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r264';
-import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r264';
-import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r264';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r265';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r265';
+import { events } from '../../core/events.js?v=2.9.2-r265';
+import { store } from '../../core/store.js?v=2.9.2-r265';
+import { router } from '../../core/router.js?v=2.9.2-r265';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r265';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r265';
+import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r265';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r265';
+import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r265';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r265';
+import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r265';
+import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r265';
 import {
   openAuthAndBackupModal,
   openNotificationsModal,
@@ -21,11 +22,11 @@ import {
   syncCurrentProfileToCloudIfLoggedIn,
   renderSettingsZoneTabsHtml,
   bindSettingsZoneTabs
-} from '../circle/circle.module.js?v=2.9.2-r264';
-import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r264';
-import { checkForReleaseUpdate, isAndroidWebsiteVisitor, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r264';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r264';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r264';
+} from '../circle/circle.module.js?v=2.9.2-r265';
+import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r265';
+import { checkForReleaseUpdate, isAndroidWebsiteVisitor, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r265';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r265';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r265';
 /**
  * Региональные приоритетные виды для каждого бассейна РФ,
  * чтобы самые популярные и характерные для региона виды (например, Елец и Пелядь/Сырок в Новом Уренгое)
@@ -262,28 +263,39 @@ export function openFishDetail(fishId) {
           <div>${f.sizeInfo}</div>
         </div>
       ` : ""}
-      ${f.idTraits ? `
-        <div class="card" style="background:var(--card);padding:11px 12px;font-size:var(--fs-sm);line-height:1.45;">
-          <div style="font-size:var(--fs-xs);font-weight:800;color:var(--accent);text-transform:uppercase;margin-bottom:3px;">Как распознать вид (отличительные признаки)</div>
-          <div>${f.idTraits}</div>
-        </div>
-      ` : ""}
-      <div class="card" style="background:var(--card);padding:12px;font-size:var(--fs-sm);line-height:1.48;display:flex;flex-direction:column;gap:10px;">
-        <div>
-          <div style="font-size:var(--fs-xs);font-weight:800;color:var(--accent);text-transform:uppercase;margin-bottom:3px;">Места стоянки, биотопы и сезонные повадки</div>
-          <div>${f.baseAdvice}</div>
-        </div>
-        <div style="padding-top:8px;border-top:1px solid var(--border);">
-          <div style="font-size:var(--fs-xs);font-weight:800;color:var(--accent);text-transform:uppercase;margin-bottom:3px;">Рекомендуемые снасти, оснастки и способы лова</div>
-          <div>${f.topGear}</div>
-        </div>
-        ${f.feedBase ? `
-          <div style="padding-top:8px;border-top:1px solid var(--border);">
-            <div style="font-size:var(--fs-xs);font-weight:800;color:var(--accent);text-transform:uppercase;margin-bottom:3px;">Природная кормовая база и рабочие приманки</div>
-            <div>${f.feedBase}</div>
+      <details class="klev-calm-details" open>
+        <summary>
+          <span>Места стоянки, снасти и рабочие приманки</span>
+          <svg class="k-svg klev-calm-chevron" viewBox="0 0 24 24" fill="none"><polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="klev-calm-body" style="font-size:var(--fs-sm);line-height:1.48;">
+          <div>
+            <div style="font-size:var(--fs-xs);font-weight:800;color:var(--accent);text-transform:uppercase;margin-bottom:3px;">Места стоянки, биотопы и сезонные повадки</div>
+            <div>${f.baseAdvice}</div>
           </div>
-        ` : ""}
-      </div>
+          <div style="padding-top:8px;border-top:1px solid var(--border);">
+            <div style="font-size:var(--fs-xs);font-weight:800;color:var(--accent);text-transform:uppercase;margin-bottom:3px;">Рекомендуемые снасти, оснастки и способы лова</div>
+            <div>${f.topGear}</div>
+          </div>
+          ${f.feedBase ? `
+            <div style="padding-top:8px;border-top:1px solid var(--border);">
+              <div style="font-size:var(--fs-xs);font-weight:800;color:var(--accent);text-transform:uppercase;margin-bottom:3px;">Природная кормовая база и рабочие приманки</div>
+              <div>${f.feedBase}</div>
+            </div>
+          ` : ""}
+        </div>
+      </details>
+      ${f.idTraits ? `
+        <details class="klev-calm-details">
+          <summary>
+            <span>Как распознать вид (морфологические признаки)</span>
+            <svg class="k-svg klev-calm-chevron" viewBox="0 0 24 24" fill="none"><polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="klev-calm-body" style="font-size:var(--fs-sm);line-height:1.45;">
+            <div>${f.idTraits}</div>
+          </div>
+        </details>
+      ` : ""}
     </div>
   `;
   const stickyFooterHtml = `
@@ -349,20 +361,20 @@ export function openFavoritesEditorModal() {
           <span class="pill ${s.onlyFavoritesFilter ? 'pill-good' : 'pill-neutral'}" id="favSelectedCountPill">Выбрано: ${favSet.size}</span>
         </label>
         <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;">
-          <button type="button" class="btn btn-sm ${!showAllInModal ? "btn-accent" : ""}" id="favModalScopeRegBtn" style="min-height:40px;width:100%;justify-content:center;font-weight:800;">
+          <button type="button" class="btn btn-sm ${!showAllInModal ? "btn-accent" : ""}" id="favModalScopeRegBtn" style="min-height:44px;width:100%;justify-content:center;font-weight:800;">
             По региону (${regional.length})
           </button>
-          <button type="button" class="btn btn-sm ${showAllInModal ? "btn-accent" : ""}" id="favModalScopeAllBtn" style="min-height:40px;width:100%;justify-content:center;font-weight:800;">
+          <button type="button" class="btn btn-sm ${showAllInModal ? "btn-accent" : ""}" id="favModalScopeAllBtn" style="min-height:44px;width:100%;justify-content:center;font-weight:800;">
             Весь атлас РФ (${FISH_DB.length})
           </button>
-          <button type="button" class="btn btn-sm" id="favModalSelectPopularBtn" style="min-height:40px;width:100%;justify-content:center;font-weight:800;">
+          <button type="button" class="btn btn-sm" id="favModalSelectPopularBtn" style="min-height:44px;width:100%;justify-content:center;font-weight:800;">
             Топ-6 региона
           </button>
-          <button type="button" class="btn btn-sm" id="favModalClearAllBtn" style="min-height:40px;width:100%;justify-content:center;font-weight:800;color:var(--bad);">
+          <button type="button" class="btn btn-sm" id="favModalClearAllBtn" style="min-height:44px;width:100%;justify-content:center;font-weight:800;color:var(--bad);">
             Очистить выбор
           </button>
         </div>
-        <input type="search" id="favModalSearch" class="input" value="${searchQuery}" placeholder="${ecoregion.searchPlaceholder || 'Поиск рыбы...'}" style="min-height:40px;padding:6px 12px;font-size:var(--fs-sm);">
+        <input type="search" id="favModalSearch" class="input" value="${searchQuery}" placeholder="${ecoregion.searchPlaceholder || 'Поиск рыбы...'}" style="min-height:44px;padding:6px 12px;font-size:var(--fs-sm);">
         <div id="favModalList" style="max-height:310px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;padding:4px 0;">
           ${sorted.map(f => {
             const checked = favSet.has(f.id);
@@ -380,7 +392,7 @@ export function openFavoritesEditorModal() {
           }).join("")}
         </div>
         <div style="padding-top:8px;border-top:1px solid var(--border);width:100%;">
-          <button type="button" class="btn btn-accent" id="favModalSaveBtn" style="min-height:42px;width:100%;justify-content:center;font-weight:800;">
+          <button type="button" class="btn btn-accent" id="favModalSaveBtn" style="min-height:44px;width:100%;justify-content:center;font-weight:800;">
             Готово (${favSet.size})
           </button>
         </div>
@@ -487,18 +499,18 @@ export function openAppParamsModal(onBackToHub = null) {
           <div id="onbModeContainer" class="modal-grid-3">
             <button type="button" class="btn btn-sm ${currentAppMode === 'novice' ? 'btn-good' : ''}" data-onb-mode="novice" style="flex-direction:column;min-height:44px;gap:2px;">
               <span>Новичок</span>
-              <span style="font-size:11.5px;opacity:0.85;">Светофор + ТОП-3</span>
+              <span style="font-size:12px;opacity:0.85;">Светофор + ТОП-3</span>
             </button>
             <button type="button" class="btn btn-sm ${currentAppMode === 'angler' ? 'btn-accent' : ''}" data-onb-mode="angler" style="flex-direction:column;min-height:44px;gap:2px;">
               <span>Рыбак</span>
-              <span style="font-size:11.5px;opacity:0.85;">Полный + Круг</span>
+              <span style="font-size:12px;opacity:0.85;">Полный + Круг</span>
             </button>
             <button type="button" class="btn btn-sm ${currentAppMode === 'pro' ? 'btn-accent' : ''}" data-onb-mode="pro" style="flex-direction:column;min-height:44px;gap:2px;">
               <span>Профи</span>
-              <span style="font-size:11.5px;opacity:0.85;">8 факт. + GPX</span>
+              <span style="font-size:12px;opacity:0.85;">8 факт. + GPX</span>
             </button>
           </div>
-          <div id="onbModeDescBox" style="padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-sm);font-size:11.5px;line-height:1.38;color:var(--text);">
+          <div id="onbModeDescBox" style="padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;line-height:1.38;color:var(--text);">
             ${currentAppMode === 'novice'
               ? '<b>Новичок:</b> Лаконичный экран «Клюёт / Не клюёт», ТОП-3 активные рыбы и готовая рекомендация по снасти.'
               : (currentAppMode === 'pro'
@@ -517,9 +529,9 @@ export function openAppParamsModal(onBackToHub = null) {
           <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div>
               <div style="font-weight:800;font-size:12px;color:var(--text);">Эффект «Жидкое стекло» (Liquid Glass)</div>
-              <div style="font-size:11px;color:var(--muted);">Объёмное преломление, блики и игра с прозрачностью кнопок и панелей</div>
+              <div style="font-size:12px;color:var(--muted);">Объёмное преломление, блики и игра с прозрачностью кнопок и панелей</div>
             </div>
-            <button type="button" class="btn btn-sm ${s.liquidGlass !== false ? 'btn-good' : ''}" id="onbToggleLiquidGlassBtn" style="min-height:34px;font-weight:800;">
+            <button type="button" class="btn btn-sm ${s.liquidGlass !== false ? 'btn-good' : ''}" id="onbToggleLiquidGlassBtn" style="min-height:44px;font-weight:800;">
               ${s.liquidGlass !== false ? 'ВКЛ (Жидкое стекло)' : 'ВЫКЛ (Классический стиль)'}
             </button>
           </div>
@@ -529,8 +541,8 @@ export function openAppParamsModal(onBackToHub = null) {
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
             <span style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">УВЕДОМЛЕНИЯ И СИГНАЛЫ КРУГА</span>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm btn-accent" id="appParamsReqSysNotifBtn" style="min-height:26px;padding:2px 8px;font-size:11px;">Включить системные Push</button>
-              <button type="button" class="btn btn-sm" id="appParamsOpenNotifHistoryBtn" style="min-height:26px;padding:2px 8px;font-size:11px;">История сигналов</button>
+              <button type="button" class="btn btn-sm btn-accent" id="appParamsReqSysNotifBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">Включить системные Push</button>
+              <button type="button" class="btn btn-sm" id="appParamsOpenNotifHistoryBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">История сигналов</button>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:6px;font-size:12px;">
@@ -571,12 +583,12 @@ export function openAppParamsModal(onBackToHub = null) {
               <div style="font-weight:900;font-size:12px;color:var(--warn);">
                 Системные разрешения для безотказной записи маршрута (отображаются только неактивные):
               </div>
-              <div style="display:grid;grid-template-columns:1fr;gap:6px;font-size:11.5px;">
+              <div style="display:grid;grid-template-columns:1fr;gap:6px;font-size:12px;">
                 ${!perms.sysGpsEnabled ? `
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;background:var(--panel);border-radius:6px;border:1px solid var(--border);">
                     <div>
                       <b>1. Системная геолокация (GPS/ГЛОНАСС)</b>
-                      <div style="font-size:11.5px;color:var(--warn);">Геолокация выключена — включите GPS в настройках</div>
+                      <div style="font-size:12px;color:var(--warn);">Геолокация выключена — включите GPS в настройках</div>
                     </div>
                     <button type="button" class="btn btn-sm" id="settingsOpenSysLocationBtn" style="min-height:32px;font-weight:800;flex-shrink:0;">Настройки GPS</button>
                   </div>
@@ -585,7 +597,7 @@ export function openAppParamsModal(onBackToHub = null) {
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;background:var(--panel);border-radius:6px;border:1px solid var(--border);">
                     <div>
                       <b>2. Работа геолокации в фоновом режиме</b>
-                      <div style="font-size:11.5px;color:var(--muted);">Необходимо для записи пути и ведения по маршруту при выключенном экране</div>
+                      <div style="font-size:12px;color:var(--muted);">Необходимо для записи пути и ведения по маршруту при выключенном экране</div>
                     </div>
                     <button type="button" class="btn btn-sm btn-accent" id="settingsReqBgLocBtn" style="min-height:32px;font-weight:800;flex-shrink:0;">Разрешить фон</button>
                   </div>
@@ -594,7 +606,7 @@ export function openAppParamsModal(onBackToHub = null) {
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;background:var(--panel);border-radius:6px;border:1px solid var(--border);">
                     <div>
                       <b>3. Отключение экономии заряда батареи</b>
-                      <div style="font-size:11.5px;color:var(--warn);">Отключите экономию, чтобы система не останавливала запись маршрута</div>
+                      <div style="font-size:12px;color:var(--warn);">Отключите экономию, чтобы система не останавливала запись маршрута</div>
                     </div>
                     <button type="button" class="btn btn-sm btn-good" id="settingsReqBatteryOptBtn" style="min-height:32px;font-weight:800;flex-shrink:0;">Настроить батарею</button>
                   </div>
@@ -609,9 +621,9 @@ export function openAppParamsModal(onBackToHub = null) {
             <div class="card" id="appParamsFactorCalibCard" style="background:var(--card);padding:10px 12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
                 <span style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">КАЛИБРОВКА ВЕСОВ ФАКТОРОВ ПРОГНОЗА</span>
-                <button type="button" class="btn btn-sm" id="appParamsResetWeightsBtn" style="min-height:26px;padding:2px 8px;font-size:11px;">Сбросить (100%)</button>
+                <button type="button" class="btn btn-sm" id="appParamsResetWeightsBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">Сбросить (100%)</button>
               </div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;font-size:11.5px;">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;font-size:12px;">
                 <div style="background:var(--panel);padding:6px 8px;border-radius:6px;border:1px solid var(--border);">
                   <div style="display:flex;justify-content:space-between;"><span>Термика воды:</span><b id="calVal_temp">${Math.round((weights.temp ?? 1) * 100)}%</b></div>
                   <input type="range" data-cal-weight="temp" min="0.5" max="1.5" step="0.1" value="${weights.temp ?? 1.0}" style="width:100%;margin-top:4px;">
@@ -640,14 +652,14 @@ export function openAppParamsModal(onBackToHub = null) {
             ${(isApkOrTmaContainer() || isAppInstalledOrShortcutPresent()) ? '' : '<button type="button" class="btn btn-sm" id="onbInstallAppBtn" data-install-app>На экран</button>'}
           </div>
           <div style="padding-top:6px;border-top:1px dashed var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:11px;color:var(--muted);">Правовая информация, авторские права и Политика (152-ФЗ • 12+)</span>
-            <button type="button" class="btn btn-sm" id="onbOpenLegalAgreementBtn" style="min-height:28px;padding:3px 10px;font-size:11px;">Прочитать</button>
+            <span style="font-size:12px;color:var(--muted);">Правовая информация, авторские права и Политика (152-ФЗ • 12+)</span>
+            <button type="button" class="btn btn-sm" id="onbOpenLegalAgreementBtn" style="min-height:28px;padding:3px 10px;font-size:12px;">Прочитать</button>
           </div>
           ${isAndroidWebsiteVisitor() ? `
             <div style="padding:8px 10px;background:rgba(16,185,129,0.10);border:1px solid var(--good);border-radius:var(--r-sm);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:2px;">
               <div style="min-width:0;flex:1;">
-                <div style="font-weight:800;font-size:11.5px;color:var(--good);">Приложение для Android (.APK)</div>
-                <div style="font-size:11px;color:var(--muted);">Доступна версия: <b>v${getCachedApkManifest().version || '2.8.3'}</b> (${getCachedApkManifest().fileSize || '7.9 МБ'})</div>
+                <div style="font-weight:800;font-size:12px;color:var(--good);">Приложение для Android (.APK)</div>
+                <div style="font-size:12px;color:var(--muted);">Доступна версия: <b>v${getCachedApkManifest().version || '2.8.3'}</b> (${getCachedApkManifest().fileSize || '7.9 МБ'})</div>
               </div>
               <button type="button" class="btn btn-sm btn-good" id="onbDownloadAndroidApkBtn" style="font-weight:800;">Скачать APK (v${getCachedApkManifest().version || '2.8.3'})</button>
             </div>
@@ -848,7 +860,7 @@ export function openFishingPrefsModal(isEditMode = true, onBackToHub = null) {
             <label style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">1. ГОРОД / РЕГИОН ЛОВЛИ</label>
             <button type="button" class="btn btn-sm" id="onbGpsBtn">Мой GPS</button>
           </div>
-          <select id="onbCitySelect" class="input" style="width:100%;min-height:40px;font-weight:800;">
+          <select id="onbCitySelect" class="input" style="width:100%;min-height:44px;font-weight:800;">
             ${(() => {
               const sortedCities = [...RUSSIA_CITIES].sort((a, b) => {
                 const aSel = (a.name === currentCityName || a.name === s.locLabel);
@@ -886,8 +898,8 @@ export function openFishingPrefsModal(isEditMode = true, onBackToHub = null) {
             });
             return `
               <div style="margin-bottom:8px;">
-                <label for="onbSpecificWaterSelect" style="display:block;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:4px;">Выбрать водоём из раскрывающегося списка (${nearW.length} в регионе):</label>
-                <select id="onbSpecificWaterSelect" class="input" style="width:100%;min-height:38px;font-weight:800;">
+                <label for="onbSpecificWaterSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px;">Выбрать водоём из раскрывающегося списка (${nearW.length} в регионе):</label>
+                <select id="onbSpecificWaterSelect" class="input" style="width:100%;min-height:44px;font-weight:800;">
                   ${nearW.map((w, idx) => {
                     const cleanLbl = String(w.label || w.name || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim();
                     return `<option value="${w.wType}|${w.name}|${w.defDepth || 2.0}" ${idx === 0 ? 'selected' : ''}>${idx === 0 ? '★ ' : ''}${cleanLbl}</option>`;
@@ -921,14 +933,14 @@ export function openFishingPrefsModal(isEditMode = true, onBackToHub = null) {
           <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">
             <label style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">4. ИЗБРАННЫЕ ВИДЫ РЫБ РЕГИОНА</label>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;">
-              <button type="button" class="btn btn-sm btn-accent" id="onbSelectTypicalBtn" style="min-height:38px;width:100%;justify-content:center;font-weight:800;">Топ-7 региона</button>
-              <button type="button" class="btn btn-sm" id="onbClearFishBtn" style="min-height:38px;width:100%;justify-content:center;font-weight:800;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Очистить</button>
+              <button type="button" class="btn btn-sm btn-accent" id="onbSelectTypicalBtn" style="min-height:44px;width:100%;justify-content:center;font-weight:800;">Топ-7 региона</button>
+              <button type="button" class="btn btn-sm" id="onbClearFishBtn" style="min-height:44px;width:100%;justify-content:center;font-weight:800;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Очистить</button>
             </div>
           </div>
           <div id="onbSpeciesChips" class="modal-chip-wrap" style="max-height:190px;overflow-y:auto;padding:4px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:6px;">
             ${regionalSpecies.map(f => {
               const active = selectedFishes.has(f.id);
-              return `<button type="button" class="w-chip ${active ? 'active' : ''}" data-onb-fish="${f.id}" data-fish-label="${f.name}" style="justify-content:flex-start;min-height:36px;padding:6px 10px;">${active ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> ' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="none" stroke="rgba(251,191,36,0.82)" stroke-width="1.8" stroke-linejoin="round"/></svg> '}${f.name}</button>`;
+              return `<button type="button" class="w-chip ${active ? 'active' : ''}" data-onb-fish="${f.id}" data-fish-label="${f.name}" style="justify-content:flex-start;min-height:44px;padding:6px 10px;">${active ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> ' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="none" stroke="rgba(251,191,36,0.82)" stroke-width="1.8" stroke-linejoin="round"/></svg> '}${f.name}</button>`;
             }).join('')}
           </div>
         </div>
@@ -1109,7 +1121,7 @@ export function openFishingPrefsModal(isEditMode = true, onBackToHub = null) {
         if (speciesContainer) {
           speciesContainer.innerHTML = regionalSpecies.map(f => {
             const active = selectedFishes.has(f.id);
-            return `<button type="button" class="w-chip ${active ? 'active' : ''}" data-onb-fish="${f.id}" data-fish-label="${f.name}" style="justify-content:flex-start;min-height:36px;padding:6px 10px;">${active ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> ' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="none" stroke="rgba(251,191,36,0.82)" stroke-width="1.8" stroke-linejoin="round"/></svg> '}${f.name}</button>`;
+            return `<button type="button" class="w-chip ${active ? 'active' : ''}" data-onb-fish="${f.id}" data-fish-label="${f.name}" style="justify-content:flex-start;min-height:44px;padding:6px 10px;">${active ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> ' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="none" stroke="rgba(251,191,36,0.82)" stroke-width="1.8" stroke-linejoin="round"/></svg> '}${f.name}</button>`;
           }).join('');
           bindFishChips(speciesContainer);
         }
@@ -1280,7 +1292,7 @@ export function openProfileHubModal() {
         <div class="settings-hub-card-body">
           <div class="settings-hub-card-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span>4. Автономная связь и Авто-SOS (Тайга / Море)</span>
-            <span class="pill pill-good" style="font-size:11px;padding:1px 6px;">АДМИН-ТЕСТ</span>
+            <span class="pill pill-good" style="font-size:12px;padding:1px 6px;">АДМИН-ТЕСТ</span>
           </div>
           <div class="settings-hub-card-sub">
             Контрольный таймер возвращения, радиомодем AFSK через рацию, пробой 2G/SMS, LoRa/P2P-эстафета, крипто-защита Zero-Trust и маяк выживания
@@ -1294,7 +1306,7 @@ export function openProfileHubModal() {
         <div class="settings-hub-card-body">
           <div class="settings-hub-card-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span>4. Автономная связь и Авто-SOS (Тайга / Море)</span>
-            <span class="pill pill-warn" style="font-size:11px;padding:1px 7px;font-weight:900;">Скоро</span>
+            <span class="pill pill-warn" style="font-size:12px;padding:1px 7px;font-weight:900;">Скоро</span>
           </div>
           <div class="settings-hub-card-sub">
             Контрольный таймер возвращения, передача координат через рацию, пробой 2G/SMS и маяк выживания — скоро станет доступно
@@ -1303,10 +1315,10 @@ export function openProfileHubModal() {
       </button>
       `}
       <!-- СОГЛАШЕНИЯ И ПРАВИЛА БЕЗОПАСНОСТИ (В НАСТРОЙКАХ ПРОФИЛЯ) -->
-      <div class="card" style="background:var(--card);padding:10px 12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;font-size:11.5px;">
+      <div class="card" style="background:var(--card);padding:10px 12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;font-size:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
           <span style="font-weight:800;color:var(--accent);">ПОЛЬЗОВАТЕЛЬСКОЕ СОГЛАШЕНИЕ И БЕЗОПАСНОСТЬ</span>
-          <span class="pill ${uaAccepted ? 'pill-good' : 'pill-warn'}" style="font-size:11.5px;">
+          <span class="pill ${uaAccepted ? 'pill-good' : 'pill-warn'}" style="font-size:12px;">
             ${uaAccepted ? 'Ознакомлен и принято' : 'Требуется при регистрации'}
           </span>
         </div>
@@ -1536,7 +1548,7 @@ export function renderFishStrip(container, state) {
       </div>
       <!-- Строка 1: Полноразмерный поиск с кнопкой очистки (без потери фокуса на смартфонах!) -->
       <div id="fishSearchWrap" style="position:relative;margin-bottom:8px;display:flex;align-items:center;">
-        <input type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="fishSearchInput" class="input" style="width:100%;min-height:42px;padding:8px 38px 8px 12px;font-size:var(--fs-sm);" placeholder="${getSpotEcoregion(s.lat, s.lon, s.basinCode, s.water, s.selectedWaterName).searchPlaceholder || ' Поиск рыбы (щука, окунь, плотва, карась, лещ, судак...)'}" value="${s.fishSearch || ''}">
+        <input type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" id="fishSearchInput" class="input" style="width:100%;min-height:44px;padding:8px 38px 8px 12px;font-size:var(--fs-sm);" placeholder="${getSpotEcoregion(s.lat, s.lon, s.basinCode, s.water, s.selectedWaterName).searchPlaceholder || ' Поиск рыбы (щука, окунь, плотва, карась, лещ, судак...)'}" value="${s.fishSearch || ''}">
         <button type="button" class="pill-btn" id="fishSearchClearBtn" aria-label="Очистить поиск" style="display:${hasSearch ? 'inline-flex' : 'none'};position:absolute;right:6px;width:30px;height:30px;border:none;background:var(--card);color:var(--muted);border-radius:999px;align-items:center;justify-content:center;cursor:pointer;font-size:14px;font-weight:800;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       </div>
       <!-- Строка 2: Выбор групп рыб -->
@@ -1567,6 +1579,7 @@ function bindFishStaticEvents(container) {
   if (showAllBtn) {
     showAllBtn.onclick = (e) => {
       e.stopPropagation();
+      triggerHaptic('selection');
       store.dispatch({ type: 'TOGGLE_SHOW_ALL' });
     };
   }
@@ -1594,6 +1607,7 @@ function bindFishStaticEvents(container) {
   }
   container.querySelectorAll('[data-fish-group]').forEach(btn => {
     btn.addEventListener('click', () => {
+      triggerHaptic('selection');
       store.dispatch({ type: 'SET_FISH_GROUP', payload: btn.getAttribute('data-fish-group') });
     });
   });
@@ -1630,6 +1644,7 @@ function bindFishResultEvents(container, resultsArea) {
   resultsArea.querySelectorAll('[data-select-fish]').forEach(card => {
     card.addEventListener('click', (e) => {
       if (e.target.closest('[data-fav-fish]') || e.target.closest('[data-info-fish]')) return;
+      triggerHaptic('selection');
       const fid = card.getAttribute('data-select-fish');
       const fishObj = FISH_DB.find(x => x.id === fid);
       store.dispatch({ type: 'SET_FISH', payload: fid });
@@ -1641,6 +1656,7 @@ function bindFishResultEvents(container, resultsArea) {
   resultsArea.querySelectorAll('[data-fav-fish]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      triggerHaptic('light');
       const fid = btn.getAttribute('data-fav-fish');
       const fishObj = FISH_DB.find(x => x.id === fid);
       const wasFav = store.getState().favorites.includes(fid);

@@ -76,8 +76,8 @@ test('3.3 Регулярка шлюз тайлов блокирует чужие
 
 test('3.4 & 4.8 Единый источник версии VERSION (2.9.0 r240) синхронизирован во всех файлах и ссылка на APK валидна', () => {
   assert.equal(verData.version, '2.9.2');
-  assert.equal(verData.revision, 'r264');
-  assert.equal(verData.versionCode, 293264);
+  assert.equal(verData.revision, 'r265');
+  assert.equal(verData.versionCode, 293265);
 
   const vJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const apkVJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apk/apk-version.json'), 'utf8'));
@@ -376,7 +376,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
 
-  assert.equal(verJson.fullVersion, '2.9.2-r264', 'В VERSION должен быть fullVersion 2.9.2-r261');
+  assert.equal(verJson.fullVersion, '2.9.2-r265', 'В VERSION должен быть fullVersion 2.9.2-r261');
   assert.equal(rtSrc, bundleSrc, 'app-runtime.js и js/app.bundle.js должны быть идентичны');
   for (const sym of ['transform-origin:14px 27px;', 'fcWeatherRoadStormCard', 'fcWeatherHourlyWaveCard', '_klevTouchStart', '__KLEV_STARTUP_GPS_SYNCED__']) {
     assert.ok(rtSrc.includes(sym), `В скомпилированном app-runtime.js отсутствует ${sym}`);
@@ -385,7 +385,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   assert.ok(layoutCss.includes('img.leaflet-marker-icon') && idxHtml.includes('img.leaflet-marker-icon'), 'Синий дефолтный img.leaflet-marker-icon должен скрываться на мобильных через CSS');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(idxHtml), 'В index.html не должно быть transform: none для #mapBox');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(kpHtml), 'В kp-control-89.html не должно быть transform: none для #mapBox');
-  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r264"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
+  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r265"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
   assert.ok(stringsXml.includes('Клёв ПРО 2.0'), 'В strings.xml должно быть имя Клёв ПРО 2.0');
   assert.ok(mainJava.includes('compassWanted = true') && mainJava.includes('TYPE_MAGNETIC_FIELD'), 'В MainActivity.java должен быть включён компас с резервом TYPE_MAGNETIC_FIELD');
   assert.ok(wf.includes('/tmp/klev-android-user') && wf.includes('/tmp/klev-android-admin'), 'Workflow должен собирать User и Admin APK в изолированных директориях');
@@ -588,10 +588,10 @@ test('r255: закрытие всех 9 пунктов глубокой инсп
   assert.ok(adminJs.includes('setChatUiState') && adminJs.includes('setChatUiState({ isFullScreenChatOpen: false })'), 'В admin.module.js должен вызываться сеттер setChatUiState');
 
   // 3. Синхронизация buildNumber === 255 и getAppBuildNumber() -> 255
-  assert.equal(verJson.buildNumber, 264, 'buildNumber в version.json должен быть 261');
-  assert.equal(apkVerJson.buildNumber, 264, 'buildNumber в apk/apk-version.json должен быть 261');
-  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 264;') && configJs.includes('"buildNumber": 264'), 'В config.js должен быть APP_BUILD_NUMBER = 259');
-  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+264;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 259');
+  assert.equal(verJson.buildNumber, 265, 'buildNumber в version.json должен быть 261');
+  assert.equal(apkVerJson.buildNumber, 265, 'buildNumber в apk/apk-version.json должен быть 261');
+  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 265;') && configJs.includes('"buildNumber": 265'), 'В config.js должен быть APP_BUILD_NUMBER = 259');
+  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+265;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 259');
   assert.ok(gatewayJava.includes('KlevPro/2.9.2'), 'В LocalGatewayClient.java должен быть User-Agent KlevPro/2.9.2');
 
   // 4. prevUserPos и remMeters <= 25 в geo.module.js
@@ -755,11 +755,11 @@ test('r259: защита ключей GEMINI_CONFIG_V2 / GEMINI_KEYS_VAULT_V2 в
 
   // Побайтовая идентичность корневого воркера и bot/cloudflare-worker-bot.js + синхронизация Android assets/www
   assert.equal(workerJs, botWorkerJs, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
-  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r264";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
-  assert.ok(wwwIdx.includes('2.9.2-r264'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.fullVersion, '2.9.2-r264', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.buildNumber, 264, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 261');
-  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 264;') && wwwCfg.includes('2.9.2-r264'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
+  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r265";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
+  assert.ok(wwwIdx.includes('2.9.2-r265'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.fullVersion, '2.9.2-r265', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.buildNumber, 265, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 261');
+  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 265;') && wwwCfg.includes('2.9.2-r265'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
 
   // 1. Защита и восстановление всех 3 слотов apiKeys в applyParsedGeminiConfigToStore, syncFreshGeminiConfigFromD1 и persistSystemMeta
   assert.ok(
@@ -889,8 +889,8 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
   const basinsJs = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
 
   assert.ok(mainJava.includes('webView.clearCache(true);'), 'В MainActivity.java должен вызываться webView.clearCache(true) для сброса HTTP/JS-байткод кэша WebView');
-  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r264_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r264_clean');
-  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r264_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r264_clean');
+  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r265_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r265_clean');
+  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r265_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r265_clean');
   assert.ok(wfYml.includes('find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip"'), 'В build-android-apk.yml должна работать динамическая распаковка любых архивов FISH_PRO_2.0*.zip');
   assert.ok(storeJs.includes('const validSavedFish = FISH_DB.some(') && storeJs.includes('const initPinnedDays ='), 'В store.js должны быть защитные проверки сохраненного состояния');
   assert.ok(basinsJs.includes("filter(item => item && typeof item === 'object'"), 'В basins.js должна быть фильтрация некорректных элементов в rankSpeciesWithUserPriority');
@@ -1105,7 +1105,7 @@ test('r261: Фаза 1 модернизации — вычислительное
   assert.equal(simplified.length, 3);
 
   // 1.1 Compute Bridge & Worker tasks (PING, PARSE_EXTERNAL_TRACK, GRID_ROUTE_A_STAR, BOAT_ROUTE_TRACE)
-  const pingRes = await computeBridge.runComputeTask('PING', { echo: 'r264' });
+  const pingRes = await computeBridge.runComputeTask('PING', { echo: 'r265' });
   assert.equal(pingRes.ok, true);
   assert.equal(pingRes.result.pong, true);
   assert.equal(pingRes.result.wasmActive, true);
@@ -1361,11 +1361,11 @@ test('r262: Фаза 2 модернизации — реактивный пла�
 test('r263: Фаза 3 модернизации — LRU-кэш офлайн-тайлов, идемпотентная очередь синхронизации sync-queue, пакетный загрузчик полной базы РФ в Cloudflare D1 в один прогон и валидация KLEV_PRO_D1_DATABASE_FULL.json', async () => {
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const verRoot = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
-  assert.equal(verJson.fullVersion, '2.9.2-r264');
-  assert.equal(verJson.versionCode, 293264);
-  assert.equal(verJson.buildNumber, 264);
-  assert.equal(verRoot.fullVersion, '2.9.2-r264');
-  assert.equal(verRoot.versionCode, 293264);
+  assert.equal(verJson.fullVersion, '2.9.2-r265');
+  assert.equal(verJson.versionCode, 293265);
+  assert.equal(verJson.buildNumber, 265);
+  assert.equal(verRoot.fullVersion, '2.9.2-r265');
+  assert.equal(verRoot.versionCode, 293265);
 
   function loadEsmModule(relPath, cache = new Map()) {
     const absPath = path.resolve(ROOT, relPath);
@@ -1466,7 +1466,7 @@ test('r263: Фаза 3 модернизации — LRU-кэш офлайн-та
   assert.ok(fs.existsSync(fullDbPath), 'Файл data/KLEV_PRO_D1_DATABASE_FULL.json должен существовать');
   const fullDb = JSON.parse(fs.readFileSync(fullDbPath, 'utf8'));
   assert.equal(fullDb.schema, 'KlevProD1Database_v1');
-  assert.equal(fullDb.version, '2.9.2-r264');
+  assert.equal(fullDb.version, '2.9.2-r265');
   assert.equal(fullDb.regions.length, 89, 'В базе должно быть ровно 89 субъектов РФ');
   assert.equal(fullDb.settlements.length, 2072, 'В базе должно быть ровно 2072 населенных пункта РФ');
   assert.equal(fullDb.waters.length, 1499, 'В базе должно быть ровно 1499 водоемов РФ');
@@ -1728,5 +1728,98 @@ test('r264: Восстановление эталонной региональн
     );
     assert.ok(pool.length >= 14, `В субъекте РФ ${adm} (${city.name}, ${w0.name}) должно быть не менее 14 видов рыб (сейчас ${pool.length})`);
   }
+});
+
+test('r265: Модернизация мобильного UX/UI по всем 7 пунктам чек-листа (зоны нажатия >= 44px, Thumb Zone на карте, токены дизайн-системы, дозирование Liquid Glass, шрифты >= 12px, тактильный отклик triggerHaptic + скелетоны .klev-skeleton и Calm UI .klev-calm-details)', () => {
+  const tokCss = fs.readFileSync(path.join(ROOT, 'css/tokens.css'), 'utf8');
+  const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
+  const layCss = fs.readFileSync(path.join(ROOT, 'css/layout.css'), 'utf8');
+  const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const geoJs = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+  const fcJs = fs.readFileSync(path.join(ROOT, 'js/modules/forecast/forecast.module.js'), 'utf8');
+  const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
+  const scJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/scanner.js'), 'utf8');
+  const logJs = fs.readFileSync(path.join(ROOT, 'js/modules/log/log.module.js'), 'utf8');
+  const wxJs = fs.readFileSync(path.join(ROOT, 'js/modules/weather/weather.module.js'), 'utf8');
+  const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
+  const rtJs = fs.readFileSync(path.join(ROOT, 'app-runtime.js'), 'utf8');
+
+  // Пункт 1 и 3: Токены --fs-2xs: 12px и --touch-min: 44px + зоны нажатия >= 44px в мобильном контуре
+  assert.ok(tokCss.includes('--fs-2xs: 12px;') && tokCss.includes('--touch-min: 44px;'), 'В css/tokens.css должны быть объявлены --fs-2xs: 12px и --touch-min: 44px');
+  assert.ok(idxHtml.includes('--fs-2xs: 12px;') && idxHtml.includes('--touch-min: 44px;'), 'В index.html должны быть синхронизированы --fs-2xs: 12px и --touch-min: 44px');
+  assert.ok(
+    compCss.includes('min-height: var(--touch-min, 44px) !important;') &&
+    compCss.includes('min-width: var(--touch-min, 44px) !important;') &&
+    compCss.includes('.klev-switch::after'),
+    'В css/components.css должны быть правила зон нажатия >= 44x44px для мобильных элементов и расширенных хитбоксов ::after'
+  );
+  assert.ok(!layCss.includes('height: 40px !important;'), 'В css/layout.css должен быть устранён конфликт height: 40px !important у .circle-chats-hub-btn');
+
+  // Пункт 2: Эргономика одной руки (Thumb Zone) на Карте
+  assert.ok(
+    geoJs.includes("let _arcPopoverAnchor = 'top';") &&
+    geoJs.includes('id="arcThumbBtnSearch"') &&
+    geoJs.includes('id="arcThumbBtnTransport"') &&
+    geoJs.includes('id="arcThumbBtnLayers"') &&
+    geoJs.includes('data-arc-thumb-popover="search"') &&
+    geoJs.includes('data-arc-thumb-popover="transport"') &&
+    geoJs.includes('data-arc-thumb-popover="layers"') &&
+    geoJs.includes("bottom:calc(132px + env(safe-area-inset-bottom, 0px));"),
+    'В geo.module.js должны быть кнопки нижней зоны большого пальца (Поиск, Транспорт, Слои) и адаптивное нижнее позиционирование поповеров'
+  );
+
+  // Пункт 4: Дозирование Liquid Glass (backdrop-filter только на плавающих панелях/модалках, отключение на вложенных карточках)
+  assert.ok(
+    compCss.includes('html:not([data-desktop-web="1"]) .bento-card') &&
+    compCss.includes('backdrop-filter: none !important;'),
+    'В css/components.css должно быть дозирование backdrop-filter на массовых вложенных карточках для снижения нагрузки на GPU'
+  );
+
+  // Пункт 5: Отсутствие мелких захардкоженных шрифтов 9px..11.5px в мобильных модулях и CSS
+  for (const [name, src] of [
+    ['css/components.css', compCss],
+    ['css/layout.css', layCss],
+    ['geo.module.js', geoJs],
+    ['forecast.module.js', fcJs],
+    ['fish.module.js', fishJs],
+    ['scanner.js', scJs],
+    ['log.module.js', logJs],
+    ['weather.module.js', wxJs],
+    ['components.js', compJs]
+  ]) {
+    const smallMatches = src.match(/font-size:\s*(?:9|10|10\.5|11|11\.5)px/g);
+    assert.equal(smallMatches, null, `В ${name} не должно оставаться захардкоженных мелких шрифтов < 12px (найдено: ${smallMatches ? smallMatches.join(', ') : '0'})`);
+  }
+
+  // Пункт 6: Тактильный отклик triggerHaptic и анимированные скелетоны .klev-skeleton
+  for (const [name, src] of [
+    ['geo.module.js', geoJs],
+    ['forecast.module.js', fcJs],
+    ['fish.module.js', fishJs],
+    ['scanner.js', scJs],
+    ['log.module.js', logJs],
+    ['weather.module.js', wxJs]
+  ]) {
+    assert.ok(src.includes('triggerHaptic('), `В ${name} должен вызываться тактильный отклик triggerHaptic`);
+  }
+  assert.ok(
+    compJs.includes('klev-skeleton-card') &&
+    compJs.includes('klev-skeleton-line') &&
+    compCss.includes('@keyframes klevSkeletonShimmer') &&
+    scJs.includes('createSkeleton(3)') &&
+    wxJs.includes('createSkeleton(2)'),
+    'В components.js, components.css, scanner.js и weather.module.js должны работать анимированные скелетоны .klev-skeleton'
+  );
+
+  // Пункт 7: Calm UI и Progressive Disclosure (.klev-calm-details)
+  assert.ok(
+    compCss.includes('details.klev-calm-details') &&
+    fcJs.includes('klev-calm-details') &&
+    fishJs.includes('klev-calm-details') &&
+    wxJs.includes('klev-calm-details') &&
+    rtJs.includes('klev-calm-details') &&
+    rtJs.includes('arcThumbBtnSearch'),
+    'В forecast.module.js, fish.module.js, weather.module.js и скомпилированном app-runtime.js должны быть интегрированы блоки Calm UI (.klev-calm-details) и кнопки Thumb Zone'
+  );
 });
 

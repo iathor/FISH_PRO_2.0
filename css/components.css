@@ -330,7 +330,7 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   color: var(--accent);
   background: rgba(15, 23, 42, 0.82);
@@ -798,7 +798,7 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   width: 100%;
   min-height: 40px !important;
   padding: 4px 2px !important;
-  font-size: 11px !important;
+  font-size: var(--fs-2xs, 12px) !important;
   font-weight: 800 !important;
   display: flex !important;
   flex-direction: column !important;
@@ -856,7 +856,7 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   line-height: 1.25;
 }
 .settings-hub-card-sub {
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   color: var(--muted);
   line-height: 1.35;
   word-break: normal;
@@ -1366,7 +1366,7 @@ html[data-liquid-glass="0"] .bottom-nav-inner {
   gap: 5px;
 }
 .klev-select-group-lbl {
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 900;
   color: var(--muted);
   text-transform: uppercase;
@@ -1413,7 +1413,7 @@ html[data-liquid-glass="0"] .bottom-nav-inner {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   color: transparent;
 }
 .klev-select-opt.selected .klev-select-check {
@@ -1641,7 +1641,7 @@ html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .nav-
   justify-content: center !important;
   gap: 3px !important;
   padding: 4px 2px !important;
-  font-size: 11px !important;
+  font-size: var(--fs-2xs, 12px) !important;
   font-weight: 700 !important;
 }
 
@@ -1718,7 +1718,7 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
 
 .code-tag {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 7px;
@@ -1803,7 +1803,7 @@ html[data-theme="light"] .seg-bar {
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   padding: 7px 2px;
   border-radius: 9999px;
@@ -1847,7 +1847,7 @@ html[data-theme="light"] .seg-bar {
   gap: 6px;
   padding: 5px 11px;
   border-radius: 9999px;
-  font-size: 11.5px;
+  font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   background: var(--panel);
   border: 1px solid var(--accent);
@@ -2386,3 +2386,158 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ==========================================================================
+   КЛЁВ ПРО 2.0 • v2.9.2 r265 MOBILE UX/UI CHECKLIST (POINTS 1–7)
+   1. Touch targets >= 44x44px (Fitts's Law / WCAG 2.2 / Apple HIG / M3)
+   2. One-Handed Ergonomics (Thumb Zone) pills & adaptive popovers
+   3. Design System Tokens (--fs-2xs: 12px, --touch-min: 44px) & Cascade Cleanup
+   4. Liquid Glass Dosing (backdrop-filter only on top floating layers, zero nested card GPU overdraw)
+   5. Minimum Readable Font Size >= 12px (var(--fs-2xs, 12px))
+   6. Shimmer Skeletons (.klev-skeleton)
+   7. Calm UI & Progressive Disclosure (.klev-calm-details)
+   ========================================================================== */
+
+/* Point 1: Mobile Touch Targets >= 44x44px */
+html:not([data-desktop-web="1"]) .btn,
+html:not([data-desktop-web="1"]) .btn-sm,
+html:not([data-desktop-web="1"]) .w-chip,
+html:not([data-desktop-web="1"]) .pill-btn,
+html:not([data-desktop-web="1"]) .seg-btn,
+html:not([data-desktop-web="1"]) .map-single-pill,
+html:not([data-desktop-web="1"]) .top-nav-item,
+html:not([data-desktop-web="1"]) .input,
+html:not([data-desktop-web="1"]) select,
+html:not([data-desktop-web="1"]) .form-select,
+html:not([data-desktop-web="1"]) .cw-date-plaque,
+html:not([data-desktop-web="1"]) .klev-select-opt,
+html:not([data-desktop-web="1"]) .fish-toolbar-onerow .btn,
+html:not([data-desktop-web="1"]) .map-layer-btn,
+html:not([data-desktop-web="1"]) .header-status-block,
+html:not([data-desktop-web="1"]) .header-id-profile-btn,
+html:not([data-desktop-web="1"]) .nav-tab,
+html:not([data-desktop-web="1"]) .settings-zone-tab,
+html:not([data-desktop-web="1"]) .circle-chats-hub-btn {
+  min-height: var(--touch-min, 44px) !important;
+}
+
+html:not([data-desktop-web="1"]) .btn-icon,
+html:not([data-desktop-web="1"]) .klev-arc-icon-btn,
+html:not([data-desktop-web="1"]) .fav-btn,
+html:not([data-desktop-web="1"]) .toast-close-btn,
+html:not([data-desktop-web="1"]) .leaflet-control-zoom a {
+  min-width: var(--touch-min, 44px) !important;
+  min-height: var(--touch-min, 44px) !important;
+}
+
+html:not([data-desktop-web="1"]) .btn-theme-chip,
+html:not([data-desktop-web="1"]) .klev-switch,
+html:not([data-desktop-web="1"]) .klev-arc-edge-handle {
+  position: relative;
+}
+html:not([data-desktop-web="1"]) .btn-theme-chip::after,
+html:not([data-desktop-web="1"]) .klev-switch::after,
+html:not([data-desktop-web="1"]) .klev-arc-edge-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--touch-min, 44px);
+  height: var(--touch-min, 44px);
+  transform: translate(-50%, -50%);
+}
+
+/* Point 2: Thumb Zone Quick Pills on Map */
+.map-single-pill.map-thumb-action-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-color: rgba(56, 189, 248, 0.42);
+}
+.map-single-pill.map-thumb-action-pill svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  flex-shrink: 0;
+}
+
+/* Point 4: Liquid Glass Dosing — remove nested backdrop-filter from mass-rendered cards and inner buttons while preserving blur on top-level floating bars/modals/popovers */
+html:not([data-desktop-web="1"]) .card,
+html:not([data-desktop-web="1"]) .bento-card,
+html:not([data-desktop-web="1"]) .fish-card,
+html:not([data-desktop-web="1"]) .glass-panel,
+html:not([data-desktop-web="1"]) .card .btn,
+html:not([data-desktop-web="1"]) .bento-card .btn,
+html:not([data-desktop-web="1"]) .card .w-chip,
+html:not([data-desktop-web="1"]) .bento-card .w-chip,
+html:not([data-desktop-web="1"]) .klev-arc-glass .btn {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Point 6: Animated Shimmer Skeletons (.klev-skeleton) */
+@keyframes klevSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.klev-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.klev-skeleton,
+.klev-skeleton-line {
+  height: 14px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.12) 25%, rgba(56, 189, 248, 0.24) 50%, rgba(148, 163, 184, 0.12) 75%);
+  background-size: 200% 100%;
+  animation: klevSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+/* Point 7: Calm UI & Progressive Disclosure (.klev-calm-details) */
+details.klev-calm-details {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+  transition: border-color 0.18s ease;
+}
+details.klev-calm-details[open] {
+  border-color: var(--accent);
+}
+details.klev-calm-details > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  font-size: var(--fs-xs, 13px);
+  font-weight: 800;
+  color: var(--accent);
+  user-select: none;
+}
+details.klev-calm-details > summary::-webkit-details-marker {
+  display: none;
+}
+details.klev-calm-details > summary .klev-calm-chevron {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+details.klev-calm-details[open] > summary .klev-calm-chevron {
+  transform: rotate(180deg);
+}
+details.klev-calm-details .klev-calm-body {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
