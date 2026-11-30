@@ -1,4 +1,4 @@
-import { safeModuleRun } from '../core/events.js?v=2.9.2-r265';
+import { safeModuleRun } from '../core/events.js?v=2.9.2-r266';
 
 function syncMobileViewport() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;

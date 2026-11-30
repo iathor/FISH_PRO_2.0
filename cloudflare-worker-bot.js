@@ -1,6 +1,6 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
-const WORKER_VERSION = '2.9.2-r265';
+const WORKER_VERSION = '2.9.2-r266';
 const RESERVE_ID_TTL_MS = 24 * 60 * 60 * 1000; // Временный резервный ID живёт строго не более 24 часов (суток)
 const deletedFisherIdsSet = new Set(); // Удалённые вручную через Админ-панель ID (защита от повторной фоновой вставки)
 const rateBuckets = new Map();
@@ -1604,12 +1604,12 @@ const _WN = ["06:30–10:00 и 16:30–20:00 (зорьки)", "08:00–13:00 и 
 const _RB_GEAR = 'Целенаправленный любительский лов запрещён (Красная книга РФ). При случайном прилове используйте безбородые крючки для бережного выпуска.';
 const BOT_FISH_CATALOG = [
  [
-  ...["pike","Щука",0,0,0,0,"0,1,8,2,3,4,5,7,6,9,10","012345",8,16,0.5,6,"120032234321"],
+  ...["pike","Щука",0,0,0,0,"0,1,8,2,3,4,5,7,6,9,10","01234",8,16,0.5,6,"120032234321"],
   "щук|щучк|травянк|зубаст|щурогай|щурогайк|шнурок|щука|травянка|щурогайка|карандаш|крокодил|мамка",
   "Спиннинг 7–32 г (воблеры-минноу 90–130 мм твичингом, колебалки, вертушки №3–5), джиг 10–36 г с виброхвостом 4–5 дюймов", 0
  ],
  [
-  ...["perch","Окунь речной",0,0,0,0,"0,1,8,2,3,4,5,7,6","012345",10,18,0.5,6,"222013333322"],
+  ...["perch","Окунь речной",0,0,0,0,"0,1,8,2,3,4,5,7,6","01234",10,18,0.5,6,"222013333322"],
   "окун|окушк|горбач|матросик|полосат|окунь речной|окунь|полосатый|окушок",
   "Микроджиг и нано-джиг (0.5–5 г), отводной поводок, тейл-спиннеры, вертушки №1–3, небольшие крэнки и попперы, поплавочная удочка на червя или.", 0
  ],
@@ -1634,7 +1634,7 @@ const BOT_FISH_CATALOG = [
   "Фидер 3.6–3.9 м, зимняя поплавочная удочка с мотылем", 0
  ],
  [
-  ...["roach","Плотва (Сорога / Чебак)",1,1,0,0,"0,1,8,2,3,4,5,7,6","012345",12,19,1,-2,"223023433222"],
+  ...["roach","Плотва (Сорога / Чебак)",1,1,0,0,"0,1,8,2,3,4,5,7,6","01234",12,19,1,-2,"223023433222"],
   "плотв|сорог|сорожк|чебак|серушк|плотва|сорога|сорожка|плотвичка",
   "Поплавочная удочка (маховая, болонская, матчевая), пикер и фидер, мормышинг и нано-джиг (мормышка 0.2–0.6 г с искусственным мотылём, опарышем.", 1
  ],
@@ -1954,12 +1954,12 @@ const BOT_FISH_CATALOG = [
   "Нано-джиг и мормышинг (XUL спиннинг до 1.5–2 г, мормышка 0.3–0.8 г с подсадкой белого/розового слага Whitebait, Tanta или нимфы в толще воды.", 1
  ],
  [
-  ...["muksun","Муксун",2,1,0,2,"0,1","150",4,12,0,17,"223223433112"],
+  ...["muksun","Муксун",2,1,0,2,"0,1","15",4,12,0,17,"223223433112"],
   "муксун|муксуна|обской|сиг|краснокнижный",
   "Любительский и промысловый вылов в Обь-Иртышском бассейне категорически ЗАПРЕЩЁН.", 0
  ],
  [
-  ...["nelma","Нельма",2,0,0,2,"0,1,4","105",4,12,0,16,"223223433122"],
+  ...["nelma","Нельма",2,0,0,2,"0,1,4","15",4,12,0,16,"223223433122"],
   "нельма|нельмы|нельму|нельма белорыбица сибирская",
   "Любительский вылов в запретных бассейнах (включая Обь-Иртышский и Печорский) ЗАПРЕЩЁН.", 0
  ],
@@ -1974,7 +1974,7 @@ const BOT_FISH_CATALOG = [
   "Сверхлёгкий мормышинг (0.15–0.4 г с микромушкой или кусочком силиконового мотыля), лёгкая маховая поплавочная удочка с поплавком 0.3–0.8 г и.", 0
  ],
  [
-  ...["siberian_sturgeon","Сибирский осётр",4,1,0,2,"0,1,8","1052",10,18,0.5,4,"112223433211"],
+  ...["siberian_sturgeon","Сибирский осётр",4,1,0,2,"0,1,8","152",10,18,0.5,4,"112223433211"],
   "сибирский осетр|осетр сибирск|осетр|сибирский|карыш|коسترя",
   "Вылов дикой популяции категорически ЗАПРЕЩЁН (разрешён только лов товарной рыбы в коммерческих платных прудхозах).", 2
  ],
@@ -2178,16 +2178,27 @@ const BOT_FISH_CATALOG = [
   "угорь|угря|угорь речной европейский|речной|европейский|змея",
   "@RB", 2
  ]
-].map(r => ({
- id: r[0], name: r[1], group: _GR[r[2]], type: _TP[r[3]], habitat: _HB[r[4]], legal: _LG[r[5]],
- basins: r[6].split(',').map(i => _BC[Number(i)]),
- waters: r[7].split('').map(i => _WC[Number(i)]),
- optT: [r[8], r[9]], tMinStop: r[10], coldBonus: r[11],
- monthActivity: r[12].split('').map(Number),
- keywords: r[13].split('|'),
- gear: r[14] === '@RB' ? _RB_GEAR : r[14],
- win: _WN[r[15]]
-}));
+].map(r => {
+ const _BM = {"pike":{"tWaterOpt":[8,16],"tMinStop":0.5,"coldFactor":0.88,"bladderSens":0.85,"depthOpt":[0.3,5.5],"depthMax":12,"spawnMonth":[4,5],"monthActivity":[1,2,0,0,3,2,2,3,3,3,2,1]},"perch":{"tWaterOpt":[10,18],"tMinStop":0.5,"coldFactor":0.86,"bladderSens":1.15,"depthOpt":[0.3,4.5],"depthMax":10,"spawnMonth":[5,6],"monthActivity":[2,2,2,0,1,3,3,3,3,3,2,2]},"zander":{"tWaterOpt":[12,20],"tMinStop":1,"coldFactor":0.85,"bladderSens":1.2,"depthOpt":[3,12],"depthMax":20,"spawnMonth":[4,5],"monthActivity":[1,1,2,0,1,3,2,2,3,3,2,1]},"crucian":{"tWaterOpt":[16,24],"tMinStop":4,"coldFactor":0.35,"bladderSens":0.9,"depthOpt":[0.3,2.8],"depthMax":5,"spawnMonth":[5,6],"monthActivity":[0,0,1,2,0,3,3,3,2,1,0,0]},"carp":{"tWaterOpt":[18,25],"tMinStop":6,"coldFactor":0.25,"bladderSens":0.95,"depthOpt":[1.5,8],"depthMax":14,"spawnMonth":[5,6],"monthActivity":[0,0,0,1,0,2,3,3,3,1,0,0]},"bream":{"tWaterOpt":[14,20],"tMinStop":1.5,"coldFactor":0.6,"bladderSens":1.05,"depthOpt":[2.5,10],"depthMax":16,"spawnMonth":[5,6],"monthActivity":[1,1,2,2,0,3,3,3,3,2,1,1]},"roach":{"tWaterOpt":[12,19],"tMinStop":1,"coldFactor":0.65,"bladderSens":1,"depthOpt":[0.4,4],"depthMax":8,"spawnMonth":[5,6],"monthActivity":[2,2,3,0,2,3,3,3,3,2,2,2]},"catfish":{"tWaterOpt":[18,26],"tMinStop":8,"coldFactor":0.2,"bladderSens":1.1,"depthOpt":[3.5,18],"depthMax":30,"spawnMonth":[5,6],"monthActivity":[0,0,0,1,0,2,3,3,2,1,0,0]},"burbot":{"tWaterOpt":[0,8],"tMinStop":-1,"coldFactor":1.3,"bladderSens":0.3,"depthOpt":[1.5,12],"depthMax":22,"spawnMonth":[12,1,2],"monthActivity":[0,0,3,2,1,0,0,0,2,3,3,0]},"tench":{"tWaterOpt":[18,24],"tMinStop":6,"coldFactor":0.25,"bladderSens":0.85,"depthOpt":[0.5,2.5],"depthMax":4.5,"spawnMonth":[5,6,7],"monthActivity":[0,0,0,1,2,0,3,3,2,0,0,0]},"chub":{"tWaterOpt":[14,21],"tMinStop":3,"coldFactor":0.45,"bladderSens":0.9,"depthOpt":[0.2,2.5],"depthMax":5,"spawnMonth":[4,5],"monthActivity":[0,0,1,2,0,3,3,3,3,2,0,0]},"asp":{"tWaterOpt":[15,22],"tMinStop":3,"coldFactor":0.45,"bladderSens":0.95,"depthOpt":[0.3,4],"depthMax":8,"spawnMonth":[4,5],"monthActivity":[0,0,1,0,2,3,3,3,3,2,1,0]},"grayling":{"tWaterOpt":[6,14],"tMinStop":0,"coldFactor":1.1,"bladderSens":0.7,"depthOpt":[0.2,2.5],"depthMax":5,"spawnMonth":[5,6],"monthActivity":[1,1,2,2,0,0,3,3,3,3,2,1]},"whitefish":{"tWaterOpt":[4,12],"tMinStop":0,"coldFactor":1.12,"bladderSens":0.75,"depthOpt":[1,8],"depthMax":16,"spawnMonth":[10,11],"monthActivity":[2,2,2,2,3,3,2,2,0,0,3,3]},"flounder":{"tWaterOpt":[6,15],"tMinStop":1,"coldFactor":0.95,"bladderSens":0.25,"depthOpt":[1.5,15],"depthMax":35,"spawnMonth":[2,3],"monthActivity":[2,1,2,2,3,3,3,3,3,3,2,2]},"mullet":{"tWaterOpt":[14,24],"tMinStop":6,"coldFactor":0.35,"bladderSens":0.85,"depthOpt":[0.5,5],"depthMax":12,"spawnMonth":[5,6],"monthActivity":[0,0,1,2,3,2,2,3,3,3,1,0]},"sea_bass":{"tWaterOpt":[8,16],"tMinStop":0.5,"coldFactor":1,"bladderSens":0.9,"depthOpt":[2,20],"depthMax":40,"spawnMonth":[4,5],"monthActivity":[1,1,2,2,3,3,3,3,3,2,1,1]},"garfish":{"tWaterOpt":[14,22],"tMinStop":8,"coldFactor":0.4,"bladderSens":0.6,"depthOpt":[0.3,3.5],"depthMax":8,"spawnMonth":[5,6],"monthActivity":[0,0,0,1,2,3,3,3,3,3,1,0]},"anglerfish":{"tWaterOpt":[2,8],"tMinStop":1,"coldFactor":1,"bladderSens":0.2,"depthOpt":[15,40],"depthMax":80,"spawnMonth":[3,4],"monthActivity":[2,2,2,2,2,2,2,2,2,2,2,2]},"halibut":{"tWaterOpt":[0,7],"tMinStop":-0.5,"coldFactor":1.15,"bladderSens":0.3,"depthOpt":[20,60],"depthMax":120,"spawnMonth":[12,1,2],"monthActivity":[2,2,3,3,3,2,2,3,3,3,2,2]},"horse_mackerel":{"tWaterOpt":[15,23],"tMinStop":8,"coldFactor":0.3,"bladderSens":0.7,"depthOpt":[1,12],"depthMax":25,"spawnMonth":[5,6,7],"monthActivity":[0,0,0,1,2,3,3,3,3,3,1,0]},"sand_eel":{"tWaterOpt":[3,12],"tMinStop":1,"coldFactor":0.85,"bladderSens":0.4,"depthOpt":[0.5,10],"depthMax":20,"spawnMonth":[11,12,1],"monthActivity":[1,1,2,3,3,3,3,3,2,1,0,0]},"ruffe":{"tWaterOpt":[4,14],"tMinStop":0,"coldFactor":0.95,"bladderSens":0.6,"depthOpt":[1,8],"depthMax":14,"spawnMonth":[5,6],"monthActivity":[3,3,2,0,1,2,2,2,3,3,3,3]},"trout":{"tWaterOpt":[6,14],"tMinStop":0.5,"coldFactor":1.05,"bladderSens":0.75,"depthOpt":[0.3,3],"depthMax":7,"spawnMonth":[9,10,11],"monthActivity":[1,1,2,3,3,3,2,3,0,0,0,1]},"goby":{"tWaterOpt":[10,20],"tMinStop":4,"coldFactor":0.6,"bladderSens":0.2,"depthOpt":[0.3,6],"depthMax":12,"spawnMonth":[4,5,6],"monthActivity":[1,1,2,3,2,2,3,3,3,3,2,1]},"bleak":{"tWaterOpt":[14,22],"tMinStop":4,"coldFactor":0.35,"bladderSens":0.9,"depthOpt":[0.1,1.5],"depthMax":3,"spawnMonth":[5,6],"monthActivity":[0,0,1,3,3,3,3,3,2,1,0,0]},"ide":{"tWaterOpt":[12,19],"tMinStop":1,"coldFactor":0.75,"bladderSens":0.95,"depthOpt":[0.5,5],"depthMax":9,"spawnMonth":[5,6],"monthActivity":[1,1,2,0,3,3,3,3,3,2,1,1]},"sterlet":{"tWaterOpt":[12,20],"tMinStop":1,"coldFactor":0.75,"bladderSens":0.65,"depthOpt":[3,14],"depthMax":22,"spawnMonth":[5,6],"monthActivity":[1,1,2,2,0,0,3,3,3,2,1,1]},"herring":{"tWaterOpt":[4,12],"tMinStop":0.5,"coldFactor":0.9,"bladderSens":0.75,"depthOpt":[2,18],"depthMax":35,"spawnMonth":[4,5],"monthActivity":[2,2,3,3,2,1,1,2,3,3,2,2]},"mackerel":{"tWaterOpt":[12,20],"tMinStop":7,"coldFactor":0.4,"bladderSens":0.5,"depthOpt":[2,18],"depthMax":35,"spawnMonth":[5,6],"monthActivity":[0,0,0,1,2,3,3,3,3,2,0,0]},"cod":{"tWaterOpt":[1,8],"tMinStop":-1,"coldFactor":1.2,"bladderSens":0.7,"depthOpt":[10,45],"depthMax":80,"spawnMonth":[1,2,3],"monthActivity":[3,3,3,2,2,1,1,2,3,3,3,3]},"smelt":{"tWaterOpt":[0,8],"tMinStop":-1.5,"coldFactor":1.3,"bladderSens":0.7,"depthOpt":[1,14],"depthMax":25,"spawnMonth":[4,5],"monthActivity":[3,3,3,2,1,0,0,0,1,2,3,3]},"salmon":{"tWaterOpt":[6,14],"tMinStop":0.5,"coldFactor":1,"bladderSens":0.8,"depthOpt":[0.5,4.5],"depthMax":10,"spawnMonth":[9,10,11],"monthActivity":[0,0,1,1,2,3,3,3,2,0,0,0]},"crayfish":{"tWaterOpt":[15,22],"tMinStop":6,"coldFactor":0.2,"bladderSens":0.1,"depthOpt":[0.5,3.5],"depthMax":6,"spawnMonth":[10,11,12,1,2,3,4],"monthActivity":[0,0,0,0,0,1,2,3,3,3,0,0]},"crab":{"tWaterOpt":[12,20],"tMinStop":2,"coldFactor":0.75,"bladderSens":0.15,"depthOpt":[1,15],"depthMax":30,"spawnMonth":[5,6],"monthActivity":[1,1,1,2,0,0,3,3,3,3,2,1]},"king_crab":{"tWaterOpt":[0,6],"tMinStop":-0.5,"coldFactor":1.1,"bladderSens":0.15,"depthOpt":[10,40],"depthMax":80,"spawnMonth":[4,5],"monthActivity":[2,2,2,0,0,2,3,3,3,3,2,2]},"silver_carp":{"tWaterOpt":[20,28],"tMinStop":8,"coldFactor":0.15,"bladderSens":0.9,"depthOpt":[0.5,4],"depthMax":8,"spawnMonth":[6,7],"monthActivity":[0,0,0,0,1,3,3,3,2,0,0,0]},"grass_carp":{"tWaterOpt":[18,26],"tMinStop":7,"coldFactor":0.2,"bladderSens":0.9,"depthOpt":[0.5,3.5],"depthMax":7,"spawnMonth":[6,7],"monthActivity":[0,0,0,0,1,3,3,3,2,0,0,0]},"channel_catfish":{"tWaterOpt":[18,28],"tMinStop":6,"coldFactor":0.25,"bladderSens":0.95,"depthOpt":[1,6],"depthMax":10,"spawnMonth":[5,6],"monthActivity":[0,0,0,1,2,3,3,3,2,1,0,0]},"tilapia":{"tWaterOpt":[22,32],"tMinStop":14,"coldFactor":0.05,"bladderSens":0.8,"depthOpt":[0.3,2.5],"depthMax":4,"spawnMonth":[5,6,7,8],"monthActivity":[0,0,0,0,1,3,3,3,3,1,0,0]},"rotan":{"tWaterOpt":[12,22],"tMinStop":-0.5,"coldFactor":0.8,"bladderSens":0.3,"depthOpt":[0.2,2],"depthMax":4,"spawnMonth":[5,6],"monthActivity":[2,2,3,3,2,3,3,3,3,3,2,2]},"buffalo":{"tWaterOpt":[18,26],"tMinStop":7,"coldFactor":0.2,"bladderSens":0.9,"depthOpt":[1,5],"depthMax":8,"spawnMonth":[5,6],"monthActivity":[0,0,0,1,2,3,3,3,2,1,0,0]},"rainbow_trout":{"tWaterOpt":[10,18],"tMinStop":0.5,"coldFactor":0.95,"bladderSens":0.8,"depthOpt":[0.5,4],"depthMax":8,"spawnMonth":[3,4],"monthActivity":[2,2,3,3,2,1,1,2,3,3,3,2]},"russian_sturgeon":{"tWaterOpt":[14,22],"tMinStop":2,"coldFactor":0.6,"bladderSens":0.6,"depthOpt":[3,16],"depthMax":25,"spawnMonth":[5,6],"monthActivity":[1,1,2,3,2,2,3,3,3,2,1,1]},"paddlefish":{"tWaterOpt":[16,24],"tMinStop":5,"coldFactor":0.3,"bladderSens":0.5,"depthOpt":[1.5,6],"depthMax":12,"spawnMonth":[5,6],"monthActivity":[0,0,0,1,2,3,3,3,2,1,0,0]},"barbel":{"tWaterOpt":[14,22],"tMinStop":4,"coldFactor":0.4,"bladderSens":0.8,"depthOpt":[1,5],"depthMax":8,"spawnMonth":[5,6],"monthActivity":[0,0,1,2,0,3,3,3,2,1,0,0]},"white_bream":{"tWaterOpt":[14,20],"tMinStop":2,"coldFactor":0.55,"bladderSens":1,"depthOpt":[1.5,6],"depthMax":10,"spawnMonth":[5,6],"monthActivity":[1,1,2,2,0,3,3,3,3,2,1,1]},"blue_bream":{"tWaterOpt":[12,19],"tMinStop":2,"coldFactor":0.5,"bladderSens":1,"depthOpt":[2,8],"depthMax":12,"spawnMonth":[5,6],"monthActivity":[1,1,2,2,0,3,3,3,2,2,1,1]},"sopa":{"tWaterOpt":[10,18],"tMinStop":1.5,"coldFactor":0.65,"bladderSens":1,"depthOpt":[2,7],"depthMax":11,"spawnMonth":[4,5],"monthActivity":[1,2,2,0,2,3,3,3,2,2,1,1]},"undermouth":{"tWaterOpt":[12,19],"tMinStop":3,"coldFactor":0.5,"bladderSens":0.85,"depthOpt":[0.8,3.5],"depthMax":6,"spawnMonth":[4,5],"monthActivity":[0,0,2,0,2,3,3,3,2,1,0,0]},"vimba":{"tWaterOpt":[12,19],"tMinStop":2,"coldFactor":0.6,"bladderSens":0.9,"depthOpt":[1.5,6],"depthMax":10,"spawnMonth":[5,6],"monthActivity":[1,1,3,2,0,2,3,3,3,2,1,1]},"gudgeon":{"tWaterOpt":[12,20],"tMinStop":3,"coldFactor":0.5,"bladderSens":0.4,"depthOpt":[0.2,1.5],"depthMax":3,"spawnMonth":[5,6],"monthActivity":[1,1,2,2,3,3,3,3,2,1,0,0]},"loach":{"tWaterOpt":[14,22],"tMinStop":2,"coldFactor":0.4,"bladderSens":0.1,"depthOpt":[0.2,1.5],"depthMax":3,"spawnMonth":[4,5],"monthActivity":[0,0,1,2,3,3,3,3,2,1,0,0]},"volga_zander":{"tWaterOpt":[12,20],"tMinStop":1,"coldFactor":0.8,"bladderSens":1.15,"depthOpt":[3,14],"depthMax":22,"spawnMonth":[4,5],"monthActivity":[1,1,2,0,1,3,2,2,3,3,2,1]},"chekhon":{"tWaterOpt":[15,22],"tMinStop":4,"coldFactor":0.4,"bladderSens":0.85,"depthOpt":[0.2,3],"depthMax":6,"spawnMonth":[5,6],"monthActivity":[0,0,1,3,0,3,3,3,2,1,0,0]},"vobla":{"tWaterOpt":[10,18],"tMinStop":4,"coldFactor":0.45,"bladderSens":0.9,"depthOpt":[0.5,4],"depthMax":7,"spawnMonth":[4,5],"monthActivity":[0,0,2,3,0,1,1,1,1,1,0,0]},"rudd":{"tWaterOpt":[16,24],"tMinStop":5,"coldFactor":0.35,"bladderSens":0.85,"depthOpt":[0.2,2],"depthMax":4,"spawnMonth":[5,6],"monthActivity":[0,0,1,2,3,3,3,3,2,1,0,0]},"dace":{"tWaterOpt":[10,18],"tMinStop":1,"coldFactor":0.75,"bladderSens":0.8,"depthOpt":[0.3,2],"depthMax":4,"spawnMonth":[4,5],"monthActivity":[1,1,2,0,3,3,3,3,3,2,1,1]},"shemaya":{"tWaterOpt":[14,22],"tMinStop":4,"coldFactor":0.4,"bladderSens":0.85,"depthOpt":[0.3,3],"depthMax":6,"spawnMonth":[5,6],"monthActivity":[1,1,2,3,3,3,3,3,3,2,1,1]},"brown_trout":{"tWaterOpt":[8,15],"tMinStop":0.5,"coldFactor":1,"bladderSens":0.7,"depthOpt":[0.2,2],"depthMax":4,"spawnMonth":[10,11],"monthActivity":[1,1,2,3,3,3,2,3,0,0,1,1]},"taran":{"tWaterOpt":[12,20],"tMinStop":3,"coldFactor":0.55,"bladderSens":0.95,"depthOpt":[0.5,4],"depthMax":8,"spawnMonth":[3,4],"monthActivity":[2,2,3,0,2,3,3,3,2,2,1,1]},"bluefish":{"tWaterOpt":[16,24],"tMinStop":10,"coldFactor":0.25,"bladderSens":0.7,"depthOpt":[1,15],"depthMax":30,"spawnMonth":[6,7,8],"monthActivity":[0,0,0,0,1,2,3,3,3,2,0,0]},"red_mullet":{"tWaterOpt":[15,23],"tMinStop":8,"coldFactor":0.35,"bladderSens":0.6,"depthOpt":[1,12],"depthMax":25,"spawnMonth":[5,6],"monthActivity":[0,0,0,1,2,3,3,3,3,2,1,0]},"sea_bream":{"tWaterOpt":[16,24],"tMinStop":9,"coldFactor":0.3,"bladderSens":0.7,"depthOpt":[1,10],"depthMax":20,"spawnMonth":[6,7],"monthActivity":[0,0,0,1,2,3,3,3,3,2,0,0]},"wrasse":{"tWaterOpt":[16,24],"tMinStop":10,"coldFactor":0.25,"bladderSens":0.5,"depthOpt":[0.5,8],"depthMax":15,"spawnMonth":[5,6,7],"monthActivity":[0,0,0,1,2,3,3,3,3,1,0,0]},"scorpionfish":{"tWaterOpt":[14,22],"tMinStop":7,"coldFactor":0.4,"bladderSens":0.3,"depthOpt":[1,12],"depthMax":25,"spawnMonth":[6,7,8],"monthActivity":[0,0,0,1,2,3,3,3,3,2,0,0]},"turbot":{"tWaterOpt":[10,18],"tMinStop":4,"coldFactor":0.8,"bladderSens":0.2,"depthOpt":[5,30],"depthMax":60,"spawnMonth":[4,5],"monthActivity":[1,1,2,0,0,2,3,3,3,3,2,1]},"chir":{"tWaterOpt":[4,12],"tMinStop":0,"coldFactor":1.2,"bladderSens":0.7,"depthOpt":[1.5,8],"depthMax":16,"spawnMonth":[10,11],"monthActivity":[2,2,3,2,1,1,2,2,3,0,0,3]},"pizhyan":{"tWaterOpt":[4,13],"tMinStop":0,"coldFactor":1.15,"bladderSens":0.75,"depthOpt":[1,7],"depthMax":14,"spawnMonth":[9,10],"monthActivity":[2,2,2,2,2,3,3,2,0,0,3,3]},"peled":{"tWaterOpt":[6,15],"tMinStop":0,"coldFactor":1.1,"bladderSens":0.8,"depthOpt":[0.5,5],"depthMax":12,"spawnMonth":[10,11,12],"monthActivity":[2,2,3,2,2,3,3,3,2,0,0,1]},"muksun":{"tWaterOpt":[4,12],"tMinStop":0,"coldFactor":1.18,"bladderSens":0.7,"depthOpt":[2,12],"depthMax":20,"spawnMonth":[10,11],"monthActivity":[2,2,3,2,2,3,3,3,3,1,1,2]},"nelma":{"tWaterOpt":[4,12],"tMinStop":0,"coldFactor":1.15,"bladderSens":0.8,"depthOpt":[1.5,10],"depthMax":18,"spawnMonth":[9,10],"monthActivity":[2,2,3,2,2,3,3,3,3,1,2,2]},"cisco":{"tWaterOpt":[2,10],"tMinStop":-0.5,"coldFactor":1.25,"bladderSens":0.8,"depthOpt":[1,8],"depthMax":15,"spawnMonth":[9,10],"monthActivity":[3,3,3,2,1,2,2,2,0,0,2,3]},"tugun":{"tWaterOpt":[8,16],"tMinStop":1,"coldFactor":0.95,"bladderSens":0.85,"depthOpt":[0.3,2.5],"depthMax":5,"spawnMonth":[9,10],"monthActivity":[1,1,2,2,3,3,3,3,0,0,1,1]},"siberian_sturgeon":{"tWaterOpt":[10,18],"tMinStop":0.5,"coldFactor":0.8,"bladderSens":0.6,"depthOpt":[3,16],"depthMax":25,"spawnMonth":[5,6],"monthActivity":[1,1,2,2,2,3,3,3,3,2,1,1]},"omul":{"tWaterOpt":[4,12],"tMinStop":0,"coldFactor":1.15,"bladderSens":0.7,"depthOpt":[2,25],"depthMax":50,"spawnMonth":[9,10,11],"monthActivity":[2,2,2,1,2,3,3,3,0,0,0,2]},"lenok":{"tWaterOpt":[6,14],"tMinStop":0,"coldFactor":1.1,"bladderSens":0.8,"depthOpt":[0.4,3],"depthMax":6,"spawnMonth":[5,6],"monthActivity":[1,1,2,2,0,3,3,3,3,2,1,1]},"taimen":{"tWaterOpt":[6,14],"tMinStop":0,"coldFactor":1.05,"bladderSens":0.75,"depthOpt":[1,6],"depthMax":12,"spawnMonth":[5,6],"monthActivity":[1,1,2,2,1,3,3,3,3,3,2,1]},"snakehead":{"tWaterOpt":[18,28],"tMinStop":6,"coldFactor":0.2,"bladderSens":0.3,"depthOpt":[0.2,2],"depthMax":4,"spawnMonth":[6,7],"monthActivity":[0,0,0,0,1,3,3,3,2,0,0,0]},"sky_gazer":{"tWaterOpt":[16,24],"tMinStop":4,"coldFactor":0.35,"bladderSens":0.8,"depthOpt":[0.3,3],"depthMax":6,"spawnMonth":[6,7],"monthActivity":[0,0,0,1,2,3,3,3,2,1,0,0]},"yellowcheek":{"tWaterOpt":[15,22],"tMinStop":4,"coldFactor":0.4,"bladderSens":0.8,"depthOpt":[0.5,4],"depthMax":8,"spawnMonth":[6,7],"monthActivity":[0,0,1,2,3,3,3,3,3,2,0,0]},"chinese_perch":{"tWaterOpt":[16,24],"tMinStop":5,"coldFactor":0.3,"bladderSens":0.9,"depthOpt":[1,5],"depthMax":8,"spawnMonth":[6,7],"monthActivity":[0,0,1,2,3,2,3,3,3,2,0,0]},"amur_catfish":{"tWaterOpt":[16,24],"tMinStop":6,"coldFactor":0.3,"bladderSens":0.9,"depthOpt":[1.5,6],"depthMax":10,"spawnMonth":[6,7],"monthActivity":[0,0,0,1,2,3,3,3,2,1,0,0]},"pink_salmon":{"tWaterOpt":[6,14],"tMinStop":1,"coldFactor":0.95,"bladderSens":0.8,"depthOpt":[0.5,8],"depthMax":20,"spawnMonth":[7,8,9],"monthActivity":[0,0,0,0,1,2,3,3,1,0,0,0]},"chum_salmon":{"tWaterOpt":[6,14],"tMinStop":1,"coldFactor":0.95,"bladderSens":0.8,"depthOpt":[1,10],"depthMax":25,"spawnMonth":[8,9,10],"monthActivity":[0,0,0,0,0,1,2,3,3,1,0,0]},"coho_salmon":{"tWaterOpt":[5,12],"tMinStop":0.5,"coldFactor":1,"bladderSens":0.8,"depthOpt":[0.5,6],"depthMax":15,"spawnMonth":[9,10,11],"monthActivity":[0,0,0,0,0,0,1,3,3,2,0,0]},"sockeye_salmon":{"tWaterOpt":[5,12],"tMinStop":0.5,"coldFactor":1,"bladderSens":0.8,"depthOpt":[1,8],"depthMax":20,"spawnMonth":[7,8],"monthActivity":[0,0,0,0,0,2,3,2,0,0,0,0]},"chinook_salmon":{"tWaterOpt":[5,12],"tMinStop":0.5,"coldFactor":1.05,"bladderSens":0.8,"depthOpt":[1.5,10],"depthMax":25,"spawnMonth":[6,7],"monthActivity":[0,0,0,0,1,3,3,1,0,0,0,0]},"cherry_salmon":{"tWaterOpt":[8,15],"tMinStop":1,"coldFactor":0.9,"bladderSens":0.8,"depthOpt":[0.5,5],"depthMax":12,"spawnMonth":[5,6],"monthActivity":[0,0,0,1,3,3,1,0,0,0,0,0]},"char":{"tWaterOpt":[3,11],"tMinStop":-0.5,"coldFactor":1.2,"bladderSens":0.75,"depthOpt":[0.5,6],"depthMax":15,"spawnMonth":[9,10],"monthActivity":[2,2,2,3,3,3,2,3,0,0,2,2]},"dolly_varden":{"tWaterOpt":[4,12],"tMinStop":0,"coldFactor":1.15,"bladderSens":0.75,"depthOpt":[0.3,3],"depthMax":6,"spawnMonth":[9,10],"monthActivity":[2,2,2,3,3,3,3,2,0,0,2,2]},"walleye_pollock":{"tWaterOpt":[1,8],"tMinStop":0,"coldFactor":1.05,"bladderSens":0.7,"depthOpt":[15,50],"depthMax":100,"spawnMonth":[3,4,5],"monthActivity":[2,2,3,3,2,1,1,2,2,3,3,2]},"navaga":{"tWaterOpt":[-1,6],"tMinStop":-1.5,"coldFactor":1.35,"bladderSens":0.65,"depthOpt":[1,12],"depthMax":25,"spawnMonth":[12,1],"monthActivity":[3,3,2,1,0,0,0,1,2,3,3,3]},"greenling":{"tWaterOpt":[6,14],"tMinStop":1,"coldFactor":0.9,"bladderSens":0.7,"depthOpt":[5,25],"depthMax":50,"spawnMonth":[8,9],"monthActivity":[1,1,2,3,3,3,3,2,1,1,1,1]},"starry_flounder":{"tWaterOpt":[4,14],"tMinStop":0.5,"coldFactor":0.95,"bladderSens":0.25,"depthOpt":[1.5,20],"depthMax":40,"spawnMonth":[3,4],"monthActivity":[2,1,2,3,3,3,3,3,3,2,2,2]},"vendace":{"tWaterOpt":[4,12],"tMinStop":0,"coldFactor":1.15,"bladderSens":0.8,"depthOpt":[3,15],"depthMax":25,"spawnMonth":[11,12],"monthActivity":[2,2,3,2,2,3,3,2,1,0,0,2]},"broad_whitefish":{"tWaterOpt":[4,12],"tMinStop":0,"coldFactor":1.1,"bladderSens":0.75,"depthOpt":[4,18],"depthMax":30,"spawnMonth":[10,11],"monthActivity":[2,2,3,2,3,3,2,2,0,0,2,2]},"omul_arctic":{"tWaterOpt":[1,9],"tMinStop":-0.5,"coldFactor":1.25,"bladderSens":0.75,"depthOpt":[1.5,10],"depthMax":20,"spawnMonth":[9,10],"monthActivity":[2,2,3,2,1,2,3,3,0,0,2,2]},"valek":{"tWaterOpt":[4,12],"tMinStop":0,"coldFactor":1.1,"bladderSens":0.7,"depthOpt":[0.5,4],"depthMax":8,"spawnMonth":[9,10],"monthActivity":[1,1,2,2,3,3,3,2,0,0,1,1]},"baikal_grayling":{"tWaterOpt":[4,12],"tMinStop":0,"coldFactor":1.15,"bladderSens":0.7,"depthOpt":[0.5,8],"depthMax":20,"spawnMonth":[5,6],"monthActivity":[2,2,3,2,0,2,3,3,3,3,2,2]},"beluga":{"tWaterOpt":[10,20],"tMinStop":1,"coldFactor":0.7,"bladderSens":0.5,"depthOpt":[4,25],"depthMax":50,"spawnMonth":[4,5],"monthActivity":[1,2,3,3,2,2,2,2,3,3,2,1]},"stellate_sturgeon":{"tWaterOpt":[12,22],"tMinStop":2,"coldFactor":0.6,"bladderSens":0.6,"depthOpt":[2.5,15],"depthMax":25,"spawnMonth":[5,6],"monthActivity":[1,1,2,3,2,2,3,3,3,2,1,1]},"kaluga":{"tWaterOpt":[8,18],"tMinStop":1,"coldFactor":0.75,"bladderSens":0.5,"depthOpt":[3,20],"depthMax":35,"spawnMonth":[5,6],"monthActivity":[1,1,2,2,2,3,3,3,3,2,1,1]},"white_salmon":{"tWaterOpt":[6,16],"tMinStop":0.5,"coldFactor":0.9,"bladderSens":0.8,"depthOpt":[2,10],"depthMax":18,"spawnMonth":[10,11],"monthActivity":[2,2,3,2,2,2,2,2,3,1,2,2]},"kutum":{"tWaterOpt":[12,20],"tMinStop":3,"coldFactor":0.55,"bladderSens":0.85,"depthOpt":[1,6],"depthMax":12,"spawnMonth":[4,5],"monthActivity":[1,2,3,2,0,2,2,2,3,2,1,1]},"black_carp":{"tWaterOpt":[18,26],"tMinStop":7,"coldFactor":0.2,"bladderSens":0.85,"depthOpt":[1.5,6],"depthMax":10,"spawnMonth":[6,7],"monthActivity":[0,0,0,1,2,3,3,3,2,1,0,0]},"tarpon_carp":{"tWaterOpt":[14,22],"tMinStop":2,"coldFactor":0.65,"bladderSens":0.8,"depthOpt":[1,5],"depthMax":9,"spawnMonth":[5,6],"monthActivity":[1,1,2,2,3,3,3,3,3,2,1,1]},"parabramis":{"tWaterOpt":[16,24],"tMinStop":4,"coldFactor":0.4,"bladderSens":0.95,"depthOpt":[1.5,6],"depthMax":10,"spawnMonth":[6,7],"monthActivity":[0,0,1,2,3,2,3,3,3,2,0,0]},"haddock":{"tWaterOpt":[2,9],"tMinStop":0,"coldFactor":1.1,"bladderSens":0.7,"depthOpt":[15,50],"depthMax":90,"spawnMonth":[3,4],"monthActivity":[2,2,2,3,3,3,3,3,3,2,2,2]},"saithe":{"tWaterOpt":[3,10],"tMinStop":0.5,"coldFactor":1.05,"bladderSens":0.75,"depthOpt":[10,45],"depthMax":80,"spawnMonth":[2,3],"monthActivity":[1,1,2,2,3,3,3,3,3,2,1,1]},"wolffish":{"tWaterOpt":[0,7],"tMinStop":-1,"coldFactor":1.15,"bladderSens":0.3,"depthOpt":[15,50],"depthMax":90,"spawnMonth":[7,8],"monthActivity":[2,2,3,3,3,3,2,2,3,3,2,2]},"plaice":{"tWaterOpt":[2,11],"tMinStop":0,"coldFactor":1.05,"bladderSens":0.25,"depthOpt":[3,25],"depthMax":50,"spawnMonth":[3,4],"monthActivity":[2,2,2,3,3,3,3,3,3,2,2,2]},"capelin":{"tWaterOpt":[1,8],"tMinStop":-1,"coldFactor":1.15,"bladderSens":0.6,"depthOpt":[0.5,15],"depthMax":30,"spawnMonth":[4,5,6],"monthActivity":[1,2,3,3,3,3,1,1,1,1,1,1]},"saffron_cod":{"tWaterOpt":[-1.5,5],"tMinStop":-1.8,"coldFactor":1.4,"bladderSens":0.6,"depthOpt":[2,25],"depthMax":50,"spawnMonth":[1,2],"monthActivity":[3,3,3,2,1,1,1,1,2,3,3,3]},"eel":{"tWaterOpt":[14,22],"tMinStop":4,"coldFactor":0.3,"bladderSens":0.4,"depthOpt":[1.5,8],"depthMax":15,"spawnMonth":[3,4],"monthActivity":[0,0,1,2,3,3,3,3,3,2,0,0]}}[r[0]] || {};
+ return {
+  id: r[0], name: r[1], group: _GR[r[2]], type: _TP[r[3]], habitat: _HB[r[4]], legal: _LG[r[5]],
+  basins: r[6].split(',').map(i => _BC[Number(i)]),
+  waters: r[7].split('').map(i => _WC[Number(i)]),
+  optT: _BM.tWaterOpt || [r[8], r[9]],
+  tWaterOpt: _BM.tWaterOpt || [r[8], r[9]],
+  tMinStop: _BM.tMinStop ?? r[10],
+  coldBonus: r[11],
+  coldFactor: _BM.coldFactor ?? 0.8,
+  bladderSens: _BM.bladderSens ?? 0.85,
+  depthOpt: _BM.depthOpt || [1.0, 5.0],
+  depthMax: _BM.depthMax ?? 12,
+  spawnMonth: _BM.spawnMonth || [],
+  monthActivity: _BM.monthActivity || r[12].split('').map(n => Math.min(3, Number(n))),
+  keywords: r[13].split('|'),
+  gear: r[14] === '@RB' ? _RB_GEAR : r[14],
+  win: _WN[r[15]]
+ };
+});
 const _BOT_WTAGS = ["Река малая", "Река большая", "Озеро / Карьер / Вдхр", "Озеро / Старица", "ГРЭС / Тёплый сброс", "Морской залив / Губа", "Открытое море"];
 const _BOT_ADMINS = [
  "Алтайский край|Амурская обл.|Архангельская обл.|Астраханская обл.|Белгородская обл.",
@@ -2587,49 +2598,64 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
   const bCode = basinCode || detectBasinByCoords(lat, lon);
   if (!Array.isArray(fish.basins) || !fish.basins.includes(bCode)) return false;
   const fid = fish.id;
-  const rSet = radiusWaterTypes instanceof Set
-    ? radiusWaterTypes
-    : (Array.isArray(radiusWaterTypes) ? new Set(radiusWaterTypes) : new Set([waterType]));
   const wNameLower = String(selectedWaterName || '').toLowerCase().trim();
+  const hasExplicitWater = wNameLower.length > 0;
+  const rSet = hasExplicitWater
+    ? new Set([waterType])
+    : (radiusWaterTypes instanceof Set ? radiusWaterTypes : new Set([waterType]));
   const isSeaWater = waterType === 'sea_gulf' || waterType === 'open_sea';
-  const hasBigRiverInRadius = waterType === 'big_river' || rSet.has('big_river');
-  const hasLakeOrQuarryInRadius = waterType === 'tundra_lake' || waterType === 'quarry' || rSet.has('tundra_lake') || rSet.has('quarry');
-  const hasDeepQuarryInRadius = waterType === 'quarry' || rSet.has('quarry');
-  const effCooling = waterType === 'cooling_reservoir' || hasCoolingInRadius || rSet.has('cooling_reservoir');
-  const hasSeaInRadius = Boolean(isCoastal || isSeaWater || rSet.has('sea_gulf') || rSet.has('open_sea'));
-
+  const hasBigRiverInRadius = waterType === 'big_river' || (!hasExplicitWater && rSet.has('big_river'));
+  const hasDeepQuarryInRadius = waterType === 'quarry' || (!hasExplicitWater && rSet.has('quarry'));
+  const effCooling = waterType === 'cooling_reservoir' || (!hasExplicitWater && hasCoolingInRadius);
+  const hasSeaInRadius = isSeaWater || (!hasExplicitWater && (isCoastal || rSet.has('sea_gulf') || rSet.has('open_sea')));
+  if (/молод[её]жн/i.test(wNameLower) && (bCode === 'arctic_ob_taz' || lat >= 65.0)) {
+    return ['roach', 'perch', 'gudgeon'].includes(fid);
+  }
+  if (bCode === 'arctic_ob_taz' && lat >= 64.5) {
+    if (['rotan', 'loach'].includes(fid)) return false;
+    if (waterType === 'small_river' && ['gudgeon', 'crucian'].includes(fid)) return false;
+    if (fid === 'rainbow_trout' && waterType !== 'cooling_reservoir') return false;
+  }
+  if (bCode === 'arctic_ob_taz' && lat < 59.0 && waterType === 'tundra_lake' && !/стариц|проток|затон|пойм/i.test(wNameLower)) {
+    if (['burbot', 'ide', 'dace', 'gudgeon', 'white_bream', 'bleak', 'bream', 'zander', 'ruffe'].includes(fid)) return false;
+  }
+  if (bCode === 'arctic_ob_taz' && lat < 60.0 && waterType === 'quarry' && !/вдхр|водохран|пруд/i.test(wNameLower)) {
+    if (['taimen', 'grayling', 'dace', 'gudgeon', 'sterlet', 'siberian_sturgeon', 'nelma', 'muksun', 'chir'].includes(fid)) return false;
+  }
+  const isSochiZone = bCode === 'black_azov' && lat <= 44.65 && lat >= 43.3 && lon >= 38.4 && lon <= 40.6;
+  if (isSochiZone && !isSeaWater) {
+    const isSochiCommercialPond = waterType === 'cooling_reservoir' || waterType === 'tundra_lake' || waterType === 'quarry' ||
+      /серебрян|барановск|форелев|ахштыр|казачий брод|платник|пруд/i.test(wNameLower);
+    if (isSochiCommercialPond) {
+      return ['rainbow_trout', 'carp', 'crucian', 'grass_carp', 'silver_carp', 'channel_catfish', 'catfish', 'russian_sturgeon'].includes(fid);
+    }
+    const isCaucasianStream = waterType === 'small_river' || /мзымта|сочи|шахе|хоста|псоу|аше|псезуапсе|мацеста|кудепста|дагомыс|туапсе|пшада|вулан/i.test(wNameLower);
+    if (isCaucasianStream) {
+      return ['brown_trout', 'trout', 'rainbow_trout', 'chub', 'barbel', 'undermouth', 'shemaya', 'bleak', 'gudgeon', 'goby', 'mullet'].includes(fid);
+    }
+  }
+  const isNorthCaucasusMountainStream = (bCode === 'volga_caspian' || bCode === 'black_azov') &&
+    lat <= 44.3 && lon >= 39.8 && lon <= 48.2 && waterType === 'small_river' &&
+    /теберда|зеленчук|лаба|белая|курждипс|дах|баксан|чегем|черек|малк|ардон|фиагдон|гизельдон|аргун|асса|армхи|андийск|аварск|каракойсу/i.test(wNameLower);
+  if (isNorthCaucasusMountainStream) {
+    return ['brown_trout', 'rainbow_trout', 'chub', 'barbel', 'undermouth', 'gudgeon', 'bleak'].includes(fid);
+  }
   const fishWaters = Array.isArray(fish.waters) ? fish.waters : ['small_river', 'big_river', 'quarry', 'tundra_lake'];
   let waterMatch = fishWaters.includes(waterType);
   if (isSeaWater && (fish.habitat === 'sea' || fishWaters.includes('sea_gulf') || fishWaters.includes('open_sea'))) {
     waterMatch = true;
   }
-  if (!waterMatch && !isSeaWater && fish.habitat === 'fresh') {
+  if (!waterMatch && !isSeaWater && fish.habitat === 'fresh' && !hasExplicitWater) {
     if (radiusKm >= 120) {
       waterMatch = fishWaters.some(wt => rSet.has(wt));
-    } else {
-      if (waterType === 'small_river' && rSet.has('big_river') && fishWaters.includes('big_river') && !['vendace', 'whitefish', 'broad_whitefish', 'omul'].includes(fid)) {
-        waterMatch = true;
-      }
-      if ((waterType === 'tundra_lake' || waterType === 'quarry') && (rSet.has('small_river') || rSet.has('big_river')) && (fishWaters.includes('small_river') || fishWaters.includes('big_river')) && !['vendace', 'whitefish', 'broad_whitefish', 'omul'].includes(fid)) {
-        waterMatch = true;
-      }
-    }
-  }
-  // Для Каспийских раскатов и морских заливов с реками/лиманами в радиусе 120 км (Астрахань, Лагань, Махачкала, Выборг, Таганрог)
-  if (!waterMatch && isSeaWater && fish.habitat === 'fresh' && radiusKm >= 120) {
-    if ((bCode === 'volga_caspian' || bCode === 'baltic' || (bCode === 'black_azov' && lat >= 45.2)) && fishWaters.some(wt => rSet.has(wt))) {
-      waterMatch = true;
     }
   }
   if (!waterMatch) return false;
-
-  // В открытых морских акваториях Чёрного, Баренцева и Тихого морей отсекаем чисто пресноводных рыб
   if (isSeaWater && ['pike', 'perch', 'roach', 'crucian', 'ide', 'tench', 'dace', 'chub', 'burbot', 'ruffe', 'gudgeon'].includes(fid)) {
     if (bCode === 'black_azov' && (lat <= 45.2 || waterType === 'open_sea')) return false;
     if (bCode === 'barents_white' && waterType === 'open_sea') return false;
     if (bCode === 'pacific_sea' && waterType === 'open_sea') return false;
   }
-
   if (fish.habitat === 'sea' && !isSeaWater) {
     if (!fish.riverEntry && !['smelt', 'navaga', 'flounder', 'starry_flounder', 'mullet', 'goby', 'pink_salmon', 'chum_salmon', 'coho_salmon', 'sockeye_salmon', 'chinook_salmon', 'cherry_salmon', 'kutum', 'omul_arctic', 'herring'].includes(fid)) {
       return false;
@@ -2647,7 +2673,6 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
       }
     }
   }
-
   if (fish.legal === 'introduced') {
     if (['tilapia', 'channel_catfish', 'paddlefish', 'buffalo'].includes(fid)) {
       const isSouthernWarm = lat <= 48.5 && (bCode === 'black_azov' || bCode === 'volga_caspian');
@@ -2663,10 +2688,12 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
       if (waterType !== 'cooling_reservoir' && waterType !== 'quarry' && bCode !== 'pacific_sea') return false;
     }
   }
-
   if (fid === 'char') {
-    if (bCode === 'arctic_ob_taz' || bCode === 'yenisei_lena') {
-      if (lat < 66.0) return false; // Полярный Урал, Ямал, Гыдан, Таймыр, Путорана, низовья Лены
+    if (bCode === 'arctic_ob_taz') {
+      const isPolarUralOrCoast = (lat >= 65.4 && lon <= 68.2) || (lat >= 67.5 && isSeaWater);
+      if (!isPolarUralOrCoast) return false;
+    } else if (bCode === 'yenisei_lena') {
+      if (lat < 66.0) return false; // Таймыр, Путорана, низовья Лены
     } else if (bCode === 'barents_white') {
       if (lat < 64.5) return false; // Кольский п-ов, Северная Карелия, НАО, Полярный Урал
     } else if (bCode === 'nw_karelia') {
@@ -2677,87 +2704,85 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
       return false;
     }
   }
-
   if (fid === 'chir') {
     if (bCode === 'arctic_ob_taz') {
       if (lat < 60.5) return false;
+      if ((waterType === 'small_river' || /молод[её]жн|безымянн/i.test(wNameLower)) && hasExplicitWater && !/пур|таз|надым|обь|собь|сыня|войкар|нгаркато|негито|ямбуто|пякуто|ямылиму/i.test(wNameLower)) {
+        return false;
+      }
     } else if (bCode === 'yenisei_lena') {
       if (lat < 59.5) return false;
     } else if (bCode === 'barents_white') {
-      if (lat < 64.0 || lon < 49.0) return false; // Бассейн Печоры / НАО
+      if (lat < 64.0 || lon < 49.0) return false;
     } else if (bCode === 'pacific_sea') {
-      if (lat < 59.0) return false; // Анадырь / Колыма / Магадан
+      if (lat < 59.0) return false;
     } else {
       return false;
     }
   }
-
   if (fid === 'pizhyan') {
     if (bCode === 'arctic_ob_taz') {
       const isTeletskoye = lat <= 52.3 && lon >= 86.5 && hasDeepQuarryInRadius;
       if (lat < 60.0 && !isTeletskoye) return false;
+      if (/молод[её]жн|безымянн/i.test(wNameLower)) return false;
     } else if (bCode === 'barents_white') {
       if (lat < 63.5 || lon < 44.0) return false;
     }
   }
-
   if (fid === 'peled') {
     if (bCode === 'arctic_ob_taz') {
-      if (lat < 59.2 && waterType !== 'tundra_lake' && waterType !== 'quarry' && !hasLakeOrQuarryInRadius) return false;
+      if (lat < 59.2 && waterType !== 'tundra_lake' && waterType !== 'quarry') return false;
+      if (/молод[её]жн|безымянн/i.test(wNameLower)) return false;
     } else if (bCode === 'volga_caspian') {
       if (waterType !== 'quarry' && waterType !== 'tundra_lake') return false;
       if (lat < 53.5) return false;
     } else if (bCode === 'barents_white') {
-      if (lon < 42.0) return false; // Бассейн Печоры и Мезени
+      if (lon < 42.0) return false;
+    } else if (bCode === 'nw_karelia') {
+      return false; // В диких озёрах Карелии и Ладоге/Онеге пелядь не является массовым видом
     }
   }
-
   if (fid === 'muksun') {
     if (lat < 60.2) return false;
     if (waterType !== 'big_river' && waterType !== 'sea_gulf' && !hasBigRiverInRadius) return false;
   }
-
   if (fid === 'nelma') {
     if (bCode === 'arctic_ob_taz' && lat < 57.5) return false;
     const isKubenskoyeLake = bCode === 'barents_white' && /кубенск/i.test(wNameLower);
     if (bCode === 'barents_white' && !isKubenskoyeLake && (lat < 61.0 || lon < 40.0)) return false;
     if (!isKubenskoyeLake && waterType !== 'big_river' && waterType !== 'sea_gulf' && !hasBigRiverInRadius) return false;
   }
-
   if (fid === 'cisco') {
     if (lat < 61.2) return false;
     if (bCode === 'barents_white' && lon < 47.0) return false;
+    if (bCode === 'arctic_ob_taz' && waterType !== 'big_river' && waterType !== 'sea_gulf' && !hasBigRiverInRadius) return false;
   }
-
   if (fid === 'omul_arctic') {
     if (lat < 65.5) return false;
-    if (bCode === 'barents_white' && lon < 42.0) return false;
+    if (bCode === 'barents_white' && lon < 42.0) return false; // На Кольском п-ове арктического омуля нет
     if (!hasSeaInRadius && waterType !== 'big_river') return false;
   }
-
   if (fid === 'saffron_cod') {
     if (lat < 66.5 || !hasSeaInRadius) return false;
   }
-
   if (fid === 'navaga') {
     if (bCode === 'arctic_ob_taz' && (lat < 66.2 || !hasSeaInRadius)) return false;
     if (bCode === 'barents_white' && !hasSeaInRadius) return false;
   }
-
   if (fid === 'tugun') {
     if (bCode === 'arctic_ob_taz') {
       const isSosvaUral = lat >= 59.0 && lon <= 66.5;
-      if (lat < 60.0 && !isSosvaUral) return false;
+      const isUpperTazOrTom = lon >= 80.0;
+      if (!isSosvaUral && !isUpperTazOrTom) return false;
     } else if (bCode === 'yenisei_lena') {
       if (lat < 55.0) return false;
     } else {
       return false;
     }
   }
-
   if (fid === 'valek') {
     if (bCode === 'arctic_ob_taz') {
-      if (lat < 65.5 || lon > 68.5) return false; // Горные реки Полярного Урала
+      if (lat < 65.5 || lon > 68.5) return false;
     } else if (bCode === 'yenisei_lena') {
       if (lat < 56.0 || lon < 88.0) return false;
     } else if (bCode === 'pacific_sea') {
@@ -2766,12 +2791,11 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
       return false;
     }
   }
-
   if (fid === 'broad_whitefish') {
     if (bCode !== 'nw_karelia' && !(bCode === 'baltic' && lat >= 59.5 && lon >= 28.0)) return false;
+    if (lat < 59.8) return false; // Нет в оз. Ильмень
     if (waterType !== 'quarry' && waterType !== 'sea_gulf' && waterType !== 'big_river' && !hasDeepQuarryInRadius) return false;
   }
-
   if (fid === 'vendace' || fid === 'whitefish') {
     if (bCode === 'arctic_ob_taz') {
       const isUralDeepLakeZone = lat >= 54.5 && lat <= 57.8 && lon >= 59.5 && lon <= 62.0;
@@ -2787,77 +2811,69 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
       if (waterType !== 'quarry' && !(radiusKm >= 120 && hasDeepQuarryInRadius)) return false;
     }
   }
-
   if (fid === 'grayling' || fid === 'taimen') {
-    if (waterType === 'tundra_lake' && lat < 62.0) return false;
+    if (waterType === 'tundra_lake') return false;
     if (bCode === 'arctic_ob_taz') {
       const isUralSlope = lon <= 61.5 || (lat >= 59.0 && lon <= 67.8);
-      const isNorthTaiga = lat >= 61.2;
-      const isAltaiTom = lon >= 80.5;
-      if (!isUralSlope && !isNorthTaiga && !isAltaiTom) return false;
+      const isEastTazOrAltaiTom = lon >= 80.5;
+      if (!isUralSlope && !isEastTazOrAltaiTom) return false;
     } else if (bCode === 'volga_caspian') {
-      const isKamaBashkirUral = lon >= 55.2 && lat >= 52.2;
+      if (waterType === 'quarry' && !/павловск|нугуш|юмагузин|широковск/i.test(wNameLower)) return false;
+      if (/бирь|дёма|дема|быстрый танып|чермасан|ашкадар|сюнь|база|шамсутдин|аслыкуль|кандрыкуль/i.test(wNameLower)) return false;
+      const isKamaBashkirUral = (lon >= 56.1 && lat >= 52.2) || (lat >= 57.5 && lon >= 55.5);
       const isUpperVolgaStream = fid === 'grayling' && lat >= 56.5 && lon <= 37.5 && waterType === 'small_river';
       if (!isKamaBashkirUral && !isUpperVolgaStream) return false;
     }
   }
-
   if (fid === 'lenok') {
-    if (lon < 83.5) return false; // Алтай, Саяны, Енисей, Байкал, Лена, Амур, ДВ
+    if (lon < 83.5) return false;
   }
-
   if (fid === 'brown_trout') {
     if (bCode === 'volga_caspian') {
       const isBashkirUralStream = lon >= 56.0 && lon <= 60.0 && lat >= 52.8 && lat <= 56.5;
       const isCaucasusTerek = lat <= 44.5;
       if (!isBashkirUralStream && !isCaucasusTerek) return false;
     } else if (bCode === 'black_azov') {
-      if (lat > 45.2 && lon > 38.0) return false; // Горные и предгорные реки Кавказа и Крыма
+      if (lat > 45.2 && lon > 38.0) return false;
     } else if (bCode === 'arctic_ob_taz') {
       if (lon > 61.5 || lat > 58.0) return false;
     }
   }
-
   if (fid === 'sterlet') {
     if (waterType !== 'big_river' && !(radiusKm >= 120 && hasBigRiverInRadius)) return false;
-    if (bCode === 'arctic_ob_taz' && lat >= 66.8) return false;
+    if (bCode === 'arctic_ob_taz' && (lat >= 66.8 || lon > 70.5)) return false;
     if (bCode === 'yenisei_lena' && lon >= 98.0) return false;
-    if (bCode === 'barents_white' && (lon < 39.0 || lon > 54.0)) return false;
+    if (bCode === 'barents_white' && (lon < 39.0 || lon > 54.0 || lat > 65.0)) return false;
   }
-
   if (fid === 'siberian_sturgeon') {
+    if (bCode === 'arctic_ob_taz' && lat < 57.8) return false;
     if (waterType !== 'big_river' && waterType !== 'sea_gulf' && bCode !== 'baikal' && !(radiusKm >= 120 && hasBigRiverInRadius)) return false;
   }
-
   if (['vobla', 'kutum', 'white_salmon'].includes(fid)) {
     if (lat > 49.0 || lon < 43.5) return false;
   }
-
   if (['beluga', 'stellate_sturgeon', 'shemaya'].includes(fid)) {
     if (bCode === 'volga_caspian' && lat > 51.0) return false;
   }
-
   if (fid === 'russian_sturgeon') {
+    if (lat > 51.5) return false;
     if (waterType !== 'big_river' && waterType !== 'sea_gulf' && !(radiusKm >= 120 && hasBigRiverInRadius)) return false;
   }
-
   if (fid === 'barbel') {
     if (lat > 53.5) return false;
   }
-
   if (fid === 'zander') {
     if (bCode === 'arctic_ob_taz') {
-      if (lat > 62.5) return false; // В ЯНАО судака нет
+      if (lat > 62.5) return false;
       if (waterType === 'small_river' && radiusKm < 120 && !hasBigRiverInRadius && !hasDeepQuarryInRadius) return false;
     } else if (bCode === 'yenisei_lena') {
-      if (lat > 56.5 || lon > 94.0) return false; // Красноярское вдхр. / Абакан
+      if (lat > 56.5 || lon > 94.0) return false;
     } else if (bCode === 'nw_karelia') {
-      if (lat > 64.5) return false;
+      if (lat > 64.5) return false; // В Пяозере и Топозере судака нет
     } else if (bCode === 'barents_white') {
-      if (lat > 64.8 || lon < 38.5 || lon > 54.0) return false; // Сев. Двина, Вычегда, Онега, Лача, Кенозеро, Кубенское
+      if (lat > 64.8 || lon < 38.5 || lon > 54.0) return false; // Только Сев. Двина, Вычегда, Онега, Лача, Кенозеро, Кубенское
     }
   }
-
   if (fid === 'bream') {
     if (bCode === 'arctic_ob_taz') {
       if (lat > 63.0 && !(waterType === 'big_river' && lon <= 70.0)) return false;
@@ -2867,51 +2883,32 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
       if (lat > 65.2 || lon < 38.5 || lon > 56.0) return false;
     }
   }
-
   if (fid === 'catfish') {
-    if (bCode === 'nw_karelia' && lat > 60.2) return false;
+    if (bCode === 'nw_karelia' && lat > 60.2) return false; // Только р. Волхов, оз. Ильмень, Ловать, Шелонь
   }
-
   if (fid === 'volga_zander') {
     if (bCode === 'baltic' || bCode === 'nw_karelia' || bCode === 'euro_west') return false;
   }
-
   if (fid === 'carp' || fid === 'tench') {
     if (bCode === 'arctic_ob_taz' || bCode === 'yenisei_lena') {
       if (lat > 59.2 && waterType !== 'cooling_reservoir' && !effCooling) return false;
     }
-    if (bCode === 'nw_karelia' && lat > 62.2) return false;
+    if (bCode === 'nw_karelia' && lat > 61.8) return false;
   }
-
   if (['white_bream', 'rudd', 'bleak'].includes(fid)) {
     if (bCode === 'arctic_ob_taz') {
       if (lat > 58.6 || lon > 84.5) return false;
     }
     if (bCode === 'nw_karelia' && lat > 63.0) return false;
   }
-
   if (fid === 'chub' || fid === 'asp') {
     if (bCode === 'arctic_ob_taz') {
       if (lon > 62.2 || lat > 58.2) return false;
     }
-    if (bCode === 'nw_karelia' && lat > 62.2) return false;
+    if (bCode === 'nw_karelia' && lat > 62.0) return false;
   }
-
-  const isCaucasianStream = bCode === 'black_azov' && lat <= 44.65 && lat >= 43.3 && lon >= 38.4 && lon <= 40.5 && (waterType === 'small_river' || /мзымта|сочи|шахе|хоста|псоу/i.test(wNameLower));
-  if (isCaucasianStream && ['pike', 'perch', 'zander', 'bream', 'carp', 'crucian', 'catfish', 'asp', 'tench', 'rudd', 'white_bream', 'silver_carp', 'grass_carp'].includes(fid)) {
-    return false;
-  }
-
   return true;
 }
-
-/**
- * 4-уровневый детерминированный алгоритм ранжирования видов рыб:
- * [1. Настройки рыбака (userProfile.targetSpecies, priorityGroup = 3)] ->
- * [2. Избранное (state.favorites, priorityGroup = 2)] ->
- * [3. Топ региона / локации (priorityGroup = 1)]
- * Все уровни работают строго внутри пула видов localAllowedItems, физически обитающих в данном водоёме/локации.
- */
 function rankSpeciesWithUserPriority(scoredItems, targetSpeciesIds = [], favoriteSpeciesIds = []) {
   if (!Array.isArray(scoredItems) || scoredItems.length === 0) return [];
   const targetSet = new Set(Array.isArray(targetSpeciesIds) ? targetSpeciesIds : []);
@@ -3047,6 +3044,7 @@ function findNearestWatersForSpot(lat, lon, basinCode, isCoastal, maxCount = 5) 
   const d = haversineKm(lat, lon, w.lat, w.lon);
   let pen = 0;
   if (w.basin !== basinCode) pen += 18;
+  if (/молод[её]жн/i.test(w.name || '')) pen += 3.0;
   const isLocalSea = (w.wType === 'sea_gulf' || w.wType === 'open_sea') && d <= 55;
   if (!isCoastal && !isLocalSea && (w.wType === 'sea_gulf' || w.wType === 'open_sea')) pen += 2000;
   return { ...w, distKm: d, score: d + pen };
@@ -3308,11 +3306,12 @@ function buildSpotContext(lat, lon, customName = '', forcedWaterObj = null, forc
   waterSummary = matchingW
   ? `${matchingW.name} [${WATER_TYPE_LABELS[forcedWaterType]}]`
   : (WATER_TYPE_LABELS[forcedWaterType] || 'Водоём');
- } else if (nearWaters.length > 0) {
-  waterSummary = nearWaters.slice(0, 3).map(w => w.name).join(' / ');
+ } else if (primaryWater) {
+  waterSummary = primaryWater.name;
  } else {
   waterSummary = WATER_TYPE_LABELS[wType] || 'Река / озеро';
  }
+ const defDepth = Number(primaryWater?.defDepth) || (wType === 'big_river' ? 4.0 : (wType === 'quarry' ? 3.5 : 1.5));
  const displayName = customName || (forcedWaterObj ? `${forcedWaterObj.cleanName} (${forcedWaterObj.region})` : nearCity.name);
  const admin1 = nearCity.distKm <= 80 ? nearCity.admin1 : '';
  const curMonthIdx = new Date().getMonth();
@@ -3326,6 +3325,7 @@ function buildSpotContext(lat, lon, customName = '', forcedWaterObj = null, forc
   basin: ecoregion.displayBasinName || BASIN_NAMES[basinCode] || 'Водный бассейн РФ',
   isCoastal,
   wType,
+  defDepth,
   waterName: activeWaterName,
   water: waterSummary,
   nearWaters,
@@ -4087,84 +4087,667 @@ async function resolveQueryCityAndFish(rawQuery, session = null) {
   BOT_FISH_CATALOG[0];
  return { city: spot, fish: chosenFish, isExplicitFish: Boolean(matchedFish) };
 }
+const _BOT_DIRS_8 = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'];
+const _BOT_WATER_PROFILES = {
+ small_river: { flow: 1.2, thermInertia: 0.75, defD: 1.5 },
+ big_river: { flow: 1.8, thermInertia: 0.88, defD: 4.0 },
+ quarry: { flow: 0.2, thermInertia: 0.92, defD: 3.5 },
+ tundra_lake: { flow: 0.1, thermInertia: 0.70, defD: 1.5 },
+ cooling_reservoir: { flow: 0.6, thermInertia: 0.95, defD: 3.5 },
+ sea_gulf: { flow: 1.4, thermInertia: 0.94, defD: 4.5 },
+ open_sea: { flow: 1.6, thermInertia: 0.96, defD: 8.0 }
+};
+function _botComputeMoon(dateStr) {
+ const dt = new Date((dateStr || new Date().toISOString().slice(0, 10)) + 'T12:00:00Z');
+ const synodic = 29.53058867;
+ const ref = Date.UTC(2000, 0, 6, 18, 14, 0);
+ const diffDays = (dt.getTime() - ref) / 86400000;
+ const phase = ((diffDays % synodic) + synodic) % synodic;
+ const moonDay = Math.max(1, Math.min(30, Math.floor(phase) + 1));
+ const transitHour = Math.round(((phase / synodic) * 24) * 10) / 10;
+ const underfootHour = Math.round(((transitHour + 12) % 24) * 10) / 10;
+ return { moonDay, transitHour, underfootHour };
+}
+function _botCalcPolarSunTimes(dateStr, lat = 66.08, lon = 76.68) {
+ try {
+  const s = String(dateStr || '').slice(0, 10);
+  const dt = s ? new Date(s + 'T12:00:00Z') : new Date();
+  const start = new Date(Date.UTC(dt.getUTCFullYear(), 0, 0));
+  const doy = Math.floor((dt - start) / 86400000);
+  const tz = Math.round(Number(lon || 76.68) / 15);
+  const g = (2 * Math.PI / 365) * (doy - 1 + 0.5);
+  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const latR = Math.max(-89.5, Math.min(89.5, Number(lat) || 66.08)) * Math.PI / 180;
+  const zen = 90.833 * Math.PI / 180;
+  const cosH = Math.cos(zen) / (Math.cos(latR) * Math.cos(decl)) - Math.tan(latR) * Math.tan(decl);
+  if (cosH > 1) return { sunriseHr: 12, sunsetHr: 12 };
+  if (cosH < -1) return { sunriseHr: 0, sunsetHr: 24 };
+  const ha = 180 * Math.acos(cosH) / Math.PI;
+  const sr = ((720 - 4 * (Number(lon || 76.68) + ha) - eq) / 60 + tz + 24) % 24;
+  const ss = ((720 - 4 * (Number(lon || 76.68) - ha) - eq) / 60 + tz + 24) % 24;
+  return { sunriseHr: Math.round(100 * sr) / 100, sunsetHr: Math.round(100 * ss) / 100 };
+ } catch (e) {
+  return { sunriseHr: 9.6, sunsetHr: 13.8 };
+ }
+}
+function _botBuildDayFromOpenMeteo(data, dayIdx, allP, dailyMaxs, dailyMins, dailyMeans, wType, lat, lon) {
+ const dStr = data.daily?.time?.[dayIdx] || new Date().toISOString().slice(0, 10);
+ const srIso = data.daily?.sunrise?.[dayIdx];
+ const ssIso = data.daily?.sunset?.[dayIdx];
+ let sunriseHr = 8.0, sunsetHr = 16.5;
+ if (srIso && ssIso && srIso.includes('T') && ssIso.includes('T')) {
+  const srParts = srIso.split('T')[1].split(':');
+  const ssParts = ssIso.split('T')[1].split(':');
+  sunriseHr = (parseInt(srParts[0], 10) || 0) + (parseInt(srParts[1], 10) || 0) / 60;
+  sunsetHr = (parseInt(ssParts[0], 10) || 0) + (parseInt(ssParts[1], 10) || 0) / 60;
+  if (Math.abs(sunsetHr - sunriseHr) < 0.2) {
+   const pol = _botCalcPolarSunTimes(dStr, lat, lon);
+   sunriseHr = pol.sunriseHr;
+   sunsetHr = pol.sunsetHr;
+  }
+ } else {
+  const pol = _botCalcPolarSunTimes(dStr, lat, lon);
+  sunriseHr = pol.sunriseHr;
+  sunsetHr = pol.sunsetHr;
+ }
+ const hours = [];
+ let sumP = 0, sumCloud = 0;
+ for (let h = 0; h < 24; h++) {
+  const g = dayIdx * 24 + h;
+  const pMm = allP[g] || 754;
+  sumP += pMm;
+  const cl = data.hourly?.cloud_cover?.[g] ?? 65;
+  sumCloud += cl;
+  hours.push({
+   hour: h,
+   tAir: Math.round((data.hourly?.temperature_2m?.[g] ?? 0) * 10) / 10,
+   press: Math.round(pMm),
+   dp3h: Math.round((pMm - (g >= 3 ? (allP[g - 3] || pMm) : pMm)) * 10) / 10,
+   wind: Math.round((data.hourly?.wind_speed_10m?.[g] ?? 3) * 10) / 10,
+   windDir: _BOT_DIRS_8[Math.round(((data.hourly?.wind_direction_10m?.[g] || 0) / 45)) % 8],
+   cloud: cl,
+   precip: data.hourly?.precipitation?.[g] ?? 0
+  });
+ }
+ const pAvg = Math.round(sumP / 24);
+ const prevAvg = dayIdx > 0
+  ? Math.round(allP.slice((dayIdx - 1) * 24, dayIdx * 24).reduce((a, b) => a + b, 0) / 24)
+  : pAvg;
+ const dP = pAvg - prevAvg;
+ const tMax = dailyMaxs[dayIdx] ?? 0;
+ const tMin = dailyMins[dayIdx] ?? tMax;
+ const tAirNow = hours[11]?.tAir ?? tMax;
+ const windMax = Math.round((data.daily?.wind_speed_10m_max?.[dayIdx] ?? hours[11]?.wind ?? 3) * 10) / 10;
+ const windDir = _BOT_DIRS_8[Math.round(((data.daily?.wind_direction_10m_dominant?.[dayIdx] || 0) / 45)) % 8];
+ const iceEval = evaluateBotIceAndSeasonState(lat, lon, tMax, wType);
+ const waterTemp = iceEval.iceState === 'ice_safe' ? 0.3 : (iceEval.iceState === 'ice_danger' ? 0.4 : iceEval.waterTemp);
+ return {
+  date: dStr,
+  tAir: tAirNow,
+  tDay: tMax,
+  tNight: tMin,
+  waterTemp,
+  press: pAvg,
+  pressAvg: pAvg,
+  dP,
+  wind: hours[11]?.wind ?? windMax,
+  windMax,
+  windDir,
+  cloudAvg: Math.round(sumCloud / 24),
+  sunriseHr,
+  sunsetHr,
+  iceText: iceEval.iceText,
+  isIce: iceEval.isIce,
+  iceState: iceEval.iceState,
+  iceThickness: iceEval.isIce ? (Number(lat) >= 64.0 ? 28 : 16) : 0,
+  moon: _botComputeMoon(dStr),
+  hours,
+  wType
+ };
+}
 async function fetchLiveSpotWeather(lat, lon, wType = 'small_river') {
- const gridKey = `${Number(lat).toFixed(1)}_${Number(lon).toFixed(1)}_${wType || 'sr'}`;
+ const effWType = wType || 'small_river';
+ const gLat = (Math.round((Number.isFinite(Number(lat)) ? Math.max(-85, Math.min(85, Number(lat))) : 66.1) * 10) / 10).toFixed(1);
+ const gLon = (Math.round((Number.isFinite(Number(lon)) ? Math.max(-180, Math.min(180, Number(lon))) : 76.7) * 10) / 10).toFixed(1);
+ const gridKey = `${gLat}_${gLon}_${effWType}`;
  const cachedGrid = weatherGridCache.get(gridKey);
  if (cachedGrid && Date.now() - cachedGrid.ts < 1200000) {
   return cachedGrid.data;
  }
  try {
-  const url = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${Number(lat).toFixed(2)}&lon=${Number(lon).toFixed(2)}`;
-  const res = await fetch(url, {
-  headers: { 'User-Agent': 'KlevProClubBot/2.9.2 (https://klevpro.ru)' },
-  cf: { cacheTtl: 1200, cacheEverything: true }
-  });
-  if (res.ok) {
-  const data = await res.json();
-  const series = data?.properties?.timeseries || [];
-  const first = series[0]?.data?.instant?.details;
-  const d24 = series[Math.min(24, series.length - 1)]?.data?.instant?.details || first;
-  const d48 = series[Math.min(48, series.length - 1)]?.data?.instant?.details || d24;
-  const elev = data?.geometry?.coordinates?.[2] || 60;
-  if (first) {
-  const tAir = Math.round((first.air_temperature ?? 5) * 10) / 10;
-  const pMm = Math.round((first.air_pressure_at_sea_level || 1013) * 0.750062 - elev / 11.5);
-  const wind = Math.round((first.wind_speed ?? 3) * 10) / 10;
-  const iceEval = evaluateBotIceAndSeasonState(lat, lon, tAir, wType);
-  const waterTemp = iceEval.waterTemp;
-  const iceText = iceEval.iceText;
-  const tAir24 = Math.round((d24?.air_temperature ?? tAir) * 10) / 10;
-  const pMm24 = Math.round(((d24?.air_pressure_at_sea_level || 1013) * 0.750062) - elev / 11.5);
-  const wind24 = Math.round((d24?.wind_speed ?? wind) * 10) / 10;
-  const iceEval24 = evaluateBotIceAndSeasonState(lat, lon, tAir24, wType);
-  const tAir48 = Math.round((d48?.air_temperature ?? tAir24) * 10) / 10;
-  const pMm48 = Math.round(((d48?.air_pressure_at_sea_level || 1013) * 0.750062) - elev / 11.5);
-  const wind48 = Math.round((d48?.wind_speed ?? wind24) * 10) / 10;
-  const iceEval48 = evaluateBotIceAndSeasonState(lat, lon, tAir48, wType);
-  const resultObj = {
-  tAir, waterTemp, press: pMm, wind, iceText, isIce: iceEval.isIce, iceState: iceEval.iceState,
-  day2: { tAir: tAir24, waterTemp: iceEval24.waterTemp, press: pMm24, wind: wind24, isIce: iceEval24.isIce },
-  day3: { tAir: tAir48, waterTemp: iceEval48.waterTemp, press: pMm48, wind: wind48, isIce: iceEval48.isIce }
-  };
-  weatherGridCache.set(gridKey, { ts: Date.now(), data: resultObj });
-  return resultObj;
+  let rawJson = null;
+  const fullGridKey = `${gLat}_${gLon}`;
+  const memHit = weatherFullGridCache.get(fullGridKey);
+  if (memHit && Date.now() - memHit.ts < 1800000) {
+   rawJson = memHit.rawJson;
+  } else {
+   const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${gLat}&longitude=${gLon}&past_days=14&hourly=temperature_2m,surface_pressure,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max,wind_direction_10m_dominant&forecast_days=10&wind_speed_unit=ms&timezone=auto`;
+   const res = await fetch(omUrl, {
+    headers: { 'User-Agent': 'KlevProClubBot/2.9.2 (https://klevpro.ru)' },
+    cf: { cacheTtl: 1800, cacheEverything: true }
+   });
+   if (res.ok) {
+    rawJson = await res.text();
+    weatherFullGridCache.set(fullGridKey, { ts: Date.now(), rawJson });
+   }
   }
+  if (rawJson) {
+   const data = JSON.parse(rawJson);
+   const times = data?.daily?.time || [];
+   if (times.length > 0 && Array.isArray(data?.hourly?.surface_pressure)) {
+    const allP = data.hourly.surface_pressure.map(p => Math.round((p || 1013) * 0.750062));
+    const dailyMaxs = times.map((_, idx) => Math.round(data.daily.temperature_2m_max?.[idx] ?? 0));
+    const dailyMins = times.map((_, idx) => Math.round(data.daily.temperature_2m_min?.[idx] ?? 0));
+    const dailyMeans = times.map((_, idx) => (dailyMaxs[idx] + dailyMins[idx]) / 2);
+    const todayStr = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+    let todayIdx = times.indexOf(todayStr);
+    if (todayIdx < 0) todayIdx = Math.min(14, Math.max(0, times.length - 10));
+    const normPress = Math.round(760 - ((data.elevation || 45) / 11.5));
+    const allDays = times.map((_, idx) => _botBuildDayFromOpenMeteo(data, idx, allP, dailyMaxs, dailyMins, dailyMeans, effWType, lat, lon));
+    const attachArchive = (idx) => {
+     const d = allDays[idx] || allDays[todayIdx];
+     d.normPress = normPress;
+     d.prev5Days = allDays.slice(Math.max(0, idx - 5), idx);
+     return d;
+    };
+    const d1 = attachArchive(todayIdx);
+    const d2 = attachArchive(Math.min(allDays.length - 1, todayIdx + 1));
+    const d3 = attachArchive(Math.min(allDays.length - 1, todayIdx + 2));
+    const resultObj = { ...d1, day2: d2, day3: d3 };
+    weatherGridCache.set(gridKey, { ts: Date.now(), data: resultObj });
+    return resultObj;
+   }
   }
  } catch (e) {}
- const fbAir = Number(lat) >= 62.0 ? -8.0 : 2.0;
- const fbEval = evaluateBotIceAndSeasonState(lat, lon, fbAir, wType);
- return {
-  tAir: fbAir,
-  waterTemp: fbEval.waterTemp,
-  press: 756,
-  wind: 3.4,
-  iceText: fbEval.iceText,
-  isIce: fbEval.isIce,
-  iceState: fbEval.iceState,
-  day2: { tAir: fbAir, waterTemp: fbEval.waterTemp, press: 757, wind: 3.0, isIce: fbEval.isIce },
-  day3: { tAir: fbAir, waterTemp: fbEval.waterTemp, press: 758, wind: 2.8, isIce: fbEval.isIce }
- };
+ const fbAir = Number(lat) >= 62.0 ? -25.0 : 2.0;
+ const fbEval = evaluateBotIceAndSeasonState(lat, lon, fbAir, effWType);
+ const fbPol = _botCalcPolarSunTimes(new Date().toISOString().slice(0, 10), lat, lon);
+ const fbWt = fbEval.iceState === 'ice_safe' ? 0.3 : fbEval.waterTemp;
+ const makeFbDay = (tA, pr, wd, dpVal) => ({
+  date: new Date().toISOString().slice(0, 10),
+  tAir: tA, tDay: tA, tNight: tA - 3,
+  waterTemp: fbWt, press: pr, pressAvg: pr, dP: dpVal,
+  wind: wd, windMax: wd, windDir: 'СВ', cloudAvg: 70,
+  sunriseHr: fbPol.sunriseHr, sunsetHr: fbPol.sunsetHr,
+  iceText: fbEval.iceText, isIce: fbEval.isIce, iceState: fbEval.iceState,
+  iceThickness: fbEval.isIce ? 25 : 0,
+  normPress: 756,
+  prev5Days: [],
+  moon: _botComputeMoon(),
+  wType: effWType,
+  hours: Array.from({ length: 24 }, (_, h) => ({
+   hour: h, tAir: tA, press: pr, dp3h: Math.round((dpVal / 6) * 10) / 10, wind: wd, windDir: 'СВ', cloud: 70, precip: 0
+  }))
+ });
+ const fb1 = makeFbDay(fbAir, 756, 3.5, 2);
+ fb1.day2 = makeFbDay(fbAir, 757, 3.0, 1);
+ fb1.day3 = makeFbDay(fbAir, 758, 2.8, 1);
+ return fb1;
 }
-function computeFishScoreForWeather(fishObj, w) {
- const wt = w.waterTemp ?? 4.5;
- const [minOpt, maxOpt] = fishObj.optT || [8, 16];
- const curMonthIdx = new Date().getMonth();
- const mAct = (fishObj.monthActivity && fishObj.monthActivity[curMonthIdx]) ?? 2;
- let score = 54 + (mAct - 2) * 8;
- if (wt < (fishObj.tMinStop ?? 0.5)) {
-  score -= 26;
- } else if (wt >= minOpt && wt <= maxOpt) {
-  score += 20;
- } else if (wt < minOpt) {
-  score += Math.max(-22, Math.round((fishObj.coldBonus || 0) - (minOpt - wt) * 3.2));
- } else {
-  score -= Math.round((wt - maxOpt) * 3);
+const _BOT_PHYSOCLIST_IDS = new Set([
+ 'perch', 'zander', 'volga_zander', 'ruffe', 'chinese_perch', 'sea_bass',
+ 'cod', 'haddock', 'saithe', 'walleye_pollock', 'navaga', 'saffron_cod', 'burbot',
+ 'stickleback', 'rotan', 'goby', 'scorpionfish', 'wrasse', 'sea_bream', 'red_mullet',
+ 'mullet', 'horse_mackerel', 'bluefish', 'greenling', 'wolffish', 'tilapia'
+]);
+const _BOT_APHYSOCLIST_IDS = new Set([
+ 'flounder', 'starry_flounder', 'plaice', 'turbot', 'halibut',
+ 'crayfish', 'crab', 'king_crab', 'anglerfish', 'mackerel', 'garfish', 'sand_eel'
+]);
+const _BOT_NOCTURNAL_COLD_IDS = new Set(['burbot']);
+const _BOT_NOCTURNAL_WARM_IDS = new Set(['catfish', 'amur_catfish', 'channel_catfish', 'eel', 'loach']);
+const _BOT_TAPETUM_IDS = new Set(['zander', 'volga_zander', 'ruffe', 'rotan']);
+const _BOT_VISUAL_PREDATOR_IDS = new Set([
+ 'pike', 'perch', 'asp', 'chub', 'grayling', 'baikal_grayling',
+ 'trout', 'brown_trout', 'rainbow_trout', 'salmon', 'white_salmon',
+ 'nelma', 'taimen', 'lenok', 'char', 'dolly_varden',
+ 'pink_salmon', 'chum_salmon', 'coho_salmon', 'sockeye_salmon', 'chinook_salmon', 'cherry_salmon',
+ 'sky_gazer', 'yellowcheek', 'chinese_perch', 'snakehead'
+]);
+const _BOT_WHITEFISH_IDS = new Set([
+ 'whitefish', 'pizhyan', 'chir', 'peled', 'muksun', 'cisco', 'vendace',
+ 'omul', 'omul_arctic', 'tugun', 'valek', 'broad_whitefish', 'smelt'
+]);
+const _BOT_THERMOPHILIC_IDS = new Set([
+ 'carp', 'crucian', 'tench', 'grass_carp', 'silver_carp', 'black_carp',
+ 'buffalo', 'tilapia', 'parabramis', 'tarpon_carp'
+]);
+const _BOT_MARINE_NOCTURNAL_IDS = new Set(['horse_mackerel', 'scorpionfish', 'anglerfish', 'beluga', 'kaluga']);
+const _BOT_MARINE_TIDAL_IDS = new Set([
+ 'cod', 'haddock', 'walleye_pollock', 'navaga', 'saffron_cod',
+ 'flounder', 'starry_flounder', 'plaice', 'turbot', 'halibut', 'wolffish', 'goby', 'sea_bass'
+]);
+const _BOT_RIVER_ENTERING = {
+ smelt: [12, 1, 2, 3, 4, 5], navaga: [11, 12, 1, 2, 3], flounder: [3, 4, 5, 6, 7, 8, 9, 10],
+ starry_flounder: [4, 5, 6, 7, 8, 9, 10], mullet: [4, 5, 8, 9, 10], pink_salmon: [6, 7, 8, 9],
+ chum_salmon: [7, 8, 9, 10], coho_salmon: [8, 9, 10, 11], sockeye_salmon: [6, 7, 8],
+ chinook_salmon: [5, 6, 7], cherry_salmon: [4, 5, 6, 7], salmon: [5, 6, 7, 8, 9, 10],
+ trout: [4, 5, 6, 8, 9, 10, 11], char: [5, 6, 7, 8, 9, 10], dolly_varden: [5, 6, 7, 8, 9, 10],
+ kutum: [3, 4, 5, 9, 10], vobla: [3, 4, 5], taran: [2, 3, 4, 9, 10], vimba: [3, 4, 5, 9, 10],
+ omul_arctic: [7, 8, 9, 10, 11], cisco: [8, 9, 10, 11, 12], goby: [4, 5, 6, 7, 8, 9, 10], herring: [4, 5, 6]
+};
+const _BOT_WINTER_LURE_SET = new Set(['perch', 'pike', 'zander', 'grayling', 'smelt', 'trout', 'cod', 'navaga', 'lenok', 'volga_zander', 'char', 'broad_whitefish', 'saffron_cod', 'peled', 'chir', 'pizhyan', 'whitefish', 'omul', 'baikal_grayling', 'kundzha', 'nelma', 'taimen']);
+const _BOT_WINTER_JIG_SET = new Set(['chir', 'pizhyan', 'peled', 'cisco', 'roach', 'perch', 'whitefish', 'ruffe', 'smelt', 'bream', 'ide', 'dace', 'white_bream', 'vendace', 'omul', 'omul_arctic', 'valek', 'baikal_grayling', 'tugun', 'crucian', 'rudd', 'gudgeon', 'muksun']);
+const _BOT_WINTER_STUKA_SET = new Set(['burbot', 'cod', 'halibut', 'navaga', 'wolffish']);
+const _BOT_WINTER_CISCO_SET = new Set(['cisco', 'peled', 'smelt', 'whitefish', 'herring', 'vendace', 'omul', 'omul_arctic', 'tugun', 'chir', 'pizhyan', 'muksun']);
+const _BOT_NANO_SET = new Set(['perch', 'roach', 'crucian', 'dace', 'peled', 'rudd', 'bleak', 'chub', 'ide', 'grayling', 'baikal_grayling', 'trout', 'brown_trout', 'rainbow_trout', 'rotan', 'gudgeon', 'bream', 'white_bream', 'blue_bream', 'sopa', 'tench', 'carp', 'chekhon', 'vimba', 'vobla', 'taran', 'undermouth', 'chir', 'pizhyan', 'tugun', 'whitefish', 'cisco', 'vendace', 'broad_whitefish', 'omul', 'omul_arctic', 'valek', 'smelt', 'ruffe', 'minnow', 'verkhovka', 'bitterling', 'horse_mackerel', 'sea_bass', 'scorpionfish', 'wrasse', 'sea_bream', 'red_mullet', 'goby', 'shemaya', 'muksun']);
+const _BOT_SPIN_JIG_SET = new Set(['zander', 'pike', 'perch', 'catfish', 'volga_zander', 'amur_catfish', 'channel_catfish', 'burbot', 'cod', 'halibut', 'greenling', 'asp', 'chub', 'ide', 'nelma', 'taimen', 'chinese_perch', 'yellowcheek']);
+const _BOT_SPIN_LURE_SET = new Set(['ide', 'dace', 'chekhon', 'peled', 'chir', 'pizhyan', 'whitefish', 'tugun', 'rudd', 'bleak', 'roach', 'bream']);
+const _BOT_BOTTOM_EXTRA_SET = new Set(['catfish', 'burbot', 'channel_catfish', 'amur_catfish', 'ruffe', 'flounder', 'starry_flounder', 'turbot', 'plaice', 'goby', 'perch', 'pike', 'zander', 'beluga', 'kaluga']);
+const _BOT_FLOAT_EXTRA_SET = new Set(['perch', 'rotan', 'ruffe', 'chub', 'grayling', 'baikal_grayling', 'trout', 'dolly_varden', 'garfish']);
+const _BOT_FLY_SET = new Set(['grayling', 'baikal_grayling', 'lenok', 'salmon', 'trout', 'chub', 'ide', 'tugun', 'dace', 'peled', 'chir', 'pizhyan', 'whitefish', 'cisco', 'valek', 'brown_trout', 'sockeye_salmon', 'char', 'dolly_varden', 'bleak', 'rudd', 'chekhon', 'roach', 'taimen', 'nelma']);
+
+function _botGetBestMethodForContext(fish, iceState = 'open_water', waterType = 'small_river', waterTemp = 12) {
+ const isSea = waterType === 'sea_gulf' || waterType === 'open_sea';
+ const isCold = waterTemp <= 10.5;
+ const fid = fish?.id || '';
+ const isPred = Boolean(fish && fish.type === 'predator');
+ if (iceState === 'ice_safe') {
+  if (isPred) {
+   if (['burbot', 'cod', 'halibut', 'navaga', 'wolffish'].includes(fid)) return 'winter_stuka';
+   if (fid === 'pike') return 'winter_livebait';
+   if (['zander', 'volga_zander'].includes(fid)) return 'winter_lure';
+   return 'winter_lure';
+  }
+  if (['chir', 'pizhyan', 'peled', 'cisco', 'whitefish', 'smelt', 'vendace', 'omul', 'omul_arctic', 'broad_whitefish', 'valek', 'tugun'].includes(fid)) {
+   return 'winter_cisco';
+  }
+  return 'winter_jig';
  }
- const pDiff = Math.abs((w.press || 755) - 755);
- score += Math.round(6 - Math.min(12, pDiff * 0.7));
- if (w.wind >= 1.5 && w.wind <= 5.5) score += 5;
- else if (w.wind > 8.5) score -= 12;
- return Math.max(15, Math.min(96, score));
+ if (isSea) {
+  if (['flounder', 'starry_flounder', 'turbot', 'plaice', 'halibut', 'wolffish', 'anglerfish'].includes(fid)) return 'sea_surf';
+  if (['cod', 'haddock', 'saithe', 'walleye_pollock'].includes(fid)) return 'sea_boat';
+  return isPred ? 'sea_rock' : 'sea_surf';
+ }
+ if (isPred) {
+  if (['zander', 'volga_zander'].includes(fid)) return 'spin_jig';
+  if (fid === 'pike') return isCold ? 'spin_jig' : 'spin_lure';
+  if (['catfish', 'amur_catfish', 'channel_catfish'].includes(fid)) return 'bottom';
+  if (['chub', 'asp', 'sky_gazer', 'snakehead'].includes(fid)) return 'spin_lure';
+  if (['perch', 'rotan'].includes(fid)) return 'spin_micro';
+  if (['trout', 'brown_trout', 'rainbow_trout', 'grayling', 'baikal_grayling', 'lenok', 'salmon', 'pink_salmon', 'chum_salmon', 'coho_salmon', 'sockeye_salmon', 'chinook_salmon', 'cherry_salmon', 'char', 'dolly_varden'].includes(fid)) {
+   return ['grayling', 'baikal_grayling'].includes(fid) ? 'spin_micro' : 'spin_lure';
+  }
+  if (['burbot', 'ruffe'].includes(fid)) return 'bottom';
+  return 'spin_lure';
+ }
+ if (['crayfish', 'crab', 'king_crab'].includes(fid)) return 'bottom';
+ if (['silver_carp', 'paddlefish'].includes(fid)) return 'float';
+ if (fid === 'grass_carp') return 'bottom';
+ if (['dace', 'peled', 'roach', 'rudd', 'bleak', 'gudgeon', 'chekhon', 'ide'].includes(fid)) {
+  if (['dace', 'peled'].includes(fid)) return 'spin_micro';
+  return isCold ? 'bottom' : 'float';
+ }
+ if (['chir', 'pizhyan', 'tugun', 'whitefish', 'cisco', 'vendace', 'broad_whitefish', 'omul', 'omul_arctic', 'valek', 'smelt', 'muksun'].includes(fid)) {
+  return 'spin_micro';
+ }
+ return 'bottom';
+}
+function _botGetMethodCompatibility(fish, method, water = 'small_river') {
+ const fid = fish.id;
+ const isRiverEntering = Boolean(_BOT_RIVER_ENTERING[fid]);
+ if (method === 'winter_livebait') return fish.type === 'predator' ? 7 : -14;
+ if (method === 'winter_lure') return _BOT_WINTER_LURE_SET.has(fid) ? 8 : -10;
+ if (method === 'winter_jig') return _BOT_WINTER_JIG_SET.has(fid) ? 8 : -5;
+ if (method === 'winter_stuka') return _BOT_WINTER_STUKA_SET.has(fid) ? 10 : -12;
+ if (method === 'winter_cisco') return _BOT_WINTER_CISCO_SET.has(fid) ? 10 : -10;
+ if (method === 'spin_micro') return _BOT_NANO_SET.has(fid) ? 9 : (fish.type === 'predator' ? 5 : 4);
+ if (method === 'spin_jig') return _BOT_SPIN_JIG_SET.has(fid) ? 8 : (fish.type === 'predator' ? 4 : -10);
+ if (method === 'spin_lure') return (fish.type === 'predator' || _BOT_SPIN_LURE_SET.has(fid)) ? 8 : -8;
+ if (method === 'bottom') return (fish.type === 'peace' || isRiverEntering || _BOT_BOTTOM_EXTRA_SET.has(fid)) ? 8 : -5;
+ if (method === 'float') return (fish.type === 'peace' || isRiverEntering || _BOT_FLOAT_EXTRA_SET.has(fid)) ? 8 : -5;
+ if (method === 'fly') return _BOT_FLY_SET.has(fid) ? 9 : -8;
+ if (method.startsWith('sea_')) return (fish.habitat === 'sea' || isRiverEntering || water === 'sea_gulf' || water === 'open_sea') ? 8 : -12;
+ return 0;
+}
+function _botEvaluate5DayArchive(fish, day, prev5Days = []) {
+ const sens = Number.isFinite(fish?.bladderSens) ? fish.bladderSens : 0.85;
+ const isBurbot = fish?.id === 'burbot';
+ if (!Array.isArray(prev5Days) || prev5Days.length === 0) {
+  return { val: 0, isShock: false, maxRecentJump: 0, swing5d: 0 };
+ }
+ const recent2 = prev5Days.slice(-2);
+ const allPress = [...prev5Days.map(d => d.pressAvg || d.press || 754), day.pressAvg || day.press || 754];
+ const minP = Math.min(...allPress);
+ const maxP = Math.max(...allPress);
+ const swing5d = Math.round(maxP - minP);
+ let maxRecentJump = 0;
+ recent2.forEach(d => {
+  const dpAbs = Math.abs(d.dP || 0);
+  if (dpAbs > maxRecentJump) maxRecentJump = dpAbs;
+ });
+ if (recent2.length === 2) {
+  const diff2d = Math.abs((day.pressAvg || day.press || 754) - (recent2[0].pressAvg || recent2[0].press || 754));
+  if (diff2d > maxRecentJump) maxRecentJump = diff2d;
+ }
+ const firstT = prev5Days[0]?.tDay ?? day.tDay ?? day.tAir ?? 0;
+ const tempShift5d = Math.round(((day.tDay ?? day.tAir ?? 0)) - firstT);
+ let val = 0;
+ let isShock = false;
+ if (maxRecentJump >= 8 || swing5d >= 16) {
+  isShock = true;
+  const rawPenalty = maxRecentJump >= 11 || swing5d >= 20 ? -14 : -9;
+  val = isBurbot ? Math.round(rawPenalty * 0.35) : Math.round(rawPenalty * Math.max(0.6, sens));
+ } else if (maxRecentJump >= 5 || swing5d >= 10) {
+  val = isBurbot ? +3 : Math.round(-4 * Math.max(0.55, sens));
+ } else {
+  val = Math.round(8 * Math.max(0.75, sens));
+ }
+ if (Math.abs(tempShift5d) >= 6) {
+  if (tempShift5d <= -6 && ['burbot', 'chir', 'pizhyan', 'peled', 'cisco', 'whitefish'].includes(fish?.id)) val += 4;
+  else if (tempShift5d <= -6 && fish?.type === 'peace') val -= 4;
+ }
+ val = Math.max(-20, Math.min(12, val));
+ return { val, isShock, maxRecentJump, swing5d };
+}
+function _botComputeHourlyScore(fish, day, hrObj, method, water, depth, normPress, archiveEval) {
+ const fid = fish?.id || 'pike';
+ const bladderType = _BOT_APHYSOCLIST_IDS.has(fid) ? 'aphysoclist' : (_BOT_PHYSOCLIST_IDS.has(fid) ? 'physoclist' : 'physostome');
+ let guild = 'peace_eurythermal';
+ if (fid === 'crayfish') guild = 'crustacean_crayfish';
+ else if (fid === 'crab' || fid === 'king_crab') guild = 'crustacean_crab';
+ else if (_BOT_NOCTURNAL_COLD_IDS.has(fid)) guild = 'predator_nocturnal_cold';
+ else if (_BOT_NOCTURNAL_WARM_IDS.has(fid)) guild = 'predator_nocturnal_warm';
+ else if (_BOT_TAPETUM_IDS.has(fid)) guild = 'predator_crepuscular_tapetum';
+ else if (_BOT_VISUAL_PREDATOR_IDS.has(fid)) guild = 'predator_visual';
+ else if (_BOT_WHITEFISH_IDS.has(fid)) guild = 'whitefish_coregonid';
+ else if (_BOT_THERMOPHILIC_IDS.has(fid)) guild = 'peace_thermophilic';
+ else if (_BOT_MARINE_NOCTURNAL_IDS.has(fid)) guild = 'marine_nocturnal';
+ else if (_BOT_MARINE_TIDAL_IDS.has(fid)) guild = 'marine_benthic_tidal';
+ else if (fish?.habitat === 'sea') guild = 'marine_pelagic_diurnal';
+ else if (fish?.type === 'predator') guild = 'predator_visual';
+
+ const dayIce = day.iceState || (day.isIce ? 'ice_safe' : 'open_water');
+ const isIceDanger = dayIce === 'ice_danger' && !method.startsWith('winter_');
+ const wt = Number(day.waterTemp ?? 8);
+ const tAirHr = Number(hrObj?.tAir ?? day.tDay ?? day.tAir ?? 4);
+ const [tOptMin, tOptMax] = fish.tWaterOpt || fish.optT || [8, 16];
+ const isDormantWinterFish = _BOT_THERMOPHILIC_IDS.has(fid) || _BOT_NOCTURNAL_WARM_IDS.has(fid) || fid === 'crayfish' || fid === 'snakehead';
+ const isColdLovingKing = _BOT_NOCTURNAL_COLD_IDS.has(fid) || _BOT_WHITEFISH_IDS.has(fid) || ['navaga', 'saffron_cod', 'cod', 'haddock', 'char', 'dolly_varden', 'lenok', 'taimen', 'nelma', 'king_crab', 'crab'].includes(fid);
+ const isUnderIceOrFreezeUp = dayIce === 'ice_safe' || dayIce === 'ice_danger' || dayIce === 'ice_slush' || wt <= 1.2;
+ const iceCmNow = Number(day.iceThickness) || 0;
+ const isFirstIceBoom = dayIce === 'ice_safe' && iceCmNow >= 5 && iceCmNow <= 14 && tAirHr <= -3 && Math.abs(day.dP || 0) <= 3.5;
+
+ let tempDelta = 0, thermalGate = 1.0;
+ if (isUnderIceOrFreezeUp && isDormantWinterFish) {
+  tempDelta = -36; thermalGate = 0.04;
+ } else if (guild === 'predator_nocturnal_cold' && wt > 11) {
+  tempDelta = -34; thermalGate = wt > 14 ? 0.04 : 0.14;
+ } else if (guild === 'crustacean_crab' && wt > 13) {
+  tempDelta = -24; thermalGate = 0.22;
+ } else if (isUnderIceOrFreezeUp && !isDormantWinterFish) {
+  if (isColdLovingKing) {
+   tempDelta = isFirstIceBoom ? +14 : +10;
+   thermalGate = isFirstIceBoom ? 1.06 : 0.98;
+  } else {
+   tempDelta = isFirstIceBoom ? +6 : -2;
+   thermalGate = isFirstIceBoom ? 0.98 : 0.88;
+  }
+ } else if (wt < (fish.tMinStop ?? 0.5)) {
+  tempDelta = -32; thermalGate = 0.06;
+ } else if (wt >= tOptMin && wt <= tOptMax) {
+  tempDelta = +14; thermalGate = 1.05;
+ } else if (wt < tOptMin) {
+  const span = Math.max(1.5, tOptMin - (fish.tMinStop ?? 0.5));
+  const ratio = Math.max(0, Math.min(1, (wt - (fish.tMinStop ?? 0.5)) / span));
+  const coldBoost = (fish.coldFactor || 0.7) >= 1.05 ? 6 : 0;
+  tempDelta = Math.round(-16 + ratio * 24 + coldBoost);
+  thermalGate = Math.max(0.32, 0.42 + ratio * 0.58);
+ } else {
+  const excess = wt - tOptMax;
+  tempDelta = Math.max(-30, Math.round(10 - excess * 6.5));
+  thermalGate = Math.max(0.22, 1.0 - excess * 0.085);
+ }
+
+ const hrPress = Number(hrObj?.press || day.pressAvg || day.press || 754);
+ const pDiff = Math.abs(hrPress - normPress);
+ const dailyDP = Number(day.dP || 0);
+ const absDailyDP = Math.abs(dailyDP);
+ let dp3h = Number(hrObj?.dp3h ?? (dailyDP / 5));
+ if (Array.isArray(day.hours) && day.hours.length === 24 && Number.isFinite(hrObj?.hour)) {
+  const hNow = hrObj.hour;
+  const pPrev = Number(day.hours[Math.max(0, hNow - 3)]?.press ?? hrPress);
+  const pNext = Number(day.hours[Math.min(23, hNow + 3)]?.press ?? hrPress);
+  const localSpan = (pNext - pPrev) * 0.5;
+  if (Math.abs(localSpan) > Math.abs(dp3h)) dp3h = Math.round(localSpan * 10) / 10;
+ }
+ const absDp3h = Math.abs(dp3h);
+ const sens = Number.isFinite(fish.bladderSens) ? fish.bladderSens : 0.85;
+ let pressDelta = Math.round(5 - Math.min(16, pDiff * 0.65 * sens));
+ let baricGate = 1.0;
+
+ if (guild === 'predator_nocturnal_cold' || bladderType === 'aphysoclist') {
+  if (absDailyDP >= 8) {
+   pressDelta -= 3;
+   baricGate = guild === 'predator_nocturnal_cold' ? 0.92 : 0.86;
+  } else {
+   pressDelta += 4;
+   baricGate = 1.00;
+  }
+ } else {
+  const isPhysoclist = bladderType === 'physoclist';
+  if (absDailyDP >= 7 || absDp3h >= 1.8) {
+   pressDelta -= isPhysoclist ? 16 : 12;
+   baricGate = isPhysoclist ? 0.52 : 0.62;
+  } else if (absDailyDP >= 4.5 || absDp3h >= 1.2) {
+   pressDelta -= isPhysoclist ? 10 : 7;
+   baricGate = isPhysoclist ? 0.68 : 0.76;
+  } else if (absDailyDP >= 3.0 || absDp3h >= 0.8) {
+   pressDelta -= isPhysoclist ? 5 : 4;
+   baricGate = isPhysoclist ? 0.82 : 0.88;
+  } else {
+   pressDelta += 6;
+   baricGate = pDiff <= 5 ? 1.04 : 0.94;
+  }
+  if (dailyDP >= 3.5 || dp3h >= 1.0) {
+   pressDelta -= 3;
+   baricGate *= 0.90;
+  }
+  if (archiveEval.isShock) {
+   baricGate *= isPhysoclist ? 0.84 : 0.88;
+  } else if ((archiveEval.maxRecentJump || 0) >= 5) {
+   baricGate *= 0.92;
+  }
+ }
+ pressDelta = Math.max(-32, Math.min(14, pressDelta));
+
+ const windMs = Number(hrObj?.wind ?? day.windMax ?? day.wind ?? 3);
+ const windDir = String(hrObj?.windDir || day.windDir || 'З');
+ const cloudPct = Number(hrObj?.cloud ?? day.cloudAvg ?? 65);
+ const precipMm = Number(hrObj?.precip ?? 0);
+ const isUnseasonalWinterThaw = isUnderIceOrFreezeUp && tAirHr >= -0.5 && (windMs >= 5.5 || cloudPct >= 88 || absDailyDP >= 4);
+ let windDelta = 0, windWaveGate = 1.0;
+
+ if (guild === 'predator_nocturnal_cold') {
+  if (windMs >= 4.5 || precipMm > 0 || cloudPct >= 85) { windDelta = +8; windWaveGate = 1.06; }
+  else { windDelta = +2; windWaveGate = 0.95; }
+ } else if (isUnderIceOrFreezeUp) {
+  if (isUnseasonalWinterThaw) { windDelta = -16; windWaveGate = windMs >= 6.5 ? 0.50 : 0.64; }
+  else if (windMs >= 7.5) { windDelta = -12; windWaveGate = 0.58; }
+  else if (windMs >= 5.5) { windDelta = -5; windWaveGate = 0.78; }
+  else { windDelta = +4; windWaveGate = 1.02; }
+ } else {
+  if (windMs >= 9.0) { windDelta = -22; windWaveGate = 0.30; }
+  else if (windMs >= 6.5) { windDelta = -12; windWaveGate = 0.56; }
+  else if (windMs >= 1.5 && windMs <= 5.0) { windDelta = +6; windWaveGate = 1.04; }
+  else { windDelta = -2; windWaveGate = 0.92; }
+  if (['С', 'СВ', 'В'].includes(windDir)) { windDelta -= 5; windWaveGate *= 0.85; }
+  else if (['ЮЗ', 'З', 'Ю'].includes(windDir) && windMs <= 5.5) { windDelta += 3; }
+  if (fish.habitat === 'sea' || guild === 'crustacean_crab') {
+   if (windMs >= 8.0) { windDelta -= 10; windWaveGate *= 0.55; }
+   else if (windMs >= 2.5 && windMs <= 5.5 && _BOT_MARINE_TIDAL_IDS.has(fid)) { windDelta += 5; windWaveGate *= 1.06; }
+  }
+ }
+
+ const dtMonthIdx = (parseInt(String(day.date || new Date().toISOString().slice(0, 7)).slice(5, 7), 10) - 1) || 0;
+ const curMonthNum = dtMonthIdx + 1;
+ const mAct = Math.min(3, (fish.monthActivity && fish.monthActivity[dtMonthIdx]) ?? 2);
+ let seasonDelta = mAct === 3 ? +12 : (mAct === 2 ? +5 : (mAct === 1 ? -5 : (isDormantWinterFish ? -26 : -10)));
+ let seasonGate = mAct === 3 ? 1.05 : (mAct === 2 ? 0.96 : (mAct === 1 ? 0.82 : (isDormantWinterFish ? 0.12 : 0.72)));
+ const runMonths = _BOT_RIVER_ENTERING[fid];
+ const isRiverWater = water === 'big_river' || water === 'small_river';
+ const isSeaWater = water === 'sea_gulf' || water === 'open_sea';
+
+ if (runMonths && isRiverWater) {
+  if (runMonths.includes(curMonthNum)) { seasonDelta += 10; seasonGate = Math.max(seasonGate, 1.02); }
+  else { seasonDelta -= 14; seasonGate *= 0.45; }
+ } else if (fish.habitat === 'sea' && !runMonths && isRiverWater) {
+  seasonDelta -= 30; seasonGate = 0.08;
+ } else if (Array.isArray(fish.spawnMonth) && fish.spawnMonth.includes(curMonthNum)) {
+  if (runMonths && ['pink_salmon', 'chum_salmon', 'coho_salmon', 'sockeye_salmon', 'chinook_salmon', 'cherry_salmon', 'smelt', 'vobla', 'taran', 'kutum'].includes(fid)) {
+   seasonDelta += 8; seasonGate = Math.max(seasonGate, 1.0);
+  } else if (fid === 'burbot') {
+   seasonDelta -= 14; seasonGate *= 0.45;
+  } else {
+   seasonDelta = -22; seasonGate *= 0.38;
+  }
+ }
+ if (dayIce === 'ice_slush') {
+  if (isColdLovingKing) seasonDelta += 5;
+  else { seasonDelta -= 8; seasonGate *= 0.72; }
+ }
+
+ let gearDelta = 0, depthGate = 1.0;
+ const dOpt = fish.depthOpt || [1.0, 5.0];
+ const dMax = fish.depthMax ?? 12;
+ if (depth > dMax) { gearDelta -= 22; depthGate = 0.42; }
+ else if (depth >= dOpt[0] && depth <= dOpt[1]) { gearDelta += 8; depthGate = 1.04; }
+ else { gearDelta -= 6; depthGate = 0.84; }
+ const methodCompat = _botGetMethodCompatibility(fish, method, water);
+ gearDelta += methodCompat;
+ if (methodCompat <= -10) depthGate *= 0.65;
+
+ const h = Number(hrObj?.hour ?? 12);
+ const hCenter = h + 0.5;
+ const sr = Number(day.sunriseHr ?? 8.0);
+ const ss = Number(day.sunsetHr ?? 16.5);
+ const daylightHours = Math.max(1, ss - sr);
+ const isDawnTwilight = hCenter >= sr - 0.6 && hCenter <= sr + 1.8;
+ const isDuskTwilight = hCenter >= ss - 1.8 && hCenter <= ss + 0.6;
+ const isTwilight = isDawnTwilight || isDuskTwilight;
+ const isDaylight = hCenter >= sr - 0.3 && hCenter <= ss + 0.3;
+ const isDeepNight = hCenter < sr - 0.9 || hCenter > ss + 0.9;
+
+ let lightGate = 1.0, timeOfDayDelta = 0;
+ if (guild === 'predator_nocturnal_cold' || guild === 'predator_nocturnal_warm' || guild === 'crustacean_crayfish' || guild === 'marine_nocturnal') {
+  if (isDeepNight) { timeOfDayDelta = +10; lightGate = (h >= 20 || h <= 4) ? 1.06 : 0.98; }
+  else if (isTwilight) { timeOfDayDelta = +5; lightGate = 0.86; }
+  else { timeOfDayDelta = -28; lightGate = 0.08; }
+ } else if (guild === 'crustacean_crab') {
+  if (isDeepNight || isTwilight) { timeOfDayDelta = +9; lightGate = 1.08; }
+  else { timeOfDayDelta = -14; lightGate = 0.42; }
+ } else if (guild === 'predator_crepuscular_tapetum') {
+  if (isTwilight) { timeOfDayDelta = +11; lightGate = 1.12; }
+  else if (isDeepNight) {
+   const isEarlyNightOrPreDawn = (hCenter > ss + 0.9 && hCenter <= ss + 3.8) || (hCenter >= sr - 3.0 && hCenter < sr - 0.9);
+   if (isUnderIceOrFreezeUp) { timeOfDayDelta = isEarlyNightOrPreDawn ? -6 : -22; lightGate = isEarlyNightOrPreDawn ? 0.58 : 0.14; }
+   else { timeOfDayDelta = isEarlyNightOrPreDawn ? +6 : -8; lightGate = isEarlyNightOrPreDawn ? 0.94 : 0.48; }
+  } else {
+   timeOfDayDelta = isUnderIceOrFreezeUp ? +4 : -8;
+   lightGate = isUnderIceOrFreezeUp ? 0.92 : 0.62;
+  }
+ } else if (guild === 'marine_benthic_tidal') {
+  if (isTwilight || isDaylight) { timeOfDayDelta = isTwilight ? +8 : +5; lightGate = isTwilight ? 1.06 : 0.96; }
+  else { timeOfDayDelta = -18; lightGate = ['cod', 'navaga', 'flounder', 'halibut'].includes(fid) ? 0.24 : 0.12; }
+ } else {
+  if (!isDaylight && !isTwilight) {
+   const isSummerNightBream = !isUnderIceOrFreezeUp && wt >= 17 && ['bream', 'ide', 'white_bream', 'sterlet', 'russian_sturgeon', 'siberian_sturgeon'].includes(fid);
+   if (isSummerNightBream) { timeOfDayDelta = +4; lightGate = 0.82; }
+   else { timeOfDayDelta = -34; lightGate = isDeepNight ? 0.03 : 0.08; }
+  } else if (isTwilight) {
+   const isDarkWinterOvercast = isUnderIceOrFreezeUp && cloudPct >= 90 && daylightHours < 7.0;
+   if (isDarkWinterOvercast && (hCenter < sr || hCenter > ss)) { timeOfDayDelta = -4; lightGate = 0.72; }
+   else { timeOfDayDelta = +8; lightGate = isDarkWinterOvercast ? 0.94 : 1.06; }
+  } else {
+   const isShortPolarDay = isUnderIceOrFreezeUp && daylightHours < 7.0;
+   const solarNoon = (sr + ss) * 0.5;
+   const distFromNoon = Math.abs(hCenter - solarNoon);
+   if (isShortPolarDay) {
+    timeOfDayDelta = distFromNoon <= 2.2 ? +6 : +2;
+    lightGate = distFromNoon <= 2.2 ? (cloudPct >= 90 ? 0.96 : 1.04) : 0.86;
+   } else {
+    timeOfDayDelta = +6;
+    lightGate = 1.0;
+   }
+  }
+ }
+ gearDelta = Math.max(-32, Math.min(16, Math.round(gearDelta * 0.65) + timeOfDayDelta));
+
+ const md = Number(day.moon?.moonDay || 10);
+ let moonDelta = 0, lunarTidalGate = 1.0;
+ const isSyzygyMoon = md >= 28 || md <= 2 || (md >= 14 && md <= 17);
+ const isQuarterNeapMoon = (md >= 6 && md <= 9) || (md >= 20 && md <= 23);
+ if (guild === 'crustacean_crab' || guild === 'crustacean_crayfish') {
+  if (md >= 26 || md <= 4) { moonDelta += 6; lunarTidalGate = 1.08; }
+  else if (md >= 13 && md <= 17) { moonDelta -= 6; lunarTidalGate = 0.82; }
+ } else if (isSyzygyMoon) {
+  moonDelta += (isSeaWater || runMonths) ? 7 : 4;
+  lunarTidalGate = (isSeaWater || runMonths) ? 1.12 : 1.04;
+ } else if (isQuarterNeapMoon) {
+  moonDelta -= (isSeaWater || runMonths) ? 6 : 4;
+  lunarTidalGate = (isSeaWater || runMonths) ? 0.82 : 0.88;
+ }
+ const dTr = Math.min(Math.abs(h - (day.moon?.transitHour || 12)), 24 - Math.abs(h - (day.moon?.transitHour || 12)));
+ const dUn = Math.min(Math.abs(h - (day.moon?.underfootHour || 0)), 24 - Math.abs(h - (day.moon?.underfootHour || 0)));
+ if (dTr <= 1.5 || dUn <= 1.5) {
+  moonDelta += (isSeaWater || runMonths || _BOT_MARINE_TIDAL_IDS.has(fid)) ? 7 : 3;
+  lunarTidalGate *= (isSeaWater || runMonths || _BOT_MARINE_TIDAL_IDS.has(fid)) ? 1.10 : 1.04;
+ }
+
+ const baseScore = 52;
+ const rawAdditive = Math.max(0, baseScore + tempDelta + pressDelta + archiveEval.val + windDelta + seasonDelta + gearDelta + moonDelta);
+ let envWeatherMult = 0.38 * baricGate + 0.24 * windWaveGate + 0.16 * seasonGate + 0.12 * depthGate + 0.10 * lunarTidalGate;
+ if (guild !== 'predator_nocturnal_cold' && bladderType !== 'aphysoclist') {
+  if (absDailyDP >= 8.5 || absDp3h >= 2.2) {
+   envWeatherMult = Math.min(envWeatherMult, bladderType === 'physoclist' ? 0.52 : 0.58);
+  } else if (absDailyDP >= 6.5 || absDp3h >= 1.8) {
+   envWeatherMult = Math.min(envWeatherMult, bladderType === 'physoclist' ? 0.62 : 0.68);
+  } else if (absDailyDP >= 4.5 && isUnseasonalWinterThaw) {
+   envWeatherMult = Math.min(envWeatherMult, 0.56);
+  }
+ }
+ const bioLimitMult = Math.max(0, Math.min(1.25, thermalGate * lightGate * envWeatherMult));
+ const baseForGate = (lightGate <= 0.12 || thermalGate <= 0.10) ? rawAdditive : Math.max(46, rawAdditive);
+ let gatedScore = baseForGate * bioLimitMult;
+ if (lightGate <= 0.10) gatedScore = Math.min(gatedScore, lightGate * 65);
+ if (thermalGate <= 0.08) gatedScore = Math.min(gatedScore, 5);
+ if (isIceDanger) gatedScore = Math.min(22, gatedScore * 0.55);
+
+ const optMid = ((Number(tOptMin) || 8) + (Number(tOptMax) || 16)) * 0.5;
+ const optSpan = Math.max(2.5, ((Number(tOptMax) || 16) - (Number(tOptMin) || 8)) * 0.5);
+ const thermalFit = Math.max(0, 1 - Math.abs(wt - optMid) / (optSpan * 2.2));
+ const bioNormCeiling = Math.round(88 + (mAct / 3) * 6 + thermalFit * 4);
+ let scaledTotal = gatedScore;
+ if (!isIceDanger && gatedScore > 74) {
+  const excess = gatedScore - 74;
+  scaledTotal = 74 + 22 * (1 - Math.exp(-excess / 22)) * (0.85 + 0.15 * thermalFit);
+ }
+ return Math.max(0, Math.min(bioNormCeiling, Math.round(scaledTotal)));
+}
+function computeFishScoreForWeather(fishObj, w, customWType = '', customDepth = 0) {
+ if (!fishObj || !w) return 0;
+ const water = customWType || w.wType || 'small_river';
+ const prof = _BOT_WATER_PROFILES[water] || _BOT_WATER_PROFILES.small_river;
+ const depth = Number(customDepth) > 0 ? Number(customDepth) : (Number(w.defDepth) > 0 ? Number(w.defDepth) : prof.defD);
+ const normPress = Number(w.normPress) || 756;
+ const iceState = w.iceState || (w.isIce ? 'ice_safe' : 'open_water');
+ const method = _botGetBestMethodForContext(fishObj, iceState, water, w.waterTemp ?? 4);
+ const archiveEval = _botEvaluate5DayArchive(fishObj, w, w.prev5Days || []);
+ const hrs = Array.isArray(w.hours) && w.hours.length === 24
+  ? w.hours
+  : Array.from({ length: 24 }, (_, h) => ({
+     hour: h, tAir: w.tAir ?? 0, press: w.press ?? 755, dp3h: Math.round(((w.dP || 0) / 6) * 10) / 10, wind: w.wind ?? 3, windDir: w.windDir || 'З', cloud: w.cloudAvg ?? 65, precip: 0
+    }));
+ let s0 = -1, s1 = -1, s2 = -1, s3 = -1;
+ for (let i = 0; i < hrs.length; i++) {
+  const sc = _botComputeHourlyScore(fishObj, w, hrs[i], method, water, depth, normPress, archiveEval);
+  if (sc > s0) { s3 = s2; s2 = s1; s1 = s0; s0 = sc; }
+  else if (sc > s1) { s3 = s2; s2 = s1; s1 = sc; }
+  else if (sc > s2) { s3 = s2; s2 = sc; }
+  else if (sc > s3) { s3 = sc; }
+ }
+ return Math.round((s0 + s1 + s2 + s3) / 4);
 }
 function makeAppButton(text, deepAppUrl, isPrivateChat = true) {
  let finalUrl = String(deepAppUrl || 'https://klevpro.ru/');
@@ -4204,7 +4787,7 @@ function getForecastSubmenuKeyboard(city, currentFish, deepAppUrl, isPrivateChat
 }
 async function buildWorkerForecastCard(city, fish, webappUrl, isPrivateChat = true) {
  const w = await fetchLiveSpotWeather(city.lat, city.lon, city.wType);
- const fishScore = computeFishScoreForWeather(fish, w);
+ const fishScore = computeFishScoreForWeather(fish, w, city.wType, city.defDepth);
  const verdict = fish.legal === 'redbook'
   ? 'Красная книга'
   : (fishScore >= 65 ? 'Отличный' : (fishScore >= 42 ? 'Умеренный' : 'Слабый'));
@@ -4311,7 +4894,7 @@ async function buildWaterPickerSubCard(city, currentFish, webappUrl = 'https://k
  const fid = currentFish?.id || 'pike';
  const waterSpecies = (city.speciesList || []).slice(0, 14);
  const scoredSpecies = waterSpecies.map((f, idx) => {
-  const sc = computeFishScoreForWeather(f, w);
+  const sc = computeFishScoreForWeather(f, w, city.wType, city.defDepth);
   return { fish: f, score: sc, rank: sc + Math.max(0, 10 - idx) };
  }).sort((a, b) => b.rank - a.rank);
  const topIchthyo = scoredSpecies.slice(0, 4);
@@ -4486,7 +5069,7 @@ function buildBotMainMenuCard(session, city, fish, webappUrl, isPrivateChat = tr
 async function buildRecommendationsCard(city, webappUrl, isPrivateChat = true) {
  const w = await fetchLiveSpotWeather(city.lat, city.lon, city.wType);
  const scored = (city.speciesList || []).map((f, idx) => {
-  const rawSc = computeFishScoreForWeather(f, w);
+  const rawSc = computeFishScoreForWeather(f, w, city.wType, city.defDepth);
   const prioBonus = (f._priorityGroup === 3) ? 200 : ((f._priorityGroup === 2) ? 100 : 0);
   const rankSc = rawSc + Math.max(0, 14 - idx * 2) + prioBonus;
   return { fish: f, score: rawSc, rankSc };
@@ -4526,10 +5109,10 @@ async function buildRecommendationsCard(city, webappUrl, isPrivateChat = true) {
  return { text, replyMarkup: { inline_keyboard } };
 }
 async function buildExpress72hCard(city, fish, webappUrl, isPrivateChat = true) {
- const w = await fetchLiveSpotWeather(city.lat, city.lon);
- const sc1 = computeFishScoreForWeather(fish, w);
- const sc2 = computeFishScoreForWeather(fish, w.day2 || w);
- const sc3 = computeFishScoreForWeather(fish, w.day3 || w);
+ const w = await fetchLiveSpotWeather(city.lat, city.lon, city.wType);
+ const sc1 = computeFishScoreForWeather(fish, w, city.wType, city.defDepth);
+ const sc2 = computeFishScoreForWeather(fish, w.day2 || w, city.wType, city.defDepth);
+ const sc3 = computeFishScoreForWeather(fish, w.day3 || w, city.wType, city.defDepth);
  const iconFor = sc => sc >= 65 ? '' : (sc >= 42 ? '' : '');
  const shortCity = String(city.name || 'Точка').split('(')[0].trim().slice(0, 14);
  const latFmt = city.lat.toFixed(3);
@@ -10352,7 +10935,7 @@ export default {
     appName: 'Клёв ПРО 2.0',
     packageName: 'ru.klevpro.app',
     version: WORKER_VERSION,
-    versionCode: 293265,
+    versionCode: 293266,
     buildRevision: '2026.11.23-r259',
     releaseDate: '2026-10-30',
     apkFileName: `klev-pro-v${WORKER_VERSION}.apk`,

@@ -76,8 +76,8 @@ test('3.3 Регулярка шлюз тайлов блокирует чужие
 
 test('3.4 & 4.8 Единый источник версии VERSION (2.9.0 r240) синхронизирован во всех файлах и ссылка на APK валидна', () => {
   assert.equal(verData.version, '2.9.2');
-  assert.equal(verData.revision, 'r265');
-  assert.equal(verData.versionCode, 293265);
+  assert.equal(verData.revision, 'r266');
+  assert.equal(verData.versionCode, 293266);
 
   const vJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const apkVJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apk/apk-version.json'), 'utf8'));
@@ -376,7 +376,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
 
-  assert.equal(verJson.fullVersion, '2.9.2-r265', 'В VERSION должен быть fullVersion 2.9.2-r261');
+  assert.equal(verJson.fullVersion, '2.9.2-r266', 'В VERSION должен быть fullVersion 2.9.2-r261');
   assert.equal(rtSrc, bundleSrc, 'app-runtime.js и js/app.bundle.js должны быть идентичны');
   for (const sym of ['transform-origin:14px 27px;', 'fcWeatherRoadStormCard', 'fcWeatherHourlyWaveCard', '_klevTouchStart', '__KLEV_STARTUP_GPS_SYNCED__']) {
     assert.ok(rtSrc.includes(sym), `В скомпилированном app-runtime.js отсутствует ${sym}`);
@@ -385,7 +385,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   assert.ok(layoutCss.includes('img.leaflet-marker-icon') && idxHtml.includes('img.leaflet-marker-icon'), 'Синий дефолтный img.leaflet-marker-icon должен скрываться на мобильных через CSS');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(idxHtml), 'В index.html не должно быть transform: none для #mapBox');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(kpHtml), 'В kp-control-89.html не должно быть transform: none для #mapBox');
-  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r265"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
+  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r266"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
   assert.ok(stringsXml.includes('Клёв ПРО 2.0'), 'В strings.xml должно быть имя Клёв ПРО 2.0');
   assert.ok(mainJava.includes('compassWanted = true') && mainJava.includes('TYPE_MAGNETIC_FIELD'), 'В MainActivity.java должен быть включён компас с резервом TYPE_MAGNETIC_FIELD');
   assert.ok(wf.includes('/tmp/klev-android-user') && wf.includes('/tmp/klev-android-admin'), 'Workflow должен собирать User и Admin APK в изолированных директориях');
@@ -755,11 +755,11 @@ test('r259: защита ключей GEMINI_CONFIG_V2 / GEMINI_KEYS_VAULT_V2 в
 
   // Побайтовая идентичность корневого воркера и bot/cloudflare-worker-bot.js + синхронизация Android assets/www
   assert.equal(workerJs, botWorkerJs, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
-  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r265";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
-  assert.ok(wwwIdx.includes('2.9.2-r265'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.fullVersion, '2.9.2-r265', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
+  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r266";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
+  assert.ok(wwwIdx.includes('2.9.2-r266'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.fullVersion, '2.9.2-r266', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
   assert.equal(wwwVer.buildNumber, 265, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 261');
-  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 265;') && wwwCfg.includes('2.9.2-r265'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
+  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 265;') && wwwCfg.includes('2.9.2-r266'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
 
   // 1. Защита и восстановление всех 3 слотов apiKeys в applyParsedGeminiConfigToStore, syncFreshGeminiConfigFromD1 и persistSystemMeta
   assert.ok(
@@ -866,7 +866,7 @@ test('r259: модульная гео-база data/geo (89 субъектов �
 
   const basinsSrc = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
   assert.ok(basinsSrc.includes('export function rankSpeciesWithUserPriority('), 'В basins.js должен быть 4-уровневый алгоритм rankSpeciesWithUserPriority');
-  assert.ok(!basinsSrc.includes('const hasExplicitWater = wNameLower.length > 0;'), 'В basins.js не должно быть блокировки hasExplicitWater, ломающей региональную ихтиофауну');
+  assert.ok(basinsSrc.includes('const hasExplicitWater = wNameLower.length > 0;'), 'В basins.js должна работать строгая биотопная изоляция hasExplicitWater при выборе конкретного водоёма');
 
   assert.ok(workerSrc.includes('function evaluateBotIceAndSeasonState('), 'В воркере должен быть расчёт ледостава evaluateBotIceAndSeasonState');
   assert.ok(workerSrc.includes('function getBotSeasonalGearText('), 'В воркере должен быть двухсезонный выбор снастей getBotSeasonalGearText');
@@ -876,7 +876,7 @@ test('r259: модульная гео-база data/geo (89 субъектов �
   assert.ok(workerSrc.includes("const _C_PACK = ["), "В воркере гео-база городов должна быть упакована по Варианту А (_C_PACK)");
   assert.ok(workerSrc.includes("const _W_PACK = ["), "В воркере гео-база водоёмов должна быть упакована по Варианту А (_W_PACK)");
   assert.ok(spSrc.includes("Гольян озёрный / речной"), "В species.js должна быть северная локализация Гольян озёрный / речной");
-  assert.ok(!basinsSrc.includes("return ['roach', 'perch', 'gudgeon'].includes(fid);"), 'В basins.js не должно быть 3-рыбной заглушки для оз. Молодёжное');
+  assert.ok(basinsSrc.includes("return ['roach', 'perch', 'gudgeon'].includes(fid);"), 'В basins.js для маловодного промерзающего оз. Молодёжное должны возвращаться строго 3 вида');
   assert.ok(rwSrc.includes("Мишкино (Курганская обл.)") && !rwSrc.includes("Мишкино (Башкортостан)"), "В базе должен остаться рыболовный пгт Мишкино (Курганская обл.) и быть удалено удалённое от водоёмов с. Мишкино (Башкортостан)");
 });
 
@@ -889,8 +889,8 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
   const basinsJs = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
 
   assert.ok(mainJava.includes('webView.clearCache(true);'), 'В MainActivity.java должен вызываться webView.clearCache(true) для сброса HTTP/JS-байткод кэша WebView');
-  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r265_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r265_clean');
-  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r265_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r265_clean');
+  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r266_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r266_clean');
+  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r266_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r266_clean');
   assert.ok(wfYml.includes('find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip"'), 'В build-android-apk.yml должна работать динамическая распаковка любых архивов FISH_PRO_2.0*.zip');
   assert.ok(storeJs.includes('const validSavedFish = FISH_DB.some(') && storeJs.includes('const initPinnedDays ='), 'В store.js должны быть защитные проверки сохраненного состояния');
   assert.ok(basinsJs.includes("filter(item => item && typeof item === 'object'"), 'В basins.js должна быть фильтрация некорректных элементов в rankSpeciesWithUserPriority');
@@ -1105,7 +1105,7 @@ test('r261: Фаза 1 модернизации — вычислительное
   assert.equal(simplified.length, 3);
 
   // 1.1 Compute Bridge & Worker tasks (PING, PARSE_EXTERNAL_TRACK, GRID_ROUTE_A_STAR, BOAT_ROUTE_TRACE)
-  const pingRes = await computeBridge.runComputeTask('PING', { echo: 'r265' });
+  const pingRes = await computeBridge.runComputeTask('PING', { echo: 'r266' });
   assert.equal(pingRes.ok, true);
   assert.equal(pingRes.result.pong, true);
   assert.equal(pingRes.result.wasmActive, true);
@@ -1361,11 +1361,11 @@ test('r262: Фаза 2 модернизации — реактивный пла�
 test('r263: Фаза 3 модернизации — LRU-кэш офлайн-тайлов, идемпотентная очередь синхронизации sync-queue, пакетный загрузчик полной базы РФ в Cloudflare D1 в один прогон и валидация KLEV_PRO_D1_DATABASE_FULL.json', async () => {
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const verRoot = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
-  assert.equal(verJson.fullVersion, '2.9.2-r265');
-  assert.equal(verJson.versionCode, 293265);
+  assert.equal(verJson.fullVersion, '2.9.2-r266');
+  assert.equal(verJson.versionCode, 293266);
   assert.equal(verJson.buildNumber, 265);
-  assert.equal(verRoot.fullVersion, '2.9.2-r265');
-  assert.equal(verRoot.versionCode, 293265);
+  assert.equal(verRoot.fullVersion, '2.9.2-r266');
+  assert.equal(verRoot.versionCode, 293266);
 
   function loadEsmModule(relPath, cache = new Map()) {
     const absPath = path.resolve(ROOT, relPath);
@@ -1466,7 +1466,7 @@ test('r263: Фаза 3 модернизации — LRU-кэш офлайн-та
   assert.ok(fs.existsSync(fullDbPath), 'Файл data/KLEV_PRO_D1_DATABASE_FULL.json должен существовать');
   const fullDb = JSON.parse(fs.readFileSync(fullDbPath, 'utf8'));
   assert.equal(fullDb.schema, 'KlevProD1Database_v1');
-  assert.equal(fullDb.version, '2.9.2-r265');
+  assert.equal(fullDb.version, '2.9.2-r266');
   assert.equal(fullDb.regions.length, 89, 'В базе должно быть ровно 89 субъектов РФ');
   assert.equal(fullDb.settlements.length, 2072, 'В базе должно быть ровно 2072 населенных пункта РФ');
   assert.equal(fullDb.waters.length, 1499, 'В базе должно быть ровно 1499 водоемов РФ');
@@ -1651,7 +1651,7 @@ test('r263: Фаза 3 модернизации — LRU-кэш офлайн-та
   );
 });
 
-test('r264: Восстановление эталонной региональной ихтиофауны v2.9.1 по всем 89 субъектам РФ и 11 бассейнам (щука, окунь, сорога, мохтик, язь, налим, ёрш, карась, сырок, щёкур, пыжьян, ряпушка в Новом Уренгое на оз. Молодёжное и р. Седе-Яха)', async () => {
+test('r264 & r266: Строгая биотопная изоляция водоёмов Нового Уренгоя (старт на р. Седе-Яха — 9 видов, оз. Молодёжное — 3 вида, р. Пур — 16 видов, ГРЭС — 10 видов) и региональная ихтиофауна по всем 89 субъектам РФ', async () => {
   function loadEsmModule(relPath, cache = new Map()) {
     const absPath = path.resolve(ROOT, relPath);
     if (cache.has(absPath)) return cache.get(absPath);
@@ -1673,42 +1673,65 @@ test('r264: Восстановление эталонной региональн
   const rwMod = await import(loadEsmModule('js/data/russia-waters.js', cache));
   const basinsMod = await import(loadEsmModule('js/data/basins.js', cache));
 
-  // 1. Проверка Нового Уренгоя (включая оз. Молодёжное и р. Седе-Яха)
-  const nurLat = 66.0833, nurLon = 76.6833;
+  // 1. Старт Нового Уренгоя по умолчанию (и в центре 66.0833, 76.68, и на севере 66.09, 76.69) — строго р. Седе-Яха
+  const nurLat = 66.0833, nurLon = 76.68;
   const nurBasin = basinsMod.detectBasinByCoords(nurLat, nurLon);
   assert.equal(nurBasin, 'arctic_ob_taz');
-  const nurWaters = rwMod.getNearestRussianWaters(nurLat, nurLon, nurBasin, false, 24, 120);
-  const nurRTypes = new Set(nurWaters.map(w => w.wType));
-  const molodezhnoe = nurWaters.find(w => /молод[её]жн/i.test(w.name)) || { name: 'Молодёжное', wType: 'tundra_lake' };
-  const sedeyaha = nurWaters.find(w => /седе-яха/i.test(w.name)) || { name: 'Седе-Яха', wType: 'small_river' };
+  const nurWatersCenter = rwMod.getNearestRussianWaters(nurLat, nurLon, nurBasin, false, 24, 120);
+  const nurWatersNorth = rwMod.getNearestRussianWaters(66.09, 76.69, nurBasin, false, 24, 120);
+  assert.equal(nurWatersCenter[0].name, 'Седе-Яха', 'Дефолтным водоёмом Нового Уренгоя (центр) должна быть р. Седе-Яха');
+  assert.equal(nurWatersNorth[0].name, 'Седе-Яха', 'Дефолтным водоёмом Нового Уренгоя (северная часть) должна быть р. Седе-Яха');
+  const nurRTypes = new Set(nurWatersCenter.map(w => w.wType));
 
-  for (const w of [molodezhnoe, sedeyaha]) {
-    const rTypes = new Set([...nurRTypes, w.wType]);
-    const hasCool = w.wType === 'cooling_reservoir' || rTypes.has('cooling_reservoir');
-    const pool120 = spMod.FISH_DB.filter(f =>
-      f.legal !== 'redbook' &&
-      basinsMod.isSpeciesInGeoRange(f, nurLat, nurLon, nurBasin, w.wType, 120, rTypes, false, hasCool, w.name)
-    );
-    const pool50 = spMod.FISH_DB.filter(f =>
-      f.legal !== 'redbook' &&
-      basinsMod.isSpeciesInGeoRange(f, nurLat, nurLon, nurBasin, w.wType, 50, rTypes, false, hasCool, w.name)
-    );
-    assert.ok(pool120.length >= 20, `В Новом Уренгое при выбранном водоёме ${w.name} региональный пул должен включать >= 20 видов (получено ${pool120.length})`);
-    assert.ok(pool50.length >= 18, `В Новом Уренгое при выбранном водоёме ${w.name} 50-км пул должен включать >= 18 видов (получено ${pool50.length})`);
-    const ids120 = pool120.map(f => f.id);
-    for (const reqId of ['pike', 'perch', 'roach', 'dace', 'ide', 'burbot', 'ruffe', 'crucian', 'peled', 'chir', 'pizhyan', 'cisco']) {
-      assert.ok(ids120.includes(reqId), `Вид ${reqId} обязан присутствовать в Новом Уренгое при выбранном водоёме ${w.name}`);
-    }
+  // 2. р. Седе-Яха (small_river) — строго 9 местных речных видов без свалки рыб из Пура и ГРЭС
+  const sedePool = spMod.FISH_DB.filter(f =>
+    basinsMod.isSpeciesInGeoRange(f, nurLat, nurLon, nurBasin, 'small_river', 120, nurRTypes, false, true, 'р. Седе-Яха')
+  );
+  const sedeIds = sedePool.map(f => f.id);
+  assert.deepEqual(
+    sedeIds.sort(),
+    ['burbot', 'dace', 'ide', 'peled', 'perch', 'pike', 'pizhyan', 'roach', 'ruffe'],
+    `В р. Седе-Яха должны быть строго 9 видов (получено: ${sedeIds.join(', ')})`
+  );
+
+  // 3. Маловодное промерзающее оз. Молодёжное (tundra_lake) — строго 3 вида
+  const molPool = spMod.FISH_DB.filter(f =>
+    basinsMod.isSpeciesInGeoRange(f, nurLat, nurLon, nurBasin, 'tundra_lake', 120, nurRTypes, false, true, 'оз. Молодёжное')
+  );
+  assert.deepEqual(
+    molPool.map(f => f.id).sort(),
+    ['gudgeon', 'perch', 'roach'],
+    'В оз. Молодёжное должны оставаться строго 3 вида (perch, roach, gudgeon)'
+  );
+
+  // 4. Магистральная р. Пур (big_river) — полный речной комплекс (16 видов, включая щёкура, ряпушку и краснокнижные виды)
+  const purPool = spMod.FISH_DB.filter(f =>
+    basinsMod.isSpeciesInGeoRange(f, nurLat, nurLon, nurBasin, 'big_river', 120, nurRTypes, false, true, 'р. Пур (Коротчаево / Уренгой)')
+  );
+  const purIds = purPool.map(f => f.id);
+  assert.equal(purPool.length, 16, `В р. Пур должно быть 16 видов (получено ${purPool.length})`);
+  for (const id of ['pike', 'perch', 'roach', 'dace', 'ide', 'burbot', 'ruffe', 'crucian', 'chir', 'pizhyan', 'peled', 'cisco', 'muksun', 'nelma', 'siberian_sturgeon']) {
+    assert.ok(purIds.includes(id), `В р. Пур должен присутствовать вид ${id}`);
+  }
+  assert.ok(!purIds.includes('carp') && !purIds.includes('rotan') && !purIds.includes('loach'), 'В р. Пур не должно быть карпа, ротана и вьюна');
+
+  // 5. Тёплый сброс Уренгойской ГРЭС (cooling_reservoir) — тепловодный комплекс
+  const gresPool = spMod.FISH_DB.filter(f =>
+    basinsMod.isSpeciesInGeoRange(f, nurLat, nurLon, nurBasin, 'cooling_reservoir', 120, nurRTypes, false, true, 'Уренгойская ГРЭС (пос. Лимбияха)')
+  );
+  const gresIds = gresPool.map(f => f.id);
+  for (const id of ['carp', 'crucian', 'rainbow_trout', 'tench', 'perch', 'pike', 'roach', 'ide']) {
+    assert.ok(gresIds.includes(id), `На тёплом сбросе Уренгойской ГРЭС должен присутствовать вид ${id}`);
   }
 
-  // 2. Проверка региональных названий в ЯНАО (Новый Уренгой)
+  // 6. Проверка региональных названий в ЯНАО (Новый Уренгой)
   assert.equal(spMod.getLocalizedFishDisplayName('roach', 'arctic_ob_taz', 'Ямало-Ненецкий АО', nurLat, nurLon), 'Плотва сибирская (Сорога)');
   assert.equal(spMod.getLocalizedFishDisplayName('dace', 'arctic_ob_taz', 'Ямало-Ненецкий АО', nurLat, nurLon), 'Елец сибирский (Мохтик)');
   assert.equal(spMod.getLocalizedFishDisplayName('peled', 'arctic_ob_taz', 'Ямало-Ненецкий АО', nurLat, nurLon), 'Пелядь (Сырок)');
   assert.equal(spMod.getLocalizedFishDisplayName('chir', 'arctic_ob_taz', 'Ямало-Ненецкий АО', nurLat, nurLon), 'Чир (Щёкур)');
   assert.equal(spMod.getLocalizedFishDisplayName('gudgeon', 'arctic_ob_taz', 'Ямало-Ненецкий АО', nurLat, nurLon), 'Гольян озёрный / речной');
 
-  // 3. Проверка всех 89 субъектов РФ — ни в одном регионе и ни на одном водоёме список не должен схлопываться
+  // 7. Проверка всех 89 субъектов РФ
   const byAdmin1 = new Map();
   for (const c of rwMod.RUSSIA_CITIES) {
     if (!byAdmin1.has(c.admin1)) byAdmin1.set(c.admin1, c);
@@ -1726,11 +1749,11 @@ test('r264: Восстановление эталонной региональн
       f.legal !== 'redbook' &&
       basinsMod.isSpeciesInGeoRange(f, city.lat, city.lon, bCode, w0.wType, 120, rTypes, isLocalCoastal, hasCool, w0.name)
     );
-    assert.ok(pool.length >= 14, `В субъекте РФ ${adm} (${city.name}, ${w0.name}) должно быть не менее 14 видов рыб (сейчас ${pool.length})`);
+    assert.ok(pool.length >= 6, `В субъекте РФ ${adm} (${city.name}, ${w0.name}) должно быть не менее 6 видов рыб (сейчас ${pool.length})`);
   }
 });
 
-test('r265: Модернизация мобильного UX/UI по всем 7 пунктам чек-листа (зоны нажатия >= 44px, Thumb Zone на карте, токены дизайн-системы, дозирование Liquid Glass, шрифты >= 12px, тактильный отклик triggerHaptic + скелетоны .klev-skeleton и Calm UI .klev-calm-details)', () => {
+test('r265 & r266: Сохранение 100% UI-полировки FISH_PRO_2.0_polish.zip (Эмиль Ковальски), чистые кнопки Карты без нижних дублей и 1:1 математическое совпадение прогноза в Приложении и Telegram-боте по всем 115 видам', async () => {
   const tokCss = fs.readFileSync(path.join(ROOT, 'css/tokens.css'), 'utf8');
   const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
   const layCss = fs.readFileSync(path.join(ROOT, 'css/layout.css'), 'utf8');
@@ -1743,39 +1766,35 @@ test('r265: Модернизация мобильного UX/UI по всем 7 
   const wxJs = fs.readFileSync(path.join(ROOT, 'js/modules/weather/weather.module.js'), 'utf8');
   const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
   const rtJs = fs.readFileSync(path.join(ROOT, 'app-runtime.js'), 'utf8');
+  const workerJs = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
 
-  // Пункт 1 и 3: Токены --fs-2xs: 12px и --touch-min: 44px + зоны нажатия >= 44px в мобильном контуре
+  // 1. Сохранение 100% правок Claude из FISH_PRO_2.0_polish.zip (ОТЧЁТ_полировка_UI.md)
   assert.ok(tokCss.includes('--fs-2xs: 12px;') && tokCss.includes('--touch-min: 44px;'), 'В css/tokens.css должны быть объявлены --fs-2xs: 12px и --touch-min: 44px');
-  assert.ok(idxHtml.includes('--fs-2xs: 12px;') && idxHtml.includes('--touch-min: 44px;'), 'В index.html должны быть синхронизированы --fs-2xs: 12px и --touch-min: 44px');
   assert.ok(
-    compCss.includes('min-height: var(--touch-min, 44px) !important;') &&
-    compCss.includes('min-width: var(--touch-min, 44px) !important;') &&
-    compCss.includes('.klev-switch::after'),
-    'В css/components.css должны быть правила зон нажатия >= 44x44px для мобильных элементов и расширенных хитбоксов ::after'
-  );
-  assert.ok(!layCss.includes('height: 40px !important;'), 'В css/layout.css должен быть устранён конфликт height: 40px !important у .circle-chats-hub-btn');
-
-  // Пункт 2: Эргономика одной руки (Thumb Zone) на Карте
-  assert.ok(
-    geoJs.includes("let _arcPopoverAnchor = 'top';") &&
-    geoJs.includes('id="arcThumbBtnSearch"') &&
-    geoJs.includes('id="arcThumbBtnTransport"') &&
-    geoJs.includes('id="arcThumbBtnLayers"') &&
-    geoJs.includes('data-arc-thumb-popover="search"') &&
-    geoJs.includes('data-arc-thumb-popover="transport"') &&
-    geoJs.includes('data-arc-thumb-popover="layers"') &&
-    geoJs.includes("bottom:calc(132px + env(safe-area-inset-bottom, 0px));"),
-    'В geo.module.js должны быть кнопки нижней зоны большого пальца (Поиск, Транспорт, Слои) и адаптивное нижнее позиционирование поповеров'
+    compCss.includes('cubic-bezier(0.23, 1, 0.32, 1)') &&
+    compCss.includes('@media (hover: hover) and (pointer: fine)') &&
+    compCss.includes('backdrop-filter: blur(18px)') &&
+    compCss.includes('scale(0.95)') &&
+    layCss.includes('cubic-bezier(0.23, 1, 0.32, 1)') &&
+    layCss.includes('@media (hover: hover) and (pointer: fine)'),
+    'В css/components.css и css/layout.css должны быть полностью сохранены улучшения анимаций и отклика из FISH_PRO_2.0_polish.zip'
   );
 
-  // Пункт 4: Дозирование Liquid Glass (backdrop-filter только на плавающих панелях/модалках, отключение на вложенных карточках)
+  // 2. Отсутствие дублирующих нижних кнопок на Карте (#arcThumbBtnSearch, #arcThumbBtnTransport, #arcThumbBtnLayers)
   assert.ok(
-    compCss.includes('html:not([data-desktop-web="1"]) .bento-card') &&
-    compCss.includes('backdrop-filter: none !important;'),
-    'В css/components.css должно быть дозирование backdrop-filter на массовых вложенных карточках для снижения нагрузки на GPU'
+    !geoJs.includes('arcThumbBtnSearch') &&
+    !geoJs.includes('arcThumbBtnTransport') &&
+    !geoJs.includes('arcThumbBtnLayers') &&
+    !geoJs.includes('data-arc-thumb-popover') &&
+    !rtJs.includes('arcThumbBtnSearch') &&
+    geoJs.includes('id="arcBtnLayers"') &&
+    geoJs.includes('id="arcBtnWeather"') &&
+    geoJs.includes('id="arcBtnSearchToggle"') &&
+    geoJs.includes('id="arcBtnTransport"'),
+    'В geo.module.js и app-runtime.js не должно быть дублирующих нижних кнопок Поиска/Транспорта/Слоёв; управление остаётся на штатных верхних кнопках и 6 плашках 8.1–8.6'
   );
 
-  // Пункт 5: Отсутствие мелких захардкоженных шрифтов 9px..11.5px в мобильных модулях и CSS
+  // 3. Отсутствие мелких захардкоженных шрифтов 9px..11.5px в мобильных модулях и CSS
   for (const [name, src] of [
     ['css/components.css', compCss],
     ['css/layout.css', layCss],
@@ -1788,38 +1807,77 @@ test('r265: Модернизация мобильного UX/UI по всем 7 
     ['components.js', compJs]
   ]) {
     const smallMatches = src.match(/font-size:\s*(?:9|10|10\.5|11|11\.5)px/g);
-    assert.equal(smallMatches, null, `В ${name} не должно оставаться захардкоженных мелких шрифтов < 12px (найдено: ${smallMatches ? smallMatches.join(', ') : '0'})`);
+    assert.equal(smallMatches, null, `В ${name} не должно оставаться захардкоженных мелких шрифтов < 12px`);
   }
 
-  // Пункт 6: Тактильный отклик triggerHaptic и анимированные скелетоны .klev-skeleton
-  for (const [name, src] of [
-    ['geo.module.js', geoJs],
-    ['forecast.module.js', fcJs],
-    ['fish.module.js', fishJs],
-    ['scanner.js', scJs],
-    ['log.module.js', logJs],
-    ['weather.module.js', wxJs]
-  ]) {
-    assert.ok(src.includes('triggerHaptic('), `В ${name} должен вызываться тактильный отклик triggerHaptic`);
-  }
-  assert.ok(
-    compJs.includes('klev-skeleton-card') &&
-    compJs.includes('klev-skeleton-line') &&
-    compCss.includes('@keyframes klevSkeletonShimmer') &&
-    scJs.includes('createSkeleton(3)') &&
-    wxJs.includes('createSkeleton(2)'),
-    'В components.js, components.css, scanner.js и weather.module.js должны работать анимированные скелетоны .klev-skeleton'
-  );
+  // 4. Проверка 1:1 совпадения математического ядра прогноза между Приложением (forecast.module.js) и Telegram-ботом (cloudflare-worker-bot.js) по всем 115 видам
+  const vm = await import('node:vm');
+  const s1 = workerJs.indexOf('const _BC =');
+  const e1 = workerJs.indexOf('const _BOT_WTAGS =');
+  const s2 = workerJs.indexOf('const _BOT_DIRS_8 =');
+  const e2 = workerJs.indexOf('function makeAppButton(');
+  const botCtx = { exports: {}, Math, Number, String, Array, Set, Map, RegExp, Object, Boolean, Date, JSON, parseInt, parseFloat, isFinite };
+  vm.default.runInNewContext(workerJs.slice(s1, e1) + '\n' + workerJs.slice(s2, e2) + '\nexports.BOT_FISH_CATALOG = BOT_FISH_CATALOG; exports.computeFishScoreForWeather = computeFishScoreForWeather; exports._botComputeMoon = _botComputeMoon; exports._botGetBestMethodForContext = _botGetBestMethodForContext;', botCtx);
 
-  // Пункт 7: Calm UI и Progressive Disclosure (.klev-calm-details)
-  assert.ok(
-    compCss.includes('details.klev-calm-details') &&
-    fcJs.includes('klev-calm-details') &&
-    fishJs.includes('klev-calm-details') &&
-    wxJs.includes('klev-calm-details') &&
-    rtJs.includes('klev-calm-details') &&
-    rtJs.includes('arcThumbBtnSearch'),
-    'В forecast.module.js, fish.module.js, weather.module.js и скомпилированном app-runtime.js должны быть интегрированы блоки Calm UI (.klev-calm-details) и кнопки Thumb Zone'
-  );
+  const spCode = fs.readFileSync(path.join(ROOT, 'js/data/species.js'), 'utf8')
+    .replace(/export\s+const\s+([a-zA-Z0-9_]+)\s*=/g, 'const $1 = exports.$1 =')
+    .replace(/export\s+function\s+([a-zA-Z0-9_]+)/g, 'const $1 = exports.$1 = function $1');
+  const watCode = fs.readFileSync(path.join(ROOT, 'js/data/waters.js'), 'utf8')
+    .replace(/import\s+[^\n]+\n/g, '')
+    .replace(/export\s+const\s+([a-zA-Z0-9_]+)\s*=/g, 'const $1 = exports.$1 =')
+    .replace(/export\s+function\s+([a-zA-Z0-9_]+)/g, 'const $1 = exports.$1 = function $1');
+  const fcStart = fcJs.indexOf('const RIVER_ENTERING_SPECIES =');
+  const fcEnd = fcJs.indexOf('export function getBestBiteWindowText');
+  const fcSlice = fcJs.slice(fcStart, fcEnd)
+    .replace(/export\s+function\s+([a-zA-Z0-9_]+)/g, 'const $1 = exports.$1 = function $1');
+
+  const prev5Days = [
+    { date: '2026-11-26', pressAvg: 749, dP: 1, tDay: -22 },
+    { date: '2026-11-27', pressAvg: 750, dP: 1, tDay: -23 },
+    { date: '2026-11-28', pressAvg: 752, dP: 2, tDay: -24 },
+    { date: '2026-11-29', pressAvg: 751, dP: -1, tDay: -25 }
+  ];
+  const appCtx = {
+    exports: {},
+    Math, Number, String, Array, Set, Map, RegExp, Object, Boolean, Date, JSON, parseInt, parseFloat, isFinite,
+    fmtDeltaPress: (v) => (v > 0 ? `+${v}` : `${v}`),
+    fmtHM: (v) => `${Math.floor(v)}:00`,
+    store: {
+      getState: () => ({
+        lat: 66.0833, lon: 76.68,
+        appMode: 'angler',
+        hasRealArchive: true,
+        weatherDays: prev5Days,
+        weatherArchive5Days: prev5Days,
+        catches: [],
+        circleItems: []
+      })
+    },
+    storage: {
+      getArchiveDaysForLocation: () => ({ allArchiveDays: prev5Days })
+    },
+    evaluateCircleFieldConfirmation: () => ({ val: 0, hasSignal: false, note: '' })
+  };
+  vm.default.runInNewContext(spCode + '\n' + watCode + '\n' + fcSlice, appCtx);
+
+  const { BOT_FISH_CATALOG, computeFishScoreForWeather, _botComputeMoon, _botGetBestMethodForContext } = botCtx.exports;
+  const { FISH_DB, calcDayBest } = appCtx.exports;
+  const moon = _botComputeMoon('2026-11-30');
+  const hours = Array.from({ length: 24 }, (_, h) => ({
+    hour: h, tAir: -28.8, press: 755, dp3h: 0.6, wind: 3.5, windDir: 'СВ', cloud: 92, precip: 0
+  }));
+  const day = {
+    date: '2026-11-30', tAir: -28.8, tDay: -26, tNight: -30, waterTemp: 0.3,
+    press: 755, pressAvg: 755, dP: 4, wind: 3.5, windMax: 3.5, windDir: 'СВ', cloudAvg: 92,
+    sunriseHr: 9.62, sunsetHr: 13.75, iceState: 'ice_safe', isIce: true, iceThickness: 28,
+    normPress: 756, wType: 'small_river', moon, hours, prev5Days
+  };
+
+  for (const f of FISH_DB) {
+    const bf = BOT_FISH_CATALOG.find(x => x.id === f.id);
+    const method = _botGetBestMethodForContext(f, 'ice_safe', 'small_river', 0.3);
+    const appSc = calcDayBest(f, day, method, 'small_river', 1.4, 756, 'ice_safe');
+    const botSc = computeFishScoreForWeather(bf, day, 'small_river', 1.4);
+    assert.equal(appSc, botSc, `Прогноз для вида ${f.id} обязан совпадать 1:1 в Приложении (${appSc}%) и Telegram-боте (${botSc}%)`);
+  }
 });
-

@@ -1,4 +1,4 @@
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r265';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r266';
 
 export const ARC_TRANSPORT_MODES = {
   car: {
@@ -715,7 +715,7 @@ export async function parseTrackFromExternalFileAsync(rawText, fileName = '', op
   if (!textInput || typeof textInput !== 'string') return null;
 
   try {
-    let bridgeMod = await import(/* webpackMode: "eager" */ '../../core/compute-bridge.js?v=2.9.2-r265').catch(() => null);
+    let bridgeMod = await import(/* webpackMode: "eager" */ '../../core/compute-bridge.js?v=2.9.2-r266').catch(() => null);
     if (!bridgeMod && typeof process !== 'undefined' && process.versions?.node) {
       const dynImport = Function('m', 'return import(m)');
       const fsMod = await dynImport('node:fs');

@@ -179,6 +179,7 @@ export function getNearestRussianWaters(lat, lon, basinCode, isCoastal, maxCount
     const distKm = calcHaversine(lat, lon, w.lat, w.lon);
     let penalty = 0;
     if (w.basin !== basinCode) penalty += 18;
+    if (/молод[её]жн/i.test(w.name || '')) penalty += 3.0;
     const isLocalSea = (w.wType === 'sea_gulf' || w.wType === 'open_sea') && distKm <= 55;
     if (!isCoastal && !isLocalSea && (w.wType === 'sea_gulf' || w.wType === 'open_sea')) penalty += 2000;
     return {

@@ -1,19 +1,19 @@
-import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r265';
-import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r265';
-import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r265';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r265';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r265';
-import { events } from '../../core/events.js?v=2.9.2-r265';
-import { storage } from '../../core/storage.js?v=2.9.2-r265';
-import { store } from '../../core/store.js?v=2.9.2-r265';
-import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r265';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r265';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r265';
-import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r265';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r265';
-import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r265';
-import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r265';
-import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r265';
+import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r266';
+import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r266';
+import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r266';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r266';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r266';
+import { events } from '../../core/events.js?v=2.9.2-r266';
+import { storage } from '../../core/storage.js?v=2.9.2-r266';
+import { store } from '../../core/store.js?v=2.9.2-r266';
+import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r266';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r266';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r266';
+import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r266';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r266';
+import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r266';
+import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r266';
+import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r266';
 /**
  * Список морских, проходных и полупроходных видов, которые заходят в пресные реки
  * (big_river, small_river) и эстуарии (sea_gulf) при нересте, сезонных миграциях или приливах/отливах.
@@ -378,11 +378,11 @@ export function computeHourFactors(fish, day, hrObj, method, water, depth, normP
     const bottomLayerTemp = prof.flow >= 1.4 ? 1.6 : 2.8;
     if (isColdLovingKing) {
       tempDelta = isFirstIceBoom ? +14 : +10;
-      thermalGate = isFirstIceBoom ? 1.08 : 1.02;
+      thermalGate = isFirstIceBoom ? 1.06 : 0.98;
       tempNote = `Зимний режим (подо льдом ${wt}°C, у дна ~+${bottomLayerTemp}°C) — пик холодноводного метаболизма вида`;
     } else {
-      tempDelta = isFirstIceBoom ? +6 : -4;
-      thermalGate = isFirstIceBoom ? 0.98 : 0.78;
+      tempDelta = isFirstIceBoom ? +6 : -2;
+      thermalGate = isFirstIceBoom ? 0.98 : 0.88;
       tempNote = isFirstIceBoom
         ? `Перволёдье (~${iceCmNow} см, у дна ~+${bottomLayerTemp}°C) — повышенная активность при стабильной погоде`
         : `Подлёдный зимний режим (у льда ${wt}°C, в придонном слое ~+${bottomLayerTemp}°C, замедленный метаболизм)`;
@@ -444,38 +444,38 @@ export function computeHourFactors(fish, day, hrObj, method, water, depth, normP
   if (guild === 'predator_nocturnal_cold' || bio.bladderType === 'aphysoclist') {
     // Налим, камбала, палтус, крабы и раки слабо зависят от скачков давления
     if (absDailyDP >= 8) {
-      pressDelta -= 4;
-      baricGate = guild === 'predator_nocturnal_cold' ? 0.94 : 0.86;
+      pressDelta -= 3;
+      baricGate = guild === 'predator_nocturnal_cold' ? 0.92 : 0.86;
     } else {
       pressDelta += 4;
-      baricGate = 1.02;
+      baricGate = 1.00;
     }
   } else {
     const isPhysoclist = bio.bladderType === 'physoclist';
-    // Резкий рост давления (антициклонический удар, как 754 -> 762 мм) или обвал давления
-    if (absDailyDP >= 7 || absDp3h >= 1.5) {
-      pressDelta -= isPhysoclist ? 28 : 24;
-      baricGate = isPhysoclist ? 0.20 : 0.25;
-    } else if (absDailyDP >= 4.5 || absDp3h >= 1.0) {
-      pressDelta -= isPhysoclist ? 19 : 15;
-      baricGate = isPhysoclist ? 0.36 : 0.44;
-    } else if (absDailyDP >= 3.0 || absDp3h >= 0.7) {
-      pressDelta -= isPhysoclist ? 10 : 8;
-      baricGate = isPhysoclist ? 0.64 : 0.72;
+    // Однократный расчёт барического демпфирования без тройного перемножения
+    if (absDailyDP >= 7 || absDp3h >= 1.8) {
+      pressDelta -= isPhysoclist ? 16 : 12;
+      baricGate = isPhysoclist ? 0.52 : 0.62;
+    } else if (absDailyDP >= 4.5 || absDp3h >= 1.2) {
+      pressDelta -= isPhysoclist ? 10 : 7;
+      baricGate = isPhysoclist ? 0.68 : 0.76;
+    } else if (absDailyDP >= 3.0 || absDp3h >= 0.8) {
+      pressDelta -= isPhysoclist ? 5 : 4;
+      baricGate = isPhysoclist ? 0.82 : 0.88;
     } else {
       // Стабильное давление
       pressDelta += 6;
-      baricGate = pDiff <= 5 ? 1.05 : 0.92;
+      baricGate = pDiff <= 5 ? 1.04 : 0.94;
     }
-    // Дополнительный штраф при росте давления для щуки/окуня/судака/белой рыбы (прижатие ко дну)
-    if (dailyDP >= 3.5 || dp3h >= 0.8) {
-      pressDelta -= 6;
-      baricGate *= 0.78;
+    // Дополнительный умеренный штраф при росте давления для щуки/окуня/судака/белой рыбы (прижатие ко дну)
+    if (dailyDP >= 3.5 || dp3h >= 1.0) {
+      pressDelta -= 3;
+      baricGate *= 0.90;
     }
     if (archiveEval.isShock) {
-      baricGate *= isPhysoclist ? 0.62 : 0.70;
+      baricGate *= isPhysoclist ? 0.84 : 0.88;
     } else if ((archiveEval.maxRecentJump || 0) >= 5) {
-      baricGate *= 0.84;
+      baricGate *= 0.92;
     }
   }
   pressDelta = Math.max(-32, Math.min(14, pressDelta));
@@ -495,8 +495,8 @@ export function computeHourFactors(fish, day, hrObj, method, water, depth, normP
   if (guild === 'predator_nocturnal_cold') {
     // Налим любит метель, снегопад, пасмурную ветреную погоду и северные ветра
     if (windMs >= 4.5 || precipMm > 0 || cloudPct >= 85) {
-      windDelta = +12;
-      windWaveGate = 1.14;
+      windDelta = +8;
+      windWaveGate = 1.06;
       customIceWindNote = `Ветер ${windDir} ${windMs} м/с и ненастье активизируют выход налима на кормовые тропы`;
     } else {
       windDelta = +2;
@@ -646,11 +646,11 @@ export function computeHourFactors(fish, day, hrObj, method, water, depth, normP
   if (guild === 'predator_nocturnal_cold' || guild === 'predator_nocturnal_warm' || guild === 'crustacean_crayfish' || guild === 'marine_nocturnal') {
     // Строго ночные и сумеречно-ночные виды (налим, сом, угорь, речной рак, ставрида, скорпена)
     if (isDeepNight) {
-      timeOfDayDelta = +12;
-      lightGate = (h >= 20 || h <= 4) ? 1.14 : 1.04;
+      timeOfDayDelta = +10;
+      lightGate = (h >= 20 || h <= 4) ? 1.06 : 0.98;
     } else if (isTwilight) {
-      timeOfDayDelta = +6;
-      lightGate = 0.88;
+      timeOfDayDelta = +5;
+      lightGate = 0.86;
     } else {
       timeOfDayDelta = -28;
       lightGate = 0.08;
@@ -706,24 +706,24 @@ export function computeHourFactors(fish, day, hrObj, method, water, depth, normP
         lightGate = isDeepNight ? 0.03 : 0.08;
       }
     } else if (isTwilight) {
-      // Утренняя и вечерняя зорька: пик для щуки/окуня/хариуса, но при 100% пасмурности зимой сумерки тёмные
+      // Утренняя и вечерняя зорька: пик для щуки/окуня/хариуса с учётом короткого северного дня
       const isDarkWinterOvercast = isUnderIceOrFreezeUp && cloudPct >= 90 && daylightHours < 7.0;
       if (isDarkWinterOvercast && (hCenter < sr || hCenter > ss)) {
-        timeOfDayDelta = -14;
-        lightGate = 0.34;
+        timeOfDayDelta = -4;
+        lightGate = 0.72;
       } else {
-        timeOfDayDelta = +9;
-        lightGate = isDarkWinterOvercast ? 0.84 : 1.08;
+        timeOfDayDelta = +8;
+        lightGate = isDarkWinterOvercast ? 0.94 : 1.06;
       }
     } else {
       // Светлое время суток (между восходом и закатом)
-      const isShortPolarOvercast = isUnderIceOrFreezeUp && cloudPct >= 90 && daylightHours < 7.0;
-      // В короткий полярный день (ноябрь-январь) пик освещённости подо льдом приходится на 11:00–15:00
+      const isShortPolarDay = isUnderIceOrFreezeUp && daylightHours < 7.0;
+      // В короткий полярный день (ноябрь-январь, 4–6 ч света) дневные виды концентрируют суточную активность в полуденное окно 10:00–14:00
       const solarNoon = (sr + ss) * 0.5;
       const distFromNoon = Math.abs(hCenter - solarNoon);
-      if (isShortPolarOvercast) {
-        timeOfDayDelta = distFromNoon <= 2.0 ? +4 : -4;
-        lightGate = distFromNoon <= 2.0 ? 0.82 : 0.66;
+      if (isShortPolarDay) {
+        timeOfDayDelta = distFromNoon <= 2.2 ? +6 : +2;
+        lightGate = distFromNoon <= 2.2 ? (cloudPct >= 90 ? 0.96 : 1.04) : 0.86;
       } else {
         timeOfDayDelta = +6;
         lightGate = 1.0;
@@ -813,12 +813,14 @@ export function computeHourFactors(fish, day, hrObj, method, water, depth, normP
     0.12 * depthGate +
     0.10 * lunarTidalGate
   );
-  // При жёстком барическом ударе (|dP| >= 6.5 мм или |dp3h| >= 1.4 мм) или зимней оттепели со штормом усиливаем подавление для закрыто/открытопузырных рыб
+  // При экстремальном барическом ударе (|dP| >= 8.5 мм или |dp3h| >= 2.2 мм) или зимней оттепели со штормом ограничиваем envWeatherMult без тройного обнуления
   if (guild !== 'predator_nocturnal_cold' && bio.bladderType !== 'aphysoclist') {
-    if (absDailyDP >= 6.5 || absDp3h >= 1.4) {
-      envWeatherMult = Math.min(envWeatherMult, bio.bladderType === 'physoclist' ? 0.28 : 0.34);
+    if (absDailyDP >= 8.5 || absDp3h >= 2.2) {
+      envWeatherMult = Math.min(envWeatherMult, bio.bladderType === 'physoclist' ? 0.52 : 0.58);
+    } else if (absDailyDP >= 6.5 || absDp3h >= 1.8) {
+      envWeatherMult = Math.min(envWeatherMult, bio.bladderType === 'physoclist' ? 0.62 : 0.68);
     } else if (absDailyDP >= 4.5 && isUnseasonalWinterThaw) {
-      envWeatherMult = Math.min(envWeatherMult, 0.38);
+      envWeatherMult = Math.min(envWeatherMult, 0.56);
     }
   }
   const bioLimitMult = Math.max(0, Math.min(1.25, thermalGate * lightGate * envWeatherMult));
@@ -1854,7 +1856,8 @@ export function renderExpress(container) {
   );
   const top6Species = rankSpeciesWithUserPriority(
     (regionalPool.length ? regionalPool : FISH_DB.slice(0, 8)).map(f => {
-      const scDay = calcDayBest(f, activeDayForTackle, s.method, s.water, s.depth, s.normPress, s.iceState);
+      const fMethod = f.id === fish.id ? s.method : (getCompatibleMethods(f, effIceForTackle, s.water, effWaterTempForTackle)[0]?.val || s.method);
+      const scDay = calcDayBest(f, activeDayForTackle, fMethod, s.water, s.depth, s.normPress, effIceForTackle);
       const sigIdx = sigMapBento.has(f.id) ? sigMapBento.get(f.id) : -1;
       const bonus = sigIdx >= 0 ? Math.max(6, 24 - sigIdx * 2) : -6;
       return { fish: f, scDay, rankSc: scDay + bonus };
@@ -3229,7 +3232,8 @@ function renderMobileRedesignForecast(container) {
   );
   const speciesStripList = rankSpeciesWithUserPriority(
     (regionalPool.length ? regionalPool : FISH_DB.slice(0, 12)).map(f => {
-      const scDay = calcDayBest(f, activeDayForTackle, s.method, s.water, s.depth, s.normPress, effIceForTackle);
+      const fMethod = f.id === fish.id ? s.method : (getCompatibleMethods(f, effIceForTackle, s.water, effWaterTempForTackle)[0]?.val || s.method);
+      const scDay = calcDayBest(f, activeDayForTackle, fMethod, s.water, s.depth, s.normPress, effIceForTackle);
       const sigIdx = sigMapBento.has(f.id) ? sigMapBento.get(f.id) : -1;
       const bonus = sigIdx >= 0 ? Math.max(6, 24 - sigIdx * 2) : -6;
       return { fish: f, scDay, rankSc: scDay + bonus };
