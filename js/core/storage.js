@@ -1,11 +1,11 @@
-import { STATE_CACHE_KEY, WEATHER_CACHE_KEY, WEATHER_TTL_MS } from './config.js?v=2.9.2-r263';
-import { formatLocalYYYYMMDD } from './format.js?v=2.9.2-r263';
+import { STATE_CACHE_KEY, WEATHER_CACHE_KEY, WEATHER_TTL_MS } from './config.js?v=2.9.2-r264';
+import { formatLocalYYYYMMDD } from './format.js?v=2.9.2-r264';
 import {
   recordTileCacheAccess,
   computeLruEvictionCandidates,
   getOfflineTileLruStats,
   MAX_OFFLINE_TILE_CACHE_ENTRIES
-} from '../modules/geo/geo.offline-tiles.js?v=2.9.2-r263';
+} from '../modules/geo/geo.offline-tiles.js?v=2.9.2-r264';
 const DB_NAME = 'KlevProDB_v2_1_1';
 export const CLEAN_SLATE_FLAG_KEY = 'klev_pro_clean_slate_v2_1_1_r4';
 export const CLEAN_SLATE_NOTICE_KEY = 'klev_pro_clean_slate_notice_v2_1_1_r4';
@@ -608,7 +608,7 @@ export const storage = {
     return {
       schema: 'KlevProFullBackup_v3',
       version: '2.9.2',
-      revision: 'r263',
+      revision: 'r264',
       exportedAt: new Date().toISOString(),
       deviceId: this.getDeviceId(),
       summary: {

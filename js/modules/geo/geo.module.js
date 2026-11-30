@@ -1,6 +1,6 @@
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r263';
-import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r263';
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r263';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r264';
+import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r264';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r264';
 import {
   ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -14,7 +14,7 @@ import {
   parseTrackTimestampMs,
   extractKmlFromKmzBuffer,
   parseTrackFromExternalFileText
-} from './geo.routing.js?v=2.9.2-r263';
+} from './geo.routing.js?v=2.9.2-r264';
 
 export {
   cleanTrackNameFromFileName,
@@ -33,12 +33,12 @@ import {
   _estimateSatellitesFromAccuracy,
   _gpsFilterIngest as _gpsFilterIngestImpl,
   computeGpsTelemetryStep
-} from './geo.gps.js?v=2.9.2-r263';
+} from './geo.gps.js?v=2.9.2-r264';
 import {
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
   prepareOverlayMarkerLists
-} from './geo.overlays.js?v=2.9.2-r263';
+} from './geo.overlays.js?v=2.9.2-r264';
 import {
   TRACK_START_PROXIMITY_METERS,
   ROUTE_FINISH_ARRIVAL_METERS,
@@ -47,7 +47,7 @@ import {
   computeCrossTrackDeviationMeters,
   buildReversedTrackPayload,
   computeActiveGuidanceTelemetry
-} from './geo.nav-guidance.js?v=2.9.2-r263';
+} from './geo.nav-guidance.js?v=2.9.2-r264';
 import {
   lonLatToTileXY,
   tileXYToBoundsLatLon,
@@ -55,7 +55,7 @@ import {
   enumerateOfflinePackTileCoords,
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
-} from './geo.offline-tiles.js?v=2.9.2-r263';
+} from './geo.offline-tiles.js?v=2.9.2-r264';
 
 export {
   TRACK_START_PROXIMITY_METERS,
@@ -72,14 +72,14 @@ export {
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
 };
-import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r263';
-import { router } from '../../core/router.js?v=2.9.2-r263';
-import { store } from '../../core/store.js?v=2.9.2-r263';
-import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r263';
-import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r263';
-import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r263';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r263';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r263';
+import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r264';
+import { router } from '../../core/router.js?v=2.9.2-r264';
+import { store } from '../../core/store.js?v=2.9.2-r264';
+import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r264';
+import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r264';
+import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r264';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r264';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r264';
 import {
   RUSSIA_CITIES,
   RUSSIA_WATERS,
@@ -87,10 +87,10 @@ import {
   getNearestRussianSettlements,
   getNearestRussianWaters,
   getWaterTypeShortTag
-} from '../../data/russia-waters.js?v=2.9.2-r263';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r263';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r263';
-import { routeBoatRobust } from './boat-router.js?v=2.9.2-r263';
+} from '../../data/russia-waters.js?v=2.9.2-r264';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r264';
+import { routeOnGrid } from './grid-router.js?v=2.9.2-r264';
+import { routeBoatRobust } from './boat-router.js?v=2.9.2-r264';
 import {
   isVoiceGuidanceScreenEnabled,
   isVoiceGuidanceBackgroundEnabled,
@@ -102,7 +102,7 @@ import {
   formatSpokenRouteDistanceRu as _ttsFormatSpokenRouteDistanceRu,
   _normalizeDistanceTokensForSpeechRu,
   speakRouteGuidanceRu
-} from './geo.tts.js?v=2.9.2-r263';
+} from './geo.tts.js?v=2.9.2-r264';
 import {
   COMPASS_DEADBAND_DEG,
   COMPASS_ROT_DEADBAND_DEG,
@@ -115,11 +115,11 @@ import {
   computeMapRotationStep,
   stabilizeOverlayElement,
   stabilizeMapOverlaysInBox
-} from './geo.compass.js?v=2.9.2-r263';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r263';
-import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r263';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r263';
-import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r263';
+} from './geo.compass.js?v=2.9.2-r264';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r264';
+import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r264';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r264';
+import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r264';
 // ============================================================================
 // АВТОНОМНОЕ ЯДРО, РЕПРОЕКТОР EPSG:3395 И ИНСПЕКТОР ПРОВЕРКИ ОФЛАЙН-КАРТ (ФАЗА 1 • v2)
 // Хранение в формате инлайн-DataURL (100% сохранность после перезапуска Android WebView)
@@ -10565,9 +10565,10 @@ function computeTop10RegionalFishAtMapPoint(s) {
   const activeWaterTitle = s.selectedWaterName || s.nearbyWaters?.[0]?.name || WATER_PROFILES[s.water]?.shortName || 'Водоём';
   const ecoreg = getSpotEcoregion(s.lat, s.lon, s.basinCode, s.water, activeWaterTitle);
   const sigSet = new Map((ecoreg.signatureSpecies || []).map((id, i) => [id, i]));
-  const rTypes = new Set((s.nearbyWaters || []).map(w => w.wType).concat([s.water]));
+  const curatedRegional = getNearestRussianWaters(s.lat, s.lon, s.basinCode, s.isCoastal, 24, 120);
+  const rTypes = new Set([...curatedRegional.map(w => w.wType), ...(s.nearbyWaters || []).map(w => w.wType), s.water]);
   const hasCool = s.water === 'cooling_reservoir' || rTypes.has('cooling_reservoir');
-  const isCoastLocal = Boolean(s.isCoastal || String(s.water || '').startsWith('sea'));
+  const isCoastLocal = Boolean(s.isCoastal || String(s.water || '').startsWith('sea') || rTypes.has('sea_gulf') || rTypes.has('open_sea'));
 
   let pool = FISH_DB.filter(f =>
     f.legal !== 'redbook' &&
@@ -10728,7 +10729,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
               <button type="button" class="btn btn-sm ${_arcSelectedSpecificFishId === item.fish.id ? 'btn-accent' : ''}" data-arc-pick-fish="${item.fish.id}" style="justify-content:space-between;min-height:42px;padding:4px 8px;font-size:11.5px;font-weight:800;">
                 <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;">
                   <span class="arc-fish-svg-slot" style="width:28px;height:16px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${renderFishVisual(item.fish)}</span>
-                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx + 1}. ${escapeHtml(item.fish.name)}</span>
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx + 1}. ${escapeHtml(getLocalizedFishDisplayName(item.fish, s.basinCode, s.locAdmin1, s.lat, s.lon))}</span>
                 </span>
                 <b style="margin-left:4px;color:${item.score >= 60 ? 'var(--good)' : 'var(--accent)'};">${item.score}%</b>
               </button>
@@ -12831,9 +12832,9 @@ export function render(container) {
         const ecoreg = getSpotEcoregion(s.lat, s.lon, s.basinCode, s.water, activeWaterTitle);
         const basinTitle = ecoreg.displayBasinName || BASIN_CONFIGS[s.basinCode]?.name || 'Бассейн РФ';
         const dayObj = s.weatherDays?.[s.dayIdx] || s.weatherDays?.[2] || s.weatherDays?.[0] || null;
-        const rTypes = new Set([s.water]);
-        const hasCool = s.water === 'cooling_reservoir';
-        const isCoastLocal = Boolean(s.isCoastal || s.water.startsWith('sea'));
+        const rTypes = new Set((rawWaters || []).map(w => w.wType).concat([s.water]));
+        const hasCool = s.water === 'cooling_reservoir' || rTypes.has('cooling_reservoir');
+        const isCoastLocal = Boolean(s.isCoastal || s.water.startsWith('sea') || rTypes.has('sea_gulf') || rTypes.has('open_sea'));
         const waterSpecies = FISH_DB.filter(f => f.legal !== 'redbook' && isSpeciesInGeoRange(f, s.lat, s.lon, s.basinCode, s.water, activeRadius, rTypes, isCoastLocal, hasCool, activeWaterTitle));
         const sigSet = new Map((ecoreg.signatureSpecies || []).map((id, i) => [id, i]));
         const ranked = rankSpeciesWithUserPriority(

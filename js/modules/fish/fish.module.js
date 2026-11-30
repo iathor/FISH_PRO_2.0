@@ -1,15 +1,15 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r263';
-import { events } from '../../core/events.js?v=2.9.2-r263';
-import { store } from '../../core/store.js?v=2.9.2-r263';
-import { router } from '../../core/router.js?v=2.9.2-r263';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r263';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r263';
-import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r263';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r263';
-import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r263';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r263';
-import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r263';
-import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r263';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r264';
+import { events } from '../../core/events.js?v=2.9.2-r264';
+import { store } from '../../core/store.js?v=2.9.2-r264';
+import { router } from '../../core/router.js?v=2.9.2-r264';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r264';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r264';
+import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r264';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r264';
+import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r264';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r264';
+import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r264';
+import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r264';
 import {
   openAuthAndBackupModal,
   openNotificationsModal,
@@ -21,11 +21,11 @@ import {
   syncCurrentProfileToCloudIfLoggedIn,
   renderSettingsZoneTabsHtml,
   bindSettingsZoneTabs
-} from '../circle/circle.module.js?v=2.9.2-r263';
-import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r263';
-import { checkForReleaseUpdate, isAndroidWebsiteVisitor, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r263';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r263';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r263';
+} from '../circle/circle.module.js?v=2.9.2-r264';
+import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r264';
+import { checkForReleaseUpdate, isAndroidWebsiteVisitor, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r264';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r264';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r264';
 /**
  * Региональные приоритетные виды для каждого бассейна РФ,
  * чтобы самые популярные и характерные для региона виды (например, Елец и Пелядь/Сырок в Новом Уренгое)
@@ -86,19 +86,18 @@ export function getFilteredFishList(state) {
   const isSearching = q.length > 0;
   const radiusKm = s.waterRadiusKm === 120 ? 120 : 50;
   const day = (s.weatherDays && (s.weatherDays[s.dayIdx] || s.weatherDays[2] || s.weatherDays[0])) || null;
-  let nearbyWatersList;
-  if (Array.isArray(s.nearbyWaters) && s.nearbyWaters.length > 0) {
-    nearbyWatersList = s.nearbyWaters.filter(w => !Number.isFinite(w.distKm) || w.distKm <= radiusKm + 5 || ((w.isCurated || w.wType === 'big_river' || w.wType === 'cooling_reservoir') && w.distKm <= 95));
+  const wCacheKey = `${Math.round((s.lat || 0) * 100)}_${Math.round((s.lon || 0) * 100)}_${s.basinCode}_120`;
+  let curatedRegionalWaters;
+  if (getFilteredFishList._wCacheKey === wCacheKey && getFilteredFishList._wCacheVal) {
+    curatedRegionalWaters = getFilteredFishList._wCacheVal;
   } else {
-    const wCacheKey = `${Math.round((s.lat || 0) * 100)}_${Math.round((s.lon || 0) * 100)}_${s.basinCode}_${radiusKm}`;
-    if (getFilteredFishList._wCacheKey === wCacheKey && getFilteredFishList._wCacheVal) {
-      nearbyWatersList = getFilteredFishList._wCacheVal;
-    } else {
-      nearbyWatersList = getNearestRussianWaters(s.lat, s.lon, s.basinCode, s.isCoastal, 14, radiusKm);
-      getFilteredFishList._wCacheKey = wCacheKey;
-      getFilteredFishList._wCacheVal = nearbyWatersList;
-    }
+    curatedRegionalWaters = getNearestRussianWaters(s.lat, s.lon, s.basinCode, s.isCoastal, 24, 120);
+    getFilteredFishList._wCacheKey = wCacheKey;
+    getFilteredFishList._wCacheVal = curatedRegionalWaters;
   }
+  const nearbyWatersList = Array.isArray(s.nearbyWaters) && s.nearbyWaters.length > 0
+    ? [...curatedRegionalWaters, ...s.nearbyWaters]
+    : curatedRegionalWaters;
   const radiusWaterTypes = new Set(nearbyWatersList.map(w => w.wType));
   radiusWaterTypes.add(s.water);
   const hasCoolingInRadius = s.water === "cooling_reservoir" || radiusWaterTypes.has("cooling_reservoir");
@@ -133,7 +132,7 @@ export function getFilteredFishList(state) {
       }
     } else {
       const regionalPool = FISH_DB.filter(f =>
-        isSpeciesInGeoRange(f, s.lat, s.lon, s.basinCode, s.water, radiusKm, radiusWaterTypes, isLocalCoastal, hasCoolingInRadius, s.selectedWaterName)
+        isSpeciesInGeoRange(f, s.lat, s.lon, s.basinCode, s.water, 120, radiusWaterTypes, isLocalCoastal, hasCoolingInRadius, s.selectedWaterName)
       );
       list = s.showAllSpecies
         ? [...FISH_DB]
@@ -367,13 +366,14 @@ export function openFavoritesEditorModal() {
         <div id="favModalList" style="max-height:310px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;padding:4px 0;">
           ${sorted.map(f => {
             const checked = favSet.has(f.id);
+            const locName = getLocalizedFishDisplayName(f, s.basinCode, s.locAdmin1, s.lat, s.lon);
             const aliasStr = Array.isArray(f.aliases) ? f.aliases.join(" ") : String(f.aliases || "");
-            const searchStr = normalizeSearchText(`${f.name} ${f.latin || ""} ${aliasStr}`);
+            const searchStr = normalizeSearchText(`${locName} ${f.name} ${f.latin || ""} ${aliasStr}`);
             const qNorm = normalizeSearchText(searchQuery);
             const isHidden = qNorm && !searchStr.includes(qNorm);
             return `
               <label class="fav-item-label" data-fav-id="${f.id}" data-fav-name="${searchStr}" style="display:${isHidden ? "none" : "flex"};align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--card);border:1.5px solid ${checked ? "var(--accent)" : "var(--border)"};border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-xs);font-weight:700;">
-                <span class="fav-item-title" style="min-width:0;flex:1;">${checked ? '<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"#fbbf24\" stroke=\"#f59e0b\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></svg> ' : '<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"none\" stroke=\"rgba(251,191,36,0.82)\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg> '}${f.name}</span>
+                <span class="fav-item-title" style="min-width:0;flex:1;">${checked ? '<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"#fbbf24\" stroke=\"#f59e0b\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></svg> ' : '<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"none\" stroke=\"rgba(251,191,36,0.82)\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg> '}${locName}</span>
                 <span class="klev-switch"><input type="checkbox" value="${f.id}" class="fav-edit-chk" ${checked ? "checked" : ""}><span class="klev-switch-slider"></span></span>
               </label>
             `;
@@ -404,7 +404,8 @@ export function openFavoritesEditorModal() {
           label.style.borderColor = chk.checked ? "var(--accent)" : "var(--border)";
         }
         if (titleSpan && fishObj) {
-          titleSpan.innerHTML = `${chk.checked ? '<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"#fbbf24\" stroke=\"#f59e0b\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></svg> ' : '<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"none\" stroke=\"rgba(251,191,36,0.82)\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg> '}${fishObj.name}`;
+          const locTitle = getLocalizedFishDisplayName(fishObj, s.basinCode, s.locAdmin1, s.lat, s.lon);
+          titleSpan.innerHTML = `${chk.checked ? '<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"#fbbf24\" stroke=\"#f59e0b\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></svg> ' : '<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"none\" stroke=\"rgba(251,191,36,0.82)\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg> '}${locTitle}`;
         }
         syncCheckedToStore();
       });
@@ -1433,7 +1434,7 @@ function buildFishResultsHtml(s, list) {
               <div class="fish-card ${f.id === s.fishId ? 'active' : ''} ${isRed ? 'redbook-muted' : ''}" data-select-fish="${f.id}" role="option" aria-selected="${f.id === s.fishId}">
                 <button type="button" class="fav-btn" data-fav-fish="${f.id}" aria-label="${isFav ? 'Убрать из избранного' : 'В избранное'} ${f.name}">${isFav ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg>' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="none" stroke="rgba(251,191,36,0.82)" stroke-width="1.8" stroke-linejoin="round"/></svg>'}</button>
                 <div class="fish-img-wrap">${renderFishVisual(f)}</div>
-                <div class="fish-name">${f.name}</div>
+                <div class="fish-name">${getLocalizedFishDisplayName(f, s.basinCode, s.locAdmin1, s.lat, s.lon)}</div>
                 <div class="fish-latin">${f.latin || ''}</div>
                 <div class="fish-badge-wrap" style="margin:2px 0;">${badge}</div>
                 ${renderFiveFish(sc, 14, curTheme, true, isRed ? `Прилов ${sc}% • Отпусти` : null)}

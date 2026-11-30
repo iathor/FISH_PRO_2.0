@@ -1,6 +1,6 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
-const WORKER_VERSION = '2.9.2-r263';
+const WORKER_VERSION = '2.9.2-r264';
 const RESERVE_ID_TTL_MS = 24 * 60 * 60 * 1000; // Временный резервный ID живёт строго не более 24 часов (суток)
 const deletedFisherIdsSet = new Set(); // Удалённые вручную через Админ-панель ID (защита от повторной фоновой вставки)
 const rateBuckets = new Map();
@@ -1604,12 +1604,12 @@ const _WN = ["06:30–10:00 и 16:30–20:00 (зорьки)", "08:00–13:00 и 
 const _RB_GEAR = 'Целенаправленный любительский лов запрещён (Красная книга РФ). При случайном прилове используйте безбородые крючки для бережного выпуска.';
 const BOT_FISH_CATALOG = [
  [
-  ...["pike","Щука",0,0,0,0,"0,1,8,2,3,4,5,7,6,9,10","01234",8,16,0.5,6,"120032234321"],
+  ...["pike","Щука",0,0,0,0,"0,1,8,2,3,4,5,7,6,9,10","012345",8,16,0.5,6,"120032234321"],
   "щук|щучк|травянк|зубаст|щурогай|щурогайк|шнурок|щука|травянка|щурогайка|карандаш|крокодил|мамка",
   "Спиннинг 7–32 г (воблеры-минноу 90–130 мм твичингом, колебалки, вертушки №3–5), джиг 10–36 г с виброхвостом 4–5 дюймов", 0
  ],
  [
-  ...["perch","Окунь речной",0,0,0,0,"0,1,8,2,3,4,5,7,6","01234",10,18,0.5,6,"222013333322"],
+  ...["perch","Окунь речной",0,0,0,0,"0,1,8,2,3,4,5,7,6","012345",10,18,0.5,6,"222013333322"],
   "окун|окушк|горбач|матросик|полосат|окунь речной|окунь|полосатый|окушок",
   "Микроджиг и нано-джиг (0.5–5 г), отводной поводок, тейл-спиннеры, вертушки №1–3, небольшие крэнки и попперы, поплавочная удочка на червя или.", 0
  ],
@@ -1634,7 +1634,7 @@ const BOT_FISH_CATALOG = [
   "Фидер 3.6–3.9 м, зимняя поплавочная удочка с мотылем", 0
  ],
  [
-  ...["roach","Плотва (Сорога / Чебак)",1,1,0,0,"0,1,8,2,3,4,5,7,6","01234",12,19,1,-2,"223023433222"],
+  ...["roach","Плотва (Сорога / Чебак)",1,1,0,0,"0,1,8,2,3,4,5,7,6","012345",12,19,1,-2,"223023433222"],
   "плотв|сорог|сорожк|чебак|серушк|плотва|сорога|сорожка|плотвичка",
   "Поплавочная удочка (маховая, болонская, матчевая), пикер и фидер, мормышинг и нано-джиг (мормышка 0.2–0.6 г с искусственным мотылём, опарышем.", 1
  ],
@@ -1954,12 +1954,12 @@ const BOT_FISH_CATALOG = [
   "Нано-джиг и мормышинг (XUL спиннинг до 1.5–2 г, мормышка 0.3–0.8 г с подсадкой белого/розового слага Whitebait, Tanta или нимфы в толще воды.", 1
  ],
  [
-  ...["muksun","Муксун",2,1,0,2,"0,1","15",4,12,0,17,"223223433112"],
+  ...["muksun","Муксун",2,1,0,2,"0,1","150",4,12,0,17,"223223433112"],
   "муксун|муксуна|обской|сиг|краснокнижный",
   "Любительский и промысловый вылов в Обь-Иртышском бассейне категорически ЗАПРЕЩЁН.", 0
  ],
  [
-  ...["nelma","Нельма",2,0,0,2,"0,1,4","15",4,12,0,16,"223223433122"],
+  ...["nelma","Нельма",2,0,0,2,"0,1,4","105",4,12,0,16,"223223433122"],
   "нельма|нельмы|нельму|нельма белорыбица сибирская",
   "Любительский вылов в запретных бассейнах (включая Обь-Иртышский и Печорский) ЗАПРЕЩЁН.", 0
  ],
@@ -1974,7 +1974,7 @@ const BOT_FISH_CATALOG = [
   "Сверхлёгкий мормышинг (0.15–0.4 г с микромушкой или кусочком силиконового мотыля), лёгкая маховая поплавочная удочка с поплавком 0.3–0.8 г и.", 0
  ],
  [
-  ...["siberian_sturgeon","Сибирский осётр",4,1,0,2,"0,1,8","152",10,18,0.5,4,"112223433211"],
+  ...["siberian_sturgeon","Сибирский осётр",4,1,0,2,"0,1,8","1052",10,18,0.5,4,"112223433211"],
   "сибирский осетр|осетр сибирск|осетр|сибирский|карыш|коسترя",
   "Вылов дикой популяции категорически ЗАПРЕЩЁН (разрешён только лов товарной рыбы в коммерческих платных прудхозах).", 2
  ],
@@ -2587,62 +2587,49 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
   const bCode = basinCode || detectBasinByCoords(lat, lon);
   if (!Array.isArray(fish.basins) || !fish.basins.includes(bCode)) return false;
   const fid = fish.id;
+  const rSet = radiusWaterTypes instanceof Set
+    ? radiusWaterTypes
+    : (Array.isArray(radiusWaterTypes) ? new Set(radiusWaterTypes) : new Set([waterType]));
   const wNameLower = String(selectedWaterName || '').toLowerCase().trim();
-  const hasExplicitWater = wNameLower.length > 0;
-  const rSet = hasExplicitWater
-    ? new Set([waterType])
-    : (radiusWaterTypes instanceof Set ? radiusWaterTypes : new Set([waterType]));
   const isSeaWater = waterType === 'sea_gulf' || waterType === 'open_sea';
-  const hasBigRiverInRadius = waterType === 'big_river' || (!hasExplicitWater && rSet.has('big_river'));
-  const hasDeepQuarryInRadius = waterType === 'quarry' || (!hasExplicitWater && rSet.has('quarry'));
-  const effCooling = waterType === 'cooling_reservoir' || (!hasExplicitWater && hasCoolingInRadius);
-  const hasSeaInRadius = isSeaWater || (!hasExplicitWater && (isCoastal || rSet.has('sea_gulf') || rSet.has('open_sea')));
-  if (/молод[её]жн/i.test(wNameLower) && (bCode === 'arctic_ob_taz' || lat >= 65.0)) {
-    return ['roach', 'perch', 'gudgeon'].includes(fid);
-  }
-  if (bCode === 'arctic_ob_taz' && lat >= 64.5 && waterType === 'small_river') {
-    if (['rotan', 'loach', 'gudgeon', 'crucian'].includes(fid)) return false;
-  }
-  if (bCode === 'arctic_ob_taz' && lat < 59.0 && waterType === 'tundra_lake' && !/стариц|проток|затон|пойм/i.test(wNameLower)) {
-    if (['burbot', 'ide', 'dace', 'gudgeon', 'white_bream', 'bleak', 'bream', 'zander', 'ruffe'].includes(fid)) return false;
-  }
-  if (bCode === 'arctic_ob_taz' && lat < 60.0 && waterType === 'quarry' && !/вдхр|водохран|пруд/i.test(wNameLower)) {
-    if (['taimen', 'grayling', 'dace', 'gudgeon', 'sterlet', 'siberian_sturgeon', 'nelma', 'muksun', 'chir'].includes(fid)) return false;
-  }
-  const isSochiZone = bCode === 'black_azov' && lat <= 44.65 && lat >= 43.3 && lon >= 38.4 && lon <= 40.6;
-  if (isSochiZone && !isSeaWater) {
-    const isSochiCommercialPond = waterType === 'cooling_reservoir' || waterType === 'tundra_lake' || waterType === 'quarry' ||
-      /серебрян|барановск|форелев|ахштыр|казачий брод|платник|пруд/i.test(wNameLower);
-    if (isSochiCommercialPond) {
-      return ['rainbow_trout', 'carp', 'crucian', 'grass_carp', 'silver_carp', 'channel_catfish', 'catfish', 'russian_sturgeon'].includes(fid);
-    }
-    const isCaucasianStream = waterType === 'small_river' || /мзымта|сочи|шахе|хоста|псоу|аше|псезуапсе|мацеста|кудепста|дагомыс|туапсе|пшада|вулан/i.test(wNameLower);
-    if (isCaucasianStream) {
-      return ['brown_trout', 'trout', 'rainbow_trout', 'chub', 'barbel', 'undermouth', 'shemaya', 'bleak', 'gudgeon', 'goby', 'mullet'].includes(fid);
-    }
-  }
-  const isNorthCaucasusMountainStream = (bCode === 'volga_caspian' || bCode === 'black_azov') &&
-    lat <= 44.3 && lon >= 39.8 && lon <= 48.2 && waterType === 'small_river' &&
-    /теберда|зеленчук|лаба|белая|курждипс|дах|баксан|чегем|черек|малк|ардон|фиагдон|гизельдон|аргун|асса|армхи|андийск|аварск|каракойсу/i.test(wNameLower);
-  if (isNorthCaucasusMountainStream) {
-    return ['brown_trout', 'rainbow_trout', 'chub', 'barbel', 'undermouth', 'gudgeon', 'bleak'].includes(fid);
-  }
+  const hasBigRiverInRadius = waterType === 'big_river' || rSet.has('big_river');
+  const hasLakeOrQuarryInRadius = waterType === 'tundra_lake' || waterType === 'quarry' || rSet.has('tundra_lake') || rSet.has('quarry');
+  const hasDeepQuarryInRadius = waterType === 'quarry' || rSet.has('quarry');
+  const effCooling = waterType === 'cooling_reservoir' || hasCoolingInRadius || rSet.has('cooling_reservoir');
+  const hasSeaInRadius = Boolean(isCoastal || isSeaWater || rSet.has('sea_gulf') || rSet.has('open_sea'));
+
   const fishWaters = Array.isArray(fish.waters) ? fish.waters : ['small_river', 'big_river', 'quarry', 'tundra_lake'];
   let waterMatch = fishWaters.includes(waterType);
   if (isSeaWater && (fish.habitat === 'sea' || fishWaters.includes('sea_gulf') || fishWaters.includes('open_sea'))) {
     waterMatch = true;
   }
-  if (!waterMatch && !isSeaWater && fish.habitat === 'fresh' && !hasExplicitWater) {
+  if (!waterMatch && !isSeaWater && fish.habitat === 'fresh') {
     if (radiusKm >= 120) {
       waterMatch = fishWaters.some(wt => rSet.has(wt));
+    } else {
+      if (waterType === 'small_river' && rSet.has('big_river') && fishWaters.includes('big_river') && !['vendace', 'whitefish', 'broad_whitefish', 'omul'].includes(fid)) {
+        waterMatch = true;
+      }
+      if ((waterType === 'tundra_lake' || waterType === 'quarry') && (rSet.has('small_river') || rSet.has('big_river')) && (fishWaters.includes('small_river') || fishWaters.includes('big_river')) && !['vendace', 'whitefish', 'broad_whitefish', 'omul'].includes(fid)) {
+        waterMatch = true;
+      }
+    }
+  }
+  // Для Каспийских раскатов и морских заливов с реками/лиманами в радиусе 120 км (Астрахань, Лагань, Махачкала, Выборг, Таганрог)
+  if (!waterMatch && isSeaWater && fish.habitat === 'fresh' && radiusKm >= 120) {
+    if ((bCode === 'volga_caspian' || bCode === 'baltic' || (bCode === 'black_azov' && lat >= 45.2)) && fishWaters.some(wt => rSet.has(wt))) {
+      waterMatch = true;
     }
   }
   if (!waterMatch) return false;
+
+  // В открытых морских акваториях Чёрного, Баренцева и Тихого морей отсекаем чисто пресноводных рыб
   if (isSeaWater && ['pike', 'perch', 'roach', 'crucian', 'ide', 'tench', 'dace', 'chub', 'burbot', 'ruffe', 'gudgeon'].includes(fid)) {
     if (bCode === 'black_azov' && (lat <= 45.2 || waterType === 'open_sea')) return false;
     if (bCode === 'barents_white' && waterType === 'open_sea') return false;
     if (bCode === 'pacific_sea' && waterType === 'open_sea') return false;
   }
+
   if (fish.habitat === 'sea' && !isSeaWater) {
     if (!fish.riverEntry && !['smelt', 'navaga', 'flounder', 'starry_flounder', 'mullet', 'goby', 'pink_salmon', 'chum_salmon', 'coho_salmon', 'sockeye_salmon', 'chinook_salmon', 'cherry_salmon', 'kutum', 'omul_arctic', 'herring'].includes(fid)) {
       return false;
@@ -2660,6 +2647,7 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
       }
     }
   }
+
   if (fish.legal === 'introduced') {
     if (['tilapia', 'channel_catfish', 'paddlefish', 'buffalo'].includes(fid)) {
       const isSouthernWarm = lat <= 48.5 && (bCode === 'black_azov' || bCode === 'volga_caspian');
@@ -2675,12 +2663,10 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
       if (waterType !== 'cooling_reservoir' && waterType !== 'quarry' && bCode !== 'pacific_sea') return false;
     }
   }
+
   if (fid === 'char') {
-    if (bCode === 'arctic_ob_taz') {
-      const isPolarUralOrCoast = (lat >= 65.4 && lon <= 68.2) || (lat >= 67.5 && isSeaWater);
-      if (!isPolarUralOrCoast) return false;
-    } else if (bCode === 'yenisei_lena') {
-      if (lat < 66.0) return false; // Таймыр, Путорана, низовья Лены
+    if (bCode === 'arctic_ob_taz' || bCode === 'yenisei_lena') {
+      if (lat < 66.0) return false; // Полярный Урал, Ямал, Гыдан, Таймыр, Путорана, низовья Лены
     } else if (bCode === 'barents_white') {
       if (lat < 64.5) return false; // Кольский п-ов, Северная Карелия, НАО, Полярный Урал
     } else if (bCode === 'nw_karelia') {
@@ -2691,85 +2677,87 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
       return false;
     }
   }
+
   if (fid === 'chir') {
     if (bCode === 'arctic_ob_taz') {
       if (lat < 60.5) return false;
-      if ((waterType === 'small_river' || /молод[её]жн|безымянн/i.test(wNameLower)) && hasExplicitWater && !/пур|таз|надым|обь|собь|сыня|войкар|нгаркато|негито|ямбуто|пякуто|ямылиму/i.test(wNameLower)) {
-        return false;
-      }
     } else if (bCode === 'yenisei_lena') {
       if (lat < 59.5) return false;
     } else if (bCode === 'barents_white') {
-      if (lat < 64.0 || lon < 49.0) return false;
+      if (lat < 64.0 || lon < 49.0) return false; // Бассейн Печоры / НАО
     } else if (bCode === 'pacific_sea') {
-      if (lat < 59.0) return false;
+      if (lat < 59.0) return false; // Анадырь / Колыма / Магадан
     } else {
       return false;
     }
   }
+
   if (fid === 'pizhyan') {
     if (bCode === 'arctic_ob_taz') {
       const isTeletskoye = lat <= 52.3 && lon >= 86.5 && hasDeepQuarryInRadius;
       if (lat < 60.0 && !isTeletskoye) return false;
-      if (/молод[её]жн|безымянн/i.test(wNameLower)) return false;
     } else if (bCode === 'barents_white') {
       if (lat < 63.5 || lon < 44.0) return false;
     }
   }
+
   if (fid === 'peled') {
     if (bCode === 'arctic_ob_taz') {
-      if (lat < 59.2 && waterType !== 'tundra_lake' && waterType !== 'quarry') return false;
-      if (/молод[её]жн|безымянн/i.test(wNameLower)) return false;
+      if (lat < 59.2 && waterType !== 'tundra_lake' && waterType !== 'quarry' && !hasLakeOrQuarryInRadius) return false;
     } else if (bCode === 'volga_caspian') {
       if (waterType !== 'quarry' && waterType !== 'tundra_lake') return false;
       if (lat < 53.5) return false;
     } else if (bCode === 'barents_white') {
-      if (lon < 42.0) return false;
-    } else if (bCode === 'nw_karelia') {
-      return false; // В диких озёрах Карелии и Ладоге/Онеге пелядь не является массовым видом
+      if (lon < 42.0) return false; // Бассейн Печоры и Мезени
     }
   }
+
   if (fid === 'muksun') {
     if (lat < 60.2) return false;
     if (waterType !== 'big_river' && waterType !== 'sea_gulf' && !hasBigRiverInRadius) return false;
   }
+
   if (fid === 'nelma') {
     if (bCode === 'arctic_ob_taz' && lat < 57.5) return false;
     const isKubenskoyeLake = bCode === 'barents_white' && /кубенск/i.test(wNameLower);
     if (bCode === 'barents_white' && !isKubenskoyeLake && (lat < 61.0 || lon < 40.0)) return false;
     if (!isKubenskoyeLake && waterType !== 'big_river' && waterType !== 'sea_gulf' && !hasBigRiverInRadius) return false;
   }
+
   if (fid === 'cisco') {
     if (lat < 61.2) return false;
     if (bCode === 'barents_white' && lon < 47.0) return false;
-    if (bCode === 'arctic_ob_taz' && waterType !== 'big_river' && waterType !== 'sea_gulf' && !hasBigRiverInRadius) return false;
   }
+
   if (fid === 'omul_arctic') {
     if (lat < 65.5) return false;
-    if (bCode === 'barents_white' && lon < 42.0) return false; // На Кольском п-ове арктического омуля нет
+    if (bCode === 'barents_white' && lon < 42.0) return false;
     if (!hasSeaInRadius && waterType !== 'big_river') return false;
   }
+
   if (fid === 'saffron_cod') {
     if (lat < 66.5 || !hasSeaInRadius) return false;
   }
+
   if (fid === 'navaga') {
     if (bCode === 'arctic_ob_taz' && (lat < 66.2 || !hasSeaInRadius)) return false;
     if (bCode === 'barents_white' && !hasSeaInRadius) return false;
   }
+
   if (fid === 'tugun') {
     if (bCode === 'arctic_ob_taz') {
       const isSosvaUral = lat >= 59.0 && lon <= 66.5;
-      const isUpperTazOrTom = lon >= 80.0;
-      if (!isSosvaUral && !isUpperTazOrTom) return false;
+      if (lat < 60.0 && !isSosvaUral) return false;
     } else if (bCode === 'yenisei_lena') {
       if (lat < 55.0) return false;
     } else {
       return false;
     }
   }
+
   if (fid === 'valek') {
     if (bCode === 'arctic_ob_taz') {
-      if (lat < 65.5 || lon > 68.5) return false;
+      if (lat < 65.5 || lon > 68.5) return false; // Горные реки Полярного Урала
     } else if (bCode === 'yenisei_lena') {
       if (lat < 56.0 || lon < 88.0) return false;
     } else if (bCode === 'pacific_sea') {
@@ -2778,11 +2766,12 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
       return false;
     }
   }
+
   if (fid === 'broad_whitefish') {
     if (bCode !== 'nw_karelia' && !(bCode === 'baltic' && lat >= 59.5 && lon >= 28.0)) return false;
-    if (lat < 59.8) return false; // Нет в оз. Ильмень
     if (waterType !== 'quarry' && waterType !== 'sea_gulf' && waterType !== 'big_river' && !hasDeepQuarryInRadius) return false;
   }
+
   if (fid === 'vendace' || fid === 'whitefish') {
     if (bCode === 'arctic_ob_taz') {
       const isUralDeepLakeZone = lat >= 54.5 && lat <= 57.8 && lon >= 59.5 && lon <= 62.0;
@@ -2798,69 +2787,77 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
       if (waterType !== 'quarry' && !(radiusKm >= 120 && hasDeepQuarryInRadius)) return false;
     }
   }
+
   if (fid === 'grayling' || fid === 'taimen') {
-    if (waterType === 'tundra_lake') return false;
+    if (waterType === 'tundra_lake' && lat < 62.0) return false;
     if (bCode === 'arctic_ob_taz') {
       const isUralSlope = lon <= 61.5 || (lat >= 59.0 && lon <= 67.8);
-      const isEastTazOrAltaiTom = lon >= 80.5;
-      if (!isUralSlope && !isEastTazOrAltaiTom) return false;
+      const isNorthTaiga = lat >= 61.2;
+      const isAltaiTom = lon >= 80.5;
+      if (!isUralSlope && !isNorthTaiga && !isAltaiTom) return false;
     } else if (bCode === 'volga_caspian') {
-      if (waterType === 'quarry' && !/павловск|нугуш|юмагузин|широковск/i.test(wNameLower)) return false;
-      if (/бирь|дёма|дема|быстрый танып|чермасан|ашкадар|сюнь|база|шамсутдин|аслыкуль|кандрыкуль/i.test(wNameLower)) return false;
-      const isKamaBashkirUral = (lon >= 56.1 && lat >= 52.2) || (lat >= 57.5 && lon >= 55.5);
+      const isKamaBashkirUral = lon >= 55.2 && lat >= 52.2;
       const isUpperVolgaStream = fid === 'grayling' && lat >= 56.5 && lon <= 37.5 && waterType === 'small_river';
       if (!isKamaBashkirUral && !isUpperVolgaStream) return false;
     }
   }
+
   if (fid === 'lenok') {
-    if (lon < 83.5) return false;
+    if (lon < 83.5) return false; // Алтай, Саяны, Енисей, Байкал, Лена, Амур, ДВ
   }
+
   if (fid === 'brown_trout') {
     if (bCode === 'volga_caspian') {
       const isBashkirUralStream = lon >= 56.0 && lon <= 60.0 && lat >= 52.8 && lat <= 56.5;
       const isCaucasusTerek = lat <= 44.5;
       if (!isBashkirUralStream && !isCaucasusTerek) return false;
     } else if (bCode === 'black_azov') {
-      if (lat > 45.2 && lon > 38.0) return false;
+      if (lat > 45.2 && lon > 38.0) return false; // Горные и предгорные реки Кавказа и Крыма
     } else if (bCode === 'arctic_ob_taz') {
       if (lon > 61.5 || lat > 58.0) return false;
     }
   }
+
   if (fid === 'sterlet') {
     if (waterType !== 'big_river' && !(radiusKm >= 120 && hasBigRiverInRadius)) return false;
-    if (bCode === 'arctic_ob_taz' && (lat >= 66.8 || lon > 70.5)) return false;
+    if (bCode === 'arctic_ob_taz' && lat >= 66.8) return false;
     if (bCode === 'yenisei_lena' && lon >= 98.0) return false;
-    if (bCode === 'barents_white' && (lon < 39.0 || lon > 54.0 || lat > 65.0)) return false;
+    if (bCode === 'barents_white' && (lon < 39.0 || lon > 54.0)) return false;
   }
+
   if (fid === 'siberian_sturgeon') {
-    if (bCode === 'arctic_ob_taz' && lat < 57.8) return false;
     if (waterType !== 'big_river' && waterType !== 'sea_gulf' && bCode !== 'baikal' && !(radiusKm >= 120 && hasBigRiverInRadius)) return false;
   }
+
   if (['vobla', 'kutum', 'white_salmon'].includes(fid)) {
     if (lat > 49.0 || lon < 43.5) return false;
   }
+
   if (['beluga', 'stellate_sturgeon', 'shemaya'].includes(fid)) {
     if (bCode === 'volga_caspian' && lat > 51.0) return false;
   }
+
   if (fid === 'russian_sturgeon') {
-    if (lat > 51.5) return false;
     if (waterType !== 'big_river' && waterType !== 'sea_gulf' && !(radiusKm >= 120 && hasBigRiverInRadius)) return false;
   }
+
   if (fid === 'barbel') {
     if (lat > 53.5) return false;
   }
+
   if (fid === 'zander') {
     if (bCode === 'arctic_ob_taz') {
-      if (lat > 62.5) return false;
+      if (lat > 62.5) return false; // В ЯНАО судака нет
       if (waterType === 'small_river' && radiusKm < 120 && !hasBigRiverInRadius && !hasDeepQuarryInRadius) return false;
     } else if (bCode === 'yenisei_lena') {
-      if (lat > 56.5 || lon > 94.0) return false;
+      if (lat > 56.5 || lon > 94.0) return false; // Красноярское вдхр. / Абакан
     } else if (bCode === 'nw_karelia') {
-      if (lat > 64.5) return false; // В Пяозере и Топозере судака нет
+      if (lat > 64.5) return false;
     } else if (bCode === 'barents_white') {
-      if (lat > 64.8 || lon < 38.5 || lon > 54.0) return false; // Только Сев. Двина, Вычегда, Онега, Лача, Кенозеро, Кубенское
+      if (lat > 64.8 || lon < 38.5 || lon > 54.0) return false; // Сев. Двина, Вычегда, Онега, Лача, Кенозеро, Кубенское
     }
   }
+
   if (fid === 'bream') {
     if (bCode === 'arctic_ob_taz') {
       if (lat > 63.0 && !(waterType === 'big_river' && lon <= 70.0)) return false;
@@ -2870,32 +2867,51 @@ function isSpeciesInGeoRange(fish, lat, lon, basinCode, waterType = 'small_river
       if (lat > 65.2 || lon < 38.5 || lon > 56.0) return false;
     }
   }
+
   if (fid === 'catfish') {
-    if (bCode === 'nw_karelia' && lat > 60.2) return false; // Только р. Волхов, оз. Ильмень, Ловать, Шелонь
+    if (bCode === 'nw_karelia' && lat > 60.2) return false;
   }
+
   if (fid === 'volga_zander') {
     if (bCode === 'baltic' || bCode === 'nw_karelia' || bCode === 'euro_west') return false;
   }
+
   if (fid === 'carp' || fid === 'tench') {
     if (bCode === 'arctic_ob_taz' || bCode === 'yenisei_lena') {
       if (lat > 59.2 && waterType !== 'cooling_reservoir' && !effCooling) return false;
     }
-    if (bCode === 'nw_karelia' && lat > 61.8) return false;
+    if (bCode === 'nw_karelia' && lat > 62.2) return false;
   }
+
   if (['white_bream', 'rudd', 'bleak'].includes(fid)) {
     if (bCode === 'arctic_ob_taz') {
       if (lat > 58.6 || lon > 84.5) return false;
     }
     if (bCode === 'nw_karelia' && lat > 63.0) return false;
   }
+
   if (fid === 'chub' || fid === 'asp') {
     if (bCode === 'arctic_ob_taz') {
       if (lon > 62.2 || lat > 58.2) return false;
     }
-    if (bCode === 'nw_karelia' && lat > 62.0) return false;
+    if (bCode === 'nw_karelia' && lat > 62.2) return false;
   }
+
+  const isCaucasianStream = bCode === 'black_azov' && lat <= 44.65 && lat >= 43.3 && lon >= 38.4 && lon <= 40.5 && (waterType === 'small_river' || /мзымта|сочи|шахе|хоста|псоу/i.test(wNameLower));
+  if (isCaucasianStream && ['pike', 'perch', 'zander', 'bream', 'carp', 'crucian', 'catfish', 'asp', 'tench', 'rudd', 'white_bream', 'silver_carp', 'grass_carp'].includes(fid)) {
+    return false;
+  }
+
   return true;
 }
+
+/**
+ * 4-уровневый детерминированный алгоритм ранжирования видов рыб:
+ * [1. Настройки рыбака (userProfile.targetSpecies, priorityGroup = 3)] ->
+ * [2. Избранное (state.favorites, priorityGroup = 2)] ->
+ * [3. Топ региона / локации (priorityGroup = 1)]
+ * Все уровни работают строго внутри пула видов localAllowedItems, физически обитающих в данном водоёме/локации.
+ */
 function rankSpeciesWithUserPriority(scoredItems, targetSpeciesIds = [], favoriteSpeciesIds = []) {
   if (!Array.isArray(scoredItems) || scoredItems.length === 0) return [];
   const targetSet = new Set(Array.isArray(targetSpeciesIds) ? targetSpeciesIds : []);
@@ -10336,7 +10352,7 @@ export default {
     appName: 'Клёв ПРО 2.0',
     packageName: 'ru.klevpro.app',
     version: WORKER_VERSION,
-    versionCode: 293263,
+    versionCode: 293264,
     buildRevision: '2026.11.23-r259',
     releaseDate: '2026-10-30',
     apkFileName: `klev-pro-v${WORKER_VERSION}.apk`,

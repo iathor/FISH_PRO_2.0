@@ -1,6 +1,6 @@
 /**
  * @file species.js
- * @description Полный ихтиологический атлас РФ (115 видов рыб и водных биоресурсов — Ревизия 2.9.2 r263).
+ * @description Полный ихтиологический атлас РФ (115 видов рыб и водных биоресурсов — Ревизия 2.9.2 r264).
  * Включает научную таксономию (latin, family, scientificNameRu), региональную карту народных названий (folkNamesNote, getLocalizedFishDisplayName),
  * биологические ритмы, правила захода морских и проходных/полупроходных рыб в реки, размеры, приметы и памятку.
  */
@@ -31,7 +31,8 @@ export const FISH_DB = [
       "big_river",
       "quarry",
       "tundra_lake",
-      "cooling_reservoir"
+      "cooling_reservoir",
+      "sea_gulf"
     ],
     "tWaterOpt": [
       8,
@@ -101,7 +102,8 @@ export const FISH_DB = [
       "big_river",
       "quarry",
       "tundra_lake",
-      "cooling_reservoir"
+      "cooling_reservoir",
+      "sea_gulf"
     ],
     "tWaterOpt": [
       10,
@@ -450,7 +452,8 @@ export const FISH_DB = [
       "big_river",
       "quarry",
       "tundra_lake",
-      "cooling_reservoir"
+      "cooling_reservoir",
+      "sea_gulf"
     ],
     "tWaterOpt": [
       12,
@@ -1802,7 +1805,8 @@ export const FISH_DB = [
     ],
     "waters": [
       "big_river",
-      "quarry"
+      "quarry",
+      "small_river"
     ],
     "tWaterOpt": [
       12,
@@ -4476,7 +4480,8 @@ export const FISH_DB = [
     ],
     "waters": [
       "big_river",
-      "sea_gulf"
+      "sea_gulf",
+      "small_river"
     ],
     "tWaterOpt": [
       4,
@@ -4537,6 +4542,7 @@ export const FISH_DB = [
     ],
     "waters": [
       "big_river",
+      "small_river",
       "sea_gulf"
     ],
     "tWaterOpt": [
@@ -4725,6 +4731,7 @@ export const FISH_DB = [
     ],
     "waters": [
       "big_river",
+      "small_river",
       "sea_gulf",
       "quarry"
     ],
@@ -7150,10 +7157,6 @@ export const FISH_DB = [
   }
 ];
 
-/**
- * Возвращает регионально точное русское название вида рыбы с учётом рыбохозяйственного бассейна,
- * субъекта РФ (admin1) и координат точки (lat, lon) — без смешения Плотвы, Сороги, Чебака, Воблы и Тарани.
- */
 export function getLocalizedFishDisplayName(fishOrId, basinCode = '', admin1 = '', lat = null, lon = null) {
   const fish = typeof fishOrId === 'string'
     ? FISH_DB.find(f => f.id === fishOrId)

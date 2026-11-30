@@ -76,8 +76,8 @@ test('3.3 Регулярка шлюз тайлов блокирует чужие
 
 test('3.4 & 4.8 Единый источник версии VERSION (2.9.0 r240) синхронизирован во всех файлах и ссылка на APK валидна', () => {
   assert.equal(verData.version, '2.9.2');
-  assert.equal(verData.revision, 'r263');
-  assert.equal(verData.versionCode, 293263);
+  assert.equal(verData.revision, 'r264');
+  assert.equal(verData.versionCode, 293264);
 
   const vJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const apkVJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apk/apk-version.json'), 'utf8'));
@@ -376,7 +376,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
 
-  assert.equal(verJson.fullVersion, '2.9.2-r263', 'В VERSION должен быть fullVersion 2.9.2-r261');
+  assert.equal(verJson.fullVersion, '2.9.2-r264', 'В VERSION должен быть fullVersion 2.9.2-r261');
   assert.equal(rtSrc, bundleSrc, 'app-runtime.js и js/app.bundle.js должны быть идентичны');
   for (const sym of ['transform-origin:14px 27px;', 'fcWeatherRoadStormCard', 'fcWeatherHourlyWaveCard', '_klevTouchStart', '__KLEV_STARTUP_GPS_SYNCED__']) {
     assert.ok(rtSrc.includes(sym), `В скомпилированном app-runtime.js отсутствует ${sym}`);
@@ -385,7 +385,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   assert.ok(layoutCss.includes('img.leaflet-marker-icon') && idxHtml.includes('img.leaflet-marker-icon'), 'Синий дефолтный img.leaflet-marker-icon должен скрываться на мобильных через CSS');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(idxHtml), 'В index.html не должно быть transform: none для #mapBox');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(kpHtml), 'В kp-control-89.html не должно быть transform: none для #mapBox');
-  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r263"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
+  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.2-r264"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
   assert.ok(stringsXml.includes('Клёв ПРО 2.0'), 'В strings.xml должно быть имя Клёв ПРО 2.0');
   assert.ok(mainJava.includes('compassWanted = true') && mainJava.includes('TYPE_MAGNETIC_FIELD'), 'В MainActivity.java должен быть включён компас с резервом TYPE_MAGNETIC_FIELD');
   assert.ok(wf.includes('/tmp/klev-android-user') && wf.includes('/tmp/klev-android-admin'), 'Workflow должен собирать User и Admin APK в изолированных директориях');
@@ -588,10 +588,10 @@ test('r255: закрытие всех 9 пунктов глубокой инсп
   assert.ok(adminJs.includes('setChatUiState') && adminJs.includes('setChatUiState({ isFullScreenChatOpen: false })'), 'В admin.module.js должен вызываться сеттер setChatUiState');
 
   // 3. Синхронизация buildNumber === 255 и getAppBuildNumber() -> 255
-  assert.equal(verJson.buildNumber, 263, 'buildNumber в version.json должен быть 261');
-  assert.equal(apkVerJson.buildNumber, 263, 'buildNumber в apk/apk-version.json должен быть 261');
-  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 263;') && configJs.includes('"buildNumber": 263'), 'В config.js должен быть APP_BUILD_NUMBER = 259');
-  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+263;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 259');
+  assert.equal(verJson.buildNumber, 264, 'buildNumber в version.json должен быть 261');
+  assert.equal(apkVerJson.buildNumber, 264, 'buildNumber в apk/apk-version.json должен быть 261');
+  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 264;') && configJs.includes('"buildNumber": 264'), 'В config.js должен быть APP_BUILD_NUMBER = 259');
+  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+264;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 259');
   assert.ok(gatewayJava.includes('KlevPro/2.9.2'), 'В LocalGatewayClient.java должен быть User-Agent KlevPro/2.9.2');
 
   // 4. prevUserPos и remMeters <= 25 в geo.module.js
@@ -755,11 +755,11 @@ test('r259: защита ключей GEMINI_CONFIG_V2 / GEMINI_KEYS_VAULT_V2 в
 
   // Побайтовая идентичность корневого воркера и bot/cloudflare-worker-bot.js + синхронизация Android assets/www
   assert.equal(workerJs, botWorkerJs, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
-  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r263";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
-  assert.ok(wwwIdx.includes('2.9.2-r263'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.fullVersion, '2.9.2-r263', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.buildNumber, 263, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 261');
-  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 263;') && wwwCfg.includes('2.9.2-r263'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
+  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r264";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
+  assert.ok(wwwIdx.includes('2.9.2-r264'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.fullVersion, '2.9.2-r264', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.buildNumber, 264, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 261');
+  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 264;') && wwwCfg.includes('2.9.2-r264'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.2-r259 (259)');
 
   // 1. Защита и восстановление всех 3 слотов apiKeys в applyParsedGeminiConfigToStore, syncFreshGeminiConfigFromD1 и persistSystemMeta
   assert.ok(
@@ -866,7 +866,7 @@ test('r259: модульная гео-база data/geo (89 субъектов �
 
   const basinsSrc = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
   assert.ok(basinsSrc.includes('export function rankSpeciesWithUserPriority('), 'В basins.js должен быть 4-уровневый алгоритм rankSpeciesWithUserPriority');
-  assert.ok(basinsSrc.includes('const hasExplicitWater = wNameLower.length > 0;'), 'В basins.js должна быть строгая биотопная изоляция выбранного водоёма');
+  assert.ok(!basinsSrc.includes('const hasExplicitWater = wNameLower.length > 0;'), 'В basins.js не должно быть блокировки hasExplicitWater, ломающей региональную ихтиофауну');
 
   assert.ok(workerSrc.includes('function evaluateBotIceAndSeasonState('), 'В воркере должен быть расчёт ледостава evaluateBotIceAndSeasonState');
   assert.ok(workerSrc.includes('function getBotSeasonalGearText('), 'В воркере должен быть двухсезонный выбор снастей getBotSeasonalGearText');
@@ -876,7 +876,7 @@ test('r259: модульная гео-база data/geo (89 субъектов �
   assert.ok(workerSrc.includes("const _C_PACK = ["), "В воркере гео-база городов должна быть упакована по Варианту А (_C_PACK)");
   assert.ok(workerSrc.includes("const _W_PACK = ["), "В воркере гео-база водоёмов должна быть упакована по Варианту А (_W_PACK)");
   assert.ok(spSrc.includes("Гольян озёрный / речной"), "В species.js должна быть северная локализация Гольян озёрный / речной");
-  assert.ok(basinsSrc.includes("return ['roach', 'perch', 'gudgeon'].includes(fid);"), "В basins.js для оз. Молодёжное должны возвращаться строго плотва (сорога), окунь и гольян");
+  assert.ok(!basinsSrc.includes("return ['roach', 'perch', 'gudgeon'].includes(fid);"), 'В basins.js не должно быть 3-рыбной заглушки для оз. Молодёжное');
   assert.ok(rwSrc.includes("Мишкино (Курганская обл.)") && !rwSrc.includes("Мишкино (Башкортостан)"), "В базе должен остаться рыболовный пгт Мишкино (Курганская обл.) и быть удалено удалённое от водоёмов с. Мишкино (Башкортостан)");
 });
 
@@ -889,8 +889,8 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
   const basinsJs = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
 
   assert.ok(mainJava.includes('webView.clearCache(true);'), 'В MainActivity.java должен вызываться webView.clearCache(true) для сброса HTTP/JS-байткод кэша WebView');
-  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r263_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r263_clean');
-  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r263_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r263_clean');
+  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r264_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r264_clean');
+  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v292_r264_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v292_r264_clean');
   assert.ok(wfYml.includes('find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip"'), 'В build-android-apk.yml должна работать динамическая распаковка любых архивов FISH_PRO_2.0*.zip');
   assert.ok(storeJs.includes('const validSavedFish = FISH_DB.some(') && storeJs.includes('const initPinnedDays ='), 'В store.js должны быть защитные проверки сохраненного состояния');
   assert.ok(basinsJs.includes("filter(item => item && typeof item === 'object'"), 'В basins.js должна быть фильтрация некорректных элементов в rankSpeciesWithUserPriority');
@@ -1105,7 +1105,7 @@ test('r261: Фаза 1 модернизации — вычислительное
   assert.equal(simplified.length, 3);
 
   // 1.1 Compute Bridge & Worker tasks (PING, PARSE_EXTERNAL_TRACK, GRID_ROUTE_A_STAR, BOAT_ROUTE_TRACE)
-  const pingRes = await computeBridge.runComputeTask('PING', { echo: 'r263' });
+  const pingRes = await computeBridge.runComputeTask('PING', { echo: 'r264' });
   assert.equal(pingRes.ok, true);
   assert.equal(pingRes.result.pong, true);
   assert.equal(pingRes.result.wasmActive, true);
@@ -1361,11 +1361,11 @@ test('r262: Фаза 2 модернизации — реактивный пла�
 test('r263: Фаза 3 модернизации — LRU-кэш офлайн-тайлов, идемпотентная очередь синхронизации sync-queue, пакетный загрузчик полной базы РФ в Cloudflare D1 в один прогон и валидация KLEV_PRO_D1_DATABASE_FULL.json', async () => {
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const verRoot = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
-  assert.equal(verJson.fullVersion, '2.9.2-r263');
-  assert.equal(verJson.versionCode, 293263);
-  assert.equal(verJson.buildNumber, 263);
-  assert.equal(verRoot.fullVersion, '2.9.2-r263');
-  assert.equal(verRoot.versionCode, 293263);
+  assert.equal(verJson.fullVersion, '2.9.2-r264');
+  assert.equal(verJson.versionCode, 293264);
+  assert.equal(verJson.buildNumber, 264);
+  assert.equal(verRoot.fullVersion, '2.9.2-r264');
+  assert.equal(verRoot.versionCode, 293264);
 
   function loadEsmModule(relPath, cache = new Map()) {
     const absPath = path.resolve(ROOT, relPath);
@@ -1466,7 +1466,7 @@ test('r263: Фаза 3 модернизации — LRU-кэш офлайн-та
   assert.ok(fs.existsSync(fullDbPath), 'Файл data/KLEV_PRO_D1_DATABASE_FULL.json должен существовать');
   const fullDb = JSON.parse(fs.readFileSync(fullDbPath, 'utf8'));
   assert.equal(fullDb.schema, 'KlevProD1Database_v1');
-  assert.equal(fullDb.version, '2.9.2-r263');
+  assert.equal(fullDb.version, '2.9.2-r264');
   assert.equal(fullDb.regions.length, 89, 'В базе должно быть ровно 89 субъектов РФ');
   assert.equal(fullDb.settlements.length, 2072, 'В базе должно быть ровно 2072 населенных пункта РФ');
   assert.equal(fullDb.waters.length, 1499, 'В базе должно быть ровно 1499 водоемов РФ');
@@ -1650,3 +1650,83 @@ test('r263: Фаза 3 модернизации — LRU-кэш офлайн-та
     'В circle.api.js должна быть интегрирована очередь фоновой синхронизации sync-queue.js'
   );
 });
+
+test('r264: Восстановление эталонной региональной ихтиофауны v2.9.1 по всем 89 субъектам РФ и 11 бассейнам (щука, окунь, сорога, мохтик, язь, налим, ёрш, карась, сырок, щёкур, пыжьян, ряпушка в Новом Уренгое на оз. Молодёжное и р. Седе-Яха)', async () => {
+  function loadEsmModule(relPath, cache = new Map()) {
+    const absPath = path.resolve(ROOT, relPath);
+    if (cache.has(absPath)) return cache.get(absPath);
+    let code = fs.readFileSync(absPath, 'utf8');
+    const dir = path.dirname(absPath);
+    code = code.replace(/(from\s+['"])(\.[^'"]+)(['"])/g, (_m, p1, rel, p3) => {
+      const cleanRel = rel.split('?')[0];
+      const depAbs = path.resolve(dir, cleanRel);
+      const depDataUrl = loadEsmModule(depAbs, cache);
+      return `${p1}${depDataUrl}${p3}`;
+    });
+    const dataUrl = 'data:text/javascript;base64,' + Buffer.from(code, 'utf8').toString('base64');
+    cache.set(absPath, dataUrl);
+    return dataUrl;
+  }
+
+  const cache = new Map();
+  const spMod = await import(loadEsmModule('js/data/species.js', cache));
+  const rwMod = await import(loadEsmModule('js/data/russia-waters.js', cache));
+  const basinsMod = await import(loadEsmModule('js/data/basins.js', cache));
+
+  // 1. Проверка Нового Уренгоя (включая оз. Молодёжное и р. Седе-Яха)
+  const nurLat = 66.0833, nurLon = 76.6833;
+  const nurBasin = basinsMod.detectBasinByCoords(nurLat, nurLon);
+  assert.equal(nurBasin, 'arctic_ob_taz');
+  const nurWaters = rwMod.getNearestRussianWaters(nurLat, nurLon, nurBasin, false, 24, 120);
+  const nurRTypes = new Set(nurWaters.map(w => w.wType));
+  const molodezhnoe = nurWaters.find(w => /молод[её]жн/i.test(w.name)) || { name: 'Молодёжное', wType: 'tundra_lake' };
+  const sedeyaha = nurWaters.find(w => /седе-яха/i.test(w.name)) || { name: 'Седе-Яха', wType: 'small_river' };
+
+  for (const w of [molodezhnoe, sedeyaha]) {
+    const rTypes = new Set([...nurRTypes, w.wType]);
+    const hasCool = w.wType === 'cooling_reservoir' || rTypes.has('cooling_reservoir');
+    const pool120 = spMod.FISH_DB.filter(f =>
+      f.legal !== 'redbook' &&
+      basinsMod.isSpeciesInGeoRange(f, nurLat, nurLon, nurBasin, w.wType, 120, rTypes, false, hasCool, w.name)
+    );
+    const pool50 = spMod.FISH_DB.filter(f =>
+      f.legal !== 'redbook' &&
+      basinsMod.isSpeciesInGeoRange(f, nurLat, nurLon, nurBasin, w.wType, 50, rTypes, false, hasCool, w.name)
+    );
+    assert.ok(pool120.length >= 20, `В Новом Уренгое при выбранном водоёме ${w.name} региональный пул должен включать >= 20 видов (получено ${pool120.length})`);
+    assert.ok(pool50.length >= 18, `В Новом Уренгое при выбранном водоёме ${w.name} 50-км пул должен включать >= 18 видов (получено ${pool50.length})`);
+    const ids120 = pool120.map(f => f.id);
+    for (const reqId of ['pike', 'perch', 'roach', 'dace', 'ide', 'burbot', 'ruffe', 'crucian', 'peled', 'chir', 'pizhyan', 'cisco']) {
+      assert.ok(ids120.includes(reqId), `Вид ${reqId} обязан присутствовать в Новом Уренгое при выбранном водоёме ${w.name}`);
+    }
+  }
+
+  // 2. Проверка региональных названий в ЯНАО (Новый Уренгой)
+  assert.equal(spMod.getLocalizedFishDisplayName('roach', 'arctic_ob_taz', 'Ямало-Ненецкий АО', nurLat, nurLon), 'Плотва сибирская (Сорога)');
+  assert.equal(spMod.getLocalizedFishDisplayName('dace', 'arctic_ob_taz', 'Ямало-Ненецкий АО', nurLat, nurLon), 'Елец сибирский (Мохтик)');
+  assert.equal(spMod.getLocalizedFishDisplayName('peled', 'arctic_ob_taz', 'Ямало-Ненецкий АО', nurLat, nurLon), 'Пелядь (Сырок)');
+  assert.equal(spMod.getLocalizedFishDisplayName('chir', 'arctic_ob_taz', 'Ямало-Ненецкий АО', nurLat, nurLon), 'Чир (Щёкур)');
+  assert.equal(spMod.getLocalizedFishDisplayName('gudgeon', 'arctic_ob_taz', 'Ямало-Ненецкий АО', nurLat, nurLon), 'Гольян озёрный / речной');
+
+  // 3. Проверка всех 89 субъектов РФ — ни в одном регионе и ни на одном водоёме список не должен схлопываться
+  const byAdmin1 = new Map();
+  for (const c of rwMod.RUSSIA_CITIES) {
+    if (!byAdmin1.has(c.admin1)) byAdmin1.set(c.admin1, c);
+  }
+  assert.equal(byAdmin1.size, 89, 'Должны быть охвачены все 89 субъектов РФ');
+  for (const [adm, city] of byAdmin1.entries()) {
+    const bCode = basinsMod.detectBasinByCoords(city.lat, city.lon);
+    const isCoast = basinsMod.isCoastalInBasin(bCode, city.lat, city.lon);
+    const waters = rwMod.getNearestRussianWaters(city.lat, city.lon, bCode, isCoast, 24, 120);
+    const w0 = waters[0] || { name: 'р. Местная', wType: 'small_river' };
+    const rTypes = new Set(waters.map(x => x.wType).concat([w0.wType]));
+    const hasCool = w0.wType === 'cooling_reservoir' || rTypes.has('cooling_reservoir');
+    const isLocalCoastal = Boolean(isCoast || w0.wType.startsWith('sea') || rTypes.has('sea_gulf') || rTypes.has('open_sea'));
+    const pool = spMod.FISH_DB.filter(f =>
+      f.legal !== 'redbook' &&
+      basinsMod.isSpeciesInGeoRange(f, city.lat, city.lon, bCode, w0.wType, 120, rTypes, isLocalCoastal, hasCool, w0.name)
+    );
+    assert.ok(pool.length >= 14, `В субъекте РФ ${adm} (${city.name}, ${w0.name}) должно быть не менее 14 видов рыб (сейчас ${pool.length})`);
+  }
+});
+

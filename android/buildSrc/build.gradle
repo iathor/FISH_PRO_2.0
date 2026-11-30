@@ -1,8 +1,8 @@
-// Автоматическая синхронизация имени APK (v2.9.2-r263, versionCode 293263) через $GITHUB_PATH (без $GITHUB_ENV и без NODE_OPTIONS)
-version = "2.9.2-r263"
+// Автоматическая синхронизация имени APK (v2.9.2-r264, versionCode 293264) через $GITHUB_PATH (без $GITHUB_ENV и без NODE_OPTIONS)
+version = "2.9.2-r264"
 ext {
-    versionCode = 293263
-    versionName = "2.9.2-r263"
+    versionCode = 293264
+    versionName = "2.9.2-r264"
 }
 try {
     def ghPath = System.getenv("GITHUB_PATH")

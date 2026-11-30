@@ -5,19 +5,19 @@
  * выделенная вкладка « Чаты» с отправкой улова, автопривязка и автокопирование ID рыбака FP-XXXXX,
  * закрытый Супер-Админ + управляемая База Администраторов) (Ревизия 2.1.1)
  */
-import { DEFAULT_STATE, getCompatibleMethods, getSeasonalBaitsForContext } from './config.js?v=2.9.2-r263';
-import { storage } from './storage.js?v=2.9.2-r263';
-import { detectBasinByCoords, BASIN_CONFIGS, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../data/basins.js?v=2.9.2-r263';
-import { findNearestRussianSettlement } from '../data/russia-waters.js?v=2.9.2-r263';
-import { FISH_DB } from '../data/species.js?v=2.9.2-r263';
+import { DEFAULT_STATE, getCompatibleMethods, getSeasonalBaitsForContext } from './config.js?v=2.9.2-r264';
+import { storage } from './storage.js?v=2.9.2-r264';
+import { detectBasinByCoords, BASIN_CONFIGS, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../data/basins.js?v=2.9.2-r264';
+import { findNearestRussianSettlement } from '../data/russia-waters.js?v=2.9.2-r264';
+import { FISH_DB } from '../data/species.js?v=2.9.2-r264';
 import {
   sanitizePersistedSessionProfile,
   isOwnerOrAdminProfile
-} from './auth.session.js?v=2.9.2-r263';
+} from './auth.session.js?v=2.9.2-r264';
 import {
   validateStateContract,
   validateSpotContract
-} from './contracts.js?v=2.9.2-r263';
+} from './contracts.js?v=2.9.2-r264';
 function getActiveDaySeasonContext(state, overrideDays = null, overrideDayIdx = null, overrideIceState = null) {
   const rawDays = overrideDays ?? state?.weatherDays;
   const days = Array.isArray(rawDays) ? rawDays : [];
@@ -34,9 +34,9 @@ function pickBestFishForLocationContext(nextState) {
   const basinCode = nextState.basinCode || detectBasinByCoords(lat, lon);
   const waterType = nextState.water || 'small_river';
   const waterName = nextState.selectedWaterName || '';
-  const isCoastal = Boolean(nextState.isCoastal || waterType === 'sea_gulf' || waterType === 'open_sea');
-  const hasCooling = waterType === 'cooling_reservoir';
-  const rTypes = new Set([waterType]);
+  const rTypes = new Set((Array.isArray(nextState.nearbyWaters) ? nextState.nearbyWaters : []).map(w => w?.wType).filter(Boolean).concat([waterType]));
+  const isCoastal = Boolean(nextState.isCoastal || waterType === 'sea_gulf' || waterType === 'open_sea' || rTypes.has('sea_gulf') || rTypes.has('open_sea'));
+  const hasCooling = waterType === 'cooling_reservoir' || rTypes.has('cooling_reservoir');
   const ecoreg = getSpotEcoregion(lat, lon, basinCode, waterType, waterName);
   const sigOrder = ecoreg.signatureSpecies || [];
   const sigMap = new Map(sigOrder.map((id, idx) => [id, idx]));
