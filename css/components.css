@@ -2571,3 +2571,74 @@ details.klev-calm-details .klev-calm-body {
   gap: 10px;
 }
 
+/* ==========================================================================
+   АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r269 — Правила 1–4)
+   ========================================================================== */
+.modal-box {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  overflow: hidden !important;
+}
+.modal-header-grid {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.modal-header-grid .unified-modal-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(13px, 3.8vw, 16px) !important;
+}
+.modal-body,
+.modal-dynamic-body {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-bottom: 12px;
+}
+.modal-sticky-footer {
+  flex-shrink: 0;
+  position: relative;
+  bottom: auto;
+  margin: 12px -16px 0 -16px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border-top: 1.5px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+  z-index: 20;
+}
+.modal-sticky-footer:has(> :only-child) {
+  grid-template-columns: 1fr;
+}
+
+body.debug-grid::after,
+html.debug-grid::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 99999;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(56, 189, 248, 0.14) 0,
+      rgba(56, 189, 248, 0.14) calc((100% - 11 * 8px) / 12),
+      transparent calc((100% - 11 * 8px) / 12),
+      transparent calc(((100% - 11 * 8px) / 12) + 8px)
+    ),
+    linear-gradient(180deg, transparent calc(25% - 1px), rgba(245, 158, 11, 0.45) 25%, transparent calc(25% + 1px)),
+    linear-gradient(180deg, transparent calc(33.33% - 1px), rgba(16, 185, 129, 0.45) 33.33%, transparent calc(33.33% + 1px)),
+    linear-gradient(180deg, transparent calc(50% - 1px), rgba(56, 189, 248, 0.55) 50%, transparent calc(50% + 1px)),
+    linear-gradient(180deg, transparent calc(66.67% - 1px), rgba(16, 185, 129, 0.45) 66.67%, transparent calc(66.67% + 1px)),
+    linear-gradient(180deg, transparent calc(75% - 1px), rgba(245, 158, 11, 0.45) 75%, transparent calc(75% + 1px));
+}
+

@@ -1,16 +1,16 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r268';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r268';
-import { events } from '../../core/events.js?v=2.9.2-r268';
-import { store } from '../../core/store.js?v=2.9.2-r268';
-import { router } from '../../core/router.js?v=2.9.2-r268';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r268';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r268';
-import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r268';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r268';
-import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r268';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r268';
-import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r268';
-import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r268';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r269';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r269';
+import { events } from '../../core/events.js?v=2.9.2-r269';
+import { store } from '../../core/store.js?v=2.9.2-r269';
+import { router } from '../../core/router.js?v=2.9.2-r269';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r269';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r269';
+import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r269';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r269';
+import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r269';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r269';
+import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r269';
+import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r269';
 import {
   openAuthAndBackupModal,
   openNotificationsModal,
@@ -22,11 +22,11 @@ import {
   syncCurrentProfileToCloudIfLoggedIn,
   renderSettingsZoneTabsHtml,
   bindSettingsZoneTabs
-} from '../circle/circle.module.js?v=2.9.2-r268';
-import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r268';
-import { checkForReleaseUpdate, isAndroidWebsiteVisitor, isRuStoreBuild, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r268';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r268';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r268';
+} from '../circle/circle.module.js?v=2.9.2-r269';
+import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r269';
+import { checkForReleaseUpdate, isAndroidWebsiteVisitor, isRuStoreBuild, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r269';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r269';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r269';
 /**
  * Региональные приоритетные виды для каждого бассейна РФ,
  * чтобы самые популярные и характерные для региона виды (например, Елец и Пелядь/Сырок в Новом Уренгое)
@@ -510,40 +510,35 @@ export function openAppParamsModal(onBackToHub = null) {
               <span style="font-size:12px;opacity:0.85;">8 факт. + GPX</span>
             </button>
           </div>
-          <div id="onbModeDescBox" style="padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;line-height:1.38;color:var(--text);">
+          <div id="onbModeDescBox" style="padding:8px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-sm);font-size:12px;line-height:1.35;color:var(--text);">
             ${currentAppMode === 'novice'
-              ? '<b>Новичок:</b> Лаконичный экран «Клюёт / Не клюёт», ТОП-3 активные рыбы и готовая рекомендация по снасти.'
+              ? 'Новичок: сводка клёва, ТОП-3 рыбы и готовая снасть.'
               : (currentAppMode === 'pro'
-                  ? '<b>Профи:</b> Все 8 факторов модели с калибровкой весов, экспорт точек эхолота (.GPX) и статистика за 30 дней.'
-                  : '<b>Рыбак:</b> Почасовой прогноз клёва с архивом погоды, карта водоёмов, справочник рыб, «Круг» и журнал уловов.')}
+                  ? 'Профи: 8 факторов с весами, экспорт .GPX и архив 30 дней.'
+                  : 'Рыбак: почасовой прогноз, карта, атлас 115 рыб, Круг и журнал.')}
           </div>
         </div>
-        <div class="card" style="background:var(--card);padding:10px 12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
+        <div class="card" style="background:var(--card);padding:12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
           <div style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">ТЕМА ОФОРМЛЕНИЯ ЭКРАНА</div>
-          <div class="modal-grid-3" id="onbThemeContainer">
-            <button type="button" class="btn btn-sm ${curTheme === 'auto' ? 'btn-accent' : ''}" data-onb-theme="auto">Авто</button>
-            <button type="button" class="btn btn-sm ${curTheme === 'dark' ? 'btn-accent' : ''}" data-onb-theme="dark">Тёмная</button>
-            <button type="button" class="btn btn-sm ${curTheme === 'light' ? 'btn-accent' : ''}" data-onb-theme="light">Светлая</button>
-            <button type="button" class="btn btn-sm ${curTheme === 'contrast' ? 'btn-accent' : ''}" data-onb-theme="contrast">OLED (Контраст)</button>
+          <div id="onbThemeContainer" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;">
+            <button type="button" class="btn btn-sm ${curTheme === 'auto' ? 'btn-accent' : ''}" data-onb-theme="auto" style="min-height:44px;font-weight:800;">Авто</button>
+            <button type="button" class="btn btn-sm ${curTheme === 'dark' ? 'btn-accent' : ''}" data-onb-theme="dark" style="min-height:44px;font-weight:800;">Тёмная</button>
+            <button type="button" class="btn btn-sm ${curTheme === 'light' ? 'btn-accent' : ''}" data-onb-theme="light" style="min-height:44px;font-weight:800;">Светлая</button>
+            <button type="button" class="btn btn-sm ${curTheme === 'contrast' ? 'btn-accent' : ''}" data-onb-theme="contrast" style="min-height:44px;font-weight:800;">OLED (Контраст)</button>
           </div>
-          <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <div>
-              <div style="font-weight:800;font-size:12px;color:var(--text);">Эффект «Жидкое стекло» (Liquid Glass)</div>
-              <div style="font-size:12px;color:var(--muted);">Объёмное преломление, блики и игра с прозрачностью кнопок и панелей</div>
-            </div>
-            <button type="button" class="btn btn-sm ${s.liquidGlass !== false ? 'btn-good' : ''}" id="onbToggleLiquidGlassBtn" style="min-height:44px;font-weight:800;">
-              ${s.liquidGlass !== false ? 'ВКЛ (Жидкое стекло)' : 'ВЫКЛ (Классический стиль)'}
+          <div style="padding-top:8px;border-top:1px dashed var(--border);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;">
+            <div style="font-weight:800;font-size:12px;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Эффект «Жидкое стекло»</div>
+            <button type="button" class="btn btn-sm ${s.liquidGlass !== false ? 'btn-good' : ''}" id="onbToggleLiquidGlassBtn" style="min-height:44px;min-width:88px;font-weight:800;">
+              ${s.liquidGlass !== false ? 'ВКЛ' : 'ВЫКЛ'}
             </button>
           </div>
         </div>
         <!-- Компактный объединённый блок «Уведомления и Сигналы Круга» -->
-        <div class="card" style="background:var(--card);padding:10px 12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <span style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">УВЕДОМЛЕНИЯ И СИГНАЛЫ КРУГА</span>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm btn-accent" id="appParamsReqSysNotifBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">Включить системные Push</button>
-              <button type="button" class="btn btn-sm" id="appParamsOpenNotifHistoryBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">История сигналов</button>
-            </div>
+        <div class="card" style="background:var(--card);padding:12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+          <div style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">УВЕДОМЛЕНИЯ И СИГНАЛЫ КРУГА</div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;">
+            <button type="button" class="btn btn-sm btn-accent" id="appParamsReqSysNotifBtn" style="min-height:44px;font-size:12px;font-weight:800;">Системные Push</button>
+            <button type="button" class="btn btn-sm" id="appParamsOpenNotifHistoryBtn" style="min-height:44px;font-size:12px;font-weight:800;">История сигналов</button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:6px;font-size:12px;">
             <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;cursor:pointer;">
@@ -644,7 +639,48 @@ export function openAppParamsModal(onBackToHub = null) {
             </div>
           `;
         })()}
-        <div class="card" style="background:var(--card);padding:10px 12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+        ${(() => {
+          let blockedIds = [];
+          let blockedMeta = {};
+          try {
+            const rawIds = localStorage.getItem('klev_blocked_fisher_ids_v1');
+            if (rawIds) {
+              const parsedIds = JSON.parse(rawIds);
+              if (Array.isArray(parsedIds)) blockedIds = parsedIds.map(x => String(x || '').trim()).filter(Boolean);
+            }
+          } catch (_e) {}
+          try {
+            const rawMeta = localStorage.getItem('klev_blocked_fishers_meta_v1');
+            if (rawMeta) {
+              const parsedMeta = JSON.parse(rawMeta);
+              if (parsedMeta && typeof parsedMeta === 'object') blockedMeta = parsedMeta;
+            }
+          } catch (_e) {}
+          const allBlockedKeys = Array.from(new Set([...blockedIds, ...Object.keys(blockedMeta || {})])).filter(Boolean);
+          return `
+            <div class="card" id="appParamsBlockedUsersCard" style="background:var(--card);padding:12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+              <div style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">ЗАБЛОКИРОВАННЫЕ ПОЛЬЗОВАТЕЛИ</div>
+              ${allBlockedKeys.length === 0 ? `
+                <div style="font-size:12px;color:var(--muted);padding:4px 0;">Список заблокированных пуст</div>
+              ` : `
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  ${allBlockedKeys.map(bid => {
+                    const metaRec = blockedMeta[bid];
+                    const callsign = (metaRec && typeof metaRec === 'object' ? (metaRec.callsign || metaRec.name || metaRec.login) : (typeof metaRec === 'string' ? metaRec : '')) || bid;
+                    const labelText = (callsign && callsign !== bid) ? `${callsign} (${bid})` : bid;
+                    return `
+                      <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
+                        <span style="font-size:12px;font-weight:800;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(labelText)}</span>
+                        <button type="button" class="btn btn-sm" data-settings-unblock-id="${escapeHtml(bid)}" style="min-height:36px;padding:4px 10px;font-size:12px;font-weight:800;">Разблокировать</button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          `;
+        })()}
+        <div class="card" style="background:var(--card);padding:12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
           <div style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">ПРОВЕРКА ВЕРСИИ И ПРИЛОЖЕНИЕ</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;">
             ${(isUserAdmin(s) || isCurrentUserBetaTester(s)) ? `<button type="button" class="btn btn-sm" id="onbRefreshWeatherBtn">Обновить погоду</button>` : ''}
@@ -703,11 +739,11 @@ export function openAppParamsModal(onBackToHub = null) {
         });
         const descBox = bodyEl.querySelector('#onbModeDescBox');
         if (descBox) {
-          descBox.innerHTML = currentAppMode === 'novice'
-            ? '<b>Новичок:</b> Лаконичный экран «Клюёт / Не клюёт», ТОП-3 активные рыбы и готовая рекомендация по снасти.'
+          descBox.textContent = currentAppMode === 'novice'
+            ? 'Новичок: сводка клёва, ТОП-3 рыбы и готовая снасть.'
             : (currentAppMode === 'pro'
-                ? '<b>Профи:</b> Все 8 факторов модели с калибровкой весов, экспорт точек эхолота (.GPX) и статистика за 30 дней.'
-                : '<b>Рыбак:</b> Почасовой прогноз клёва с архивом погоды, карта водоёмов, справочник рыб, «Круг» и журнал уловов.');
+                ? 'Профи: 8 факторов с весами, экспорт .GPX и архив 30 дней.'
+                : 'Рыбак: почасовой прогноз, карта, атлас 115 рыб, Круг и журнал.');
         }
         showToast('Режим прогноза сохранён', 'good');
       });
@@ -721,7 +757,40 @@ export function openAppParamsModal(onBackToHub = null) {
       }
       const b = ev.currentTarget;
       b.classList.toggle('btn-good', nextLg);
-      b.textContent = nextLg ? 'ВКЛ (Жидкое стекло)' : 'ВЫКЛ (Классический стиль)';
+      b.textContent = nextLg ? 'ВКЛ' : 'ВЫКЛ';
+    });
+    bodyEl.querySelectorAll('[data-settings-unblock-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = String(btn.getAttribute('data-settings-unblock-id') || '').trim();
+        if (!targetId) return;
+        try {
+          const rawIds = localStorage.getItem('klev_blocked_fisher_ids_v1');
+          if (rawIds) {
+            const arr = JSON.parse(rawIds);
+            if (Array.isArray(arr)) {
+              const nextArr = arr.filter(x => String(x || '').trim() !== targetId);
+              localStorage.setItem('klev_blocked_fisher_ids_v1', JSON.stringify(nextArr));
+            }
+          }
+        } catch (_e) {}
+        try {
+          const rawMeta = localStorage.getItem('klev_blocked_fishers_meta_v1');
+          if (rawMeta) {
+            const obj = JSON.parse(rawMeta);
+            if (obj && typeof obj === 'object') {
+              delete obj[targetId];
+              localStorage.setItem('klev_blocked_fishers_meta_v1', JSON.stringify(obj));
+            }
+          }
+        } catch (_e) {}
+        try {
+          if (typeof window !== 'undefined' && typeof window.__KLEV_UNBLOCK_FISHER__ === 'function') {
+            window.__KLEV_UNBLOCK_FISHER__(targetId);
+          }
+        } catch (_e) {}
+        showToast('Пользователь разблокирован', 'good');
+        renderParamsBody(bodyEl);
+      });
     });
     bodyEl.querySelectorAll('[data-onb-theme]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -937,22 +1006,22 @@ export function openFishingPrefsModal(isEditMode = true, onBackToHub = null) {
               <button type="button" class="btn btn-sm" id="onbClearFishBtn" style="min-height:44px;width:100%;justify-content:center;font-weight:800;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Очистить</button>
             </div>
           </div>
-          <div id="onbSpeciesChips" class="modal-chip-wrap" style="max-height:190px;overflow-y:auto;padding:4px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:6px;">
+          <div id="onbSpeciesChips" class="modal-chip-wrap" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;max-height:200px;overflow-y:auto;padding:4px 0;">
             ${regionalSpecies.map(f => {
               const active = selectedFishes.has(f.id);
-              return `<button type="button" class="w-chip ${active ? 'active' : ''}" data-onb-fish="${f.id}" data-fish-label="${f.name}" style="justify-content:flex-start;min-height:44px;padding:6px 10px;">${active ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> ' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="none" stroke="rgba(251,191,36,0.82)" stroke-width="1.8" stroke-linejoin="round"/></svg> '}${f.name}</button>`;
+              return `<button type="button" class="w-chip ${active ? 'active' : ''}" data-onb-fish="${f.id}" data-fish-label="${f.name}" style="justify-content:flex-start;min-height:44px;padding:6px 10px;">${active ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> ' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="none" stroke="rgba(251,191,36,0.82)" stroke-width="1.8" stroke-linejoin="round"/></svg> '}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${f.name}</span></button>`;
             }).join('')}
           </div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;">
           ${!isEditMode ? `
-            <button type="button" class="btn" id="onbLaterBtn" style="flex:1;min-width:130px;">Заполню позже</button>
+            <button type="button" class="btn" id="onbLaterBtn" style="grid-column:1 / -1;min-height:44px;font-weight:800;">Заполню позже</button>
           ` : ''}
-          <button type="button" class="btn btn-good" id="onbSaveBtn" style="flex:2;width:100%;white-space:normal;line-height:1.25;">
-            Сохранить настройки рыбалки (локация, водоёмы, снасти, рыбы)
+          <button type="button" class="btn btn-good" id="onbSaveBtn" style="min-height:44px;font-weight:800;">
+            Сохранить настройки
           </button>
-          <button type="button" class="btn" id="onbCopyDiagLogBtn" style="flex:1;min-width:160px;">
-            Скопировать лог ошибок
+          <button type="button" class="btn" id="onbCopyDiagLogBtn" style="min-height:44px;font-weight:800;">
+            Лог ошибок
           </button>
         </div>
       </div>
@@ -1013,7 +1082,7 @@ export function openFishingPrefsModal(isEditMode = true, onBackToHub = null) {
       }
       function syncChipStarHtml(btn, isActive) {
         const fname = btn.getAttribute('data-fish-label') || btn.textContent.trim();
-        btn.innerHTML = `${isActive ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> ' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="none" stroke="rgba(251,191,36,0.82)" stroke-width="1.8" stroke-linejoin="round"/></svg> '}${fname}`;
+        btn.innerHTML = `${isActive ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> ' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="none" stroke="rgba(251,191,36,0.82)" stroke-width="1.8" stroke-linejoin="round"/></svg> '}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${fname}</span>`;
       }
       function bindFishChips(container) {
         if (!container) return;
@@ -1121,7 +1190,7 @@ export function openFishingPrefsModal(isEditMode = true, onBackToHub = null) {
         if (speciesContainer) {
           speciesContainer.innerHTML = regionalSpecies.map(f => {
             const active = selectedFishes.has(f.id);
-            return `<button type="button" class="w-chip ${active ? 'active' : ''}" data-onb-fish="${f.id}" data-fish-label="${f.name}" style="justify-content:flex-start;min-height:44px;padding:6px 10px;">${active ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> ' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="none" stroke="rgba(251,191,36,0.82)" stroke-width="1.8" stroke-linejoin="round"/></svg> '}${f.name}</button>`;
+            return `<button type="button" class="w-chip ${active ? 'active' : ''}" data-onb-fish="${f.id}" data-fish-label="${f.name}" style="justify-content:flex-start;min-height:44px;padding:6px 10px;">${active ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> ' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="none" stroke="rgba(251,191,36,0.82)" stroke-width="1.8" stroke-linejoin="round"/></svg> '}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${f.name}</span></button>`;
           }).join('');
           bindFishChips(speciesContainer);
         }

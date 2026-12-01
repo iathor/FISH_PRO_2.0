@@ -2650,3 +2650,31 @@ html[data-scroll-compact="1"]:not([data-arc-map-active="1"]) .bottom-nav {
   .bento-card.bento-weather-card:active,
   .bottom-nav-inner .nav-tab:active { transform: none; }
 }
+
+/* ==========================================================================
+   АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r269):
+   Правила 1–4: CSS Grid + 8pt Spacing, 3-колоночная защита Header,
+   Thumb Zone модальных окон и режим отладки сетки (.debug-grid)
+   ========================================================================== */
+body.debug-grid::after,
+html.debug-grid::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 99999;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(56, 189, 248, 0.14) 0,
+      rgba(56, 189, 248, 0.14) calc((100% - 11 * 8px) / 12),
+      transparent calc((100% - 11 * 8px) / 12),
+      transparent calc(((100% - 11 * 8px) / 12) + 8px)
+    ),
+    linear-gradient(180deg, transparent calc(25% - 1px), rgba(245, 158, 11, 0.45) 25%, transparent calc(25% + 1px)),
+    linear-gradient(180deg, transparent calc(33.33% - 1px), rgba(16, 185, 129, 0.45) 33.33%, transparent calc(33.33% + 1px)),
+    linear-gradient(180deg, transparent calc(50% - 1px), rgba(56, 189, 248, 0.55) 50%, transparent calc(50% + 1px)),
+    linear-gradient(180deg, transparent calc(66.67% - 1px), rgba(16, 185, 129, 0.45) 66.67%, transparent calc(66.67% + 1px)),
+    linear-gradient(180deg, transparent calc(75% - 1px), rgba(245, 158, 11, 0.45) 75%, transparent calc(75% + 1px));
+}
+

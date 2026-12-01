@@ -2,19 +2,19 @@
  * @file admin.module.js
  * @description Изолированный админ-контур (UI консоли Супер-Админа #secAdmin, аудит 7 факторов, управление D1).
  */
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r268';
-import { store } from '../../core/store.js?v=2.9.2-r268';
-import { storage } from '../../core/storage.js?v=2.9.2-r268';
-import { router } from '../../core/router.js?v=2.9.2-r268';
-import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION } from '../../core/config.js?v=2.9.2-r268';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r269';
+import { store } from '../../core/store.js?v=2.9.2-r269';
+import { storage } from '../../core/storage.js?v=2.9.2-r269';
+import { router } from '../../core/router.js?v=2.9.2-r269';
+import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION } from '../../core/config.js?v=2.9.2-r269';
 import {
   BROADCAST_TEXT_SINCE_250,
   BROADCAST_TEXT_SINCE_280,
   RELEASE_NOTES_HISTORY,
   DEFAULT_APK_GITHUB_URL,
   getDifferentialReleaseNotes
-} from '../../data/release-notes.js?v=2.9.2-r268';
-import { openDifferentialUpdatePreviewModal } from '../../core/updater.js?v=2.9.2-r268';
+} from '../../data/release-notes.js?v=2.9.2-r269';
+import { openDifferentialUpdatePreviewModal } from '../../core/updater.js?v=2.9.2-r269';
 import {
   escapeHtml,
   showToast,
@@ -27,11 +27,11 @@ import {
   parsePolicySectionsFromEditableText,
   formatPolicySectionsToEditableText,
   DEFAULT_POLICY_SECTIONS
-} from '../../ui/components.js?v=2.9.2-r268';
-import { RELAY_WORKER_URL, getTelegramUser, openBotChatInTelegram } from '../../core/telegram.js?v=2.9.2-r268';
-import { RUSSIA_CITIES, RUSSIA_WATERS } from '../../data/russia-waters.js?v=2.9.2-r268';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r268';
-import { BASIN_CONFIGS, detectBasinByCoords } from '../../data/basins.js?v=2.9.2-r268';
+} from '../../ui/components.js?v=2.9.2-r269';
+import { RELAY_WORKER_URL, getTelegramUser, openBotChatInTelegram } from '../../core/telegram.js?v=2.9.2-r269';
+import { RUSSIA_CITIES, RUSSIA_WATERS } from '../../data/russia-waters.js?v=2.9.2-r269';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r269';
+import { BASIN_CONFIGS, detectBasinByCoords } from '../../data/basins.js?v=2.9.2-r269';
 import {
   OWNER_BOUND_FISHER_ID,
   OWNER_SECONDARY_FISHER_ID,
@@ -42,7 +42,7 @@ import {
   isOwnerAdmin,
   isOwnerFisherId,
   getServerAdminSessionToken
-} from './admin.auth.js?v=2.9.2-r268';
+} from './admin.auth.js?v=2.9.2-r269';
 import {
   DB_GATEWAY_CATALOG,
   DEFAULT_ADMIN_IDS,
@@ -86,7 +86,7 @@ import {
   syncAdminWhitelistWithCloud,
   syncCurrentProfileToCloudIfLoggedIn,
   workerFetch
-} from '../circle/circle.module.js?v=2.9.2-r268';
+} from '../circle/circle.module.js?v=2.9.2-r269';
 
 const SECURITY_AUDIT_LOCAL_KEY = 'klev_pro_security_audit_v1';
 let _adminSecurityFactorFilter = 'all';
@@ -180,6 +180,113 @@ const ADMIN_METEOINFO_D1_CACHE_KEY = 'klev_pro_admin_meteoinfo_d1_v1';
 const ADMIN_D1_DB_STATUS_CACHE_KEY = 'klev_pro_admin_d1_db_status_v1';
 let _isSyncingMeteoinfoD1 = false;
 let _d1DatabaseStatusCache = null;
+let _adminUgcReportsCache = [];
+let _adminUgcReportsLoading = false;
+let _lastAdminUgcReportsFetchTs = 0;
+
+export async function fetchAdminUgcReports(forceToast = false) {
+  if (_adminUgcReportsLoading && !forceToast) return _adminUgcReportsCache;
+  _adminUgcReportsLoading = true;
+  _lastAdminUgcReportsFetchTs = Date.now();
+  const tok = getActiveAdminToken();
+  try {
+    const res = await workerFetch('/api/admin/ugc-reports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Token': tok || '' },
+      body: JSON.stringify({ adminToken: tok, token: tok })
+    }, 6500, 1).catch(() => null);
+    if (res && res.ok) {
+      const data = await res.json().catch(() => null);
+      if (data && Array.isArray(data.reports)) {
+        _adminUgcReportsCache = data.reports;
+        if (!getAdminRuntimeSnapshot().adminDashboardCache) patchAdminRuntimeSnapshot({ adminDashboardCache: {} });
+        getAdminRuntimeSnapshot().adminDashboardCache.ugcReports = data.reports;
+      }
+    }
+  } catch (_e) {}
+  _adminUgcReportsLoading = false;
+  if (forceToast) {
+    showToast(`Журнал жалоб UGC обновлён (${_adminUgcReportsCache.length})`, 'good');
+  }
+  renderAdminSection();
+  return _adminUgcReportsCache;
+}
+
+function renderAdminUgcReportsSectionHtml(db = {}) {
+  const reports = Array.isArray(db.ugcReports) && db.ugcReports.length > 0
+    ? db.ugcReports
+    : _adminUgcReportsCache;
+  return `
+    <div id="admUgcReportsSection" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:11.5px;color:var(--muted);">Все жалобы пользователей поступают только в эту панель (не в личный чат Админа).</span>
+        <button type="button" class="btn btn-sm btn-accent" id="admRefreshUgcReportsBtn" style="min-height:34px;padding:4px 12px;font-weight:800;">
+          ${_adminUgcReportsLoading ? 'Загрузка...' : 'Обновить жалобы'}
+        </button>
+      </div>
+      ${reports.length === 0 ? `
+        <div style="padding:12px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--border);border-radius:8px;font-size:12px;">
+          Активных жалоб пользователей сейчас нет.
+        </div>
+      ` : `
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:440px;overflow-y:auto;">
+          ${reports.map(r => {
+            const repId = String(r.id || '');
+            const authorId = String(r.author_id || r.authorId || '');
+            const authorName = String(r.author_name || r.authorName || authorId || 'Рыболов');
+            const reporterId = String(r.reporter_id || r.reporterId || 'anon');
+            const reporterName = String(r.reporter_name || r.reporterName || reporterId);
+            const chanId = String(r.channel_id || r.channelId || r.target_type || 'circle');
+            const msgTxt = String(r.message_text || r.messageText || r.reason || '');
+            const st = String(r.status || 'reported');
+            const tsStr = r.created_at ? new Date(Number(r.created_at)).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+            return `
+              <div style="padding:12px;background:var(--panel);border:1px solid ${st === 'reported' ? 'var(--warn)' : 'var(--border)'};border-radius:8px;display:flex;flex-direction:column;gap:8px;font-size:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <div>
+                    <b style="color:var(--warn);">${escapeHtml(authorName)}</b>
+                    <span style="font-family:monospace;color:var(--accent);">(${escapeHtml(authorId || '—')})</span>
+                  </div>
+                  <div style="display:flex;gap:8px;align-items:center;">
+                    <span class="pill ${st === 'reported' ? 'pill-warn' : 'pill-good'}" style="font-size:10px;">${escapeHtml(st)}</span>
+                    <span style="font-size:11px;color:var(--muted);">${escapeHtml(tsStr)}</span>
+                  </div>
+                </div>
+                <div style="padding:8px;background:var(--card);border-left:3px solid var(--accent);border-radius:4px;color:var(--text);word-break:break-word;">
+                  ${escapeHtml(msgTxt || 'Контент без текста')}
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted);">
+                  <span>Канал / Тип: <code>${escapeHtml(chanId)}</code></span>
+                  <span>Заявитель: <b>${escapeHtml(reporterName)}</b> (${escapeHtml(reporterId)})</span>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;">
+                  <button type="button" class="btn btn-sm" data-adm-sanction="warn" data-adm-sanction-fid="${escapeHtml(authorId)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--warn);border-color:rgba(245,158,11,0.45);justify-content:center;">
+                    Предупреждение
+                  </button>
+                  <button type="button" class="btn btn-sm" data-adm-sanction="mute_8h" data-adm-sanction-fid="${escapeHtml(authorId)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--warn);border-color:rgba(245,158,11,0.45);justify-content:center;">
+                    Бан чатов 8 ч
+                  </button>
+                  <button type="button" class="btn btn-sm" data-adm-sanction="mute_24h" data-adm-sanction-fid="${escapeHtml(authorId)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">
+                    Бан чатов 24 ч
+                  </button>
+                  <button type="button" class="btn btn-sm" data-adm-sanction="mute_forever" data-adm-sanction-fid="${escapeHtml(authorId)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">
+                    Бан чатов навсегда
+                  </button>
+                  <button type="button" class="btn btn-sm" data-adm-sanction="guest_restrict" data-adm-sanction-fid="${escapeHtml(authorId)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">
+                    Блок функций (Гость)
+                  </button>
+                  <button type="button" class="btn btn-sm btn-good" data-adm-sanction="clear" data-adm-sanction-fid="${escapeHtml(authorId)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" style="min-height:36px;font-size:11px;font-weight:800;justify-content:center;">
+                    Снять санкции / Закрыть
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
 let _d1UploadProgressState = {
   running: false,
   percent: 0,
@@ -793,6 +900,9 @@ export function renderAdminSection(customContainer = null) {
   if ((!getAdminRuntimeSnapshot().adminDashboardCache || (Date.now() - getAdminRuntimeSnapshot().lastAdminDashboardFetchTs > 2500)) && !getAdminRuntimeSnapshot().adminDashboardLoading && !getAdminRuntimeSnapshot().dbGatewayDiagRunning) {
     fetchSuperAdminDashboardData(false);
   }
+  if ((Date.now() - _lastAdminUgcReportsFetchTs > 12000) && !_adminUgcReportsLoading) {
+    fetchAdminUgcReports(false);
+  }
   const db = getAdminRuntimeSnapshot().adminDashboardCache || {};
   const users = Array.isArray(db.users) ? db.users : [];
   const srvPoints = Array.isArray(db.points) ? db.points : (s.circleItems || []);
@@ -1260,6 +1370,14 @@ export function renderAdminSection(customContainer = null) {
         badgeHtml: `<span class="pill pill-accent" style="font-size:10px;">Ключей: ${keyCount}/3</span>`,
         borderColor: 'var(--accent)',
         bodyHtml: geminiBodyHtml
+      }),
+      renderAdminAccordionCard({
+        id: 'adm_blk_ugc_reports',
+        title: `1.5 Жалобы и модерация чатов (UGC)`,
+        subtitle: `Рассмотрение жалоб и 5 санкций (Предупреждение, Бан 8ч/24ч/навсегда, Режим Гостя)`,
+        badgeHtml: `<span class="pill ${_adminUgcReportsCache.length > 0 ? 'pill-warn' : 'pill-good'}" style="font-size:10px;">Жалоб: ${_adminUgcReportsCache.length}</span>`,
+        borderColor: 'var(--warn)',
+        bodyHtml: renderAdminUgcReportsSectionHtml(db)
       })
     ].join('');
 
@@ -1383,6 +1501,14 @@ export function renderAdminSection(customContainer = null) {
 
     tabContentHtml = [
       renderAdminAccordionCard({
+        id: 'adm_blk_ugc_reports_users',
+        title: `2.0 Жалобы и модерация чатов (UGC)`,
+        subtitle: `Рассмотрение жалоб и 5 санкций по пользователям`,
+        badgeHtml: `<span class="pill ${_adminUgcReportsCache.length > 0 ? 'pill-warn' : 'pill-good'}" style="font-size:10px;">Жалоб: ${_adminUgcReportsCache.length}</span>`,
+        borderColor: 'var(--warn)',
+        bodyHtml: renderAdminUgcReportsSectionHtml(db)
+      }),
+      renderAdminAccordionCard({
         id: 'adm_blk_beta',
         title: `2.1 Бета-тестеры (Фаза 2 и Фаза 3)`,
         subtitle: `Выдача прав доступа по ID рыбака и переключение режимов`,
@@ -1470,6 +1596,14 @@ export function renderAdminSection(customContainer = null) {
     const allChatMsgsCount = Array.isArray(s.chatMessages) ? s.chatMessages.length : 0;
     const unreadChatMsgsCount = Array.isArray(s.chatMessages) ? s.chatMessages.filter(m => m && m.unread).length : 0;
     tabContentHtml = [
+      renderAdminAccordionCard({
+        id: 'adm_blk_ugc_reports_mod',
+        title: `3.0-А Жалобы и модерация чатов (UGC)`,
+        subtitle: `Выделенный интерфейс жалоб и 5 санкций (без засорения личного чата Админа)`,
+        badgeHtml: `<span class="pill ${_adminUgcReportsCache.length > 0 ? 'pill-warn' : 'pill-good'}" style="font-size:10px;">Жалоб: ${_adminUgcReportsCache.length}</span>`,
+        borderColor: 'var(--warn)',
+        bodyHtml: renderAdminUgcReportsSectionHtml(db)
+      }),
       renderAdminAccordionCard({
         id: 'adm_blk_livechats',
         title: `3.0 Чаты, Обращения рыбаков и Личные диалоги`,
@@ -1907,6 +2041,56 @@ function bindAdminSectionEvents(container, users) {
       try {
         await pushBetaRegistryToCloudRelay(getEffectiveBetaTestersList(getAdminRuntimeSnapshot().adminDashboardCache || {}), nextCfg, Array.from(getRemovedBetaTestersSet()));
       } catch (_e2) {}
+    });
+  });
+
+  container.querySelector('#admRefreshUgcReportsBtn')?.addEventListener('click', () => {
+    fetchAdminUgcReports(true);
+  });
+
+  container.querySelectorAll('[data-adm-sanction]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const sanction = btn.getAttribute('data-adm-sanction') || 'warn';
+      const targetFid = String(btn.getAttribute('data-adm-sanction-fid') || '').trim().toUpperCase();
+      const targetName = btn.getAttribute('data-adm-sanction-name') || targetFid;
+      const reportId = btn.getAttribute('data-adm-report-id') || '';
+      const tok = getActiveAdminToken();
+      const labelsMap = {
+        warn: 'Предупреждение отправлено',
+        mute_8h: 'Бан чатов на 8 часов применён',
+        mute_24h: 'Бан чатов на 24 часа применён',
+        mute_forever: 'Бан чатов навсегда применён',
+        guest_restrict: 'Аккаунт переведён в режим Гостя',
+        clear: 'Санкции сняты, жалоба закрыта'
+      };
+      try {
+        const res = await workerFetch('/api/admin/ugc-sanction', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Token': tok || '' },
+          body: JSON.stringify({
+            adminToken: tok,
+            token: tok,
+            fisherId: targetFid,
+            authorName: targetName,
+            sanctionType: sanction,
+            reportId
+          })
+        }, 6500, 1);
+        if (res && res.ok) {
+          const d = await res.json().catch(() => null);
+          if (d && Array.isArray(d.reports)) {
+            _adminUgcReportsCache = d.reports;
+          } else {
+            _adminUgcReportsCache = _adminUgcReportsCache.map(r => r && r.id === reportId ? { ...r, status: sanction === 'clear' ? 'resolved' : `sanction:${sanction}` } : r);
+          }
+          showToast(`${labelsMap[sanction] || 'Санкция применена'}: ${targetName} (${targetFid})`, 'good');
+          renderAdminSection(container);
+          return;
+        }
+      } catch (_e) {}
+      _adminUgcReportsCache = _adminUgcReportsCache.map(r => r && r.id === reportId ? { ...r, status: sanction === 'clear' ? 'resolved' : `sanction:${sanction}` } : r);
+      showToast(`${labelsMap[sanction] || 'Санкция применена'}: ${targetName} (${targetFid})`, 'info');
+      renderAdminSection(container);
     });
   });
 

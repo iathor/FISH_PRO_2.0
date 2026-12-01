@@ -1,6 +1,6 @@
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r268';
-import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r268';
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r268';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r269';
+import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r269';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r269';
 import {
   ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -14,7 +14,7 @@ import {
   parseTrackTimestampMs,
   extractKmlFromKmzBuffer,
   parseTrackFromExternalFileText
-} from './geo.routing.js?v=2.9.2-r268';
+} from './geo.routing.js?v=2.9.2-r269';
 
 export {
   cleanTrackNameFromFileName,
@@ -34,12 +34,12 @@ import {
   _gpsFilterIngest as _gpsFilterIngestImpl,
   computeGpsTelemetryStep,
   handleGpsWatchError
-} from './geo.gps.js?v=2.9.2-r268';
+} from './geo.gps.js?v=2.9.2-r269';
 import {
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
   prepareOverlayMarkerLists
-} from './geo.overlays.js?v=2.9.2-r268';
+} from './geo.overlays.js?v=2.9.2-r269';
 import {
   TRACK_START_PROXIMITY_METERS,
   ROUTE_FINISH_ARRIVAL_METERS,
@@ -48,7 +48,7 @@ import {
   computeCrossTrackDeviationMeters,
   buildReversedTrackPayload,
   computeActiveGuidanceTelemetry
-} from './geo.nav-guidance.js?v=2.9.2-r268';
+} from './geo.nav-guidance.js?v=2.9.2-r269';
 import {
   lonLatToTileXY,
   tileXYToBoundsLatLon,
@@ -56,7 +56,7 @@ import {
   enumerateOfflinePackTileCoords,
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
-} from './geo.offline-tiles.js?v=2.9.2-r268';
+} from './geo.offline-tiles.js?v=2.9.2-r269';
 
 export {
   TRACK_START_PROXIMITY_METERS,
@@ -73,14 +73,14 @@ export {
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
 };
-import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r268';
-import { router } from '../../core/router.js?v=2.9.2-r268';
-import { store } from '../../core/store.js?v=2.9.2-r268';
-import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r268';
-import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r268';
-import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r268';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r268';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r268';
+import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r269';
+import { router } from '../../core/router.js?v=2.9.2-r269';
+import { store } from '../../core/store.js?v=2.9.2-r269';
+import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r269';
+import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r269';
+import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r269';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r269';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r269';
 import {
   RUSSIA_CITIES,
   RUSSIA_WATERS,
@@ -88,10 +88,10 @@ import {
   getNearestRussianSettlements,
   getNearestRussianWaters,
   getWaterTypeShortTag
-} from '../../data/russia-waters.js?v=2.9.2-r268';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r268';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r268';
-import { routeBoatRobust } from './boat-router.js?v=2.9.2-r268';
+} from '../../data/russia-waters.js?v=2.9.2-r269';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r269';
+import { routeOnGrid } from './grid-router.js?v=2.9.2-r269';
+import { routeBoatRobust } from './boat-router.js?v=2.9.2-r269';
 import {
   isVoiceGuidanceScreenEnabled,
   isVoiceGuidanceBackgroundEnabled,
@@ -103,7 +103,7 @@ import {
   formatSpokenRouteDistanceRu as _ttsFormatSpokenRouteDistanceRu,
   _normalizeDistanceTokensForSpeechRu,
   speakRouteGuidanceRu
-} from './geo.tts.js?v=2.9.2-r268';
+} from './geo.tts.js?v=2.9.2-r269';
 import {
   COMPASS_DEADBAND_DEG,
   COMPASS_ROT_DEADBAND_DEG,
@@ -116,11 +116,11 @@ import {
   computeMapRotationStep,
   stabilizeOverlayElement,
   stabilizeMapOverlaysInBox
-} from './geo.compass.js?v=2.9.2-r268';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r268';
-import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r268';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r268';
-import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r268';
+} from './geo.compass.js?v=2.9.2-r269';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r269';
+import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r269';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r269';
+import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r269';
 // ============================================================================
 // АВТОНОМНОЕ ЯДРО, РЕПРОЕКТОР EPSG:3395 И ИНСПЕКТОР ПРОВЕРКИ ОФЛАЙН-КАРТ (ФАЗА 1 • v2)
 // Хранение в формате инлайн-DataURL (100% сохранность после перезапуска Android WebView)
@@ -6697,46 +6697,35 @@ export function openPhase3RoutesModal(container = null) {
     bodyEl.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--fs-sm);">
         <!-- Контроль спутников GPS/ГЛОНАСС перед стартом и во время движения -->
-        <div style="padding:10px 12px;background:var(--card);border:1.5px solid ${isStrongLock ? 'var(--good)' : 'var(--warn)'};border-radius:var(--r-sm);display:flex;flex-direction:column;gap:6px;">
+        <div style="padding:12px;background:var(--card);border:1.5px solid ${isStrongLock ? 'var(--good)' : 'var(--warn)'};border-radius:var(--r-sm);display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <span style="font-weight:900;font-size:12.5px;color:${isStrongLock ? 'var(--good)' : 'var(--warn)'};">
-              Спутники GPS / ГЛОНАСС: ${ _liveGpsFix.hasRealFix ? `${satsUsed} в работе (видно ${satsVis})` : 'Поиск спутников...' }
+              Спутники GPS / ГЛОНАСС: ${ _liveGpsFix.hasRealFix ? `${satsUsed} (видно ${satsVis})` : 'Поиск спутников...' }
             </span>
             <span class="pill ${isStrongLock ? 'pill-good' : 'pill-warn'}" style="font-size:12px;font-weight:800;">
               ${ gpsAcc !== null ? `Точность ±${gpsAcc} м` : 'Ожидание сигнала' }
             </span>
           </div>
-          <div style="font-size:12px;color:var(--muted);line-height:1.38;">
-            ${ isStrongLock
-              ? `Уверенный захват (${satsUsed} спутников, ±${gpsAcc} м): ваши точные координаты (${_liveGpsFix.lat.toFixed(5)}°N, ${_liveGpsFix.lon.toFixed(5)}°E) готовы к записи пути с точностью до метра.`
-              : `Для точной записи маршрута рекомендуется связь с 8–12 спутниками (сейчас: ${satsUsed}, погрешность ${gpsAcc !== null ? '±' + gpsAcc + ' м' : 'не определена'}). Нажмите «Обновить захват GPS» на открытом воздухе перед стартом.` }
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px dashed var(--border);">
-<span>Запись точного трека GPS (шаг от 0.8 м, без притягивания к дорогам)</span>
-            <button type="button" class="btn btn-sm" id="p3RefreshGpsLockBtn" style="min-height:28px;padding:2px 9px;font-size:12px;font-weight:800;">
-              Обновить захват GPS
-            </button>
-          </div>
+          <button type="button" class="btn btn-sm" id="p3RefreshGpsLockBtn" style="width:100%;min-height:36px;padding:6px 12px;font-size:12px;font-weight:800;">
+            Обновить захват GPS
+          </button>
         </div>
 
         ${_weakSignalConfirmPending ? `
-          <div style="padding:11px 12px;background:rgba(239,68,68,0.14);border:1.5px solid var(--bad);border-radius:var(--r-sm);display:flex;flex-direction:column;gap:8px;">
+          <div style="padding:12px;background:rgba(239,68,68,0.14);border:1.5px solid var(--bad);border-radius:var(--r-sm);display:flex;flex-direction:column;gap:8px;">
             <div style="font-weight:900;color:var(--bad);font-size:13px;">
               Внимание: слабая связь со спутниками (${satsUsed} спутн., точность ${gpsAcc !== null ? '±' + gpsAcc + ' м' : 'низкая'})!
             </div>
-            <div style="font-size:12px;color:var(--text);line-height:1.4;">
-              Для чистой записи тропы без скачков требуется минимум 8–12 спутников и точность до ±15 м. При слабом сигнале маршрут может записаться некорректно.
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <button type="button" class="btn btn-sm btn-good" id="p3WaitGoodSatellitesBtn" style="min-height:36px;font-weight:800;">Ждать 8–12 спутников</button>
-              <button type="button" class="btn btn-sm" id="p3ForceStartWeakGpsBtn" style="min-height:36px;font-weight:800;color:var(--warn);border-color:var(--warn);">Начать принудительно</button>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;">
+              <button type="button" class="btn btn-sm btn-good" id="p3WaitGoodSatellitesBtn" style="min-height:44px;font-weight:800;">Ждать 8–12 спутников</button>
+              <button type="button" class="btn btn-sm" id="p3ForceStartWeakGpsBtn" style="min-height:44px;font-weight:800;color:var(--warn);border-color:var(--warn);">Начать принудительно</button>
             </div>
           </div>
         ` : ''}
 
         <!-- Основная панель управления маршрутом и возвратом -->
-        <div style="padding:12px;background:${trk?.returnMode === 'lost_emergency' ? 'rgba(239,68,68,0.18)' : 'rgba(245,158,11,0.10)'};border:1.5px solid ${trk?.returnMode === 'lost_emergency' ? 'var(--bad)' : 'var(--warn)'};border-radius:var(--r-sm);">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <div style="padding:12px;background:${trk?.returnMode === 'lost_emergency' ? 'rgba(239,68,68,0.18)' : 'rgba(245,158,11,0.10)'};border:1.5px solid ${trk?.returnMode === 'lost_emergency' ? 'var(--bad)' : 'var(--warn)'};border-radius:var(--r-sm);display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <span style="font-weight:900;font-size:14px;color:${trk?.returnMode === 'lost_emergency' ? 'var(--bad)' : 'var(--warn)'};">
               ${trk?.returnMode === 'lost_emergency' ? 'АКТИВЕН РЕЖИМ «Я ПОТЕРЯЛСЯ — ВОЗВРАТ К СТАРТУ»' : 'Запись маршрута в фоне и возврат по следу'}
             </span>
@@ -6745,12 +6734,12 @@ export function openPhase3RoutesModal(container = null) {
             </span>
           </div>
           ${isRet && navState && navState.offTrackMeters > 20 ? `
-            <div style="margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(239,68,68,0.22);border:1.5px solid #ef4444;color:#fca5a5;font-size:12px;font-weight:900;">
+            <div style="padding:8px 12px;border-radius:8px;background:rgba(239,68,68,0.22);border:1.5px solid #ef4444;color:#fca5a5;font-size:12px;font-weight:900;">
               ОТКЛОНЕНИЕ ОТ МАРШРУТА: ${navState.offTrackMeters} м! Вернитесь к линии тропы (азимут: ${navState.bearingDeg}°).
             </div>
           ` : ''}
           ${trk ? `
-            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0;padding:8px;background:var(--card);border:1px solid var(--border);border-radius:8px;text-align:center;">
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;background:var(--card);border:1px solid var(--border);border-radius:8px;text-align:center;">
               <div>
                 <div style="font-size:12px;color:var(--muted);">${isRet ? 'ДЛИНА ТРОПЫ' : 'ПРОЙДЕНО'}</div>
                 <div style="font-weight:900;font-size:13px;color:var(--accent);">${formatExactRouteDistanceRu(trk.recordedDistKm || trk.totalDistKm || 0, 10)}</div>
@@ -6764,26 +6753,22 @@ export function openPhase3RoutesModal(container = null) {
                 <div style="font-weight:900;font-size:13px;color:var(--warn);">${bearingToStart}° (${compassToStart.split(' ')[0]})</div>
               </div>
             </div>
-            <div style="font-size:12px;color:var(--text);margin-bottom:8px;">
+            <div style="font-size:12px;color:var(--text);">
               Точка старта: <b>${escapeHtml(trk.startLabel)}</b> • Точек следа: <b>${trk.points.length}</b> ${isRet ? `• Отклонение от тропы: <b>${navState?.offTrackMeters || 0} м</b>` : ''}
             </div>
-          ` : `
-            <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
-              Нажмите «Начать запись пути» — старт зафиксируется строго в вашем текущем GPS-местоположении (0 м), а при возврате приложение проведёт вас обратно по записанным точкам с сигналом при сходе с тропы.
-            </div>
-          `}
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+          ` : ''}
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;">
             ${!trk ? `
-              <button type="button" class="btn btn-good" id="p3StartTrackBtn" style="min-height:42px;font-weight:900;">Начать запись пути</button>
-              <button type="button" class="btn" id="p3LostEmergencyBtn" style="min-height:42px;font-weight:900;background:#ef4444;border-color:#ef4444;color:#fff;">Я ПОТЕРЯЛСЯ (Назад)</button>
+              <button type="button" class="btn btn-good" id="p3StartTrackBtn" style="min-height:44px;font-weight:900;">Начать запись пути</button>
+              <button type="button" class="btn" id="p3LostEmergencyBtn" style="min-height:44px;font-weight:900;background:#ef4444;border-color:#ef4444;color:#fff;">Я ПОТЕРЯЛСЯ (Назад)</button>
             ` : `
-              <button type="button" class="btn ${isRet ? 'btn-good' : 'btn-accent'}" id="p3ReturnByTrackBtn" style="min-height:42px;font-weight:900;">
+              <button type="button" class="btn ${isRet ? 'btn-good' : 'btn-accent'}" id="p3ReturnByTrackBtn" style="min-height:44px;font-weight:900;">
                 ${isRet ? 'Ведение назад активно' : 'Вести назад по тропе'}
               </button>
-              <button type="button" class="btn" id="p3LostEmergencyBtn" style="min-height:42px;font-weight:900;background:#ef4444;border-color:#ef4444;color:#fff;">
+              <button type="button" class="btn" id="p3LostEmergencyBtn" style="min-height:44px;font-weight:900;background:#ef4444;border-color:#ef4444;color:#fff;">
                 Я ПОТЕРЯЛСЯ (Курс)
               </button>
-              <button type="button" class="btn btn-sm" id="p3StopSaveTrackBtn" style="grid-column:1 / -1;min-height:38px;font-weight:800;">
+              <button type="button" class="btn btn-sm" id="p3StopSaveTrackBtn" style="grid-column:1 / -1;min-height:44px;font-weight:800;">
                 ${isRet && trk.alreadySaved
                   ? 'Завершить ведение по маршруту'
                   : `Завершить и сохранить маршрут (${formatExactRouteDistanceRu(trk.recordedDistKm || trk.totalDistKm || 0, 10)})`}
@@ -10806,64 +10791,33 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
       pTitle = `Точки на карте (${totalMapPoints})`;
       const allPlaqueItems = Array.isArray(mapCounts.allPlaqueItems) ? mapCounts.allPlaqueItems : (mapCounts.uniqueSpots || []);
       // Подсчёт catCounts[u.catKey]++ и фильтрация точек выполняются через prepareOverlayMarkerLists(mapCounts, visibleMapLayers)
-      const { allCatsList, selCats, catCounts, filteredSpotItems } = prepareOverlayMarkerLists(
+      const { allCatsList, selCats, catCounts } = prepareOverlayMarkerLists(
         { ...mapCounts, allPlaqueItems },
         visibleMapLayers
       );
       const offStyle = 'opacity:0.42;border-style:dashed;';
-      const userPosForDist = getTrueUserGpsCoords(s);
       pBody = `
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;">
-            <button type="button" class="btn btn-sm ${visibleMapLayers.mySpots ? 'btn-accent' : ''}" data-arc-filter-src="mySpots" style="min-height:34px;font-size:12px;font-weight:800;${visibleMapLayers.mySpots ? '' : offStyle}">Ориентиры (${mapCounts.thematicCount})</button>
-            <button type="button" class="btn btn-sm ${visibleMapLayers.circleBlur ? 'btn-accent' : ''}" data-arc-filter-src="circleBlur" style="min-height:34px;font-size:12px;font-weight:800;${visibleMapLayers.circleBlur ? '' : offStyle}">Круг (${mapCounts.circleBlurCount})</button>
-            <button type="button" class="btn btn-sm ${visibleMapLayers.crewExact ? 'btn-accent' : ''}" data-arc-filter-src="crewExact" style="min-height:34px;font-size:12px;font-weight:800;${visibleMapLayers.crewExact ? '' : offStyle}">Экипаж (${mapCounts.crewExactCount})</button>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
+            <button type="button" class="btn btn-sm ${visibleMapLayers.mySpots ? 'btn-accent' : ''}" data-arc-filter-src="mySpots" style="min-height:44px;font-size:12px;font-weight:800;${visibleMapLayers.mySpots ? '' : offStyle}">Ориентиры (${mapCounts.thematicCount})</button>
+            <button type="button" class="btn btn-sm ${visibleMapLayers.circleBlur ? 'btn-accent' : ''}" data-arc-filter-src="circleBlur" style="min-height:44px;font-size:12px;font-weight:800;${visibleMapLayers.circleBlur ? '' : offStyle}">Круг (${mapCounts.circleBlurCount})</button>
+            <button type="button" class="btn btn-sm ${visibleMapLayers.crewExact ? 'btn-accent' : ''}" data-arc-filter-src="crewExact" style="min-height:44px;font-size:12px;font-weight:800;${visibleMapLayers.crewExact ? '' : offStyle}">Экипаж (${mapCounts.crewExactCount})</button>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;">
-            <button type="button" class="btn btn-sm ${visibleMapLayers.showMine ? 'btn-good' : ''}" data-arc-filter-own="mine" style="min-height:34px;font-size:12px;font-weight:800;${visibleMapLayers.showMine ? '' : offStyle}">Мои (${mapCounts.mineMapCount})</button>
-            <button type="button" class="btn btn-sm ${visibleMapLayers.showForeign ? 'btn-accent' : ''}" data-arc-filter-own="foreign" style="min-height:34px;font-size:12px;font-weight:800;${visibleMapLayers.showForeign ? '' : offStyle}">Чужие (${mapCounts.foreignMapCount})</button>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;">
+            <button type="button" class="btn btn-sm ${visibleMapLayers.showMine ? 'btn-good' : ''}" data-arc-filter-own="mine" style="min-height:44px;font-size:12px;font-weight:800;${visibleMapLayers.showMine ? '' : offStyle}">Мои (${mapCounts.mineMapCount})</button>
+            <button type="button" class="btn btn-sm ${visibleMapLayers.showForeign ? 'btn-accent' : ''}" data-arc-filter-own="foreign" style="min-height:44px;font-size:12px;font-weight:800;${visibleMapLayers.showForeign ? '' : offStyle}">Чужие (${mapCounts.foreignMapCount})</button>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;">
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
             ${allCatsList.map(cat => {
               const isCatOn = selCats.has(cat.id);
               const cnt = catCounts[cat.id] || 0;
               return `
-                <button type="button" class="btn btn-sm ${isCatOn ? 'btn-accent' : ''}" data-arc-filter-cat="${cat.id}" style="min-height:34px;font-size:12px;font-weight:800;gap:4px;${isCatOn ? '' : offStyle}">
-                  ${cat.icon} <span>${escapeHtml(cat.short)}${cnt > 0 ? ` (${cnt})` : ''}</span>
+                <button type="button" class="btn btn-sm ${isCatOn ? 'btn-accent' : ''}" data-arc-filter-cat="${cat.id}" style="min-height:44px;font-size:12px;font-weight:800;gap:4px;${isCatOn ? '' : offStyle}">
+                  ${cat.icon} <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(cat.short)}${cnt > 0 ? ` (${cnt})` : ''}</span>
                 </button>
               `;
             }).join('')}
           </div>
-          ${filteredSpotItems.length > 0 ? `
-            <div style="display:flex;flex-direction:column;gap:5px;padding-top:6px;border-top:1px solid rgba(125,211,252,0.2);max-height:175px;overflow-y:auto;">
-              ${filteredSpotItems.slice(0, 35).map(u => {
-                const catObj = SPOT_CATEGORIES[u.catKey] || SPOT_CATEGORIES.bite;
-                const spTitle = (u.source === 'saved' || u.source === 'catch') ? (u.raw?.name || 'Точка') : (u.raw?.wn || u.raw?.fn || u.raw?.lb || 'Точка');
-                const rawMeta = String(u.raw?.metaSummary || u.raw?.nt || (Number(u.raw?.depth || u.raw?.dp) > 0 ? `Глубина ~${Number(u.raw?.depth || u.raw?.dp)} м` : catObj.short)).trim();
-                const distKm = calcHaversineKm(userPosForDist.lat, userPosForDist.lon, u.lat, u.lon);
-                const distLbl = formatExactRouteDistanceRu(distKm);
-                const coordsLbl = `${Number(u.lat).toFixed(4)}°N, ${Number(u.lon).toFixed(4)}°E`;
-                return `
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
-                    <button type="button" data-load-spot="${escapeHtml(u.id)}" data-load-spot-lat="${u.lat}" data-load-spot-lon="${u.lon}" style="background:none;border:none;color:var(--text);text-align:left;cursor:pointer;flex:1;display:flex;flex-direction:column;gap:2px;min-width:0;">
-                      <div style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:12px;">
-                        ${catObj.icon} <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(spTitle)}</span>
-                        <span class="code-tag" style="margin-left:auto;font-size:12px;padding:1px 6px;">${escapeHtml(distLbl)}</span>
-                      </div>
-                      <div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                        ${escapeHtml(catObj.short)}${rawMeta && rawMeta !== catObj.short ? ` • ${escapeHtml(rawMeta)}` : ''} • ${coordsLbl}
-                      </div>
-                    </button>
-                    ${u.source === 'saved' ? `<button type="button" data-del-spot="${escapeHtml(u.id)}" style="background:none;border:none;color:var(--bad);cursor:pointer;padding:2px 6px;font-weight:900;">&times;</button>` : ''}
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          ` : `
-            <div style="font-size:12px;color:var(--muted);text-align:center;padding:4px 0;">
-              Нет точек для выбранных категорий (нажмите на категорию выше для отображения)
-            </div>
-          `}
         </div>
       `;
     } else if (_arcExpandedPlaqueId === '8.4') {

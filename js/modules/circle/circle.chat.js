@@ -2,19 +2,19 @@
  * @file circle.chat.js
  * @description Изолированная отрисовка каналов и сообщений чата (#klevFullScreenChatOverlay) с обязательным экранированием escapeHtml().
  */
-import { store } from '../../core/store.js?v=2.9.2-r268';
-import { storage } from '../../core/storage.js?v=2.9.2-r268';
-import { router } from '../../core/router.js?v=2.9.2-r268';
-import { escapeHtml } from '../../ui/components.js?v=2.9.2-r268';
-import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r268';
-import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r268';
+import { store } from '../../core/store.js?v=2.9.2-r269';
+import { storage } from '../../core/storage.js?v=2.9.2-r269';
+import { router } from '../../core/router.js?v=2.9.2-r269';
+import { escapeHtml } from '../../ui/components.js?v=2.9.2-r269';
+import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r269';
+import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r269';
 import {
   OWNER_BOUND_FISHER_ID,
   OWNER_SECONDARY_FISHER_ID,
   isAdminContourActive,
   isOwnerFisherId
-} from '../admin/admin.auth.js?v=2.9.2-r268';
-import { canUserAccessCrewItem } from './circle.ownership.js?v=2.9.2-r268';
+} from '../admin/admin.auth.js?v=2.9.2-r269';
+import { canUserAccessCrewItem } from './circle.ownership.js?v=2.9.2-r269';
 import {
   RUSSIA_REGIONS_DIRECTORY,
   CHAT_MSG_EDIT_MAX_AGE_MS,
@@ -36,8 +36,9 @@ import {
   getRelaySyncRuntimeRefs,
   getBlockedFisherIds,
   getReportedUgcIds,
+  getCrewKickedIdsForCrew,
   bindChatViewEvents
-} from './circle.module.js?v=2.9.2-r268';
+} from './circle.module.js?v=2.9.2-r269';
 
 /**
  * Форматирует безопасный заголовок собеседника с обязательным экранированием escapeHtml().
@@ -168,14 +169,14 @@ export function renderChatsSubView(s, ident, visibleCrews) {
   const adminSnap = getAdminRuntimeSnapshot();
   const adminDashboardCache = adminSnap?.adminDashboardCache;
   return `
-    <div style="display:flex;flex-direction:column;gap:10px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 12px;background:var(--card);border:1px solid ${ident.isRegistered ? 'var(--border)' : 'var(--warn)'};border-radius:var(--r-sm);">
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--card);border:1px solid ${ident.isRegistered ? 'var(--border)' : 'var(--warn)'};border-radius:var(--r-sm);">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span style="font-size:var(--fs-xs);color:${ident.isRegistered ? 'var(--good)' : 'var(--warn)'};font-weight:800;">
             ${ident.isRegistered ? `Профиль: ${escapeHtml(ident.callsign)}` : 'Гостевой режим (для отправки сообщений войдите в профиль)'}
           </span>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn btn-sm btn-accent" id="chatAddThematicSpotBtn" title="Добавить слип или точку на карту">
             <svg class="k-svg" style="width:15px;height:15px;"><use href="#point-slip"></use></svg>
             <span>Добавить слип</span>
@@ -193,22 +194,22 @@ export function renderChatsSubView(s, ident, visibleCrews) {
         getRegionNameByCode(curRegCode);
         const sortedRegions = [...RUSSIA_REGIONS_DIRECTORY].sort((a, b) => (a.code === curRegCode ? -1 : (b.code === curRegCode ? 1 : a.code.localeCompare(b.code))));
         return `
-      <div class="bento-card" style="padding:10px 12px;border:1.5px solid var(--accent);display:flex;flex-direction:column;gap:8px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+      <div class="bento-card" style="padding:12px;border:1.5px solid var(--accent);display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
             <div style="font-weight:900;font-size:13.5px;color:var(--text);">Общие региональные чаты рыбаков РФ</div>
           </div>
-          <button type="button" class="btn btn-sm btn-good" data-open-regional-chat="REG-${escapeHtml(curRegCode)}" style="min-height:34px;font-weight:900;">
+          <button type="button" class="btn btn-sm btn-good" data-open-regional-chat="REG-${escapeHtml(curRegCode)}" style="min-height:36px;font-weight:900;">
             Чат моего региона (${escapeHtml(curRegCode)})
           </button>
         </div>
-        <div style="display:grid;grid-template-columns:1fr;gap:6px;">
+        <div style="display:grid;grid-template-columns:1fr;gap:8px;">
           <input type="search" id="regChatFilterInput" class="input" placeholder="Фильтр по коду или названию региона (напр. 89, ЯНАО, Астрахань, Карелия)..." style="min-height:36px;width:100%;">
-          <div style="display:flex;gap:6px;align-items:center;">
+          <div style="display:flex;gap:8px;align-items:center;">
             <select id="regChatSelectDropdown" class="input" style="flex:1;min-height:38px;font-weight:800;">
               ${sortedRegions.map(r => `<option value="REG-${escapeHtml(r.code)}" ${r.code === curRegCode ? 'selected' : ''}>${escapeHtml(r.code)} • ${escapeHtml(r.name)}</option>`).join('')}
             </select>
-            <button type="button" class="btn btn-sm btn-accent" id="regChatOpenSelectedBtn" style="min-height:38px;padding:0 14px;font-weight:900;flex-shrink:0;">
+            <button type="button" class="btn btn-sm btn-accent" id="regChatOpenSelectedBtn" style="min-height:38px;padding:0 12px;font-weight:900;flex-shrink:0;">
               Открыть чат
             </button>
           </div>
@@ -216,22 +217,22 @@ export function renderChatsSubView(s, ident, visibleCrews) {
       </div>`;
       })()}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;">
-        <div class="card" style="background:var(--card);padding:8px 10px;border:1px solid var(--border);">
+        <div class="card" style="background:var(--card);padding:8px 12px;border:1px solid var(--border);">
           <div style="font-weight:800;font-size:11px;color:var(--accent);margin-bottom:4px;">ЧАТ ЭКИПАЖА ПО КЛЮЧУ (KP-XXXX):</div>
-          <div style="display:flex;gap:6px;">
-            <input type="text" id="chatJoinCrewKeyInput" class="input" placeholder="Напр. KP-7A3F" style="flex:1;min-height:34px;text-transform:uppercase;">
-            <button type="button" class="btn btn-sm btn-accent" id="chatJoinCrewKeyBtn" style="min-height:34px;">Открыть</button>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="chatJoinCrewKeyInput" class="input" placeholder="Напр. KP-7A3F" style="flex:1;min-height:36px;text-transform:uppercase;">
+            <button type="button" class="btn btn-sm btn-accent" id="chatJoinCrewKeyBtn" style="min-height:36px;">Открыть</button>
           </div>
         </div>
-        <div class="card" style="background:var(--card);padding:8px 10px;border:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <div class="card" style="background:var(--card);padding:8px 12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div style="font-weight:800;font-size:11px;color:var(--good);">ЛИЧНЫЙ ДИАЛОГ С РЫБАКОМ:</div>
             ${isAdminContourActive()
               ? `<span class="pill pill-good" style="font-size:11px;">Режим Ответа Супер-Админа</span>`
-              : `<button type="button" class="btn btn-sm" id="chatWriteAdminBtn" style="min-height:28px;padding:2px 8px;font-size:11px;border-color:var(--good);color:var(--good);font-weight:800;">Написать Админу</button>`}
+              : `<button type="button" class="btn btn-sm" id="chatWriteAdminBtn" style="min-height:28px;padding:4px 8px;font-size:11px;border-color:var(--good);color:var(--good);font-weight:800;">Написать Админу</button>`}
           </div>
           ${isAdminContourActive() && Array.isArray(adminDashboardCache?.users) && adminDashboardCache.users.length > 0 ? `
-            <div style="display:flex;gap:6px;">
+            <div style="display:flex;gap:8px;">
               <select id="chatAdminPickUserSelect" class="input" style="flex:1;min-height:36px;font-size:12px;font-weight:800;">
                 <option value="">— Выбрать рыбака из базы D1 (${adminDashboardCache.users.filter(u => u && !isOwnerFisherId(u.fisherId)).length} чел.) —</option>
                 ${adminDashboardCache.users.filter(u => u && !isOwnerFisherId(u.fisherId)).map(u => `<option value="${escapeHtml(u.fisherId)}|${escapeHtml(u.login || u.callsign || 'Рыболов')}">${escapeHtml(u.fisherId)} — ${escapeHtml(u.login || u.callsign || 'Гость')} ([${escapeHtml(u.regionCode || '89')}] ${escapeHtml(u.locLabel || '')})</option>`).join('')}
@@ -239,9 +240,9 @@ export function renderChatsSubView(s, ident, visibleCrews) {
               <button type="button" class="btn btn-sm btn-accent" id="chatAdminOpenPickedUserBtn" style="min-height:36px;font-weight:900;flex-shrink:0;">Открыть чат</button>
             </div>
           ` : ''}
-          <div style="display:flex;gap:6px;">
-            <input type="text" id="chatStartDmIdInput" class="input" placeholder="Введите логин или ID собеседника (напр. FP_89AAA014)" style="flex:1;min-height:34px;">
-            <button type="button" class="btn btn-sm btn-good" id="chatStartDmBtn" style="min-height:34px;font-weight:800;">Написать</button>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="chatStartDmIdInput" class="input" placeholder="Введите логин или ID собеседника (напр. FP_89AAA014)" style="flex:1;min-height:36px;">
+            <button type="button" class="btn btn-sm btn-good" id="chatStartDmBtn" style="min-height:36px;font-weight:800;">Написать</button>
           </div>
         </div>
       </div>
@@ -250,7 +251,7 @@ export function renderChatsSubView(s, ident, visibleCrews) {
           ВАШИ ДИАЛОГИ И ЧАТЫ ЭКИПАЖЕЙ (${allChannels.length}):
         </div>
         ${allChannels.length === 0 ? `
-          <div style="padding:18px 14px;background:var(--card);border:1px dashed var(--border);border-radius:var(--r-sm);font-size:var(--fs-xs);color:var(--muted);text-align:center;">
+          <div style="padding:16px 12px;background:var(--card);border:1px dashed var(--border);border-radius:var(--r-sm);font-size:var(--fs-xs);color:var(--muted);text-align:center;">
             Активных чатов сейчас нет. Введите ключ экипажа <code>KP-XXXX</code> или логин напарника выше, чтобы начать общение.
           </div>
         ` : allChannels.map(ch => {
@@ -258,24 +259,24 @@ export function renderChatsSubView(s, ident, visibleCrews) {
           const timeLbl = ch.lastTs ? new Date(ch.lastTs).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
           const plainTitle = String(ch.title || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').replace(/"/g, '').trim();
           return `
-            <div class="card" style="background:var(--card);padding:10px 12px;border:1px solid ${unreadCnt > 0 ? 'var(--accent)' : 'var(--border)'};display:flex;flex-direction:column;gap:8px;cursor:pointer;" data-select-chat-chan="${escapeHtml(ch.channelId)}">
+            <div class="card" style="background:var(--card);padding:12px;border:1px solid ${unreadCnt > 0 ? 'var(--accent)' : 'var(--border)'};display:flex;flex-direction:column;gap:8px;cursor:pointer;" data-select-chat-chan="${escapeHtml(ch.channelId)}">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;width:100%;">
                 <div style="min-width:0;flex:1;">
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <span style="font-weight:800;font-size:var(--fs-sm);color:var(--text);word-break:break-word;">${ch.title}</span>
-                    ${unreadCnt > 0 ? `<span class="pill pill-bad" style="font-size:11.5px;padding:1px 6px;">+${unreadCnt} новых</span>` : ''}
+                    ${unreadCnt > 0 ? `<span class="pill pill-bad" style="font-size:11.5px;padding:2px 8px;">+${unreadCnt} новых</span>` : ''}
                   </div>
-                  <div style="font-size:11.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                  <div style="font-size:11.5px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                     ${escapeHtml(ch.subtitle || 'Нажмите, чтобы открыть окно чата')}
                   </div>
                 </div>
                 ${timeLbl ? `<span style="font-size:11.5px;color:var(--muted);flex-shrink:0;">${escapeHtml(timeLbl)}</span>` : ''}
               </div>
               <div style="display:grid;grid-template-columns:1fr auto;gap:8px;width:100%;align-items:center;">
-                <button type="button" class="btn btn-sm btn-accent" data-select-chat-chan="${escapeHtml(ch.channelId)}" style="min-height:34px;padding:4px 12px;font-size:12px;font-weight:800;width:100%;justify-content:center;">
+                <button type="button" class="btn btn-sm btn-accent" data-select-chat-chan="${escapeHtml(ch.channelId)}" style="min-height:36px;padding:4px 12px;font-size:12px;font-weight:800;width:100%;justify-content:center;">
                   Открыть диалог
                 </button>
-                <button type="button" class="btn btn-sm" data-del-chat-chan="${escapeHtml(ch.channelId)}" data-del-chat-title="${escapeHtml(plainTitle)}" title="Удалить чат" style="min-height:34px;padding:4px 12px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.4);">
+                <button type="button" class="btn btn-sm" data-del-chat-chan="${escapeHtml(ch.channelId)}" data-del-chat-title="${escapeHtml(plainTitle)}" title="Удалить чат" style="min-height:36px;padding:4px 12px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.4);">
                   Удалить
                 </button>
               </div>
@@ -311,30 +312,41 @@ export function renderFullScreenChatWindowHtml(s, ident, visibleCrews, opts = {}
       channelId: activeChatChannelId,
       type: 'crew',
       crewKey: isReg ? '' : cKey,
+      isReg,
       title: isReg
         ? `Региональный чат РФ (Регион ${escapeHtml(regNum)})`
-        : `Экипаж ${escapeHtml(cKey)}${(crewItem?.wn || crewItem?.lb) ? ' • ' + escapeHtml(crewItem.wn || crewItem.lb) : ''}`
+        : `Экипаж ${escapeHtml(cKey)}${(crewItem?.wn || crewItem?.lb) ? ' • ' + escapeHtml(crewItem.wn || crewItem.lb) : ''}`,
+      subtitle: isReg ? 'Региональный чат' : 'Чат экипажа'
     };
   } else {
     const parts = activeChatChannelId.replace(/^dm:/, '').split(':');
     const otherId = parts.find(p => p !== ident.fisherId) || parts[0] || OWNER_BOUND_FISHER_ID;
     const sample = allMsgs.find(m => m && m.channelId === activeChatChannelId);
     const rawName = sample ? (sample.senderId === ident.fisherId ? sample.peerName : sample.senderName) : (otherId === OWNER_BOUND_FISHER_ID ? 'Админ' : 'Рыболов');
+    const cleanPeerName = formatCleanPeerTitle(rawName, otherId);
     activeChan = {
       channelId: activeChatChannelId,
       type: 'dm',
       peerId: otherId,
-      title: `<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" fill="rgba(56,189,248,0.18)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> ${formatCleanPeerTitle(rawName, otherId)}`
+      peerName: cleanPeerName,
+      title: `<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" fill="rgba(56,189,248,0.18)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> ${cleanPeerName}`,
+      subtitle: 'Личный диалог'
     };
   }
   const blockedFidsSet = new Set(typeof getBlockedFisherIds === 'function' ? getBlockedFisherIds() : []);
   const reportedUgcSet = new Set(typeof getReportedUgcIds === 'function' ? getReportedUgcIds() : []);
+  const kickedCrewSet = (activeChan.type === 'crew' && activeChan.crewKey && typeof getCrewKickedIdsForCrew === 'function')
+    ? new Set(getCrewKickedIdsForCrew(activeChan.crewKey))
+    : new Set();
+  const isPeerBlocked = activeChan.type === 'dm' && activeChan.peerId && blockedFidsSet.has(String(activeChan.peerId).toUpperCase());
+
   const activeMsgs = allMsgs
     .filter(m => {
       if (!m || m.channelId !== activeChan.channelId) return false;
       if (explicitlyDeletedLocalIds.has(m.id) || reportedUgcSet.has(String(m.id || ''))) return false;
       const sFid = String(m.senderId || m.authorId || m.fisherId || '').trim().toUpperCase();
       if (sFid && blockedFidsSet.has(sFid)) return false;
+      if (sFid && kickedCrewSet.has(sFid)) return false;
       return true;
     })
     .sort((a, b) => (a.ts || 0) - (b.ts || 0));
@@ -344,7 +356,7 @@ export function renderFullScreenChatWindowHtml(s, ident, visibleCrews, opts = {}
     : activeMsgs;
 
   const slipBtnHtml = opts.attachSlipSpotBtnHtml || `
-    <button type="button" class="btn" id="chatAttachSlipSpotBtn" title="Добавить слип или точку на карту" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border-radius:14px;background:var(--panel);border:1px solid var(--border);">
+    <button type="button" class="btn" id="chatAttachSlipSpotBtn" title="Добавить слип или точку на карту" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 8px;border-radius:14px;background:var(--panel);border:1px solid var(--border);">
       <span style="width:42px;height:42px;border-radius:50%;background:var(--accent-soft-bg);border:1.5px solid var(--accent);display:inline-flex;align-items:center;justify-content:center;color:var(--accent);">
         <svg class="k-svg" style="width:20px;height:20px;"><use href="#point-slip"></use></svg>
       </span>
@@ -353,35 +365,49 @@ export function renderFullScreenChatWindowHtml(s, ident, visibleCrews, opts = {}
   `;
 
   return `
-    <div id="klevFullScreenChatOverlay" style="position:fixed;inset:0;z-index:9500;background:rgba(6,11,22,0.90);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:max(10px, env(safe-area-inset-top, 10px)) 8px max(10px, env(safe-area-inset-bottom, 10px)) 8px;box-sizing:border-box;overscroll-behavior:contain;">
+    <div id="klevFullScreenChatOverlay" style="position:fixed;inset:0;z-index:9500;background:rgba(6,11,22,0.90);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:max(8px, env(safe-area-inset-top, 8px)) 8px max(8px, env(safe-area-inset-bottom, 8px)) 8px;box-sizing:border-box;overscroll-behavior:contain;">
       <div id="klevFullScreenChatDialogCard" style="width:100%;max-width:680px;height:calc(100dvh - 24px);max-height:calc(100vh - 24px);background:var(--bg);border:1.5px solid var(--accent);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,0.85);display:flex;flex-direction:column;overflow:hidden;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-            <button type="button" class="btn btn-sm" id="chatFullScreenBackBtn" style="min-height:36px;padding:4px 10px;font-weight:800;flex-shrink:0;">
-              ← К чатам
-            </button>
-            <div style="min-width:0;flex:1;">
-              <div style="font-weight:900;font-size:var(--fs-sm);color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                ${activeChan.title}
-              </div>
-              <div style="font-size:11.5px;color:var(--muted);">
-                ${activeChan.type === 'crew' ? 'Чат участников канала / экипажа' : 'Личный диалог рыбаков'}
-              </div>
+        <div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;">
+          <button type="button" class="btn btn-sm" id="chatFullScreenBackBtn" style="min-height:36px;padding:4px 8px;font-weight:800;flex-shrink:0;">
+            ← К чатам
+          </button>
+          <div style="min-width:0;overflow:hidden;">
+            <div style="font-weight:900;font-size:clamp(13px, 3.8vw, 15px);color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              ${activeChan.title}
+            </div>
+            <div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              ${activeChan.subtitle}
             </div>
           </div>
-          <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
-            ${activeChan.crewKey ? `<span class="fisher-id-copy-badge" data-copy-fisher-id="${escapeHtml(activeChan.crewKey)}" data-copy-label="Ключ экипажа" style="font-size:11px;font-family:var(--font-mono);font-weight:800;cursor:pointer;padding:4px 7px;background:var(--card);border:1px solid var(--border);border-radius:6px;">${escapeHtml(activeChan.crewKey)}</span>` : ''}
-            <button type="button" class="btn btn-sm" id="chatDeleteHistoryBtn" title="Удалить переписку" style="color:var(--bad);border-color:rgba(239,68,68,0.4);min-height:36px;padding:4px 9px;">
+          <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
+            ${activeChan.type === 'dm' && !isOwnerFisherId(activeChan.peerId) ? `
+              <button type="button" class="btn btn-sm btn-accent" id="chatAddFisherToCrewBtn" data-dm-peer-id="${escapeHtml(activeChan.peerId)}" data-dm-peer-name="${escapeHtml(activeChan.peerName || '')}" title="Добавить рыбака и создать Экипаж" style="min-height:36px;padding:4px 8px;font-weight:800;">
+                <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8.5" cy="7" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M20 8v6M17 11h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <span>Экипаж</span>
+              </button>
+              <button type="button" class="btn btn-sm ${isPeerBlocked ? 'btn-good' : ''}" id="chatBlockPeerTopBtn" data-dm-block-peer-id="${escapeHtml(activeChan.peerId)}" data-dm-block-peer-name="${escapeHtml(activeChan.peerName || '')}" title="${isPeerBlocked ? 'Разблокировать собеседника' : 'Заблокировать собеседника'}" style="min-height:36px;padding:4px 8px;color:${isPeerBlocked ? 'var(--good)' : 'var(--bad)'};border-color:${isPeerBlocked ? 'var(--good)' : 'rgba(239,68,68,0.45)'};font-weight:800;">
+                <svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span>${isPeerBlocked ? 'Разблокировать' : 'Заблокировать'}</span>
+              </button>
+            ` : ''}
+            ${activeChan.type === 'crew' && activeChan.crewKey && !activeChan.crewKey.startsWith('REG-') ? `
+              <span class="fisher-id-copy-badge" data-copy-fisher-id="${escapeHtml(activeChan.crewKey)}" data-copy-label="Ключ экипажа" style="font-size:11px;font-family:var(--font-mono);font-weight:800;cursor:pointer;padding:4px 8px;background:var(--card);border:1px solid var(--border);border-radius:6px;">${escapeHtml(activeChan.crewKey)}</span>
+              <button type="button" class="btn btn-sm" id="chatOpenCrewKickModalBtn" data-crew-key="${escapeHtml(activeChan.crewKey)}" title="Управление составом и исключение из экипажа" style="min-height:36px;padding:4px 8px;color:var(--warn);border-color:rgba(245,158,11,0.45);font-weight:800;">
+                <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8.5" cy="7" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M17 11h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <span>Исключить</span>
+              </button>
+            ` : ''}
+            <button type="button" class="btn btn-sm" id="chatDeleteHistoryBtn" title="Удалить переписку" style="color:var(--bad);border-color:rgba(239,68,68,0.4);min-height:36px;padding:4px 8px;">
               <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <button type="button" class="btn btn-sm" id="chatFullScreenCloseBtn" title="Закрыть окно чата" style="min-height:36px;padding:4px 10px;font-weight:800;">
-              <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Закрыть
+            <button type="button" class="btn btn-sm" id="chatFullScreenCloseBtn" title="Закрыть окно чата" style="min-height:36px;padding:4px 8px;font-weight:800;">
+              × Закрыть
             </button>
           </div>
         </div>
         <div id="chatMessagesScrollBox" style="flex:1;${activeMsgs.length === 0 ? 'overflow:hidden;display:flex;align-items:center;justify-content:center;' : 'overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;'}padding:12px;">
           ${activeMsgs.length === 0 ? `
-            <div style="padding:20px 16px;text-align:center;color:var(--muted);font-size:var(--fs-xs);max-width:310px;background:var(--card);border:1px dashed var(--border);border-radius:12px;">
+            <div style="padding:16px;text-align:center;color:var(--muted);font-size:var(--fs-xs);max-width:310px;background:var(--card);border:1px dashed var(--border);border-radius:12px;">
               <div style="font-weight:800;color:var(--text);margin-bottom:4px;">Сообщений пока нет</div>
               Напишите первое сообщение ниже, отправьте геопозицию точки или прикрепите карточку улова.
             </div>
@@ -396,48 +422,62 @@ export function renderFullScreenChatWindowHtml(s, ident, visibleCrews, opts = {}
             const isSelected = selectedChatMsgId === m.id;
             const tokenMatch = String(m.text || '').match(/KP1_[A-Za-z0-9_-]+/);
             const packTok = m.catchMeta?.token || (tokenMatch ? tokenMatch[0] : '');
+            const isSupportContext = isOwnerFisherId(m.senderId) || (activeChan.type === 'dm' && isOwnerFisherId(activeChan.peerId));
+            const isRegOrUserDm = activeChan.channelId.startsWith('crew:REG-') || (activeChan.type === 'dm' && !isOwnerFisherId(activeChan.peerId));
+            const isPrivateCrew = activeChan.type === 'crew' && !activeChan.channelId.startsWith('crew:REG-');
+            const cleanReportText = escapeHtml(String(m.text || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim().slice(0, 280));
             return `
-              <div data-chat-msg-bubble="${escapeHtml(m.id)}" data-msg-ts="${msgTs}" data-msg-mine="${isMe ? '1' : '0'}" data-msg-autoshare="${isAutoGeneratedShareChatMessage(m) ? '1' : '0'}" style="align-self:${isMe ? 'flex-end' : 'flex-start'};max-width:86%;padding:9px 12px;border-radius:12px;background:${isMe ? 'var(--accent-soft-bg)' : 'var(--card)'};border:1px solid ${isSelected ? 'var(--accent)' : (isMe ? 'var(--accent)' : 'var(--border)' )};box-shadow:${isSelected ? '0 0 0 2px var(--accent)' : 'none'};font-size:var(--fs-xs);flex-shrink:0;user-select:none;-webkit-user-select:none;transition:box-shadow 0.15s ease;">
+              <div data-chat-msg-bubble="${escapeHtml(m.id)}" data-msg-ts="${msgTs}" data-msg-mine="${isMe ? '1' : '0'}" data-msg-autoshare="${isAutoGeneratedShareChatMessage(m) ? '1' : '0'}" style="align-self:${isMe ? 'flex-end' : 'flex-start'};max-width:86%;padding:8px 12px;border-radius:12px;background:${isMe ? 'var(--accent-soft-bg)' : 'var(--card)'};border:1px solid ${isSelected ? 'var(--accent)' : (isMe ? 'var(--accent)' : 'var(--border)' )};box-shadow:${isSelected ? '0 0 0 2px var(--accent)' : 'none'};font-size:var(--fs-xs);flex-shrink:0;user-select:none;-webkit-user-select:none;transition:box-shadow 0.15s ease;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">
                   <b style="color:${isMe ? 'var(--accent)' : 'var(--good)'};">${senderDisplay}</b>
-                  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <span style="font-size:11.5px;color:var(--muted);">${escapeHtml(timeStr)}${editedBadge}</span>
-                    <span data-chat-msg-actions="${escapeHtml(m.id)}" style="display:${isSelected ? 'inline-flex' : 'none'};align-items:center;gap:5px;">
-                      ${canEditMsg ? `
-                        <button type="button" class="btn btn-sm" data-edit-chat-msg="${escapeHtml(m.id)}" title="Редактировать сообщение (доступно 3 ч)" aria-label="Редактировать сообщение" style="width:28px;height:28px;min-height:28px;padding:0;border-radius:7px;justify-content:center;color:var(--accent);border-color:var(--accent);">
-                          <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span data-chat-msg-actions="${escapeHtml(m.id)}" style="display:${isSelected ? 'inline-flex' : 'none'};align-items:center;gap:8px;">
+                      ${isMe ? `
+                        ${canEditMsg ? `
+                          <button type="button" class="btn btn-sm" data-edit-chat-msg="${escapeHtml(m.id)}" title="Редактировать сообщение (доступно 3 ч)" aria-label="Редактировать сообщение" style="width:28px;height:28px;min-height:28px;padding:0;border-radius:7px;justify-content:center;color:var(--accent);border-color:var(--accent);">
+                            <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                          </button>
+                        ` : ''}
+                        <button type="button" class="btn btn-sm" data-del-chat-msg="${escapeHtml(m.id)}" title="Удалить сообщение (у себя или у всех)" aria-label="Удалить сообщение" style="width:28px;height:28px;min-height:28px;padding:0;border-radius:7px;justify-content:center;color:var(--bad);border-color:rgba(239,68,68,0.45);">
+                          <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14zM10 11v6M14 11v6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </button>
-                      ` : ''}
-                      <button type="button" class="btn btn-sm" data-del-chat-msg="${escapeHtml(m.id)}" title="${isMe ? 'Удалить сообщение (у себя или у всех)' : 'Удалить сообщение у себя'}" aria-label="Удалить сообщение" style="width:28px;height:28px;min-height:28px;padding:0;border-radius:7px;justify-content:center;color:var(--bad);border-color:rgba(239,68,68,0.45);">
-                        <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14zM10 11v6M14 11v6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                      </button>
+                      ` : (!isSupportContext ? `
+                        ${isRegOrUserDm ? `
+                          <button type="button" class="btn btn-sm klev-ugc-report-btn" data-ugc-report-id="${escapeHtml(m.id)}" data-ugc-report-type="chat_message" data-ugc-channel-id="${escapeHtml(activeChan.channelId)}" data-ugc-author-id="${escapeHtml(m.senderId || '')}" data-ugc-author-name="${senderDisplay}" data-ugc-text="${cleanReportText}" title="Пожаловаться модератору" style="min-height:28px;padding:2px 8px;font-size:11px;color:var(--warn);border-color:rgba(245,158,11,0.45);">
+                            <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><line x1="4" y1="22" x2="4" y2="15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                            <span>Пожаловаться</span>
+                          </button>
+                        ` : ''}
+                        ${isPrivateCrew ? `
+                          <button type="button" class="btn btn-sm" data-crew-kick-member="${escapeHtml(m.senderId || '')}" data-crew-kick-name="${senderDisplay}" data-crew-key="${escapeHtml(activeChan.crewKey)}" title="Исключить участника из экипажа" style="min-height:28px;padding:2px 8px;font-size:11px;color:var(--warn);border-color:rgba(245,158,11,0.45);">
+                            <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8.5" cy="7" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M17 11h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                            <span>Исключить</span>
+                          </button>
+                        ` : ''}
+                        <button type="button" class="btn btn-sm" data-del-chat-msg="${escapeHtml(m.id)}" title="Удалить сообщение у себя" aria-label="Удалить сообщение" style="width:28px;height:28px;min-height:28px;padding:0;border-radius:7px;justify-content:center;color:var(--bad);border-color:rgba(239,68,68,0.45);">
+                          <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14zM10 11v6M14 11v6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                      ` : `
+                        <button type="button" class="btn btn-sm" data-del-chat-msg="${escapeHtml(m.id)}" title="Удалить сообщение у себя" aria-label="Удалить сообщение" style="width:28px;height:28px;min-height:28px;padding:0;border-radius:7px;justify-content:center;color:var(--bad);border-color:rgba(239,68,68,0.45);">
+                          <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14zM10 11v6M14 11v6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                      `)}
                     </span>
                   </div>
                 </div>
                 <div data-chat-msg-text="${escapeHtml(m.id)}" style="white-space:pre-wrap;line-height:1.45;color:var(--text);word-break:break-word;">${escapeHtml(String(m.text || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim())}</div>
                 ${packTok ? `
-                  <div style="margin-top:6px;padding-top:5px;border-top:1px dashed var(--border);display:flex;gap:6px;flex-wrap:wrap;">
-                    <button type="button" class="btn btn-sm btn-good" data-chat-import-pack="${escapeHtml(packTok)}" style="min-height:28px;padding:2px 9px;font-size:11px;">Показать на карте</button>
-                  </div>
-                ` : ''}
-                ${!isMe ? `
-                  <div style="margin-top:6px;padding-top:5px;border-top:1px dashed var(--border);display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                    <button type="button" class="btn btn-sm klev-ugc-report-btn" data-ugc-report-id="${escapeHtml(m.id)}" data-ugc-report-type="chat_message" data-ugc-author-id="${escapeHtml(m.senderId || '')}" data-ugc-author-name="${senderDisplay}" title="Пожаловаться модератору (рассмотрение до 24 ч)" style="min-height:26px;padding:2px 8px;font-size:11px;color:var(--warn);border-color:rgba(245,158,11,0.45);">
-                      <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><line x1="4" y1="22" x2="4" y2="15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                      <span>Пожаловаться</span>
-                    </button>
-                    <button type="button" class="btn btn-sm klev-ugc-block-btn" data-ugc-block-author-id="${escapeHtml(m.senderId || '')}" data-ugc-block-author-name="${senderDisplay}" title="Заблокировать автора" style="min-height:26px;padding:2px 8px;font-size:11px;color:var(--bad);border-color:rgba(239,68,68,0.45);">
-                      <svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                      <span>Заблокировать автора</span>
-                    </button>
+                  <div style="margin-top:8px;padding-top:4px;border-top:1px dashed var(--border);display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-good" data-chat-import-pack="${escapeHtml(packTok)}" style="min-height:28px;padding:2px 8px;font-size:11px;">Показать на карте</button>
                   </div>
                 ` : ''}
               </div>
             `;
           }).join('')}
         </div>
-        <div style="position:relative;display:flex;flex-direction:column;gap:8px;padding:8px 10px;background:var(--panel);border-top:1px solid var(--border);flex-shrink:0;">
-          <div id="chatAttachBottomSheet" style="display:${isChatAttachSheetOpen ? 'flex' : 'none'};flex-direction:column;gap:10px;padding:12px 14px;background:var(--card);border:1.5px solid var(--accent);border-radius:16px;box-shadow:0 -8px 28px rgba(0,0,0,0.45);">
+        <div style="position:relative;display:flex;flex-direction:column;gap:8px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--border);flex-shrink:0;">
+          <div id="chatAttachBottomSheet" style="display:${isChatAttachSheetOpen ? 'flex' : 'none'};flex-direction:column;gap:8px;padding:12px;background:var(--card);border:1.5px solid var(--accent);border-radius:16px;box-shadow:0 -8px 28px rgba(0,0,0,0.45);">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="font-size:12px;font-weight:900;color:var(--text);">Прикрепить к сообщению</span>
               <button type="button" class="btn btn-sm" id="chatAttachSheetCloseBtn" title="Закрыть меню вложений" aria-label="Закрыть меню вложений" style="width:28px;height:28px;min-height:28px;padding:0;border-radius:50%;justify-content:center;">
@@ -445,13 +485,13 @@ export function renderFullScreenChatWindowHtml(s, ident, visibleCrews, opts = {}
               </button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
-              <button type="button" class="btn" id="chatShareLocationBtn" title="Поделиться текущим местоположением" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border-radius:14px;background:var(--panel);border:1px solid var(--border);">
+              <button type="button" class="btn" id="chatShareLocationBtn" title="Поделиться текущим местоположением" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 8px;border-radius:14px;background:var(--panel);border:1px solid var(--border);">
                 <span style="width:42px;height:42px;border-radius:50%;background:rgba(239,68,68,0.16);border:1.5px solid #ef4444;display:inline-flex;align-items:center;justify-content:center;color:#ef4444;">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" fill="rgba(239,68,68,0.22)" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="11" r="2.5" fill="currentColor"/></svg>
                 </span>
                 <span style="font-size:11.5px;font-weight:800;color:var(--text);">Геопозиция</span>
               </button>
-              <button type="button" class="btn" id="chatAttachCatchBtn" title="Прикрепить карточку улова" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border-radius:14px;background:var(--panel);border:1px solid var(--border);">
+              <button type="button" class="btn" id="chatAttachCatchBtn" title="Прикрепить карточку улова" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 8px;border-radius:14px;background:var(--panel);border:1px solid var(--border);">
                 <span style="width:42px;height:42px;border-radius:50%;background:rgba(16,185,129,0.16);border:1.5px solid #10b981;display:inline-flex;align-items:center;justify-content:center;color:#10b981;">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 20C5 11 11 5 20 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v7c0 1.7-1.3 3-3 3s-3-1.3-3-3" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/><circle cx="14" cy="16" r="2.4" fill="currentColor"/></svg>
                 </span>
@@ -558,7 +598,7 @@ export function renderChatsSection(customContainer = null, opts = {}) {
   ` : `
     <div class="card">
       ${isAdminContourActive() ? `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border);">
           <button type="button" class="btn btn-sm btn-accent" id="chatBackToAdminConsoleBtn" style="min-height:36px;font-weight:900;">
             ← Вернуться в Консоль Супер-Админа
           </button>

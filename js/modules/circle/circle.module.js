@@ -9,7 +9,7 @@
  * - Выделенная вкладка « Чаты» на нижней панели навигации + отправка карточки улова прямо в чат.
  * - Закрытый режим Супер-Админа (только для Владельца + управляемая База Администраторов с синхронизацией).
  */
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r268';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r269';
 import {
   TEMP_GUEST_FISHER_ID_RE,
   PERM_FISHER_ID_RE,
@@ -19,13 +19,13 @@ import {
   isOwnerOrAdminProfile,
   buildAuthHeadersForProfile,
   sanitizePersistedSessionProfile
-} from '../../core/auth.session.js?v=2.9.2-r268';
+} from '../../core/auth.session.js?v=2.9.2-r269';
 import {
   isCircleItemMine as _ownershipIsCircleItemMine,
   isCircleItemHidden,
   canUserAccessCrewItem,
   filterCircleItemsByOwnership
-} from './circle.ownership.js?v=2.9.2-r268';
+} from './circle.ownership.js?v=2.9.2-r269';
 import {
   DB_GATEWAY_CATALOG,
   getCustomDbRelayBridgeUrl,
@@ -40,23 +40,23 @@ import {
   pullRelayPackets,
   runAdminGatewayDatabaseDiagnostics,
   syncNearbyCirclePointsFromServer
-} from './circle.api.js?v=2.9.2-r268';
+} from './circle.api.js?v=2.9.2-r269';
 import {
   formatCleanPeerTitle,
   renderChatsSubView,
   renderFullScreenChatWindowHtml,
   mountFullScreenChatOverlayPortal,
   renderChatsSection as _renderChatsSectionImpl
-} from './circle.chat.js?v=2.9.2-r268';
-import { store } from '../../core/store.js?v=2.9.2-r268';
-import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r268';
-import { router } from '../../core/router.js?v=2.9.2-r268';
-import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r268';
-import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r268';
-import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r268';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r268';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r268';
-import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r268';
+} from './circle.chat.js?v=2.9.2-r269';
+import { store } from '../../core/store.js?v=2.9.2-r269';
+import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r269';
+import { router } from '../../core/router.js?v=2.9.2-r269';
+import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r269';
+import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r269';
+import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r269';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r269';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r269';
+import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r269';
 import {
   RELAY_WORKER_URL,
   buildShareUrls,
@@ -69,7 +69,7 @@ import {
   syncToTelegramCloud,
   readFromTelegramCloud,
   triggerHaptic
-} from '../../core/telegram.js?v=2.9.2-r268';
+} from '../../core/telegram.js?v=2.9.2-r269';
 import {
   OWNER_BOUND_LOGIN,
   OWNER_BOUND_PIN_HASH,
@@ -87,14 +87,18 @@ import {
   getServerAdminSessionToken,
   setServerAdminSessionToken,
   setAdminAuthRequired
-} from '../admin/admin.auth.js?v=2.9.2-r268';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r268';
-import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r268';
+} from '../admin/admin.auth.js?v=2.9.2-r269';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r269';
+import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r269';
 export const CREW_TTL_MS = 72 * 60 * 60 * 1000;
 
-// ── Механизмы модерации UGC по п. 3.5 Правил RuStore (Пожаловаться / Заблокировать автора, SLA 24 ч) ──
+// ── Механизмы модерации UGC по п. 3.5 Правил RuStore, двусторонняя блокировка в ЛС, Экипаж и санкции ──
 export const BLOCKED_FISHER_IDS_STORAGE_KEY = 'klev_blocked_fisher_ids_v1';
+export const BLOCKED_FISHERS_META_STORAGE_KEY = 'klev_blocked_fishers_meta_v1';
+export const BLOCKED_BY_PEERS_STORAGE_KEY = 'klev_blocked_by_peers_v1';
+export const CREW_KICKED_MAP_STORAGE_KEY = 'klev_crew_kicked_map_v1';
 export const REPORTED_UGC_IDS_STORAGE_KEY = 'klev_reported_ugc_ids_v1';
+export const MODERATION_SANCTION_STATE_KEY = 'klev_moderation_sanction_state_v1';
 
 export function getBlockedFisherIds() {
   try {
@@ -108,6 +112,73 @@ export function getBlockedFisherIds() {
   } catch (e) {
     return [];
   }
+}
+
+export function getBlockedFishersMetaList() {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(BLOCKED_FISHERS_META_STORAGE_KEY);
+    const metaArr = raw ? JSON.parse(raw) : [];
+    const metaMap = new Map();
+    if (Array.isArray(metaArr)) {
+      metaArr.forEach(item => {
+        if (item && item.id) {
+          const cid = String(item.id).trim().toUpperCase();
+          metaMap.set(cid, {
+            id: cid,
+            name: String(item.name || cid).replace(/<[^>]+>/g, '').trim() || cid,
+            ts: Number(item.ts) || Date.now()
+          });
+        }
+      });
+    }
+    const ids = getBlockedFisherIds();
+    for (const fid of ids) {
+      if (!metaMap.has(fid)) {
+        metaMap.set(fid, { id: fid, name: fid, ts: Date.now() });
+      }
+    }
+    return Array.from(metaMap.values()).filter(x => ids.includes(x.id));
+  } catch (e) {
+    return [];
+  }
+}
+
+export function getBlockedByPeersList() {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(BLOCKED_BY_PEERS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter(x => x && x.blockerId).map(x => ({
+          blockerId: String(x.blockerId).trim().toUpperCase(),
+          blockerName: String(x.blockerName || x.blockerId).replace(/<[^>]+>/g, '').trim()
+        }))
+      : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+export function saveBlockedByPeersList(list = []) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const clean = Array.isArray(list)
+      ? list.filter(x => x && (x.blockerId || x.blocker_id)).map(x => ({
+          blockerId: String(x.blockerId || x.blocker_id).trim().toUpperCase(),
+          blockerName: String(x.blockerName || x.blocker_name || x.blockerId || x.blocker_id || 'Рыболов').replace(/<[^>]+>/g, '').trim()
+        }))
+      : [];
+    localStorage.setItem(BLOCKED_BY_PEERS_STORAGE_KEY, JSON.stringify(clean));
+  } catch (e) {}
+}
+
+export function isPeerBlockingMe(peerId = '') {
+  const cleanPeer = String(peerId || '').trim().toUpperCase();
+  if (!cleanPeer || isOwnerFisherId(cleanPeer)) return null;
+  const list = getBlockedByPeersList();
+  return list.find(x => x.blockerId === cleanPeer) || null;
 }
 
 export function getReportedUgcIds() {
@@ -124,15 +195,75 @@ export function getReportedUgcIds() {
   }
 }
 
+export function getCrewKickedMap() {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    const raw = localStorage.getItem(CREW_KICKED_MAP_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+export function getCrewKickedIdsForCrew(crewKey = '') {
+  const ck = String(crewKey || '').trim().toUpperCase();
+  if (!ck) return [];
+  const map = getCrewKickedMap();
+  const list = map[ck];
+  return Array.isArray(list) ? list.map(x => String(x || '').trim().toUpperCase()).filter(Boolean) : [];
+}
+
+export function addCrewKickedMemberLocal(crewKey = '', targetFisherId = '') {
+  const ck = String(crewKey || '').trim().toUpperCase();
+  const tf = String(targetFisherId || '').trim().toUpperCase();
+  if (!ck || !tf) return;
+  try {
+    const map = getCrewKickedMap();
+    const set = new Set(Array.isArray(map[ck]) ? map[ck] : []);
+    set.add(tf);
+    map[ck] = Array.from(set);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(CREW_KICKED_MAP_STORAGE_KEY, JSON.stringify(map));
+    }
+    const ident = getCurrentFisherIdentity();
+    if (ident && ident.fisherId === tf) {
+      const s = store.getState();
+      const nextKeys = (s.userProfile?.unlockedCrewKeys || []).filter(k => String(k).toUpperCase() !== ck);
+      store.dispatch({ type: 'UPDATE_USER_PROFILE', payload: { unlockedCrewKeys: nextKeys } });
+      storage.saveSettings(store.getState());
+    }
+  } catch (e) {}
+}
+
 export function blockFisherAuthor(authorId = '', authorName = '') {
   const cleanId = String(authorId || '').trim().toUpperCase();
-  if (!cleanId) return false;
+  if (!cleanId || isOwnerFisherId(cleanId)) return false;
+  const dispName = String(authorName || cleanId).replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim() || cleanId;
   try {
     const cur = new Set(getBlockedFisherIds());
     cur.add(cleanId);
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(BLOCKED_FISHER_IDS_STORAGE_KEY, JSON.stringify(Array.from(cur)));
+      const metaList = getBlockedFishersMetaList().filter(x => x.id !== cleanId);
+      metaList.unshift({ id: cleanId, name: dispName, ts: Date.now() });
+      localStorage.setItem(BLOCKED_FISHERS_META_STORAGE_KEY, JSON.stringify(metaList));
     }
+  } catch (e) {}
+  try {
+    const ident = getCurrentFisherIdentity();
+    workerFetch('/api/chat/block-peer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        blockerId: ident?.fisherId || '',
+        blockerName: ident?.callsign || 'Рыболов',
+        blockedId: cleanId,
+        blockedName: dispName,
+        action: 'block'
+      })
+    }, 4500, 1).catch(() => {});
   } catch (e) {}
   try {
     const s = store.getState();
@@ -146,19 +277,80 @@ export function blockFisherAuthor(authorId = '', authorName = '') {
     const secChats = typeof document !== 'undefined' ? document.getElementById('secChats') : null;
     if (secChats || isFullScreenChatOpen) renderChatsSection(secChats);
   } catch (e) {}
-  const dispName = String(authorName || cleanId).replace(/<[^>]+>/g, '').trim() || cleanId;
-  showToast(`Автор ${dispName} заблокирован. Его публикации и сообщения скрыты.`, 'info');
+  showToast(`Пользователь «${dispName}» заблокирован. Он не сможет писать вам в личный чат.`, 'info');
   return true;
 }
 
+export function unblockFisherAuthor(authorId = '') {
+  const cleanId = String(authorId || '').trim().toUpperCase();
+  if (!cleanId) return false;
+  let dispName = cleanId;
+  try {
+    const prevMeta = getBlockedFishersMetaList();
+    const found = prevMeta.find(x => x.id === cleanId);
+    if (found && found.name) dispName = found.name;
+    const cur = new Set(getBlockedFisherIds());
+    cur.delete(cleanId);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(BLOCKED_FISHER_IDS_STORAGE_KEY, JSON.stringify(Array.from(cur)));
+      localStorage.setItem(BLOCKED_FISHERS_META_STORAGE_KEY, JSON.stringify(prevMeta.filter(x => x.id !== cleanId)));
+    }
+  } catch (e) {}
+  try {
+    const ident = getCurrentFisherIdentity();
+    workerFetch('/api/chat/block-peer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        blockerId: ident?.fisherId || '',
+        blockerName: ident?.callsign || 'Рыболов',
+        blockedId: cleanId,
+        action: 'unblock'
+      })
+    }, 4500, 1).catch(() => {});
+  } catch (e) {}
+  try {
+    const secCir = typeof document !== 'undefined' ? document.getElementById('secCircle') : null;
+    if (secCir) render(secCir);
+    const secChats = typeof document !== 'undefined' ? document.getElementById('secChats') : null;
+    if (secChats || isFullScreenChatOpen) renderChatsSection(secChats);
+  } catch (e) {}
+  showToast(`Пользователь «${dispName}» разблокирован.`, 'good');
+  return true;
+}
+
+export function renderBlockedUsersListHtml() {
+  const list = getBlockedFishersMetaList();
+  if (list.length === 0) {
+    return `<div style="font-size:11.5px;color:var(--muted);">Заблокированных пользователей нет.</div>`;
+  }
+  return `
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      ${list.map(u => `
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
+          <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;">
+            <b>${escapeHtml(u.name || u.id)}</b> <span style="color:var(--muted);font-family:var(--font-mono);font-size:11px;">(${escapeHtml(u.id)})</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-good" data-unblock-fisher-id="${escapeHtml(u.id)}" style="min-height:32px;padding:4px 12px;font-size:11.5px;font-weight:800;">
+            Разблокировать
+          </button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
 export function unblockAllFisherAuthors() {
+  const list = getBlockedFishersMetaList();
+  list.forEach(u => unblockFisherAuthor(u.id));
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(BLOCKED_FISHER_IDS_STORAGE_KEY);
+      localStorage.removeItem(BLOCKED_FISHERS_META_STORAGE_KEY);
       localStorage.removeItem(REPORTED_UGC_IDS_STORAGE_KEY);
     }
   } catch (e) {}
-  showToast('Список заблокированных авторов и скрытых публикаций очищен.', 'good');
+  showToast('Список заблокированных пользователей очищен.', 'good');
   try {
     const secCir = typeof document !== 'undefined' ? document.getElementById('secCircle') : null;
     if (secCir) render(secCir);
@@ -168,9 +360,14 @@ export function unblockAllFisherAuthors() {
   return true;
 }
 
-export async function reportCircleUgcContent({ targetType = 'circle', targetId = '', authorId = '', authorName = '', reason = 'Нарушение правил сообщества (п. 3.5 Правил RuStore)' } = {}) {
+export async function reportCircleUgcContent({ targetType = 'circle', targetId = '', channelId = '', messageText = '', authorId = '', authorName = '', reason = 'Нарушение правил сообщества (п. 3.5 Правил RuStore)' } = {}) {
   const cleanTargetId = String(targetId || '').trim();
   const cleanAuthorId = String(authorId || '').trim().toUpperCase();
+  if (isOwnerFisherId(cleanAuthorId)) {
+    return { ok: false, ignored: true };
+  }
+  const cleanAuthorName = String(authorName || cleanAuthorId).replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim().slice(0, 64);
+  const cleanText = String(messageText || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim().slice(0, 280);
   if (cleanTargetId) {
     try {
       const repSet = new Set(getReportedUgcIds());
@@ -194,7 +391,7 @@ export async function reportCircleUgcContent({ targetType = 'circle', targetId =
     const secChats = typeof document !== 'undefined' ? document.getElementById('secChats') : null;
     if (secChats || isFullScreenChatOpen) renderChatsSection(secChats);
   } catch (e) {}
-  showToast('Жалоба отправлена модератору (рассмотрение до 24 ч). Контент скрыт.', 'info');
+  showToast('Жалоба отправлена в панель модерации Админа (рассмотрение до 24 ч). Контент скрыт.', 'info');
   try {
     const ident = getCurrentFisherIdentity();
     await workerFetch('/api/circle/report', {
@@ -203,14 +400,93 @@ export async function reportCircleUgcContent({ targetType = 'circle', targetId =
       body: JSON.stringify({
         targetType: String(targetType || 'circle'),
         targetId: cleanTargetId,
+        channelId: String(channelId || '').slice(0, 80),
+        messageText: cleanText,
         authorId: cleanAuthorId,
-        authorName: String(authorName || '').slice(0, 64),
+        authorName: cleanAuthorName,
         reporterId: ident?.fisherId || 'anon',
+        reporterName: ident?.callsign || 'Рыболов',
         reason: String(reason || 'Нарушение правил сообщества (п. 3.5 Правил RuStore)').slice(0, 240)
       })
     }, 4500, 1);
   } catch (e) {}
   return { ok: true, status: 'reported', reviewSlaHours: 24 };
+}
+
+export function getLocalModerationSanctionState() {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(MODERATION_SANCTION_STATE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+export function applyServerModerationSanctionState(sanction = null) {
+  if (!sanction || typeof sanction !== 'object') return;
+  try {
+    const ident = getCurrentFisherIdentity();
+    if (ident && ident.isOwner) return;
+    const prev = getLocalModerationSanctionState() || {};
+    const next = {
+      sanctionType: String(sanction.sanctionType || sanction.sanction_type || ''),
+      chatMuteUntil: Number(sanction.chatMuteUntil ?? sanction.mute_until ?? 0) || 0,
+      chatMutedForever: Boolean(sanction.chatMutedForever || sanction.muted_forever),
+      restrictedAsGuest: Boolean(sanction.restrictedAsGuest || sanction.guest_restricted),
+      moderationWarning: String(sanction.moderationWarning || sanction.warning_text || ''),
+      updatedAt: Number(sanction.updatedAt || sanction.updated_at || Date.now())
+    };
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(MODERATION_SANCTION_STATE_KEY, JSON.stringify(next));
+    }
+    if (next.moderationWarning && next.updatedAt !== prev.seenWarningTs) {
+      next.seenWarningTs = next.updatedAt;
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(MODERATION_SANCTION_STATE_KEY, JSON.stringify(next));
+      }
+      openModal('Предупреждение модератора Клёв ПРО', `
+        <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--fs-sm);">
+          <div style="padding:12px;background:rgba(245,158,11,0.12);border:1.5px solid var(--warn);border-radius:8px;color:var(--text);line-height:1.45;">
+            <b>Предупреждение за нарушение правил общения:</b><br>
+            ${escapeHtml(next.moderationWarning)}
+          </div>
+          <button type="button" class="btn btn-accent" id="ackModerationWarnBtn" style="width:100%;min-height:40px;font-weight:800;justify-content:center;">Понятно</button>
+        </div>
+      `, (bEl) => {
+        bEl.querySelector('#ackModerationWarnBtn')?.addEventListener('click', () => closeModal());
+      });
+    }
+    const s = store.getState();
+    if (Boolean(s?.userProfile?.restrictedAsGuest) !== next.restrictedAsGuest) {
+      store.dispatch({ type: 'UPDATE_USER_PROFILE', payload: { restrictedAsGuest: next.restrictedAsGuest } });
+      storage.saveSettings(store.getState());
+      syncMobileGuestDomState(store.getState());
+      if (next.restrictedAsGuest) {
+        showToast('Решением модератора ваш аккаунт переведён в ограниченный режим Гостя.', 'warn');
+      }
+    }
+  } catch (e) {}
+}
+
+export function checkActiveChatMuteRestriction() {
+  const ident = getCurrentFisherIdentity();
+  if (ident && ident.isOwner) return null;
+  const st = getLocalModerationSanctionState();
+  if (!st) return null;
+  if (st.restrictedAsGuest) {
+    return 'Ваш аккаунт ограничен режимом Гостя по решению модератора. Отправка сообщений недоступна.';
+  }
+  if (st.chatMutedForever) {
+    return 'Отправка сообщений в чаты заблокирована модератором навсегда за нарушение правил сообщества.';
+  }
+  if (st.chatMuteUntil && st.chatMuteUntil > Date.now()) {
+    const remMs = st.chatMuteUntil - Date.now();
+    const hrs = Math.floor(remMs / 3600000);
+    const mins = Math.max(1, Math.ceil((remMs % 3600000) / 60000));
+    return `Отправка сообщений в чаты временно ограничена модератором (осталось: ${hrs > 0 ? `${hrs} ч ` : ''}${mins} мин).`;
+  }
+  return null;
 }
 
 function bindGlobalUgcModerationDelegation() {
@@ -223,9 +499,11 @@ function bindGlobalUgcModerationDelegation() {
       e.stopPropagation();
       const targetId = repBtn.getAttribute('data-ugc-report-id') || '';
       const targetType = repBtn.getAttribute('data-ugc-report-type') || 'circle';
+      const channelId = repBtn.getAttribute('data-ugc-channel-id') || '';
+      const messageText = repBtn.getAttribute('data-ugc-text') || '';
       const authorId = repBtn.getAttribute('data-ugc-author-id') || '';
       const authorName = repBtn.getAttribute('data-ugc-author-name') || '';
-      reportCircleUgcContent({ targetType, targetId, authorId, authorName });
+      reportCircleUgcContent({ targetType, targetId, channelId, messageText, authorId, authorName });
       return;
     }
     const blkBtn = e.target && typeof e.target.closest === 'function' ? e.target.closest('.klev-ugc-block-btn, [data-ugc-block-author-id]') : null;
@@ -235,6 +513,18 @@ function bindGlobalUgcModerationDelegation() {
       const authorId = blkBtn.getAttribute('data-ugc-block-author-id') || '';
       const authorName = blkBtn.getAttribute('data-ugc-block-author-name') || '';
       blockFisherAuthor(authorId, authorName);
+      return;
+    }
+    const unblkBtn = e.target && typeof e.target.closest === 'function' ? e.target.closest('[data-unblock-fisher-id]') : null;
+    if (unblkBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const fid = unblkBtn.getAttribute('data-unblock-fisher-id') || '';
+      if (fid) {
+        unblockFisherAuthor(fid);
+        const listWrap = document.getElementById('profileBlockedUsersListWrap');
+        if (listWrap) listWrap.innerHTML = renderBlockedUsersListHtml();
+      }
     }
   });
 }
@@ -1212,7 +1502,9 @@ export function getCurrentFisherIdentity(stateObj = null) {
     fisherId = _getOrCreateLockedDeviceReserveId(regCode, devId, rawSavedFid);
   }
   const isTemp = isTemporaryReserveId(fisherId);
-  const isRegistered = Boolean(isOwner || (hasCredentials && !isTemp));
+  const locSanction = getLocalModerationSanctionState();
+  const isGuestRestrictedByMod = Boolean(!isOwner && (up.restrictedAsGuest || locSanction?.restrictedAsGuest));
+  const isRegistered = Boolean(isOwner || (hasCredentials && !isTemp && !isGuestRestrictedByMod));
   return {
     callsign,
     login,
@@ -3427,9 +3719,30 @@ export async function pushEncryptedRelayPacket({ id = '', msgId = '', channelId,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(pktPayload)
     }, 4500, 2);
-    if (res && res.ok) {
-      _removeOutboxRelay(outboxKey);
-      return true;
+    if (res) {
+      const rData = await res.json().catch(() => null);
+      if (rData?.sanction) {
+        applyServerModerationSanctionState(rData.sanction);
+      }
+      if (rData && rData.ok === false) {
+        _removeOutboxRelay(outboxKey);
+        if (rData.error === 'BLOCKED_BY_PEER') {
+          const bName = rData.blockerName || pktPayload.peerId || 'Собеседник';
+          const curBlockedBy = getBlockedByPeersList().filter(x => x.blockerId !== pktPayload.peerId);
+          curBlockedBy.push({ blockerId: pktPayload.peerId, blockerName: bName });
+          saveBlockedByPeersList(curBlockedBy);
+          showToast(rData.message || `Рыбак «${bName}» не желает общаться с Вами`, 'warn');
+          return { ok: false, error: 'BLOCKED_BY_PEER', blockerName: bName };
+        }
+        if (rData.error === 'CHAT_MUTED') {
+          showToast(rData.message || 'Отправка сообщений в чаты ограничена модератором.', 'warn');
+          return { ok: false, error: 'CHAT_MUTED', message: rData.message };
+        }
+      }
+      if (res.ok && (!rData || rData.ok !== false)) {
+        _removeOutboxRelay(outboxKey);
+        return true;
+      }
     }
     return false;
   } catch (e) {
@@ -3491,6 +3804,19 @@ export async function pollEncryptedRelayPackets(manual = false) {
     const data = await res.json();
     if (data?.policyState && typeof data.policyState === 'object' && data.policyState.policyVersion) {
       receiveRemotePolicyBroadcastOnClient(data.policyState, { triggerModal: true });
+    }
+    if (Array.isArray(data?.blockedByPeers)) {
+      saveBlockedByPeersList(data.blockedByPeers);
+    }
+    if (data?.sanction && typeof data.sanction === 'object') {
+      applyServerModerationSanctionState(data.sanction);
+    }
+    if (data?.crewKicks && typeof data.crewKicks === 'object') {
+      for (const [ck, fidsArr] of Object.entries(data.crewKicks)) {
+        if (Array.isArray(fidsArr)) {
+          fidsArr.forEach(fid => addCrewKickedMemberLocal(ck, fid));
+        }
+      }
     }
     const packets = Array.isArray(data?.packets) ? data.packets : [];
     let newCount = 0;
@@ -3589,6 +3915,13 @@ export async function pollEncryptedRelayPackets(manual = false) {
           if (secChats && secChats.classList.contains('active')) renderChatsSection(secChats);
           continue;
         }
+        if (msgObj && msgObj.kind === 'crew_member_kick' && msgObj.crewKey && msgObj.targetFisherId) {
+          addCrewKickedMemberLocal(msgObj.crewKey, msgObj.targetFisherId);
+          stateChanged = true;
+          const secChats = document.getElementById('secChats');
+          if (secChats && secChats.classList.contains('active')) renderChatsSection(secChats);
+          continue;
+        }
         if (msgObj && msgObj.kind === 'chat_chan_wipe' && msgObj.targetChannelId) {
           const targetWipeChan = msgObj.targetChannelId;
           const curMsgs = store.getState().chatMessages || [];
@@ -3651,6 +3984,16 @@ export function appendIncomingChatMessage(msgObj, notifyIfExternal = true) {
   if (_explicitlyDeletedLocalIds.has(msgObj.id)) return false;
   const s = store.getState();
   const ident = getCurrentFisherIdentity(s);
+  const senderFidUp = String(msgObj.senderId || '').trim().toUpperCase();
+  if (senderFidUp && senderFidUp !== ident.fisherId) {
+    const blockedSet = new Set(getBlockedFisherIds());
+    if (blockedSet.has(senderFidUp)) return false;
+    if (String(msgObj.channelId || '').startsWith('crew:')) {
+      const ck = String(msgObj.crewKey || String(msgObj.channelId).replace(/^crew:/, '')).toUpperCase();
+      const kickedSet = new Set(getCrewKickedIdsForCrew(ck));
+      if (kickedSet.has(senderFidUp)) return false;
+    }
+  }
   const existing = Array.isArray(s.chatMessages) ? s.chatMessages : [];
   if (existing.some(m => m && m.id === msgObj.id)) return false;
   let normalizedChanId = String(msgObj.channelId || '');
@@ -3699,12 +4042,33 @@ export function appendIncomingChatMessage(msgObj, notifyIfExternal = true) {
 }
 export async function sendFishermanChatMessage({ channelId, text, crewKey = '', peerId = '', peerName = '', catchMeta = null }) {
   if (!requireRegisteredFisherId('отправки сообщения в чат')) return null;
+  const muteErr = checkActiveChatMuteRestriction();
+  if (muteErr) {
+    showToast(muteErr, 'warn');
+    return null;
+  }
   const cleanText = String(text || '').trim();
   if (!cleanText) return null;
   const s = store.getState();
   const ident = getCurrentFisherIdentity(s);
   const now = Date.now();
   const isCrew = channelId.startsWith('crew:');
+  if (isCrew) {
+    const ck = String(crewKey || channelId.replace(/^crew:/, '')).toUpperCase();
+    const kickedIds = getCrewKickedIdsForCrew(ck);
+    if (kickedIds.includes(ident.fisherId)) {
+      showToast(`Вы исключены из экипажа ${ck}. Отправка сообщений недоступна.`, 'warn');
+      return null;
+    }
+  } else {
+    const targetPeer = String(peerId || channelId.replace(/^dm:/, '').split(':').find(p => p !== ident.fisherId) || '').toUpperCase();
+    const blockedByRec = isPeerBlockingMe(targetPeer);
+    if (blockedByRec) {
+      const peerCallsign = String(peerName || blockedByRec.blockerName || formatCleanPeerTitle('', targetPeer) || targetPeer).replace(/<[^>]+>/g, '').trim();
+      showToast(`Рыбак «${peerCallsign}» не желает общаться с Вами`, 'warn');
+      return null;
+    }
+  }
   const encryptionKey = isCrew
     ? String(crewKey || channelId.replace(/^crew:/, '')).toUpperCase()
     : [ident.fisherId, String(peerId || '').toUpperCase()].sort().join(':');
@@ -3725,7 +4089,7 @@ export async function sendFishermanChatMessage({ channelId, text, crewKey = '', 
   appendIncomingChatMessage(msgObj, false);
   const cipherPayload = encryptChatPayload(msgObj, encryptionKey);
   const relayBox = isCrew ? `CREW_${encryptionKey}` : `DM_${String(peerId || '').toUpperCase()}`;
-  await pushEncryptedRelayPacket({
+  const pushRes = await pushEncryptedRelayPacket({
     msgId: msgObj.id,
     channelId: relayBox,
     cipherPayload,
@@ -3733,6 +4097,12 @@ export async function sendFishermanChatMessage({ channelId, text, crewKey = '', 
     crewKey: isCrew ? encryptionKey : '',
     peerId: !isCrew ? String(peerId || '').toUpperCase() : ''
   });
+  if (pushRes && typeof pushRes === 'object' && pushRes.ok === false && (pushRes.error === 'BLOCKED_BY_PEER' || pushRes.error === 'CHAT_MUTED')) {
+    const curMsgs = (store.getState().chatMessages || []).filter(m => m && m.id !== msgObj.id);
+    storage.saveChatMessages(curMsgs);
+    store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: curMsgs });
+    return null;
+  }
   triggerHaptic('light');
   return { msgObj, cipherPayload, encryptionKey };
 }
@@ -5129,18 +5499,17 @@ export function openAuthAndBackupModal(onBackToHub = null) {
     bodyEl.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--fs-sm);">
         ${renderSettingsZoneTabsHtml('auth')}
-        <!-- Статус текущего ID (Временный резерв FP_XXRZYYYY vs Постоянный FP_XXAAA001 vs Владелец FP_89VIP089 / FP_FMP089) -->
-        <div style="padding:11px 12px;background:${ident.isOwner ? 'rgba(16,185,129,0.12)' : (ident.isRegistered ? 'var(--accent-soft-bg)' : 'rgba(245,158,11,0.12)')};border:1.5px solid ${ident.isOwner ? 'var(--good)' : (ident.isRegistered ? 'var(--accent)' : 'var(--warn)')};border-radius:var(--r-sm);font-size:var(--fs-xs);line-height:1.45;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+        <div style="padding:12px;background:${ident.isOwner ? 'rgba(16,185,129,0.12)' : (ident.isRegistered ? 'var(--accent-soft-bg)' : 'rgba(245,158,11,0.12)')};border:1.5px solid ${ident.isOwner ? 'var(--good)' : (ident.isRegistered ? 'var(--accent)' : 'var(--warn)')};border-radius:var(--r-sm);font-size:var(--fs-xs);display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <span style="font-weight:900;color:${ident.isOwner ? 'var(--good)' : (ident.isRegistered ? 'var(--accent)' : 'var(--warn)')};">
               ${ident.isOwner
-                ? 'ЭКСКЛЮЗИВНЫЙ ID СУПЕР-АДМИНА (ВЛАДЕЛЕЦ):'
+                ? 'ID СУПЕР-АДМИНА (ВЛАДЕЛЕЦ):'
                 : (ident.isRegistered
-                    ? 'ВАШ ПОСТОЯННЫЙ ЗАКРЕПЛЁННЫЙ ID РЫБАКА:'
-                    : 'ВРЕМЕННЫЙ РЕЗЕРВНЫЙ ID (БЕЗ РЕГИСТРАЦИИ):')}
+                    ? 'ПОСТОЯННЫЙ ID РЫБАКА:'
+                    : 'ГОСТЕВОЙ РЕЗЕРВНЫЙ ID:')}
             </span>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm ${ident.isRegistered ? 'btn-good' : ''}" data-copy-fisher-id="${ident.fisherId}" style="font-family:var(--font-mono);font-size:13px;font-weight:900;padding:4px 10px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm ${ident.isRegistered ? 'btn-good' : ''}" data-copy-fisher-id="${ident.fisherId}" style="font-family:var(--font-mono);font-size:13px;font-weight:900;padding:4px 12px;">
                 <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z" fill="rgba(251,191,36,0.32)" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/></svg> ${ident.fisherId} <svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
               </button>
               ${ident.isOwner ? `
@@ -5150,56 +5519,41 @@ export function openAuthAndBackupModal(onBackToHub = null) {
               ` : ''}
             </div>
           </div>
-          <div>
-            ${ident.isOwner
-              ? `За вашим аккаунтом <b>${savedLogin}</b> навечно закреплены оба неприкосновенных ID Владельца: <b>FP_89VIP089</b> и <b>FP_FMP089</b>. Никто другой не может их получить.`
-              : (ident.isRegistered
-                  ? `Ваш постоянный ID <b>${ident.fisherId}</b> выдан один раз и навсегда жёстко привязан только к вашему логину (<b>${escapeHtml(savedLogin)}</b>) и паролю. Входите с Android, iOS, планшета или ПК — везде будет этот же ID и ваши данные!`
-                  : `Сейчас вам выдан временный резервный ID <b>${ident.fisherId}</b> (гостевой профиль <code>FP_XXRZYYYY</code>). <b>С временным ID вам открыты прогноз клёва и погода на сегодня, справочник 115 видов рыб РФ (вертикальная лента карточек, без ИИ), годовой био-календарь, создание точек на карте и журнал уловов.</b> После регистрации логина и пароля вам навсегда выдаётся постоянный региональный ID и открываются все возможности: прогноз на 10 дней и архив, режимы «Новичок / Рыбак / Профи», слои Яндекс Карт и офлайн-карты 50/120 км, ихтиоатлас 115 рыб, био-календарь, журнал уловов, Круг, Экипаж, Чаты и SOS!`)}
-          </div>
           ${ident.isOwner ? `
-            <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn btn-sm btn-good" id="authOpenSuperAdminTabBtn" style="width:100%;font-weight:900;">
                 Открыть вкладку «Супер-Админ и Статистика БД»
               </button>
             </div>
           ` : ''}
         </div>
-        <!-- Форма регистрации / входа по Логину (или постоянному ID) и Паролю -->
-        <div class="card" style="background:var(--card);padding:12px;border:1.5px solid var(--accent);display:flex;flex-direction:column;gap:9px;">
+        <!-- Форма регистрации / входа по Логину и Паролю -->
+        <div class="card" style="background:var(--card);padding:12px;border:1.5px solid var(--accent);display:flex;flex-direction:column;gap:8px;">
           <div style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">
             ${ident.isRegistered
-              ? `ВАШ ПРОФИЛЬ АВТОРИЗОВАН (${escapeHtml(savedLogin)} • ${ident.fisherId})`
-              : 'РЕГИСТРАЦИЯ ИЛИ ВХОД (ПОЛУЧЕНИЕ ПОСТОЯННОГО ID НАВСЕГДА)'}
-          </div>
-          <div style="font-size:11.5px;color:var(--muted);line-height:1.38;">
-            Постоянный ID не привязывается к железу телефона — он жёстко привязан <b>только к вашему логину и паролю</b>. Вы можете входить на любых телефонах (Android / iOS), планшетах, компьютерах и в Telegram Mini App.
+              ? `ПРОФИЛЬ АВТОРИЗОВАН (${escapeHtml(savedLogin)} • ${ident.fisherId})`
+              : 'РЕГИСТРАЦИЯ ИЛИ ВХОД В ПРОФИЛЬ'}
           </div>
           <div>
-            <label style="display:block;font-size:var(--fs-xs);color:var(--muted);font-weight:700;margin-bottom:3px;">ЛОГИН РЫБАКА (ИЛИ ВАШ ПОСТОЯННЫЙ ID ДЛЯ ВХОДА):</label>
-            <input type="text" id="authCallsignInput" class="input" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${escapeHtml(savedLogin)}" placeholder="Придумайте логин (или введите свой для входа)">
-            <div id="authLoginAvailabilityHint" style="font-size:11px;margin-top:3px;color:var(--muted);">
-              При новой регистрации вам навсегда выдаётся персональный региональный ID (например, <code>FP_${resolveRussianRegionCode(s)}AAA001</code>).
-            </div>
+            <label style="display:block;font-size:var(--fs-xs);color:var(--muted);font-weight:700;margin-bottom:4px;">ЛОГИН ИЛИ ПОСТОЯННЫЙ ID:</label>
+            <input type="text" id="authCallsignInput" class="input" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${escapeHtml(savedLogin)}" placeholder="Логин или постоянный ID">
+            <div id="authLoginAvailabilityHint" style="font-size:11px;margin-top:4px;color:var(--muted);"></div>
           </div>
           <div>
-            <label style="display:block;font-size:var(--fs-xs);color:var(--muted);font-weight:700;margin-bottom:3px;">ПАРОЛЬ (ОТ 3 СИМВОЛОВ):</label>
-            <div style="display:flex;gap:6px;align-items:center;width:100%;">
+            <label style="display:block;font-size:var(--fs-xs);color:var(--muted);font-weight:700;margin-bottom:4px;">ПАРОЛЬ (ОТ 3 СИМВОЛОВ):</label>
+            <div style="display:flex;gap:8px;align-items:center;width:100%;">
               <input type="password" id="authPinInput" class="input" autocomplete="current-password" placeholder="${ident.isRegistered ? '•••••••• (пароль для синхронизации)' : 'Введите пароль (от 3 симв.)...'}" style="flex:1;min-width:0;font-size:13.5px;">
               <button type="button" class="btn btn-sm" id="authTogglePassVisBtn" title="Показать / скрыть пароль" style="min-height:40px;width:42px;min-width:42px;padding:0;flex-shrink:0;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg></button>
             </div>
           </div>
           ${!ident.isRegistered ? `
-            <div style="padding:9px 10px;background:var(--accent-soft-bg);border:1px solid var(--border);border-radius:var(--r-sm);display:flex;flex-direction:column;gap:6px;">
+            <div style="padding:8px 12px;background:var(--accent-soft-bg);border:1px solid var(--border);border-radius:var(--r-sm);display:flex;flex-direction:column;gap:8px;">
               <div style="font-size:11.5px;font-weight:800;color:var(--accent);">
-                РЕГИОНАЛЬНАЯ ГРУППА ИЛИ ТОЧКА НА КАРТЕ (НЕОБЯЗАТЕЛЬНО):
+                РЕГИОН ПРОФИЛЯ (НЕОБЯЗАТЕЛЬНО):
               </div>
-              <div style="font-size:11px;color:var(--muted);line-height:1.36;">
-                При регистрации вы можете указать свой регион из списка ниже или выбрать точку на карте для формирования кода региона в вашем постоянном ID (<code>FP_XXAAA001</code>). Параметр <b>необязательный</b> — если не указывать, перед сохранением мы уточним вашу текущую региональную группу: <b>[${resolveRussianRegionCode(s)} — ${getRegionNameByCode(resolveRussianRegionCode(s))}]</b> (${escapeHtml((s.locLabel && !String(s.locLabel).includes('определяется')) ? s.locLabel : 'Регион РФ')}).
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <select id="authOptionalRegionSelect" class="input" style="flex:1;min-width:190px;font-size:12.5px;">
-                  <option value=""> Не выбрано — текущая точка: [${resolveRussianRegionCode(s)}] ${getRegionNameByCode(resolveRussianRegionCode(s))} (${escapeHtml((s.locLabel && !String(s.locLabel).includes('определяется')) ? s.locLabel : 'Регион РФ')})</option>
+              <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;">
+                <select id="authOptionalRegionSelect" class="input" style="min-width:0;font-size:12.5px;">
+                  <option value="">[${resolveRussianRegionCode(s)}] ${getRegionNameByCode(resolveRussianRegionCode(s))}</option>
                   ${RUSSIA_REGIONS_DIRECTORY.map(r => `<option value="${r.code}">[${r.code}] ${r.name}</option>`).join('')}
                 </select>
                 <button type="button" class="btn btn-sm" id="authPickMapPointBtn" style="white-space:nowrap;font-weight:700;">
@@ -5208,93 +5562,88 @@ export function openAuthAndBackupModal(onBackToHub = null) {
               </div>
             </div>
           ` : ''}
-          <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
-            <button type="button" class="btn btn-accent" id="authSaveBtn" style="width:100%;min-height:42px;padding:8px 12px;font-size:13.5px;font-weight:800;line-height:1.25;white-space:normal;text-align:center;">
-              ${ident.isRegistered
-                ? `Синхронизировать (${ident.fisherId})`
-                : 'Войти / Зарегистрировать ID'}
-            </button>
-            ${ident.isRegistered ? `
-              <button type="button" class="btn btn-sm" id="authLogoutBtn" style="width:100%;min-height:38px;color:var(--bad);border-color:rgba(239,68,68,0.4);font-weight:800;">
+          ${ident.isRegistered ? `
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;width:100%;">
+              <button type="button" class="btn btn-accent" id="authSaveBtn" style="min-height:40px;padding:8px 12px;font-size:13px;font-weight:800;justify-content:center;">
+                Синхронизировать
+              </button>
+              <button type="button" class="btn btn-sm" id="authLogoutBtn" style="min-height:40px;padding:8px 12px;color:var(--bad);border-color:rgba(239,68,68,0.4);font-weight:800;justify-content:center;">
                 Выйти
               </button>
-            ` : ''}
-          </div>
+            </div>
+          ` : `
+            <button type="button" class="btn btn-accent" id="authSaveBtn" style="width:100%;min-height:42px;padding:8px 12px;font-size:13.5px;font-weight:800;justify-content:center;">
+              Войти / Зарегистрировать ID
+            </button>
+          `}
           <!-- Привязка постоянного ID к Telegram -->
-          <div style="margin-top:2px;padding:9px 10px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-sm);display:flex;flex-direction:column;gap:6px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-              <span style="font-weight:800;font-size:11.5px;color:var(--accent);">СВЯЗКА ПОСТОЯННОГО ID С TELEGRAM:</span>
-              <div style="display:flex;align-items:center;gap:4px;">
+          <div style="padding:12px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-sm);display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <span style="font-weight:800;font-size:11.5px;color:var(--accent);">СВЯЗКА С TELEGRAM:</span>
+              <div style="display:flex;align-items:center;gap:8px;">
                 ${ident.isRegistered && (ident.tgLinkedId || tgUser?.id || (ident.isOwner && ident.tgUsername))
                   ? `<span class="pill pill-good" style="font-size:11.5px;">Связан: ${(ident.tgUsername || tgUser?.username || (ident.isOwner ? 'thorantony82' : '')) ? '@' + (ident.tgUsername || tgUser?.username || 'thorantony82') : 'ID ' + (ident.tgLinkedId || tgUser?.id)}</span>`
                   : `<span class="pill" style="font-size:11.5px;">Не привязан</span>`}
-                <button type="button" class="btn btn-sm" id="authCheckTgBindBtn" style="padding:2px 7px;font-size:11.5px;min-height:24px;" title="Проверить статус привязки в боте @KlevProClubBot">Проверить</button>
+                <button type="button" class="btn btn-sm" id="authCheckTgBindBtn" style="padding:4px 8px;font-size:11.5px;min-height:28px;" title="Проверить статус привязки в боте @KlevProClubBot">Проверить</button>
               </div>
             </div>
-            <div style="font-size:11px;color:var(--muted);line-height:1.35;">
-              ${ident.isRegistered
-                ? `При желании использовать сервисы Telegram (бот @KlevProClubBot, мини-приложение, отправка точек Экипажа, Круга и SOS в группы и чаты ТГ) свяжите ваш постоянный ID <b>${ident.fisherId}</b> с Telegram:`
-                : `Сначала зарегистрируйте логин и пароль выше, чтобы получить постоянный ID рыбака, после чего вы сможете привязать его к Telegram.`}
-            </div>
-            <button type="button" class="btn btn-sm ${ident.isRegistered ? 'btn-accent' : ''}" id="authBindTelegramBtn" style="width:100%;white-space:normal;line-height:1.35;padding:8px 10px;text-align:center;">
-              ${ident.isRegistered && (ident.tgLinkedId || tgUser?.id || (ident.isOwner && ident.tgUsername))
-                ? `Открыть @KlevProClubBot (единый ID ${ident.fisherId})`
-                : `Связать постоянный ID с Telegram (@KlevProClubBot)`}
+            <button type="button" class="btn btn-sm ${ident.isRegistered ? 'btn-accent' : ''}" id="authBindTelegramBtn" style="width:100%;min-height:38px;padding:8px 12px;text-align:center;justify-content:center;font-weight:800;">
+              Открыть @KlevProClubBot
             </button>
           </div>
         </div>
-        <!-- Пользовательское соглашение и Правила безопасности -->
-        <div class="card" style="background:var(--card);padding:10px 12px;border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <!-- Заблокированные пользователи -->
+        <div class="card" style="background:var(--card);padding:12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:var(--fs-xs);font-weight:800;color:var(--accent);">Заблокированные пользователи</div>
+          <div id="profileBlockedUsersListWrap">
+            ${renderBlockedUsersListHtml()}
+          </div>
+        </div>
+        <!-- Пользовательское соглашение -->
+        <div class="card" style="background:var(--card);padding:12px;border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div style="min-width:0;flex:1;">
             <div style="font-size:var(--fs-xs);font-weight:800;color:var(--accent);">Пользовательское соглашение «Клёв ПРО 2.0»</div>
-            <div style="font-size:11px;color:var(--muted);">Правила сообщества, безопасность на водоёмах и льду, защита данных</div>
           </div>
           <button type="button" class="btn btn-sm" id="authOpenUserAgreementBtn">Прочитать</button>
         </div>
-        <!-- Управление согласием на передачу геолокации в сеть (ст. 10.1 152-ФЗ) -->
-        <div class="card" style="background:var(--card);padding:10px 12px;border:1px solid ${isGeoDistributionConsentActive() ? 'var(--good)' : 'var(--border)'};display:flex;flex-direction:column;gap:8px;">
+        <!-- Согласие на передачу геолокации (152-ФЗ ст. 10.1) -->
+        <div class="card" style="background:var(--card);padding:12px;border:1px solid ${isGeoDistributionConsentActive() ? 'var(--good)' : 'var(--border)'};display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <div style="font-size:var(--fs-xs);font-weight:800;color:${isGeoDistributionConsentActive() ? 'var(--good)' : 'var(--accent)'};">
-              ${isGeoDistributionConsentActive() ? '[ВКЛ] Согласие на передачу геолокации в сеть активно' : '[ ] Согласие на передачу геолокации в сеть не выдано'}
+              ${isGeoDistributionConsentActive() ? 'Согласие на передачу геолокации активно' : 'Согласие на передачу геолокации не выдано'}
             </div>
             <span class="pill ${isGeoDistributionConsentActive() ? 'pill-good' : 'pill-neutral'}" style="font-size:11.5px;">152-ФЗ ст. 10.1</span>
           </div>
-          <div style="font-size:11px;color:var(--muted);line-height:1.38;">
-            Отзыв согласия немедленно удаляет все ранее переданные вами геоданные из «Круга», «Экипажей», «Слипов» и всех чатов.
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
-            <button type="button" class="btn btn-sm ${isGeoDistributionConsentActive() ? '' : 'btn-good'}" id="authGrantGeoConsentBtn" style="min-height:36px;font-weight:800;">
-              ${isGeoDistributionConsentActive() ? 'Согласие подтверждено' : 'Дать согласие'}
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;">
+            <button type="button" class="btn btn-sm ${isGeoDistributionConsentActive() ? '' : 'btn-good'}" id="authGrantGeoConsentBtn" style="min-height:38px;font-weight:800;justify-content:center;">
+              ${isGeoDistributionConsentActive() ? 'Подтверждено' : 'Дать согласие'}
             </button>
-            <button type="button" class="btn btn-sm" id="authRevokeGeoConsentBtn" style="min-height:36px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);">
-              Отозвать и удалить геоданные
+            <button type="button" class="btn btn-sm" id="authRevokeGeoConsentBtn" style="min-height:38px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">
+              Отозвать геоданные
             </button>
           </div>
         </div>
-        <!-- Резервное копирование файла профиля (с фото уловов, слипами и маршрутами) -->
-        <div class="card" style="background:var(--card);padding:10px 12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+        <!-- Резервный архив данных -->
+        <div class="card" style="background:var(--card);padding:12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
           <div style="font-size:var(--fs-xs);font-weight:800;color:var(--accent);">
-            Полный архив данных (Журнал с фото + Слипы/Точки карты + Маршруты):
+            Резервный архив данных
           </div>
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
-            <button type="button" class="btn btn-sm btn-good" id="backupExportBtn" style="min-height:38px;font-weight:800;">Сохранить на устройство</button>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;">
+            <button type="button" class="btn btn-sm btn-good" id="backupExportBtn" style="min-height:38px;font-weight:800;justify-content:center;">Сохранить архив</button>
             <label class="btn btn-sm btn-accent" style="cursor:pointer;margin:0;min-height:38px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">
-              Загрузить с устройства
+              Загрузить архив
               <input type="file" id="backupImportFileInput" accept=".json,application/json,*/*" style="display:none;">
             </label>
           </div>
         </div>
         <!-- Полное удаление учётной записи («Удалить УЗ») -->
         ${!ident.isOwner ? `
-          <div class="card" style="background:rgba(239,68,68,0.08);padding:10px 12px;border:1.5px solid rgba(239,68,68,0.45);display:flex;flex-direction:column;gap:6px;">
+          <div class="card" style="background:rgba(239,68,68,0.08);padding:12px;border:1.5px solid rgba(239,68,68,0.45);display:flex;flex-direction:column;gap:8px;">
             <div style="font-size:var(--fs-xs);font-weight:900;color:var(--bad);">
-              Удаление учётной записи («Удалить УЗ» — полная очистка истории):
+              Удаление учётной записи
             </div>
-            <div style="font-size:11px;color:var(--muted);line-height:1.36;">
-              При удалении УЗ с сервера и устройства безвозвратно удаляются ваш ID, все точки Круга, уловы, сообщения во всех региональных и личных чатах и привязка к Telegram.
-            </div>
-            <button type="button" class="btn btn-sm" id="authDeleteAccountFullBtn" style="width:100%;min-height:38px;font-weight:900;background:#ef4444;border-color:#ef4444;color:#fff;">
-              Удалить УЗ (Очистить все точки, чаты и Telegram)
+            <button type="button" class="btn btn-sm" id="authDeleteAccountFullBtn" style="width:100%;min-height:38px;font-weight:900;background:#ef4444;border-color:#ef4444;color:#fff;justify-content:center;">
+              Удалить УЗ
             </button>
           </div>
         ` : ''}
@@ -5716,7 +6065,11 @@ function renderCompactCircleRow(item, s, ident, now) {
             ${item.t !== 'workshop' ? `<button type="button" class="btn btn-sm btn-accent" data-goto-circle="${escapeHtml(item.id)}" style="padding:4px 10px;font-size:11.5px;">Показать на карте</button><button type="button" class="btn btn-sm btn-good" data-route-circle="${escapeHtml(item.id)}" style="padding:4px 10px;font-size:11.5px;">Маршрут до точки</button>` : ''}
             ${canApplyRig ? `<button type="button" class="btn btn-sm btn-good" data-apply-workshop="${escapeHtml(item.id)}" style="padding:4px 10px;font-size:11.5px;">Применить снасть</button>` : ''}
             ${cKey ? `<button type="button" class="btn btn-sm btn-good" data-open-crew-chat="${escapeHtml(cKey)}" style="padding:4px 10px;font-size:11.5px;">Чат экипажа (${escapeHtml(cKey)})</button>` : (!mine ? `<button type="button" class="btn btn-sm" data-open-dm="${escapeHtml(itemFid)}" data-open-dm-name="${authorDisplay}" style="padding:4px 10px;font-size:11.5px;">Написать в ЛС</button>` : '')}
-            ${(mine || (ident.isOwner && isAdminContourActive())) ? `<button type="button" class="btn btn-sm" data-del-my-circle="${escapeHtml(item.id)}" style="padding:4px 10px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.4);">Удалить</button>` : `<button type="button" class="btn btn-sm klev-ugc-report-btn" data-ugc-report-id="${escapeHtml(item.id)}" data-ugc-report-type="${escapeHtml(item.t || 'circle')}" data-ugc-author-id="${escapeHtml(itemFid)}" data-ugc-author-name="${authorDisplay}" style="padding:4px 10px;font-size:11.5px;color:var(--warn);border-color:rgba(245,158,11,0.45);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><line x1="4" y1="22" x2="4" y2="15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Пожаловаться</button><button type="button" class="btn btn-sm klev-ugc-block-btn" data-ugc-block-author-id="${escapeHtml(itemFid)}" data-ugc-block-author-name="${authorDisplay}" style="padding:4px 10px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.45);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Заблокировать автора</button>`}
+            ${(mine || (ident.isOwner && isAdminContourActive()))
+              ? `<button type="button" class="btn btn-sm" data-del-my-circle="${escapeHtml(item.id)}" style="padding:4px 10px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.4);">Удалить</button>`
+              : (!isOwnerFisherId(itemFid)
+                  ? `<button type="button" class="btn btn-sm klev-ugc-report-btn" data-ugc-report-id="${escapeHtml(item.id)}" data-ugc-report-type="${escapeHtml(item.t || 'circle')}" data-ugc-author-id="${escapeHtml(itemFid)}" data-ugc-author-name="${authorDisplay}" data-ugc-text="${escapeHtml(String(item.nt || item.wn || item.fn || '').slice(0, 200))}" style="padding:4px 10px;font-size:11.5px;color:var(--warn);border-color:rgba(245,158,11,0.45);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><line x1="4" y1="22" x2="4" y2="15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Пожаловаться</button>`
+                  : '')}
           </div>
         </div>
       ` : ''}
@@ -7053,6 +7406,303 @@ function openEditChatMessageModal(msgId, container) {
     bodyEl.querySelector('#cancelEditMsgBtn')?.addEventListener('click', () => closeModal());
   });
 }
+export async function executeCrewMemberKick(crewKeyRaw, targetFidRaw, targetNameRaw, container = null) {
+  const crewKey = String(crewKeyRaw || '').trim().toUpperCase();
+  const targetFisherId = String(targetFidRaw || '').trim().toUpperCase();
+  const targetName = String(targetNameRaw || targetFisherId).replace(/<[^>]+>/g, '').trim() || targetFisherId;
+  if (!crewKey || !targetFisherId || isOwnerFisherId(targetFisherId)) return false;
+  const ident = getCurrentFisherIdentity();
+  if (targetFisherId === ident.fisherId) {
+    showToast('Вы не можете исключить самого себя из экипажа.', 'warn');
+    return false;
+  }
+  addCrewKickedMemberLocal(crewKey, targetFisherId);
+  try {
+    await workerFetch('/api/circle/crew-kick', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        crewKey,
+        targetFisherId,
+        targetName,
+        kickedBy: ident.fisherId
+      })
+    }, 4500, 1).catch(() => {});
+  } catch (e) {}
+  const now = Date.now();
+  const kickCtrl = {
+    id: `ctrl_kick_${now.toString(36)}`,
+    kind: 'crew_member_kick',
+    crewKey,
+    targetFisherId,
+    targetName,
+    kickedBy: ident.fisherId,
+    ts: now
+  };
+  pushEncryptedRelayPacket({
+    channelId: `CREW_${crewKey}`,
+    cipherPayload: encryptChatPayload(kickCtrl, crewKey),
+    kind: 'crew_chat',
+    crewKey
+  }).catch(() => {});
+  appendIncomingChatMessage({
+    id: `sys_kick_${crewKey}_${targetFisherId}_${now}`,
+    channelId: `crew:${crewKey}`,
+    crewKey,
+    senderId: ident.fisherId,
+    senderName: ident.callsign,
+    text: `Участник «${targetName}» (${targetFisherId}) исключён из экипажа ${crewKey}.`,
+    ts: now,
+    e2ee: true,
+    unread: false
+  }, false);
+  showToast(`Участник «${targetName}» исключён из экипажа ${crewKey}`, 'info');
+  renderChatsSection(container);
+  return true;
+}
+
+export function openCrewKickManagementModal(crewKeyRaw, container = null) {
+  const crewKey = String(crewKeyRaw || '').trim().toUpperCase();
+  if (!crewKey) return;
+  const s = store.getState();
+  const ident = getCurrentFisherIdentity(s);
+  const allMsgs = Array.isArray(s.chatMessages) ? s.chatMessages : [];
+  const kickedSet = new Set(getCrewKickedIdsForCrew(crewKey));
+  const membersMap = new Map();
+  for (const m of allMsgs) {
+    if (!m || m.channelId !== `crew:${crewKey}`) continue;
+    const fid = String(m.senderId || '').trim().toUpperCase();
+    if (!fid || fid === ident.fisherId || isOwnerFisherId(fid) || kickedSet.has(fid)) continue;
+    const nm = formatCleanPeerTitle(m.senderName, fid);
+    if (!membersMap.has(fid) || nm !== 'Рыболов') {
+      membersMap.set(fid, { fid, name: nm });
+    }
+  }
+  const members = Array.from(membersMap.values());
+  const html = `
+    <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--fs-sm);">
+      <div style="padding:12px;background:var(--panel);border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:8px;">
+        <div style="font-size:12px;font-weight:800;color:var(--accent);">Экипаж ${escapeHtml(crewKey)} — исключение участника</div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;">
+          <input type="text" id="crewKickCustomFidInput" class="input" placeholder="ID участника (напр. FP_89AAA014)" style="min-height:38px;text-transform:uppercase;">
+          <button type="button" class="btn btn-sm" id="crewKickCustomFidBtn" style="min-height:38px;padding:4px 12px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);">Исключить</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="font-size:11.5px;font-weight:800;color:var(--muted);">УЧАСТНИКИ В ИСТОРИИ ЭКИПАЖА (${members.length}):</div>
+        ${members.length === 0 ? `
+          <div style="padding:12px;background:var(--card);border:1px dashed var(--border);border-radius:8px;font-size:11.5px;color:var(--muted);text-align:center;">
+            Других участников в сообщениях экипажа пока нет. Вы также можете удержать чужое сообщение в чате и нажать «Исключить».
+          </div>
+        ` : members.map(mb => `
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px;background:var(--card);border:1px solid var(--border);border-radius:8px;">
+            <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;">
+              <b>${mb.name}</b> <span style="color:var(--muted);font-family:var(--font-mono);font-size:11px;">(${escapeHtml(mb.fid)})</span>
+            </div>
+            <button type="button" class="btn btn-sm" data-modal-kick-fid="${escapeHtml(mb.fid)}" data-modal-kick-name="${mb.name}" style="min-height:32px;padding:4px 12px;font-size:11.5px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);">
+              Исключить
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  openModal(`Управление экипажем ${crewKey}`, html, (bodyEl) => {
+    bodyEl.querySelector('#crewKickCustomFidBtn')?.addEventListener('click', async () => {
+      const rawFid = (bodyEl.querySelector('#crewKickCustomFidInput')?.value || '').trim().toUpperCase();
+      if (!rawFid) {
+        showToast('Введите ID участника для исключения', 'warn');
+        return;
+      }
+      const normFid = normalizeFisherId(rawFid, resolveRussianRegionCode(s));
+      await executeCrewMemberKick(crewKey, normFid, normFid, container);
+      closeModal();
+    });
+    bodyEl.querySelectorAll('[data-modal-kick-fid]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const fid = btn.getAttribute('data-modal-kick-fid') || '';
+        const nm = btn.getAttribute('data-modal-kick-name') || fid;
+        await executeCrewMemberKick(crewKey, fid, nm, container);
+        closeModal();
+      });
+    });
+  });
+}
+
+export function openCreateCrewFromDmModal(peerIdRaw, peerNameRaw, container = null) {
+  if (!requireRegisteredFisherId('создания Экипажа')) return;
+  const s = store.getState();
+  const ident = getCurrentFisherIdentity(s);
+  const peerId = String(peerIdRaw || '').trim().toUpperCase();
+  const peerName = String(peerNameRaw || formatCleanPeerTitle('', peerId)).replace(/<[^>]+>/g, '').trim() || peerId;
+  const seedHash = computeCrewKeyHash(`${ident.fisherId}_${peerId}_${Date.now()}`);
+  const generatedCrewKey = formatCrewKeyFromHash(seedHash);
+
+  const knownPeersMap = new Map();
+  for (const m of (s.chatMessages || [])) {
+    if (!m) continue;
+    const candId = String(m.senderId === ident.fisherId ? m.peerId : m.senderId).trim().toUpperCase();
+    if (!candId || candId === ident.fisherId || candId === peerId || isOwnerFisherId(candId)) continue;
+    const candName = String(formatCleanPeerTitle(m.senderId === ident.fisherId ? m.peerName : m.senderName, candId)).replace(/<[^>]+>/g, '').trim();
+    if (!knownPeersMap.has(candId) || candName !== 'Рыболов') {
+      knownPeersMap.set(candId, { id: candId, name: candName });
+    }
+  }
+  const knownPeers = Array.from(knownPeersMap.values());
+  const addedFishers = [];
+
+  const html = `
+    <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--fs-sm);">
+      <div style="padding:12px;background:var(--panel);border:1.5px solid var(--accent);border-radius:8px;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span style="font-size:12px;font-weight:800;color:var(--accent);">КЛЮЧ НОВОГО ЭКИПАЖА:</span>
+          <span class="pill pill-good" style="font-family:var(--font-mono);font-size:12.5px;font-weight:900;">${escapeHtml(generatedCrewKey)}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text);">
+          <b>Базовые участники (2):</b> Вы (${escapeHtml(ident.callsign)}) и ${escapeHtml(peerName)} (${escapeHtml(peerId)})
+        </div>
+        <div id="dmCrewAddedMembersList" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <label style="font-size:11.5px;font-weight:800;color:var(--muted);">ДОБАВИТЬ РЫБАКА В ЭКИПАЖ (ЛОГИН ИЛИ ID):</label>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;">
+          <input type="text" id="dmCrewAddMemberInput" class="input" placeholder="Логин или ID (напр. FP_89AAA015)" style="min-height:38px;">
+          <button type="button" class="btn btn-sm btn-accent" id="dmCrewAddMemberBtn" style="min-height:38px;padding:4px 12px;font-weight:800;">+ Добавить</button>
+        </div>
+        ${knownPeers.length > 0 ? `
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+            ${knownPeers.slice(0, 8).map(kp => `
+              <button type="button" class="btn btn-sm" data-dm-crew-pick-peer="${escapeHtml(kp.id)}" data-dm-crew-pick-name="${escapeHtml(kp.name)}" style="min-height:30px;padding:2px 8px;font-size:11px;">
+                + ${escapeHtml(kp.name)} (${escapeHtml(kp.id)})
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;">
+        <button type="button" class="btn btn-good" id="dmCrewCreateConfirmBtn" style="min-height:40px;font-weight:900;justify-content:center;">
+          Создать Экипаж ${escapeHtml(generatedCrewKey)}
+        </button>
+        <button type="button" class="btn" id="dmCrewCreateCancelBtn" style="min-height:40px;font-weight:800;justify-content:center;">
+          Отмена
+        </button>
+      </div>
+    </div>
+  `;
+
+  openModal('Создать Экипаж из диалога', html, (bodyEl) => {
+    const listEl = bodyEl.querySelector('#dmCrewAddedMembersList');
+    const inpEl = bodyEl.querySelector('#dmCrewAddMemberInput');
+
+    const renderAddedChips = () => {
+      if (!listEl) return;
+      if (addedFishers.length === 0) {
+        listEl.innerHTML = '';
+        return;
+      }
+      listEl.innerHTML = addedFishers.map(af => `
+        <span class="pill pill-ice" style="font-size:11.5px;display:inline-flex;align-items:center;gap:6px;">
+          <span>${escapeHtml(af.name)} (${escapeHtml(af.id)})</span>
+          <button type="button" data-dm-crew-remove-added="${escapeHtml(af.id)}" style="background:none;border:none;color:var(--bad);cursor:pointer;font-weight:900;padding:0 2px;">×</button>
+        </span>
+      `).join('');
+      listEl.querySelectorAll('[data-dm-crew-remove-added]').forEach(b => {
+        b.addEventListener('click', () => {
+          const rId = b.getAttribute('data-dm-crew-remove-added');
+          const idx = addedFishers.findIndex(x => x.id === rId);
+          if (idx !== -1) addedFishers.splice(idx, 1);
+          renderAddedChips();
+        });
+      });
+    };
+
+    const addCandidateFisher = async (rawVal, hintName = '') => {
+      const cleanRaw = String(rawVal || '').trim();
+      if (!cleanRaw) return;
+      let resolvedId = '';
+      let resolvedName = hintName || cleanRaw;
+      if (/^FP_/i.test(cleanRaw)) {
+        resolvedId = normalizeFisherId(cleanRaw, resolveRussianRegionCode(s));
+      } else {
+        try {
+          const res = await workerFetch(`/auth/resolve-peer?query=${encodeURIComponent(cleanRaw)}`, { method: 'GET' }, 4000, 1);
+          if (res && res.ok) {
+            const d = await res.json().catch(() => null);
+            if (d && d.found && d.fisherId) {
+              resolvedId = d.fisherId;
+              resolvedName = d.callsign || d.login || cleanRaw;
+            }
+          }
+        } catch (e) {}
+        if (!resolvedId) {
+          resolvedId = normalizeFisherId(cleanRaw, resolveRussianRegionCode(s));
+        }
+      }
+      if (!resolvedId || resolvedId === ident.fisherId || resolvedId === peerId) return;
+      if (!addedFishers.some(x => x.id === resolvedId)) {
+        addedFishers.push({ id: resolvedId, name: resolvedName });
+        renderAddedChips();
+      }
+      if (inpEl) inpEl.value = '';
+    };
+
+    bodyEl.querySelector('#dmCrewAddMemberBtn')?.addEventListener('click', () => {
+      addCandidateFisher(inpEl?.value || '');
+    });
+    bodyEl.querySelectorAll('[data-dm-crew-pick-peer]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        addCandidateFisher(btn.getAttribute('data-dm-crew-pick-peer'), btn.getAttribute('data-dm-crew-pick-name'));
+      });
+    });
+    bodyEl.querySelector('#dmCrewCreateCancelBtn')?.addEventListener('click', () => closeModal());
+    bodyEl.querySelector('#dmCrewCreateConfirmBtn')?.addEventListener('click', async () => {
+      if (inpEl && inpEl.value.trim()) {
+        await addCandidateFisher(inpEl.value.trim());
+      }
+      const allParticipants = [
+        { id: peerId, name: peerName },
+        ...addedFishers
+      ];
+      const chanId = `crew:${generatedCrewKey}`;
+      store.dispatch({ type: 'RESTORE_CHAT_CHANNEL', payload: chanId });
+      store.dispatch({ type: 'UNLOCK_CREW_KEY', payload: generatedCrewKey });
+      storage.saveSettings(store.getState());
+      const now = Date.now();
+      const namesList = [ident.callsign, ...allParticipants.map(p => `${p.name} (${p.id})`)].join(', ');
+      const crewIntroText = `Создан групповой чат Экипажа ${generatedCrewKey}. Участники: ${namesList}.`;
+      appendIncomingChatMessage({
+        id: `sys_crew_init_${generatedCrewKey}_${now}`,
+        channelId: chanId,
+        crewKey: generatedCrewKey,
+        senderId: ident.fisherId,
+        senderName: ident.callsign,
+        text: crewIntroText,
+        ts: now,
+        e2ee: true,
+        unread: false
+      }, false);
+      await sendFishermanChatMessage({
+        channelId: chanId,
+        text: crewIntroText,
+        crewKey: generatedCrewKey
+      });
+      for (const part of allParticipants) {
+        const dmChan = getCanonicalDmChannelId(ident.fisherId, part.id, store.getState().chatMessages || []);
+        await sendFishermanChatMessage({
+          channelId: dmChan,
+          text: `Вы приглашены в групповой чат Экипажа ${generatedCrewKey} (участники: ${namesList}). Ключ подключения: ${generatedCrewKey}`,
+          peerId: part.id,
+          peerName: part.name
+        });
+      }
+      closeModal();
+      activeChatChannelId = chanId;
+      isFullScreenChatOpen = true;
+      renderChatsSection(container);
+      showToast(`Создан групповой чат Экипажа ${generatedCrewKey}`, 'good');
+    });
+  });
+}
 export function bindChatViewEvents(container) {
   if (!container) return;
   const getPortal = () => (typeof document !== 'undefined' ? document.getElementById('klevFullScreenChatPortal') : null);
@@ -7180,7 +7830,7 @@ export function bindChatViewEvents(container) {
     if (_isChatAttachSheetOpen && !t.closest('#chatAttachBottomSheet') && !t.closest('#chatAttachMenuToggleBtn')) {
       syncAttachSheetDom(false);
     }
-    if (_selectedChatMsgId && !t.closest('[data-edit-chat-msg]') && !t.closest('[data-del-chat-msg]') && !t.closest('[data-chat-msg-bubble]')) {
+    if (_selectedChatMsgId && !t.closest('[data-edit-chat-msg]') && !t.closest('[data-del-chat-msg]') && !t.closest('.klev-ugc-report-btn') && !t.closest('[data-crew-kick-member]') && !t.closest('[data-chat-msg-bubble]')) {
       selectChatMessageBubble('');
     }
   });
@@ -7210,7 +7860,7 @@ export function bindChatViewEvents(container) {
       }, 380);
     };
     bubble.addEventListener('touchstart', (ev) => {
-      if (ev.target && ev.target.closest && (ev.target.closest('[data-edit-chat-msg]') || ev.target.closest('[data-del-chat-msg]') || ev.target.closest('[data-chat-import-pack]'))) return;
+      if (ev.target && ev.target.closest && (ev.target.closest('[data-edit-chat-msg]') || ev.target.closest('[data-del-chat-msg]') || ev.target.closest('.klev-ugc-report-btn') || ev.target.closest('[data-crew-kick-member]') || ev.target.closest('[data-chat-import-pack]'))) return;
       const touch = ev.touches && ev.touches[0];
       if (touch) startHold(touch.clientX, touch.clientY);
     }, { passive: true });
@@ -7225,7 +7875,7 @@ export function bindChatViewEvents(container) {
     bubble.addEventListener('touchcancel', clearHold, { passive: true });
     bubble.addEventListener('mousedown', (ev) => {
       if (ev.button !== 0) return;
-      if (ev.target && ev.target.closest && (ev.target.closest('[data-edit-chat-msg]') || ev.target.closest('[data-del-chat-msg]') || ev.target.closest('[data-chat-import-pack]'))) return;
+      if (ev.target && ev.target.closest && (ev.target.closest('[data-edit-chat-msg]') || ev.target.closest('[data-del-chat-msg]') || ev.target.closest('.klev-ugc-report-btn') || ev.target.closest('[data-crew-kick-member]') || ev.target.closest('[data-chat-import-pack]'))) return;
       startHold(ev.clientX, ev.clientY);
     });
     bubble.addEventListener('mousemove', (ev) => {
@@ -7237,7 +7887,7 @@ export function bindChatViewEvents(container) {
     bubble.addEventListener('mouseup', clearHold);
     bubble.addEventListener('mouseleave', clearHold);
     bubble.addEventListener('contextmenu', (ev) => {
-      if (ev.target && ev.target.closest && (ev.target.closest('[data-edit-chat-msg]') || ev.target.closest('[data-del-chat-msg]') || ev.target.closest('[data-chat-import-pack]'))) return;
+      if (ev.target && ev.target.closest && (ev.target.closest('[data-edit-chat-msg]') || ev.target.closest('[data-del-chat-msg]') || ev.target.closest('.klev-ugc-report-btn') || ev.target.closest('[data-crew-kick-member]') || ev.target.closest('[data-chat-import-pack]'))) return;
       ev.preventDefault();
       clearHold();
       longPressTriggered = true;
@@ -7245,14 +7895,12 @@ export function bindChatViewEvents(container) {
       selectChatMessageBubble(_selectedChatMsgId === mid ? '' : mid);
     });
     bubble.addEventListener('click', (ev) => {
-      if (ev.target && ev.target.closest && (ev.target.closest('[data-edit-chat-msg]') || ev.target.closest('[data-del-chat-msg]') || ev.target.closest('[data-chat-import-pack]'))) return;
+      if (ev.target && ev.target.closest && (ev.target.closest('[data-edit-chat-msg]') || ev.target.closest('[data-del-chat-msg]') || ev.target.closest('.klev-ugc-report-btn') || ev.target.closest('[data-crew-kick-member]') || ev.target.closest('[data-chat-import-pack]'))) return;
       if (longPressTriggered) {
         longPressTriggered = false;
         return;
       }
-      if (_selectedChatMsgId) {
-        selectChatMessageBubble('');
-      }
+      selectChatMessageBubble(_selectedChatMsgId === mid ? '' : mid);
     });
   });
   qAll('[data-select-chat-chan]').forEach(el => {
@@ -7482,6 +8130,45 @@ export function bindChatViewEvents(container) {
       openOrReuseDirectChat(peerId, peerName);
     });
   }
+  q('#chatAddFisherToCrewBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const btn = e.currentTarget;
+    const peerId = btn.getAttribute('data-dm-peer-id') || '';
+    const peerName = btn.getAttribute('data-dm-peer-name') || '';
+    openCreateCrewFromDmModal(peerId, peerName, container);
+  });
+  q('#chatBlockPeerTopBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const btn = e.currentTarget;
+    const peerId = String(btn.getAttribute('data-dm-block-peer-id') || '').trim().toUpperCase();
+    const peerName = btn.getAttribute('data-dm-block-peer-name') || peerId;
+    if (!peerId || isOwnerFisherId(peerId)) return;
+    const blockedSet = new Set(getBlockedFisherIds());
+    if (blockedSet.has(peerId)) {
+      unblockFisherAuthor(peerId);
+    } else {
+      blockFisherAuthor(peerId, peerName);
+    }
+    renderChatsSection(container);
+  });
+  q('#chatOpenCrewKickModalBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const cKey = e.currentTarget.getAttribute('data-crew-key') || '';
+    openCrewKickManagementModal(cKey, container);
+  });
+  qAll('[data-crew-kick-member]').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const targetFid = btn.getAttribute('data-crew-kick-member') || '';
+      const targetName = btn.getAttribute('data-crew-kick-name') || targetFid;
+      const crewKey = btn.getAttribute('data-crew-key') || '';
+      await executeCrewMemberKick(crewKey, targetFid, targetName, container);
+    });
+  });
   q('#chatDeleteHistoryBtn')?.addEventListener('click', () => {
     if (!activeChatChannelId) return;
     deleteChatChannelWithConfirm(activeChatChannelId, activeChatChannelId, container);
@@ -9427,10 +10114,21 @@ export const circleModule = {
   pushBetaRegistryToCloudRelay,
   playNotificationPing,
   getBlockedFisherIds,
+  getBlockedFishersMetaList,
+  getBlockedByPeersList,
+  isPeerBlockingMe,
+  getCrewKickedIdsForCrew,
   getReportedUgcIds,
   blockFisherAuthor,
+  unblockFisherAuthor,
+  renderBlockedUsersListHtml,
   unblockAllFisherAuthors,
   reportCircleUgcContent,
+  applyServerModerationSanctionState,
+  checkActiveChatMuteRestriction,
+  openCreateCrewFromDmModal,
+  openCrewKickManagementModal,
+  executeCrewMemberKick,
   renderChatsSection,
   renderAdminSection,
   init,

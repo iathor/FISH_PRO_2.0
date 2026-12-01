@@ -1,4 +1,4 @@
-import { svgIcon } from './icons.js?v=2.9.2-r268';
+import { svgIcon } from './icons.js?v=2.9.2-r269';
 import {
   KLEV_ACTIVE_OVERLAY_SELECTORS,
   KLEV_SCROLLABLE_INNER_SELECTOR,
@@ -11,7 +11,7 @@ import {
   getActiveModalIds,
   bindGlobalOverlayScrollLock,
   getModalManagerDiagnostics
-} from './modal-manager.js?v=2.9.2-r268';
+} from './modal-manager.js?v=2.9.2-r269';
 
 export {
   KLEV_ACTIVE_OVERLAY_SELECTORS,
@@ -362,27 +362,37 @@ export function openModal(title, contentHtml, onMount = null, canClose = true, o
     window.__KLEV_MODAL_BACK_FN__ = onBackFn;
   }
   let footerHtml = (options && options.footerHtml) ? String(options.footerHtml) : '';
+  let footerColsStyle = 'grid-template-columns:1fr;';
   if (!footerHtml && canClose) {
     const backBtnPart = onBackFn
-      ? `<button type="button" class="btn" id="modalBackToHubBtn" style="flex:1;min-width:0;">← К разделам</button>`
+      ? `<button type="button" class="btn" id="modalBackToHubBtn" style="min-width:0;min-height:44px;width:100%;">← К разделам</button>`
       : '';
+    footerColsStyle = onBackFn
+      ? 'grid-template-columns:repeat(2,minmax(0,1fr));'
+      : 'grid-template-columns:1fr;';
     footerHtml = `
       ${backBtnPart}
-      <button type="button" class="btn" id="modalCloseBtn" data-modal-close style="flex:1;min-width:0;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Закрыть</button>
+      <button type="button" class="btn" id="modalCloseBtn" data-modal-close style="min-width:0;min-height:44px;width:100%;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Закрыть</button>
     `;
   } else if (footerHtml && canClose && !footerHtml.includes('data-modal-close') && !footerHtml.includes('modalCloseBtn')) {
-    footerHtml += `<button type="button" class="btn" id="modalCloseBtn" data-modal-close style="flex:1;min-width:0;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Закрыть</button>`;
+    footerHtml += `<button type="button" class="btn" id="modalCloseBtn" data-modal-close style="min-width:0;min-height:44px;width:100%;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Закрыть</button>`;
+    footerColsStyle = 'grid-template-columns:repeat(2,minmax(0,1fr));';
+  } else if (footerHtml) {
+    const btnCount = (footerHtml.match(/<button\b/gi) || []).length;
+    footerColsStyle = btnCount >= 2 ? 'grid-template-columns:repeat(2,minmax(0,1fr));' : 'grid-template-columns:1fr;';
   }
+  const headerLeftHtml = (options && options.headerLeftHtml) ? String(options.headerLeftHtml) : '';
   const headerRightHtml = (options && options.headerRightHtml) ? String(options.headerRightHtml) : '';
   const cleanModalTitleText = String(title || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').trim();
   backdrop.innerHTML = `
-    <div class="modal-box ${footerHtml ? 'modal-has-sticky-footer' : ''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(cleanModalTitleText.replace(/<[^>]+>/g, '').trim())}">
-      <div class="section-head" style="margin-bottom:10px;">
-        <h3 class="unified-modal-title" style="font-size:var(--fs-md);font-weight:800;line-height:1.25;min-width:0;word-break:normal;overflow-wrap:break-word;hyphens:none;margin:0;">${cleanModalTitleText}</h3>
-        ${headerRightHtml}
+    <div class="modal-box ${footerHtml ? 'modal-has-sticky-footer' : ''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(cleanModalTitleText.replace(/<[^>]+>/g, '').trim())}" style="display:flex;flex-direction:column;max-height:90dvh;overflow:hidden;">
+      <div class="section-head modal-header-grid" style="flex-shrink:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:12px;">
+        <div style="display:inline-flex;align-items:center;">${headerLeftHtml}</div>
+        <h3 class="unified-modal-title" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(13px,3.8vw,16px);font-weight:800;line-height:1.25;margin:0;">${cleanModalTitleText}</h3>
+        <div style="display:inline-flex;align-items:center;justify-content:flex-end;">${headerRightHtml}</div>
       </div>
-      <div id="modalDynamicBody" class="modal-dynamic-body">${contentHtml}</div>
-      ${footerHtml ? `<div class="modal-sticky-footer" id="modalStickyFooter">${footerHtml}</div>` : ''}
+      <div id="modalDynamicBody" class="modal-dynamic-body modal-body" style="overflow-y:auto;flex:1 1 auto;min-height:0;">${contentHtml}</div>
+      ${footerHtml ? `<div class="modal-sticky-footer" id="modalStickyFooter" style="flex-shrink:0;display:grid;${footerColsStyle}gap:12px;align-items:stretch;">${footerHtml}</div>` : ''}
     </div>
   `;
   backdrop.classList.add('open');
@@ -564,11 +574,11 @@ export function getRemotePolicyFromClientEnv() {
   const fallback = {
     policyVersion: ACTIVE_POLICY_VERSION_DEFAULT,
     appVersion: ACTIVE_APP_VERSION_DEFAULT,
-    appRevision: 'r268',
+    appRevision: 'r269',
     effectiveDate: '01 декабря 2026 г.',
     privacyUrl: 'https://klevpro.ru/privacy.html',
     title: 'Политика конфиденциальности и обработки данных пользователей приложения «Клёв ПРО 2.0» (Редакция от 01 декабря 2026 года)',
-    summary: 'Редакция 2026.12.01-v2.9.2-rustore (v2.9.2 r268): соответствие 152-ФЗ и Правилам RuStore, двухэтапное разрешение фоновой геолокации для NavService, модерация UGC (кнопки «Пожаловаться» и «Заблокировать автора», реакция до 24 ч), постоянный адрес https://klevpro.ru/privacy.html.',
+    summary: 'Редакция 2026.12.01-v2.9.2-rustore (v2.9.2 r269): соответствие 152-ФЗ и Правилам RuStore, двухэтапное разрешение фоновой геолокации для NavService, модерация UGC (кнопки «Пожаловаться» и «Заблокировать автора», реакция до 24 ч), постоянный адрес https://klevpro.ru/privacy.html.',
     sections: DEFAULT_POLICY_SECTIONS,
     broadcastId: ''
   };
