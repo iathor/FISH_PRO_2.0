@@ -275,17 +275,45 @@ function readLocalBackup(storeName) {
   } catch (e) {}
   return [...(memoryFallback[storeName] || [])];
 }
+function stripHeavyPhotosFromLogsList(list = [], maxPhotoLen = 32768) {
+  if (!Array.isArray(list)) return [];
+  return list.map(item => {
+    if (!item || typeof item !== 'object') return item;
+    const pData = typeof item.photoDataUrl === 'string' ? item.photoDataUrl : '';
+    const pUrl = typeof item.photoUrl === 'string' ? item.photoUrl : '';
+    if (pData.length > maxPhotoLen || pUrl.length > maxPhotoLen) {
+      const lite = { ...item, hasFullPhotoInIdb: true };
+      if (pData.length > maxPhotoLen) delete lite.photoDataUrl;
+      if (pUrl.length > maxPhotoLen) delete lite.photoUrl;
+      return lite;
+    }
+    return item;
+  });
+}
+
 function writeLocalBackup(storeName, list) {
   if (!Array.isArray(list)) return;
   memoryFallback[storeName] = [...list];
   memoryBackupLoaded[storeName] = true;
   const key = LOCAL_STORE_KEYS[storeName];
   if (!key) return;
+  const fullSerialized = (() => {
+    try { return JSON.stringify(list); } catch (_e) { return '[]'; }
+  })();
+  saveKeyToNativeAppData(key, fullSerialized);
   try {
-    const serialized = JSON.stringify(list);
-    localStorage.setItem(key, serialized);
-    saveKeyToNativeAppData(key, serialized);
-  } catch (e) {}
+    if (storeName === 'catches' && fullSerialized.length > 1500000) {
+      const liteSerialized = JSON.stringify(stripHeavyPhotosFromLogsList(list, 32768));
+      localStorage.setItem(key, liteSerialized);
+    } else {
+      localStorage.setItem(key, fullSerialized);
+    }
+  } catch (err) {
+    try {
+      const liteSerialized = JSON.stringify(stripHeavyPhotosFromLogsList(list, 32768));
+      localStorage.setItem(key, liteSerialized);
+    } catch (_e2) {}
+  }
 }
 function mergeRecordsById(idbList = [], localList = []) {
   const map = new Map();
@@ -322,7 +350,7 @@ function openDB() {
       }
       resolve(dbInstance || null);
     };
-    const timer = setTimeout(() => finish(null), 550);
+    const timer = setTimeout(() => finish(null), 4500);
     try {
       const req = indexedDB.open(DB_NAME, 3);
       req.onupgradeneeded = (e) => {
@@ -512,10 +540,39 @@ export const storage = {
         userProfile: s.userProfile,
         proFactorWeights: s.proFactorWeights
       };
-      const serializedState = JSON.stringify(persist);
-      localStorage.setItem(STATE_CACHE_KEY, serializedState);
-      saveKeyToNativeAppData(STATE_CACHE_KEY, serializedState);
+      if (Array.isArray(s.logs)) {
+        persist.logs = stripHeavyPhotosFromLogsList(s.logs, 32768);
+      }
+      if (Array.isArray(s.catches)) {
+        persist.catches = stripHeavyPhotosFromLogsList(s.catches, 32768);
+      }
+      const fullPersist = {
+        ...persist,
+        ...(Array.isArray(s.logs) ? { logs: s.logs } : {}),
+        ...(Array.isArray(s.catches) ? { catches: s.catches } : {})
+      };
+      const fullSerialized = JSON.stringify(fullPersist);
+      saveKeyToNativeAppData(STATE_CACHE_KEY, fullSerialized);
+      try {
+        if (fullSerialized.length > 1800000) {
+          localStorage.setItem(STATE_CACHE_KEY, JSON.stringify(persist));
+        } else {
+          localStorage.setItem(STATE_CACHE_KEY, fullSerialized);
+        }
+      } catch (quotaErr) {
+        try {
+          const liteState = {
+            ...persist,
+            logs: stripHeavyPhotosFromLogsList(s.logs || [], 32768),
+            catches: stripHeavyPhotosFromLogsList(s.catches || [], 32768)
+          };
+          localStorage.setItem(STATE_CACHE_KEY, JSON.stringify(liteState));
+        } catch (_e2) {}
+      }
     } catch (e) {}
+  },
+  saveState(state) {
+    return this._flushSettingsNow(state);
   },
   saveSettings(state) {
     _pendingSettingsState = state;
@@ -1015,7 +1072,7 @@ export const storage = {
         clearTimeout(t);
         resolve(res);
       };
-      const t = setTimeout(() => finish(localList), 500);
+      const t = setTimeout(() => finish(localList), 4500);
       try {
         const tx = db.transaction(storeName, 'readonly');
         const req = tx.objectStore(storeName).getAll();
@@ -1055,7 +1112,7 @@ export const storage = {
         clearTimeout(t);
         resolve(item);
       };
-      const t = setTimeout(finish, 500);
+      const t = setTimeout(finish, 4500);
       try {
         const tx = db.transaction(storeName, 'readwrite');
         tx.objectStore(storeName).put(item);
@@ -1079,7 +1136,7 @@ export const storage = {
         clearTimeout(t);
         resolve(ok);
       };
-      const t = setTimeout(() => finish(true), 500);
+      const t = setTimeout(() => finish(true), 4500);
       try {
         const tx = db.transaction(storeName, 'readwrite');
         tx.objectStore(storeName).delete(id);
@@ -1113,7 +1170,7 @@ export const storage = {
           clearTimeout(t);
           resolve();
         };
-        const t = setTimeout(finish, 500);
+        const t = setTimeout(finish, 4500);
         try {
           const tx = db.transaction('offline_tiles', 'readwrite');
           tx.objectStore('offline_tiles').put(record);
@@ -1146,7 +1203,7 @@ export const storage = {
           clearTimeout(t);
           resolve(val || null);
         };
-        const t = setTimeout(() => finish(null), 500);
+        const t = setTimeout(() => finish(null), 4500);
         try {
           const tx = db.transaction('offline_tiles', 'readonly');
           const req = tx.objectStore('offline_tiles').get(key);
@@ -1184,7 +1241,7 @@ export const storage = {
           clearTimeout(t);
           resolve();
         };
-        const t = setTimeout(finish, 750);
+        const t = setTimeout(finish, 4500);
         try {
           const tx = db.transaction('offline_tiles', 'readwrite');
           const st = tx.objectStore('offline_tiles');

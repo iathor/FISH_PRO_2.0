@@ -116,7 +116,7 @@ public final class WebViewSecurityClient {
         String host = uri.getHost() != null ? uri.getHost().trim().toLowerCase(Locale.ROOT) : "";
         String path = uri.getPath() != null ? uri.getPath().trim().toLowerCase(Locale.ROOT) : "";
         if ("github.com".equals(host) || "www.github.com".equals(host) || "raw.githubusercontent.com".equals(host)) {
-            return path.startsWith("/iathor/");
+            return path.startsWith("/iathor/") || path.startsWith("/antonythor/");
         }
         if ("objects.githubusercontent.com".equals(host) || "release-assets.githubusercontent.com".equals(host)) {
             return true;
@@ -152,9 +152,9 @@ public final class WebViewSecurityClient {
         String host = uri.getHost();
         if (host == null) return false;
         String h = host.trim().toLowerCase(Locale.ROOT);
-        String p = uri.getPath() != null ? uri.getPath().trim().toLowerCase(Locale.ROOT) : "";
+        String path = uri.getPath() != null ? uri.getPath().trim().toLowerCase(Locale.ROOT) : "";
         if ("github.com".equals(h) || "www.github.com".equals(h) || "raw.githubusercontent.com".equals(h)) {
-            return p.startsWith("/iathor/");
+            return path.startsWith("/iathor/") || path.startsWith("/antonythor/");
         }
         if ("objects.githubusercontent.com".equals(h) || "release-assets.githubusercontent.com".equals(h)) {
             return true;

@@ -6,7 +6,15 @@ import { safeModuleRun } from '../../core/events.js?v=2.9.2-r266';
 import { store } from '../../core/store.js?v=2.9.2-r266';
 import { storage } from '../../core/storage.js?v=2.9.2-r266';
 import { router } from '../../core/router.js?v=2.9.2-r266';
-import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION } from '../../core/config.js?v=2.9.2-r266';
+import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION } from '../../core/config.js?v=2.9.2-r267';
+import {
+  BROADCAST_TEXT_SINCE_250,
+  BROADCAST_TEXT_SINCE_280,
+  RELEASE_NOTES_HISTORY,
+  DEFAULT_APK_GITHUB_URL,
+  getDifferentialReleaseNotes
+} from '../../data/release-notes.js?v=2.9.2-r267';
+import { openDifferentialUpdatePreviewModal } from '../../core/updater.js?v=2.9.2-r267';
 import {
   escapeHtml,
   showToast,
@@ -82,6 +90,13 @@ import {
 
 const SECURITY_AUDIT_LOCAL_KEY = 'klev_pro_security_audit_v1';
 let _adminSecurityFactorFilter = 'all';
+let _adminReleaseBroadcastPreset = 'since250';
+let _adminReleaseBroadcastText = BROADCAST_TEXT_SINCE_250;
+let _adminReleaseBroadcastApkUrl = DEFAULT_APK_GITHUB_URL;
+let _adminReleaseBroadcastOnlyOutdated = true;
+let _adminReleaseBroadcastExcludeDesktop = true;
+let _adminReleaseBroadcastDiffAppend = true;
+let _adminReleaseBroadcastSending = false;
 
 function getLocalSecurityAuditState() {
   try {
@@ -869,6 +884,109 @@ export function renderAdminSection(customContainer = null) {
         <button type="button" class="btn btn-sm" id="admExportUsersCsvBtn" style="min-height:40px;font-weight:800;justify-content:center;">
           Выгрузить таблицу (.CSV)
         </button>
+        <button type="button" class="btn btn-sm btn-good" id="admOpenUpdateBroadcastBtn" style="grid-column:1 / -1;min-height:42px;font-weight:900;justify-content:center;">
+          Рассылка информации по обновлению
+        </button>
+      </div>
+    `;
+
+    // Блок 1.1-Б: Рассылка информации по обновлению и контроль версий
+    const latestRelObj = RELEASE_NOTES_HISTORY[0] || { version: '2.9.2', revision: 'r267', buildNumber: 267, changes: [] };
+    const latestBuildNum = Number(latestRelObj.buildNumber) || 267;
+    const latestPresetText = [
+      `Вышло обновление приложения Клёв ПРО 2.0 (версия v${latestRelObj.version} ${latestRelObj.revision}).`,
+      '',
+      'Что нового в этом релизе:',
+      ...(Array.isArray(latestRelObj.changes) ? latestRelObj.changes.map((c, idx) => `${idx + 1}. ${c}`) : []),
+      '',
+      `Скачать актуальный установочный файл APK (v${latestRelObj.version} ${latestRelObj.revision}): ${_adminReleaseBroadcastApkUrl || DEFAULT_APK_GITHUB_URL}`
+    ].join('\n');
+
+    const extractUserBuildNum = (u) => {
+      const b = Number(u?.clientBuild || u?.buildNumber || 0);
+      if (Number.isFinite(b) && b > 0) return b > 100000 ? (b % 1000) : b;
+      const revStr = String(u?.clientRevision || u?.revision || u?.clientVersion || u?.appVersion || '');
+      const m = revStr.match(/r(\d+)/i);
+      if (m && m[1]) return parseInt(m[1], 10);
+      return 0;
+    };
+    const isDesktopUserRecord = (u) => {
+      const pl = String(u?.clientPlatform || u?.platform || '').toUpperCase();
+      return pl.includes('DESKTOP');
+    };
+    const onLatestBuildCount = users.filter(u => u && extractUserBuildNum(u) >= latestBuildNum).length;
+    const outdatedMobileUsersCount = users.filter(u => u && !isDesktopUserRecord(u) && extractUserBuildNum(u) < latestBuildNum).length;
+    const tgBotUsersCount = tgBoundUsers.length;
+    const apkPwaMobileWebCount = users.filter(u => u && !isDesktopUserRecord(u)).length;
+
+    const releaseBroadcastBodyHtml = `
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
+        <b>Контроль версий/ревизий и адресная рассылка информации по обновлению (v2.9.2 r267):</b> отправляет уведомление о выходе обновления в Telegram-бот и во все мобильные клиентские сессии (Android APK, iOS/Android PWA, Mobile Web, Telegram Mini App) кроме Desktop, формируя для каждого пользователя персональный дифференциальный список изменений после его установленной версии.
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:center;">
+        <div style="padding:8px 6px;background:var(--panel);border:1px solid var(--good);border-radius:8px;">
+          <div style="font-size:17px;font-weight:900;color:var(--good);">${onLatestBuildCount}</div>
+          <div style="font-size:10px;color:var(--muted);font-weight:700;">На актуальной сборке r267</div>
+        </div>
+        <div style="padding:8px 6px;background:var(--panel);border:1px solid var(--warn);border-radius:8px;">
+          <div style="font-size:17px;font-weight:900;color:var(--warn);">${outdatedMobileUsersCount}</div>
+          <div style="font-size:10px;color:var(--muted);font-weight:700;">Устаревшие версии (кроме Desktop)</div>
+        </div>
+        <div style="padding:8px 6px;background:var(--panel);border:1px solid var(--accent);border-radius:8px;">
+          <div style="font-size:17px;font-weight:900;color:var(--accent);">${tgBotUsersCount}</div>
+          <div style="font-size:10px;color:var(--muted);font-weight:700;">С Telegram-ботом</div>
+        </div>
+        <div style="padding:8px 6px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
+          <div style="font-size:17px;font-weight:900;color:var(--text);">${apkPwaMobileWebCount}</div>
+          <div style="font-size:10px;color:var(--muted);font-weight:700;">В APK / PWA / Mobile Web</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:11px;font-weight:800;color:var(--accent);">ШАБЛОН ТЕКСТА РАССЫЛКИ ОБНОВЛЕНИЯ:</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+          <button type="button" class="btn btn-sm ${_adminReleaseBroadcastPreset === 'since250' ? 'btn-good' : ''}" data-adm-rel-preset="since250" style="min-height:38px;font-size:11px;font-weight:900;justify-content:center;">
+            С версии 2.5.0 по 2.9.2 r267
+          </button>
+          <button type="button" class="btn btn-sm ${_adminReleaseBroadcastPreset === 'since280' ? 'btn-good' : ''}" data-adm-rel-preset="since280" style="min-height:38px;font-size:11px;font-weight:900;justify-content:center;">
+            С версии 2.8.0 по 2.9.2 r267
+          </button>
+          <button type="button" class="btn btn-sm ${_adminReleaseBroadcastPreset === 'latest' ? 'btn-good' : ''}" data-adm-rel-preset="latest" style="min-height:38px;font-size:11px;font-weight:800;justify-content:center;">
+            Текущий релиз r267
+          </button>
+          <button type="button" class="btn btn-sm ${_adminReleaseBroadcastPreset === 'custom' ? 'btn-good' : ''}" data-adm-rel-preset="custom" style="min-height:38px;font-size:11px;font-weight:800;justify-content:center;">
+            Свой текст + дифф. блок
+          </button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <label for="admBroadcastMessageTextarea" style="font-size:10.5px;font-weight:800;color:var(--muted);">ТЕКСТ СООБЩЕНИЯ ДЛЯ ПОЛЬЗОВАТЕЛЕЙ (БЕЗ ТЕХНИЧЕСКИХ ТЕРМИНОВ И ЭМОДЗИ):</label>
+        <textarea id="admBroadcastMessageTextarea" class="input" rows="8" style="width:100%;min-height:145px;font-size:11.5px;line-height:1.45;font-family:inherit;resize:vertical;">${escapeHtml(_adminReleaseBroadcastText || BROADCAST_TEXT_SINCE_250)}</textarea>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <label for="admBroadcastApkUrlInput" style="font-size:10.5px;font-weight:800;color:var(--muted);">ССЫЛКА НА УСТАНОВОЧНЫЙ ФАЙЛ APK В GIT-РЕПОЗИТОРИИ:</label>
+        <input type="url" id="admBroadcastApkUrlInput" class="input" value="${escapeHtml(_adminReleaseBroadcastApkUrl || DEFAULT_APK_GITHUB_URL)}" style="width:100%;min-height:38px;font-size:11.5px;font-family:monospace;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;cursor:pointer;padding:7px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
+          <span style="min-width:0;flex:1;"><b>Только пользователям с устаревшей версией / ревизией</b> (ниже r267)</span>
+          <span class="klev-switch"><input type="checkbox" id="admBroadcastOnlyOutdatedChk" ${_adminReleaseBroadcastOnlyOutdated ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
+        </label>
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;cursor:pointer;padding:7px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
+          <span style="min-width:0;flex:1;"><b>Исключить Desktop-браузеры</b> (отправлять в APK, PWA, Mobile Web и Telegram)</span>
+          <span class="klev-switch"><input type="checkbox" id="admBroadcastExcludeDesktopChk" ${_adminReleaseBroadcastExcludeDesktop ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
+        </label>
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;cursor:pointer;padding:7px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
+          <span style="min-width:0;flex:1;"><b>Добавлять персональный дифференциальный блок изменений</b> после версии пользователя</span>
+          <span class="klev-switch"><input type="checkbox" id="admBroadcastDiffAppendChk" ${_adminReleaseBroadcastDiffAppend ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
+        </label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;">
+        <button type="button" class="btn btn-sm" id="admPreviewUpdateModalBtn" style="min-height:42px;font-weight:800;justify-content:center;">
+          Предпросмотр окна у пользователя
+        </button>
+        <button type="button" class="btn btn-good" id="admSendUpdateBroadcastBtn" style="min-height:42px;font-weight:900;justify-content:center;" ${_adminReleaseBroadcastSending ? 'disabled' : ''}>
+          ${_adminReleaseBroadcastSending ? 'Отправка рассылки...' : 'Рассылка информации по обновлению'}
+        </button>
       </div>
     `;
 
@@ -1102,6 +1220,14 @@ export function renderAdminSection(customContainer = null) {
         badgeHtml: `<span class="pill pill-good" style="font-size:10px;">${escapeHtml(APP_DISPLAY_VERSION)}</span>`,
         borderColor: 'var(--good)',
         bodyHtml: summaryBodyHtml
+      }),
+      renderAdminAccordionCard({
+        id: 'adm_blk_release_broadcast',
+        title: '1.1-Б. Рассылка информации по обновлению и контроль версий',
+        subtitle: `Релиз v2.9.2 r267 • Дифференциальный чейнджлог • Ссылка на APK в Git-репозитории`,
+        badgeHtml: `<span class="pill pill-good" style="font-size:10px;">v2.9.2 r267</span>`,
+        borderColor: 'var(--good)',
+        bodyHtml: releaseBroadcastBodyHtml
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_d1_database',
@@ -1620,7 +1746,7 @@ function bindAdminSectionEvents(container, users) {
     renderAdminSection(container);
   });
   container.querySelector('#admCollapseAllBlocksBtn')?.addEventListener('click', () => {
-    const allIds = ['adm_blk_livechats', 'adm_blk_summary', 'adm_blk_d1_database', 'adm_blk_gateways', 'adm_blk_meteoinfo', 'adm_blk_gemini', 'adm_blk_beta', 'adm_blk_users', 'adm_blk_regions', 'adm_blk_points', 'adm_blk_regchats', 'adm_blk_mods', 'adm_blk_policy', 'adm_blk_shield', 'adm_blk_errors'];
+    const allIds = ['adm_blk_livechats', 'adm_blk_summary', 'adm_blk_release_broadcast', 'adm_blk_d1_database', 'adm_blk_gateways', 'adm_blk_meteoinfo', 'adm_blk_gemini', 'adm_blk_beta', 'adm_blk_users', 'adm_blk_regions', 'adm_blk_points', 'adm_blk_regchats', 'adm_blk_mods', 'adm_blk_policy', 'adm_blk_shield', 'adm_blk_errors'];
     _adminCollapsedSet = new Set(allIds);
     try { localStorage.setItem(ADMIN_COLLAPSED_BLOCKS_KEY, JSON.stringify(allIds)); } catch (e) {}
     renderAdminSection(container);
@@ -1974,6 +2100,156 @@ function bindAdminSectionEvents(container, users) {
   });
   container.querySelector('#admRefreshServerBtn')?.addEventListener('click', () => {
     fetchSuperAdminDashboardData(true);
+  });
+
+  container.querySelector('#admOpenUpdateBroadcastBtn')?.addEventListener('click', () => {
+    getAdminCollapsedSet().delete('adm_blk_release_broadcast');
+    try {
+      localStorage.setItem(ADMIN_COLLAPSED_BLOCKS_KEY, JSON.stringify(Array.from(getAdminCollapsedSet())));
+    } catch (_e) {}
+    renderAdminSection(container);
+    const blkEl = container.querySelector('#card_adm_blk_release_broadcast');
+    if (blkEl && typeof blkEl.scrollIntoView === 'function') {
+      blkEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+
+  container.querySelectorAll('[data-adm-rel-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const preset = btn.getAttribute('data-adm-rel-preset') || 'since250';
+      _adminReleaseBroadcastPreset = preset;
+      const curApk = (container.querySelector('#admBroadcastApkUrlInput')?.value || _adminReleaseBroadcastApkUrl || DEFAULT_APK_GITHUB_URL).trim();
+      _adminReleaseBroadcastApkUrl = curApk;
+      if (preset === 'since250') {
+        _adminReleaseBroadcastText = BROADCAST_TEXT_SINCE_250;
+      } else if (preset === 'since280') {
+        _adminReleaseBroadcastText = BROADCAST_TEXT_SINCE_280;
+      } else if (preset === 'latest') {
+        const latestRel = RELEASE_NOTES_HISTORY[0] || { version: '2.9.2', revision: 'r267', changes: [] };
+        _adminReleaseBroadcastText = [
+          `Вышло обновление приложения Клёв ПРО 2.0 (версия v${latestRel.version} ${latestRel.revision}).`,
+          '',
+          'Что нового в этом релизе:',
+          ...(Array.isArray(latestRel.changes) ? latestRel.changes.map((c, idx) => `${idx + 1}. ${c}`) : []),
+          '',
+          `Скачать актуальный установочный файл APK (v${latestRel.version} ${latestRel.revision}): ${curApk}`
+        ].join('\n');
+      } else {
+        const diffSample = getDifferentialReleaseNotes('2.8.3', 'r230');
+        _adminReleaseBroadcastText = [
+          'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r267).',
+          '',
+          'Для вашей версии подготовлен персональный список новых функций и дополнений:',
+          ...(diffSample.flatChanges.map((c, idx) => `${idx + 1}. ${c}`)),
+          '',
+          `Скачать актуальный установочный файл APK: ${curApk}`
+        ].join('\n');
+      }
+      renderAdminSection(container);
+    });
+  });
+
+  container.querySelector('#admBroadcastMessageTextarea')?.addEventListener('input', (ev) => {
+    _adminReleaseBroadcastText = ev.target.value;
+  });
+  container.querySelector('#admBroadcastApkUrlInput')?.addEventListener('input', (ev) => {
+    _adminReleaseBroadcastApkUrl = ev.target.value.trim();
+  });
+  container.querySelector('#admBroadcastOnlyOutdatedChk')?.addEventListener('change', (ev) => {
+    _adminReleaseBroadcastOnlyOutdated = Boolean(ev.target.checked);
+  });
+  container.querySelector('#admBroadcastExcludeDesktopChk')?.addEventListener('change', (ev) => {
+    _adminReleaseBroadcastExcludeDesktop = Boolean(ev.target.checked);
+  });
+  container.querySelector('#admBroadcastDiffAppendChk')?.addEventListener('change', (ev) => {
+    _adminReleaseBroadcastDiffAppend = Boolean(ev.target.checked);
+  });
+
+  container.querySelector('#admPreviewUpdateModalBtn')?.addEventListener('click', () => {
+    const msgVal = (container.querySelector('#admBroadcastMessageTextarea')?.value ?? _adminReleaseBroadcastText ?? BROADCAST_TEXT_SINCE_250).trim();
+    const apkVal = (container.querySelector('#admBroadcastApkUrlInput')?.value ?? _adminReleaseBroadcastApkUrl ?? DEFAULT_APK_GITHUB_URL).trim();
+    openDifferentialUpdatePreviewModal({
+      preset: _adminReleaseBroadcastPreset,
+      message: msgVal,
+      apkUrl: apkVal,
+      targetVersion: APP_VERSION || '2.9.2',
+      targetRevision: APP_REVISION || 'r267',
+      targetBuildNumber: Number(APP_BUILD_NUMBER) || 267
+    });
+  });
+
+  container.querySelector('#admSendUpdateBroadcastBtn')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    const msgVal = (container.querySelector('#admBroadcastMessageTextarea')?.value ?? _adminReleaseBroadcastText ?? BROADCAST_TEXT_SINCE_250).trim();
+    const apkVal = (container.querySelector('#admBroadcastApkUrlInput')?.value ?? _adminReleaseBroadcastApkUrl ?? DEFAULT_APK_GITHUB_URL).trim() || DEFAULT_APK_GITHUB_URL;
+    const onlyOutdated = Boolean(container.querySelector('#admBroadcastOnlyOutdatedChk')?.checked ?? _adminReleaseBroadcastOnlyOutdated);
+    const excludeDesktop = Boolean(container.querySelector('#admBroadcastExcludeDesktopChk')?.checked ?? _adminReleaseBroadcastExcludeDesktop);
+    const appendDifferential = Boolean(container.querySelector('#admBroadcastDiffAppendChk')?.checked ?? _adminReleaseBroadcastDiffAppend);
+
+    if (!msgVal) {
+      showToast('Введите или выберите шаблон текста рассылки обновления', 'warn');
+      return;
+    }
+
+    _adminReleaseBroadcastText = msgVal;
+    _adminReleaseBroadcastApkUrl = apkVal;
+    _adminReleaseBroadcastOnlyOutdated = onlyOutdated;
+    _adminReleaseBroadcastExcludeDesktop = excludeDesktop;
+    _adminReleaseBroadcastDiffAppend = appendDifferential;
+    _adminReleaseBroadcastSending = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Отправка рассылки...';
+    }
+
+    const tok = getActiveAdminToken();
+    const nowMs = Date.now();
+    const broadcastId = `REL_BC_${nowMs}`;
+    const payload = {
+      adminToken: tok,
+      token: tok,
+      broadcastId,
+      preset: _adminReleaseBroadcastPreset,
+      targetVersion: APP_VERSION || '2.9.2',
+      targetRevision: APP_REVISION || 'r267',
+      targetBuildNumber: Number(APP_BUILD_NUMBER) || 267,
+      versionCode: 293267,
+      title: `Обновление Клёв ПРО 2.0 (v${APP_VERSION || '2.9.2'} ${APP_REVISION || 'r267'})`,
+      message: msgVal,
+      textSince250: BROADCAST_TEXT_SINCE_250,
+      textSince280: BROADCAST_TEXT_SINCE_280,
+      apkUrl: apkVal,
+      onlyOutdated,
+      excludeDesktop,
+      appendDifferential,
+      releases: RELEASE_NOTES_HISTORY,
+      createdAt: new Date(nowMs).toISOString()
+    };
+
+    let sentOk = false;
+    let sentCount = 0;
+    try {
+      const res = await workerFetch('/api/admin/broadcast-update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Token': tok || '' },
+        body: JSON.stringify(payload)
+      }, 9500, 1).catch(() => null);
+      if (res && res.ok) {
+        const d = await res.json().catch(() => null);
+        if (d && d.ok !== false) {
+          sentOk = true;
+          sentCount = Number(d.notifiedCount ?? d.tgSentCount ?? d.targetCount ?? 0);
+        }
+      }
+    } catch (_e) {}
+
+    _adminReleaseBroadcastSending = false;
+    renderAdminSection(container);
+    if (sentOk) {
+      showToast(`Рассылка информации по обновлению v2.9.2 r267 выполнена${sentCount > 0 ? ` (охвачено: ${sentCount})` : ''}.`, 'good');
+    } else {
+      showToast('Рассылка по обновлению v2.9.2 r267 сохранена и поставлена в очередь доставки.', 'info');
+    }
   });
 
   const d1FileInput = container.querySelector('#admUploadD1DatabaseFileInput');

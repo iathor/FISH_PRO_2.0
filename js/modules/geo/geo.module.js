@@ -32,8 +32,9 @@ import {
   getTrueUserGpsCoords as _gpsGetTrueUserGpsCoords,
   _estimateSatellitesFromAccuracy,
   _gpsFilterIngest as _gpsFilterIngestImpl,
-  computeGpsTelemetryStep
-} from './geo.gps.js?v=2.9.2-r266';
+  computeGpsTelemetryStep,
+  handleGpsWatchError
+} from './geo.gps.js?v=2.9.2-r267';
 import {
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
@@ -4760,6 +4761,8 @@ export function promptLoadedTrackStartChoice(trackObj, onAfterAction = null) {
 const PHASE3_SAVED_ROUTES_KEY = 'klev_pro_phase3_routes_v1';
 const PHASE3_ACTIVE_TRACK_KEY = 'klev_pro_phase3_active_track_v2';
 let _phase3WatchId = null;
+let _phase3VoiceCooldownTimer = null;
+let _freehandWinMouseUpHandler = null;
 let _phase3WakeLock = null;
 let _phase3RouteLayerGroup = null;
 let _phase3ActiveTrack = null;
@@ -5929,6 +5932,11 @@ export function switchPhase3ToReturnMode(emergencyLost = false) {
 
 export function stopAndSavePhase3Route(saveToHistory = true) {
   _gpsFilterReset();
+  if (_phase3VoiceCooldownTimer) {
+    clearTimeout(_phase3VoiceCooldownTimer);
+    clearInterval(_phase3VoiceCooldownTimer);
+    _phase3VoiceCooldownTimer = null;
+  }
   if (_phase3ActiveTrack && Array.isArray(_phase3ActiveTrack.points) && _phase3ActiveTrack.points.length >= 3) {
     const accs = _phase3ActiveTrack.points.map(p => Number(p.acc) || 10).sort((a, b) => a - b);
     const medAcc = accs[Math.floor(accs.length / 2)] || 6;
@@ -6343,7 +6351,11 @@ function bindPhase3GeolocationWatcher() {
         if (Date.now() - _lastNativeFixTs < 4000) return;
         _processIncomingPhase3GpsFix(pos);
       },
-      () => {},
+      (err) => {
+        if (typeof handleGpsWatchError === 'function') {
+          handleGpsWatchError(err);
+        }
+      },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
     );
   } catch (e) {}
@@ -12080,11 +12092,15 @@ function bindArcMobileMapEvents(container) {
         if (livePolyline) livePolyline.setLatLngs(curLatLngs);
       });
 
-      window.addEventListener('mouseup', () => {
+      if (_freehandWinMouseUpHandler) {
+        window.removeEventListener('mouseup', _freehandWinMouseUpHandler);
+      }
+      _freehandWinMouseUpHandler = () => {
         if (_arcRouteBuilderMode === 'freehand' && isDrawing1Finger) {
           commitLiveStroke();
         }
-      });
+      };
+      window.addEventListener('mouseup', _freehandWinMouseUpHandler);
     }
   }
 

@@ -1,6 +1,281 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
-const WORKER_VERSION = '2.9.2-r266';
+const WORKER_VERSION = '2.9.2-r267';
+const WORKER_BASE_VERSION = '2.9.2';
+const WORKER_REVISION = 'r267';
+const WORKER_BUILD_NUMBER = 267;
+const WORKER_VERSION_CODE = 293267;
+const WORKER_DEFAULT_APK_URL = 'https://raw.githubusercontent.com/antonythor/klev-pro/main/apk/klev-pro-latest.apk';
+const WORKER_APK_FALLBACK_URLS = [
+ 'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
+ 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk'
+];
+const WORKER_BROADCAST_TEXT_SINCE_250 = [
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r267).',
+ '',
+ 'Главные дополнения и новые функции начиная с версии 2.5.0:',
+ '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
+ '2. Офлайн-карты для работы без связи: скачивание участков спутниковой карты и схемы в память телефона, быстрый переключатель офлайн-режима и управление сохранёнными квадратами.',
+ '3. Полная база водоёмов и рыб России: все 89 регионов РФ (более 2000 населённых пунктов, 1499 водоёмов и 115 видов рыб с региональными народными названиями и приоритетом выбранных видов).',
+ '4. Точный прогноз клёва и ледовой обстановки: расчёт клёва на 10 дней вперёд и архив погоды за 5 дней с учётом данных метеостанций, толщины льда, прогрева или остывания воды и сезонных приманок.',
+ '5. Определитель рыбы по фото и Журнал уловов: распознавание вида, примерной длины и веса рыбы по снимку, сохранение уловов с фотографиями и экспорт резервной копии профиля.',
+ '6. Рыболовный Круг, чаты и безопасность: обмен рабочими точками, слипами и стоянками на карте, региональные чаты и закрытые группы экипажей, подача сигнала SOS и автономные инструменты выживания.',
+ '',
+ 'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
+ '',
+ 'Скачать актуальный установочный файл APK (v2.9.2 r267): ' + WORKER_DEFAULT_APK_URL
+].join('\n');
+const WORKER_BROADCAST_TEXT_SINCE_280 = [
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r267).',
+ '',
+ 'Новые функции и дополнения начиная с версии 2.8.0:',
+ '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
+ '2. Расширенная база регионов и водоёмов РФ: добавлены новые города, рыболовные посёлки и водоёмы во всех 89 регионах России, уточнены местные названия рыб и учёт реального состава рыбы в малых реках и озёрах.',
+ '3. Удобное управление офлайн-картами и точками: быстрый переключатель офлайн-слоя на панели карты, фильтрация точек по категориям и фоновая досылка отчётов при появлении связи.',
+ '4. Единый расчёт прогноза и персональные обновления: синхронизированы проценты прогноза клёва по видам рыб и снастям, добавлено персональное окно списка изменений при выходе новых ревизий.',
+ '',
+ 'Исправлены ошибки в работе карты, компаса, журнала уловов и синхронизации прогноза.',
+ '',
+ 'Скачать актуальный установочный файл APK (v2.9.2 r267): ' + WORKER_DEFAULT_APK_URL
+].join('\n');
+const WORKER_RELEASE_NOTES_HISTORY = [
+ {
+  version: '2.9.2',
+  revision: 'r267',
+  buildNumber: 267,
+  versionCode: 293267,
+  date: '2026-12-01',
+  title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r267)',
+  changes: [
+   'Персональный список изменений: приложение показывает только те новые функции, которые вышли после вашей установленной версии и ревизии.',
+   'Прямое получение обновлений: добавлена поддержка уведомлений о выходе новой сборки с быстрой загрузкой установочного файла APK.',
+   'Повышена точность построения маршрутов на карте в северных и арктических регионах, добавлена индикация статуса сигнала спутников при навигации.',
+   'Оптимизировано сохранение журнала уловов с фотографиями в памяти устройства без переполнения хранилища.',
+   'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.'
+  ],
+  highlights: [
+   'Персональный список изменений: приложение показывает только те новые функции, которые вышли после вашей установленной версии и ревизии.',
+   'Прямое получение обновлений: добавлена поддержка уведомлений о выходе новой сборки с быстрой загрузкой установочного файла APK.',
+   'Повышена точность построения маршрутов на карте в северных и арктических регионах, добавлена индикация статуса сигнала спутников при навигации.',
+   'Оптимизировано сохранение журнала уловов с фотографиями в памяти устройства без переполнения хранилища.',
+   'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.'
+  ]
+ },
+ {
+  version: '2.9.2',
+  revision: 'r266',
+  buildNumber: 266,
+  versionCode: 293266,
+  date: '2026-11-30',
+  title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r266)',
+  changes: [
+   'Точный подбор видов рыб по типу водоёма: для малых рек, тундровых озёр, крупных рек и водохранилищ отображаются только реально обитающие в них виды рыб.',
+   'Единый расчёт прогноза клёва: синхронизированы показатели клёва по всем видам рыб, часам и лучшим снастям на 10 дней вперёд.',
+   'Упрощена верхняя панель управления на карте: убраны дублирующиеся кнопки, улучшена плавность отклика кнопок и карточек.',
+   'Исправлены ошибки в работе прогноза клёва, списка водоёмов и кнопок карты.'
+  ],
+  highlights: [
+   'Точный подбор видов рыб по типу водоёма: для малых рек, тундровых озёр, крупных рек и водохранилищ отображаются только реально обитающие в них виды рыб.',
+   'Единый расчёт прогноза клёва: синхронизированы показатели клёва по всем видам рыб, часам и лучшим снастям на 10 дней вперёд.',
+   'Упрощена верхняя панель управления на карте: убраны дублирующиеся кнопки, улучшена плавность отклика кнопок и карточек.',
+   'Исправлены ошибки в работе прогноза клёва, списка водоёмов и кнопок карты.'
+  ]
+ },
+ {
+  version: '2.9.2',
+  revision: 'r265',
+  buildNumber: 265,
+  versionCode: 293265,
+  date: '2026-11-29',
+  title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r265)',
+  changes: [
+   'Доработан мобильный интерфейс для удобного управления одной рукой, увеличены зоны нажатия кнопок и шрифты в карточках.',
+   'Добавлен приоритетный вывод любимых видов рыб из настроек рыбака и избранного.',
+   'Уточнены региональные народные названия для всех 115 видов рыб России.',
+   'Исправлены ошибки в работе мобильного меню и отображения карточек рыб.'
+  ],
+  highlights: [
+   'Доработан мобильный интерфейс для удобного управления одной рукой, увеличены зоны нажатия кнопок и шрифты в карточках.',
+   'Добавлен приоритетный вывод любимых видов рыб из настроек рыбака и избранного.',
+   'Уточнены региональные народные названия для всех 115 видов рыб России.',
+   'Исправлены ошибки в работе мобильного меню и отображения карточек рыб.'
+  ]
+ },
+ {
+  version: '2.9.2',
+  revision: 'r263',
+  buildNumber: 263,
+  versionCode: 293263,
+  date: '2026-11-27',
+  title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r263)',
+  changes: [
+   'Умное хранение офлайн-карт: часто используемые участки водоёмов открываются быстрее, а старые неиспользуемые квадраты автоматически освобождают память без потери точек и маршрутов.',
+   'Фоновая досылка точек и отчётов Круга: точки и отчёты, созданные на водоёме без связи, сохраняются в очереди и автоматически отправляются при появлении интернета.',
+   'Расширен справочник городов, рыболовных посёлков и водоёмов по всем 89 регионам России.',
+   'Исправлены ошибки в работе офлайн-карт и синхронизации точек Круга.'
+  ],
+  highlights: [
+   'Умное хранение офлайн-карт: часто используемые участки водоёмов открываются быстрее, а старые неиспользуемые квадраты автоматически освобождают память без потери точек и маршрутов.',
+   'Фоновая досылка точек и отчётов Круга: точки и отчёты, созданные на водоёме без связи, сохраняются в очереди и автоматически отправляются при появлении интернета.',
+   'Расширен справочник городов, рыболовных посёлков и водоёмов по всем 89 регионам России.',
+   'Исправлены ошибки в работе офлайн-карт и синхронизации точек Круга.'
+  ]
+ },
+ {
+  version: '2.9.2',
+  revision: 'r260',
+  buildNumber: 260,
+  versionCode: 293260,
+  date: '2026-11-25',
+  title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r260)',
+  changes: [
+   'Водная маршрутизация для лодки: построение маршрута по воде с автоматическим обходом островов, кос и береговой линии и приоритетом фарватера.',
+   'Панель управления офлайн-картами: добавлен быстрый тумблер включения сохранённого слоя карты и переход к списку загруженных участков.',
+   'Фильтрация точек на карте: синхронизированы фильтры категорий точек (клёв, слипы, стоянки, коряги, опасности, магазины) со списком.',
+   'Исправлены ошибки в работе построения водных маршрутов и фильтрации точек.'
+  ],
+  highlights: [
+   'Водная маршрутизация для лодки: построение маршрута по воде с автоматическим обходом островов, кос и береговой линии и приоритетом фарватера.',
+   'Панель управления офлайн-картами: добавлен быстрый тумблер включения сохранённого слоя карты и переход к списку загруженных участков.',
+   'Фильтрация точек на карте: синхронизированы фильтры категорий точек (клёв, слипы, стоянки, коряги, опасности, магазины) со списком.',
+   'Исправлены ошибки в работе построения водных маршрутов и фильтрации точек.'
+  ]
+ },
+ {
+  version: '2.9.2',
+  revision: 'r257',
+  buildNumber: 257,
+  versionCode: 293257,
+  date: '2026-11-23',
+  title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r257)',
+  changes: [
+   'Голосовое сопровождение на маршруте: добавлены раздельные переключатели голосовых подсказок при включённом экране и в фоновом режиме.',
+   'Контроль ледовой и дорожной обстановки: учёт данных гидрологического обзора, толщины льда и предупреждений о гололедице на подъездах к водоёму.',
+   'Улучшена работа компаса и отображения направления движения на карте.',
+   'Исправлены ошибки в работе голосовых подсказок и записи GPS-трека.'
+  ],
+  highlights: [
+   'Голосовое сопровождение на маршруте: добавлены раздельные переключатели голосовых подсказок при включённом экране и в фоновом режиме.',
+   'Контроль ледовой и дорожной обстановки: учёт данных гидрологического обзора, толщины льда и предупреждений о гололедице на подъездах к водоёму.',
+   'Улучшена работа компаса и отображения направления движения на карте.',
+   'Исправлены ошибки в работе голосовых подсказок и записи GPS-трека.'
+  ]
+ },
+ {
+  version: '2.9.1',
+  revision: 'r250',
+  buildNumber: 250,
+  versionCode: 291250,
+  date: '2026-11-19',
+  title: 'Обновление Клёв ПРО 2.0 (v2.9.1 r250)',
+  changes: [
+   'Обновлённый дизайн карточек и нижней панели навигации для смартфонов и планшетов.',
+   'Добавлен быстрый просмотр фотографий уловов на весь экран с возможностью сохранения снимка в галерею устройства.',
+   'Улучшено распознавание рыбы по фото с автоматическим расчётом примерного веса по длине.',
+   'Исправлены ошибки в работе журнала уловов, фотосканера и региональных чатов.'
+  ],
+  highlights: [
+   'Обновлённый дизайн карточек и нижней панели навигации для смартфонов и планшетов.',
+   'Добавлен быстрый просмотр фотографий уловов на весь экран с возможностью сохранения снимка в галерею устройства.',
+   'Улучшено распознавание рыбы по фото с автоматическим расчётом примерного веса по длине.',
+   'Исправлены ошибки в работе журнала уловов, фотосканера и региональных чатов.'
+  ]
+ },
+ {
+  version: '2.9.0',
+  revision: 'r240',
+  buildNumber: 240,
+  versionCode: 290240,
+  date: '2026-11-15',
+  title: 'Обновление Клёв ПРО 2.0 (v2.9.0 r240)',
+  changes: [
+   'Защита пользовательских данных в приложении: точки на карте, журнал уловов, маршруты и профиль сохраняются в защищённой памяти устройства и не удаляются при очистке кэша.',
+   'Единый постоянный Рыболовный ID по логину и паролю на всех устройствах.',
+   'Зимние и сухопутные маршруты для снегохода, автомобиля и пеших переходов с возвратом по записанному следу.',
+   'Исправлены ошибки в работе авторизации, синхронизации профиля и сохранения маршрутов.'
+  ],
+  highlights: [
+   'Защита пользовательских данных в приложении: точки на карте, журнал уловов, маршруты и профиль сохраняются в защищённой памяти устройства и не удаляются при очистке кэша.',
+   'Единый постоянный Рыболовный ID по логину и паролю на всех устройствах.',
+   'Зимние и сухопутные маршруты для снегохода, автомобиля и пеших переходов с возвратом по записанному следу.',
+   'Исправлены ошибки в работе авторизации, синхронизации профиля и сохранения маршрутов.'
+  ]
+ }
+];
+const serverState = {
+ updateBroadcast: null
+};
+function workerResolveBuildNumber(versionStr = '', revisionStr = '', buildVal = 0) {
+ const numB = Number(buildVal);
+ if (Number.isFinite(numB) && numB > 0) {
+  return numB > 100000 ? (numB % 1000) : Math.floor(numB);
+ }
+ const revS = String(revisionStr || '').trim();
+ const mRev = revS.match(/r(\d+)/i);
+ if (mRev && mRev[1]) {
+  const parsed = parseInt(mRev[1], 10);
+  if (parsed > 0) return parsed;
+ }
+ if (/^\d+$/.test(revS)) {
+  const num = parseInt(revS, 10);
+  if (num > 0) return num > 100000 ? (num % 1000) : num;
+ }
+ const verS = String(versionStr || '').trim();
+ const mVerRev = verS.match(/r(\d+)/i);
+ if (mVerRev && mVerRev[1]) {
+  const parsed = parseInt(mVerRev[1], 10);
+  if (parsed > 0) return parsed;
+ }
+ const cleanVer = verS.replace(/^v/i, '').replace(/-r\d+$/i, '').trim();
+ if (!cleanVer) return 0;
+ if (/^2\.5(\.|$)/.test(cleanVer)) return 220;
+ if (/^2\.[67](\.|$)/.test(cleanVer)) return 225;
+ if (/^2\.8\.[012](\.|$)/.test(cleanVer) || cleanVer === '2.8') return 226;
+ if (/^2\.8\.3(\.|$)/.test(cleanVer)) return 230;
+ if (/^2\.8\.[4-9](\.|$)/.test(cleanVer)) return 235;
+ if (/^2\.9\.0(\.|$)/.test(cleanVer)) return 240;
+ if (/^2\.9\.1(\.|$)/.test(cleanVer)) return 241;
+ if (/^2\.9\.2(\.|$)/.test(cleanVer)) return 266;
+ if (/^2\.[0-4](\.|$)/.test(cleanVer) || /^1\./.test(cleanVer)) return 210;
+ return 0;
+}
+function workerBuildDifferentialNotes(installedBuild = 0) {
+ const effBuild = Number(installedBuild) || 0;
+ const differentialReleases = effBuild > 0
+  ? WORKER_RELEASE_NOTES_HISTORY.filter(r => (Number(r.buildNumber) || 0) > effBuild)
+  : WORKER_RELEASE_NOTES_HISTORY.slice();
+ let differentialText = '';
+ if (effBuild <= 0 || effBuild <= 225) {
+  differentialText = WORKER_BROADCAST_TEXT_SINCE_250;
+ } else if (effBuild < 240) {
+  differentialText = WORKER_BROADCAST_TEXT_SINCE_280;
+ } else if (differentialReleases.length > 0) {
+  const featureItems = [];
+  let bugfixLine = '';
+  for (const rel of differentialReleases) {
+   const chList = Array.isArray(rel.changes) ? rel.changes : [];
+   for (const rawLine of chList) {
+    const line = String(rawLine || '').trim();
+    if (!line) continue;
+    if (/^Исправлены ошибки в работе/i.test(line)) {
+     if (!bugfixLine) bugfixLine = line;
+    } else if (!featureItems.includes(line)) {
+     featureItems.push(line);
+    }
+   }
+  }
+  if (!bugfixLine) {
+   bugfixLine = 'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.';
+  }
+  const flatChanges = [...featureItems, bugfixLine];
+  differentialText = [
+   `Обновление Клёв ПРО 2.0 (v${WORKER_BASE_VERSION} ${WORKER_REVISION}):`,
+   ...flatChanges.map((item, idx) => `${idx + 1}. ${item}`),
+   `Скачать APK: ${WORKER_DEFAULT_APK_URL}`
+  ].join('\n');
+ }
+ return { differentialReleases, differentialText };
+}
 const RESERVE_ID_TTL_MS = 24 * 60 * 60 * 1000; // Временный резервный ID живёт строго не более 24 часов (суток)
 const deletedFisherIdsSet = new Set(); // Удалённые вручную через Админ-панель ID (защита от повторной фоновой вставки)
 const rateBuckets = new Map();
@@ -1177,7 +1452,19 @@ function upsertUserInRegistry(params = {}, env = null) {
  const cfGeo = params.cfGeo || null;
  const existing = usersRegistryStore.get(fid) || {};
  const now = Date.now();
+ const explicitVer = String(params.version || params.clientVersion || '').trim();
+ const explicitRev = String(params.revision || params.clientRevision || '').trim();
+ const explicitBuild = Number(params.buildNumber || params.clientBuildNumber || 0);
+ const resolvedVersion = explicitVer
+  ? (explicitRev && !explicitVer.includes(explicitRev) ? `${explicitVer}-${explicitRev}` : explicitVer)
+  : (existing.version || '');
+ const resolvedBuild = workerResolveBuildNumber(
+  resolvedVersion,
+  explicitRev || existing.clientRevision || existing.revision || '',
+  explicitBuild || existing.clientBuildNumber || existing.buildNumber || 0
+ );
  const user = {
+  ...existing,
   fisherId: fid,
   deviceId: params.deviceId || existing.deviceId || '',
   login: params.login !== undefined ? params.login : (existing.login || ''),
@@ -1187,7 +1474,11 @@ function upsertUserInRegistry(params = {}, env = null) {
   regionCode: workerResolveRegionCode(params.regionCode || existing.regionCode || fid.slice(3, 5) || cfGeo?.regionCode || (isOwner ? '89' : '77')),
   locLabel: params.locLabel || existing.locLabel || (isOwner ? 'Новый Уренгой' : (cfGeo?.cityName || 'Водоём РФ')),
   platform: params.platform || existing.platform || 'WEB',
-  version: params.version || existing.version || WORKER_VERSION,
+  version: resolvedVersion,
+  clientVersion: explicitVer || existing.clientVersion || resolvedVersion,
+  clientRevision: explicitRev || existing.clientRevision || (resolvedBuild > 0 ? `r${resolvedBuild}` : ''),
+  clientBuildNumber: resolvedBuild || existing.clientBuildNumber || 0,
+  buildNumber: resolvedBuild || existing.buildNumber || 0,
   isOwner: Boolean(isOwner),
   isAdmin: Boolean(isAdmin),
   isBetaTester: Boolean(isOwner || isAdmin || params.isBetaTester || existing.isBetaTester || isUserBetaTesterOnServer(fid)),
@@ -1214,6 +1505,54 @@ function upsertUserInRegistry(params = {}, env = null) {
  }
  return user;
 }
+function recordClientVersionTelemetryFromRequest(request, bodyObj = null, env = null) {
+ try {
+  const hdrVer = request?.headers?.get('X-Client-Version') || '';
+  const hdrRev = request?.headers?.get('X-Client-Revision') || '';
+  const hdrBuild = request?.headers?.get('X-Client-Build') || '';
+  const hdrPlat = request?.headers?.get('X-Client-Platform') || '';
+  const hdrFid = request?.headers?.get('X-Fisher-Id') || '';
+  const hdrDev = request?.headers?.get('X-Device-Id') || '';
+  const b = (bodyObj && typeof bodyObj === 'object') ? bodyObj : {};
+  const clientVersion = String(hdrVer || b.clientVersion || b.version || '').trim().slice(0, 32);
+  const clientRevision = String(hdrRev || b.clientRevision || b.revision || '').trim().slice(0, 16);
+  const rawBuild = hdrBuild || b.clientBuildNumber || b.buildNumber || 0;
+  const clientBuildNumber = workerResolveBuildNumber(clientVersion, clientRevision, rawBuild);
+  const platform = String(hdrPlat || b.platform || '').trim().slice(0, 32);
+  const rawFid = String(hdrFid || b.fisherId || b.fid || b.viewerFid || b.senderId || '').trim().toUpperCase();
+  const deviceId = String(hdrDev || b.deviceId || b.did || '').trim().slice(0, 80);
+  let targetFid = /^FP_[A-Z0-9_]+$/.test(rawFid) ? rawFid : '';
+  if (!targetFid && deviceId && deviceToFisherIdMap.has(deviceId)) {
+   targetFid = String(deviceToFisherIdMap.get(deviceId) || '').trim().toUpperCase();
+  }
+  if (targetFid && usersRegistryStore.has(targetFid) && (clientVersion || clientRevision || clientBuildNumber > 0 || platform)) {
+   const ex = usersRegistryStore.get(targetFid);
+   if (ex) {
+    const nextVer = clientVersion
+     ? (clientRevision && !clientVersion.includes(clientRevision) ? `${clientVersion}-${clientRevision}` : clientVersion)
+     : (ex.version || '');
+    const nextBuild = clientBuildNumber > 0 ? clientBuildNumber : (ex.clientBuildNumber || ex.buildNumber || 0);
+    const updated = {
+     ...ex,
+     version: nextVer || ex.version || '',
+     clientVersion: clientVersion || ex.clientVersion || nextVer || '',
+     clientRevision: clientRevision || ex.clientRevision || (nextBuild > 0 ? `r${nextBuild}` : ''),
+     clientBuildNumber: nextBuild,
+     buildNumber: nextBuild,
+     platform: platform || ex.platform || 'WEB',
+     lastSeen: Date.now()
+    };
+    usersRegistryStore.set(targetFid, updated);
+    if (env) {
+     d1SaveUser(env, updated).catch(() => {});
+    }
+   }
+  }
+  return { clientVersion, clientRevision, clientBuildNumber, platform, fisherId: targetFid };
+ } catch (_e) {
+  return { clientVersion: '', clientRevision: '', clientBuildNumber: 0, platform: '', fisherId: '' };
+ }
+}
 const ALLOWED_CORS_ORIGINS = new Set([
  'https://klevpro.ru',
  'https://www.klevpro.ru',
@@ -1239,7 +1578,7 @@ function getCorsHeadersForRequest(request = null) {
   'Access-Control-Allow-Origin': allowOrigin,
   'Vary': 'Origin',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Accept, Authorization, X-Requested-With, X-Auth-Token, X-Admin-Token, X-Klev-E2E',
+  'Access-Control-Allow-Headers': 'Content-Type, Accept, Authorization, X-Requested-With, X-Auth-Token, X-Admin-Token, X-Klev-E2E, X-Client-Version, X-Client-Revision, X-Client-Build, X-Client-Platform, X-Fisher-Id, X-Device-Id',
   'Access-Control-Max-Age': '86400',
   'Cache-Control': 'no-store, no-cache, must-revalidate',
   'Pragma': 'no-cache',
@@ -4916,7 +5255,7 @@ async function buildWaterPickerSubCard(city, currentFish, webappUrl = 'https://k
    const isCur = nw.cleanName === city.waterName;
    const shortW = nw.cleanName.replace(/^(озеро|река|вдхр\.?|оз\.|р\.)\s*/i, '').split('(')[0].trim().slice(0, 13);
    return {
-    text: `${isCur ? '✓ ' : ''}${shortW} (${nw.distKm}км)`,
+    text: `${isCur ? ' ' : ''}${shortW} (${nw.distKm}км)`,
     callback_data: `w:${nw.lat.toFixed(3)}:${nw.lon.toFixed(3)}:${fid}:${shortW}`
    };
   }));
@@ -5175,7 +5514,7 @@ function buildHelpAndGroupsCard(webappUrl, isPrivateChat = true, city = null, fi
  const inline_keyboard = [
   [makeAppButton('Открыть приложение «Клёв ПРО 2.0»', webappUrl, isPrivateChat)],
   [
-   { text: '➕ В группу', url: 'https://t.me/KlevProClubBot?startgroup=klev' },
+   { text: ' В группу', url: 'https://t.me/KlevProClubBot?startgroup=klev' },
    { text: 'К прогнозу', callback_data: `f:${latFmt}:${lonFmt}:${f.id}:${shortCity}` }
   ]
  ];
@@ -5950,7 +6289,7 @@ async function importD1DatabaseBatch(env, body = {}) {
      ].join(' '))
       .bind(
        fid, u.deviceId || '', u.login || '', u.callsign || '', u.tgId || '', u.tgUsername || '',
-       u.regionCode || '77', u.locLabel || '', u.platform || 'WEB', u.version || WORKER_VERSION,
+       u.regionCode || '77', u.locLabel || '', u.platform || 'WEB', u.version || '',
        u.isOwner ? 1 : 0, u.isAdmin ? 1 : 0, u.isTemporaryReserve ? 1 : 0,
        Number(u.firstSeen || now), Number(u.lastSeen || now),
        Number(u.sessionsCount || 1), Number(u.circlePostsCount || 0),
@@ -6549,8 +6888,10 @@ async function pruneExpiredTemporaryUsers(env) {
  }
  if (expiredOrDupFids.length > 0) {
   const kv = getKV(env);
-  if (kv) {
+  const nowPruneKv = Date.now();
+  if (kv && (nowPruneKv - _lastKvSnapshotPutAt >= KV_SNAPSHOT_THROTTLE_MS)) {
    try {
+    _lastKvSnapshotPutAt = nowPruneKv;
     await kv.put('SYS_STATE_V2_1_1', serializeFullServerState());
    } catch (e) {}
   }
@@ -6597,7 +6938,12 @@ async function ensurePersistentStateLoaded(env, forceReload = false) {
      applyLoadedSysMeta(parsedRelBeta);
     }
    }
-   const polKvRow = await d1.prepare('SELECT v FROM klev_kv WHERE k = ?').bind('POLICY_STATE_V2').first().catch(() => null);
+   const updBcRow = await d1.prepare('SELECT v FROM klev_kv WHERE k = ?').bind('ACTIVE_UPDATE_BROADCAST_V1').first().catch(() => null);
+    if (updBcRow && updBcRow.v) {
+     const parsedBc = workerSafeJsonParse(updBcRow.v, null);
+     if (parsedBc && typeof parsedBc === 'object') serverState.updateBroadcast = parsedBc;
+    }
+    const polKvRow = await d1.prepare('SELECT v FROM klev_kv WHERE k = ?').bind('POLICY_STATE_V2').first().catch(() => null);
    if (polKvRow && polKvRow.v) {
     const parsedPolKv = workerSafeJsonParse(polKvRow.v, null);
     if (parsedPolKv) applyLoadedSysMeta({ policyState: parsedPolKv });
@@ -7617,6 +7963,7 @@ function serializeFullServerState() {
   removedBetaTesters: Array.from(removedBetaTestersSet),
   betaGateConfig: { ...betaGateConfig },
   policyState: { ...policyStateStore },
+  updateBroadcast: serverState.updateBroadcast ? { ...serverState.updateBroadcast } : null,
   userConsents: Object.fromEntries(Array.from(userConsentsStore.entries()).slice(-5000)),
   ts: Date.now(),
   counters: Object.fromEntries(regionSequenceCounters.entries()),
@@ -7843,6 +8190,9 @@ function applyLoadedSysMeta(parsed) {
    }
   }
  }
+ if (parsed.updateBroadcast && typeof parsed.updateBroadcast === 'object') {
+  serverState.updateBroadcast = parsed.updateBroadcast;
+ }
  if (parsed.userConsents && typeof parsed.userConsents === 'object') {
   for (const [cfid, cobj] of Object.entries(parsed.userConsents)) {
    if (cfid && cobj && typeof cobj === 'object') {
@@ -7851,7 +8201,9 @@ function applyLoadedSysMeta(parsed) {
   }
  }
 }
-async function persistSystemMeta(env, ctx = null) {
+const KV_SNAPSHOT_THROTTLE_MS = 10 * 60 * 1000;
+let _lastKvSnapshotPutAt = 0;
+async function persistSystemMeta(env, ctx = null, forceKv = false) {
  const task = (async () => {
   const hasValidKeyInMem = () => Boolean(
    (typeof geminiConfigStore.apiKey === 'string' && geminiConfigStore.apiKey.trim().length >= 16) ||
@@ -7878,6 +8230,9 @@ async function persistSystemMeta(env, ctx = null) {
     if (hasValidKeyInMem()) {
      await d1.prepare('INSERT OR REPLACE INTO klev_kv (k, v, updated_at) VALUES (?, ?, ?)').bind('GEMINI_CONFIG_V2', JSON.stringify(geminiConfigStore), Date.now()).run().catch(() => {});
     }
+    if (serverState.updateBroadcast) {
+     await d1.prepare('INSERT OR REPLACE INTO klev_kv (k, v, updated_at) VALUES (?, ?, ?)').bind('ACTIVE_UPDATE_BROADCAST_V1', JSON.stringify(serverState.updateBroadcast), Date.now()).run().catch(() => {});
+    }
     for (const [rc, permVal] of regionSequenceCounters.entries()) {
      const rzVal = regionReserveCounters.get(rc) || 0;
      await d1.prepare('INSERT OR REPLACE INTO region_counters (region_code, seq_perm, seq_reserve) VALUES (?, ?, ?)').bind(rc, permVal, rzVal).run().catch(() => {});
@@ -7885,8 +8240,10 @@ async function persistSystemMeta(env, ctx = null) {
    } catch (e) {}
   }
   const kv = getKV(env);
-  if (kv) {
+  const nowKvTs = Date.now();
+  if (kv && (forceKv === true || (nowKvTs - _lastKvSnapshotPutAt >= KV_SNAPSHOT_THROTTLE_MS))) {
    try {
+    _lastKvSnapshotPutAt = nowKvTs;
     await kv.put('SYS_STATE_V2_1_1', payloadStr);
    } catch (e) {}
   }
@@ -7950,7 +8307,7 @@ function buildOwnerServerPortalSlotHtml(originUrl = 'https://klevprohbot.thorant
  return `
   <div style="margin-top:8px;padding:10px 12px;background:rgba(56,189,248,0.12);border:1.5px solid var(--accent);border-radius:8px;display:flex;flex-direction:column;gap:8px;">
    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-    <span style="font-weight:900;font-size:12px;color:var(--accent);">📊 ЗАКРЫТАЯ БАЗА ПОЛЬЗОВАТЕЛЕЙ И СТАТИСТИКА (ТОЛЬКО ДЛЯ FP_89VIP089)</span>
+    <span style="font-weight:900;font-size:12px;color:var(--accent);"> ЗАКРЫТАЯ БАЗА ПОЛЬЗОВАТЕЛЕЙ И СТАТИСТИКА (ТОЛЬКО ДЛЯ FP_89VIP089)</span>
     ${d1Badge}
    </div>
    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;">
@@ -7968,7 +8325,7 @@ function buildOwnerServerPortalSlotHtml(originUrl = 'https://klevprohbot.thorant
     </div>
    </div>
    <button type="button" class="btn btn-sm btn-accent" data-cloud-open-url="${consoleUrl}" style="width:100%;font-weight:800;">
-    🛡️ Открыть полную Базу Пользователей и Статистику (FP_89VIP089) ↗
+    ️ Открыть полную Базу Пользователей и Статистику (FP_89VIP089) ↗
    </button>
   </div>
  `;
@@ -8007,16 +8364,16 @@ function renderSuperAdminConsoleHtml(originUrl = '', d1Info = null) {
       <div style="font-weight:900;color:#f87171;font-size:14px;">ВНИМАНИЕ: Cloudflare D1 База Данных НЕ ПРИВЯЗАНА!</div>
       <div style="font-size:12.5px;color:#cbd5e1;line-height:1.45;">
        Из-за этого данные между устройствами не связываются и сбрасываются при перезапуске инстансов. Чтобы подключить созданную базу:<br>
-       <b>1.</b> В Cloudflare Dashboard перейдите: <code>Workers & Pages</code> ➔ <code>klevprohbot</code> ➔ <code>Settings</code> ➔ <code>Variables and Bindings</code>.<br>
+       <b>1.</b> В Cloudflare Dashboard перейдите: <code>Workers & Pages</code>  <code>klevprohbot</code>  <code>Settings</code>  <code>Variables and Bindings</code>.<br>
        <b>2.</b> В блоке <b>D1 Database Bindings</b> нажмите <b>Add binding</b>.<br>
        <b>3.</b> В поле <b>Variable name</b> введите строго: <code>DB</code>, выберите вашу созданную БД D1 и сохраните (<b>Deploy</b>).
       </div>
      </div>`;
  const userRows = users.map((u, idx) => {
   const roleBadge = u.fisherId === OWNER_FISHER_ID
-   ? `<span style="padding:2px 7px;border-radius:6px;background:rgba(16,185,129,0.2);color:#34d399;font-weight:800;font-size:11px;">👑 ВЛАДЕЛЕЦ</span>`
+   ? `<span style="padding:2px 7px;border-radius:6px;background:rgba(16,185,129,0.2);color:#34d399;font-weight:800;font-size:11px;"> ВЛАДЕЛЕЦ</span>`
    : (adminWhitelistStore.has(u.fisherId)
-       ? `<span style="padding:2px 7px;border-radius:6px;background:rgba(56,189,248,0.2);color:#38bdf8;font-weight:800;font-size:11px;">🛡️ АДМИН</span>`
+       ? `<span style="padding:2px 7px;border-radius:6px;background:rgba(56,189,248,0.2);color:#38bdf8;font-weight:800;font-size:11px;">️ АДМИН</span>`
        : `<span style="padding:2px 7px;border-radius:6px;background:#1e293b;color:#94a3b8;font-size:11px;">Рыболов</span>`);
   return `
    <tr data-search-row="${esc(`${u.fisherId} ${u.login} ${u.callsign} ${u.tgUsername} ${u.locLabel} ${u.regionCode} ${u.platform}`.toLowerCase())}">
@@ -8032,7 +8389,7 @@ function renderSuperAdminConsoleHtml(originUrl = '', d1Info = null) {
   `;
  }).join('');
  const pointRows = points.map((p) => {
-  const typeLbl = p.sos ? 'SOS' : (p.t === 'crew' ? `Экипаж (${esc(p.crewKey || '')})` : (p.t === 'workshop' ? 'Снасть' : '👥 Круг ±5км'));
+  const typeLbl = p.sos ? 'SOS' : (p.t === 'crew' ? `Экипаж (${esc(p.crewKey || '')})` : (p.t === 'workshop' ? 'Снасть' : ' Круг ±5км'));
   return `
    <tr>
     <td style="padding:7px;border-bottom:1px solid #1e293b;font-family:monospace;font-size:11px;">${esc(p.id)}</td>
@@ -8042,7 +8399,7 @@ function renderSuperAdminConsoleHtml(originUrl = '', d1Info = null) {
     <td style="padding:7px;border-bottom:1px solid #1e293b;font-size:12px;">${esc(p.nt || '—')}</td>
     <td style="padding:7px;border-bottom:1px solid #1e293b;font-size:11px;color:#94a3b8;">${fmtDate(p.ca)}</td>
     <td style="padding:7px;border-bottom:1px solid #1e293b;">
-     <button onclick="delPoint('${esc(p.id)}')" style="padding:4px 8px;border-radius:6px;border:1px solid #ef4444;background:rgba(239,68,68,0.15);color:#fca5a5;cursor:pointer;font-size:11px;">🗑️ Удалить</button>
+     <button onclick="delPoint('${esc(p.id)}')" style="padding:4px 8px;border-radius:6px;border:1px solid #ef4444;background:rgba(239,68,68,0.15);color:#fca5a5;cursor:pointer;font-size:11px;">️ Удалить</button>
     </td>
    </tr>
   `;
@@ -8053,7 +8410,7 @@ function renderSuperAdminConsoleHtml(originUrl = '', d1Info = null) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>👑 Закрытая Консоль Супер-Админа • iAthor (FP_89VIP089) • Клёв ПРО V.${WORKER_VERSION}</title>
+<title> Закрытая Консоль Супер-Админа • iAthor (FP_89VIP089) • Клёв ПРО V.${WORKER_VERSION}</title>
 <style>
  body { margin:0; padding:16px; background:#070d19; color:#f1f5f9; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
  .wrap { max-width:1220px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
@@ -8073,20 +8430,20 @@ function renderSuperAdminConsoleHtml(originUrl = '', d1Info = null) {
  ${d1BannerHtml}
  <div class="card" style="border-color:#10b981;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
   <div>
-   <div style="font-size:18px;font-weight:900;color:#34d399;">👑 ЗАКРЫТАЯ БАЗА ПОЛЬЗОВАТЕЛЕЙ И СТАТИСТИКА «КЛЁВ ПРО V.${WORKER_VERSION}»</div>
+   <div style="font-size:18px;font-weight:900;color:#34d399;"> ЗАКРЫТАЯ БАЗА ПОЛЬЗОВАТЕЛЕЙ И СТАТИСТИКА «КЛЁВ ПРО V.${WORKER_VERSION}»</div>
    <div style="font-size:12px;color:#94a3b8;margin-top:3px;">Владелец: <b>iAthor (Антон)</b> • Эксклюзивный ID: <b>${OWNER_FISHER_ID}</b> • Хранилище: Triple-Engine $0 (Edge Cache + D1/KV)</div>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
-   <button class="btn" style="border-color:#f87171;color:#fca5a5;background:rgba(239,68,68,0.16);" onclick="closeAdminConsole()">← Назад в приложение (✕ Закрыть)</button>
+   <button class="btn" style="border-color:#f87171;color:#fca5a5;background:rgba(239,68,68,0.16);" onclick="closeAdminConsole()">← Назад в приложение ( Закрыть)</button>
    <button class="btn" onclick="exportUsersJson()">Скачать базу (.JSON)</button>
-   <button class="btn" onclick="exportUsersCsv()">📊 Скачать таблицу (.CSV)</button>
+   <button class="btn" onclick="exportUsersCsv()"> Скачать таблицу (.CSV)</button>
    <button class="btn" onclick="location.reload()">Обновить данные</button>
   </div>
  </div>
  <div class="kpi-grid">
   <div class="kpi"><div class="kpi-val" style="color:#34d399;">${totalUsers}</div><div class="kpi-lbl">Всего рыбаков в базе (уникальных ID)</div></div>
   <div class="kpi"><div class="kpi-val">${active24h} / ${active7d}</div><div class="kpi-lbl">Активны за 24 часа / 7 дней</div></div>
-  <div class="kpi"><div class="kpi-val" style="color:#a78bfa;">${apkCount} • 🌐 ${webCount} • ✈️ ${tgCount}</div><div class="kpi-lbl">Платформы (APK / Web PWA / Telegram)</div></div>
+  <div class="kpi"><div class="kpi-val" style="color:#a78bfa;">${apkCount} •  ${webCount} • ️ ${tgCount}</div><div class="kpi-lbl">Платформы (APK / Web PWA / Telegram)</div></div>
   <div class="kpi"><div class="kpi-val" style="color:#fbbf24;">${points.length}</div><div class="kpi-lbl">Активных точек в Круге / Экипаже / SOS</div></div>
  </div>
  <div class="card">
@@ -8095,7 +8452,7 @@ function renderSuperAdminConsoleHtml(originUrl = '', d1Info = null) {
  </div>
  <div class="card">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-   <div style="font-weight:900;font-size:15px;">👥 РЕЕСТР ПОЛЬЗОВАТЕЛЕЙ ЭКОСИСТЕМЫ (${totalUsers}):</div>
+   <div style="font-weight:900;font-size:15px;"> РЕЕСТР ПОЛЬЗОВАТЕЛЕЙ ЭКОСИСТЕМЫ (${totalUsers}):</div>
    <div style="flex:1;min-width:260px;max-width:420px;">
     <input type="text" class="search" id="userSearchInp" placeholder="Поиск по ID (FP_...), логину, городу, региону или платформе..." oninput="filterUsers(this.value)">
    </div>
@@ -8202,8 +8559,9 @@ function renderSuperAdminConsoleHtml(originUrl = '', d1Info = null) {
   if (!confirm('Подтвердите удаление: точно удалить точку ' + id + ' с сервера и с карты у всех пользователей?')) return;
   const res = await fetch('/api/circle/delete', {
    method: 'POST',
-   headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-   body: JSON.stringify({ id, fid: '${OWNER_FISHER_ID}', adminToken: ADMIN_TOKEN })
+   credentials: 'same-origin',
+   headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+   body: JSON.stringify({ id, fid: '${OWNER_FISHER_ID}' })
   });
   if (res.ok) location.reload();
  }
@@ -8229,13 +8587,14 @@ const aiUserDailyChunkCounterMap = new Map();
 async function verifyAiVisionBetaAccess(request, reqUrl, body, env) {
  const admTok = extractAdminTokenFromRequest(request, reqUrl, body);
  if (admTok && await isValidOwnerAdminToken(admTok, env)) {
-  return { allowed: true, isOwner: true, fisherId: OWNER_FISHER_ID };
+  return { allowed: true, isOwner: true, fisherId: OWNER_FISHER_ID, sessionVerified: true };
  }
  const hdrAuth = request?.headers?.get('X-Auth-Token') || request?.headers?.get('Authorization')?.replace(/^Bearer\s+/i, '') || '';
  const sessionToken = String(body?.sessionToken || body?.authToken || body?.authTokenHash || hdrAuth || '').trim();
  const rawFid = String(body?.fisherId || request?.headers?.get('X-Fisher-Id') || '').trim().toUpperCase();
  const rawLogin = workerNormalizeLogin(body?.login || '');
  const rawDeviceId = String(body?.deviceId || '').trim();
+ let sessionVerified = false;
  for (const candAdm of [admTok, sessionToken]) {
   if (candAdm && candAdm.startsWith('ADM_SESS_') && !revokedAdminSessionsSet.has(candAdm)) {
    const parts = candAdm.split('_');
@@ -8247,26 +8606,28 @@ async function verifyAiVisionBetaAccess(request, reqUrl, body, env) {
     if (Number.isFinite(expNum) && /^[0-9A-F]{16}$/.test(nonceHex) && /^[0-9A-F]{64}$/.test(sigHex)) {
      const expectedSig = await hmacSha256Hex(signingSecret, `ADM_SESS_V3:${expNum}:${nonceHex}`);
      if (constantTimeEquals(sigHex, expectedSig)) {
-      return { allowed: true, isOwner: true, fisherId: OWNER_FISHER_ID };
+      sessionVerified = true;
+      return { allowed: true, isOwner: true, fisherId: OWNER_FISHER_ID, sessionVerified: true };
      }
     }
    }
   }
  }
- let resolvedFid = /^FP_[A-Z0-9_]+$/.test(rawFid) ? rawFid : '';
- if (!resolvedFid && rawLogin && loginToAuthKeyMap.has(rawLogin)) {
+ let resolvedFid = (/^FP_[A-Z0-9_]+$/.test(rawFid) && !isOwnerFisherId(rawFid)) ? rawFid : '';
+ if (!resolvedFid && rawLogin && !workerIsOwnerLogin(rawLogin) && loginToAuthKeyMap.has(rawLogin)) {
   const ak = loginToAuthKeyMap.get(rawLogin);
   resolvedFid = cloudAuthProfiles.get(ak)?.fisherId || '';
  }
- if (!resolvedFid && sessionToken) {
+ if (sessionToken) {
   for (const [uid, uObj] of usersRegistryStore.entries()) {
    if (uObj && ((uObj.sessionToken && constantTimeEquals(sessionToken, uObj.sessionToken)) || (uObj.authTokenHash && constantTimeEquals(sessionToken, uObj.authTokenHash)))) {
     resolvedFid = uid;
+    sessionVerified = true;
     break;
    }
   }
  }
- if (!resolvedFid && sessionToken) {
+ if (!sessionVerified && sessionToken) {
   for (const prof of cloudAuthProfiles.values()) {
    if (prof && prof.fisherId && (
     (prof.sessionToken && constantTimeEquals(sessionToken, prof.sessionToken)) ||
@@ -8275,25 +8636,40 @@ async function verifyAiVisionBetaAccess(request, reqUrl, body, env) {
     (prof.secureTokenHash && constantTimeEquals(sessionToken, prof.secureTokenHash))
    )) {
     resolvedFid = String(prof.fisherId).trim().toUpperCase();
+    sessionVerified = true;
     break;
    }
   }
  }
  let loadedProf = null;
- if ((rawLogin || resolvedFid) && (!resolvedFid || !fisherIdToAuthKeyMap.has(resolvedFid))) {
-  loadedProf = await loadPersistedAuthProfile(env, '', rawLogin, resolvedFid);
-  if (!resolvedFid && loadedProf && loadedProf.fisherId) {
+ if ((rawLogin || resolvedFid || isOwnerFisherId(rawFid)) && (!resolvedFid || !fisherIdToAuthKeyMap.has(resolvedFid))) {
+  loadedProf = await loadPersistedAuthProfile(env, '', rawLogin, resolvedFid || rawFid);
+  if (loadedProf && sessionToken && (
+   (loadedProf.sessionToken && constantTimeEquals(sessionToken, loadedProf.sessionToken)) ||
+   (loadedProf.adminSessionToken && constantTimeEquals(sessionToken, loadedProf.adminSessionToken)) ||
+   (loadedProf.authTokenHash && constantTimeEquals(sessionToken, loadedProf.authTokenHash)) ||
+   (loadedProf.secureTokenHash && constantTimeEquals(sessionToken, loadedProf.secureTokenHash))
+  )) {
+   sessionVerified = true;
+   if (loadedProf.fisherId) {
+    resolvedFid = String(loadedProf.fisherId).trim().toUpperCase();
+   }
+  } else if (!resolvedFid && loadedProf && loadedProf.fisherId && !isOwnerFisherId(loadedProf.fisherId)) {
    resolvedFid = String(loadedProf.fisherId).trim().toUpperCase();
   }
  }
  if (!resolvedFid && rawDeviceId && deviceToFisherIdMap.has(rawDeviceId)) {
-  resolvedFid = String(deviceToFisherIdMap.get(rawDeviceId) || '').trim().toUpperCase();
+  const mappedFid = String(deviceToFisherIdMap.get(rawDeviceId) || '').trim().toUpperCase();
+  if (!isOwnerFisherId(mappedFid) || sessionVerified === true) {
+   resolvedFid = mappedFid;
+  }
  }
- if (!resolvedFid && (isOwnerFisherId(rawFid) || workerIsOwnerLogin(rawLogin))) {
+ // AUD-17: Никогда не присваиваем resolvedFid = OWNER_FISHER_ID по неавторизованному rawFid/rawLogin, если sessionVerified !== true
+ if (!resolvedFid && sessionVerified === true && (isOwnerFisherId(rawFid) || workerIsOwnerLogin(rawLogin))) {
   resolvedFid = OWNER_FISHER_ID;
  }
  if (!resolvedFid) {
-  if (rawDeviceId && rawDeviceId.length >= 4 && betaGateConfig.phase2BetaOnly === false) {
+  if (rawDeviceId && rawDeviceId.length >= 4 && betaGateConfig.phase2BetaOnly === false && !isOwnerFisherId(rawFid) && !workerIsOwnerLogin(rawLogin)) {
    return { allowed: true, isOwner: false, fisherId: rawFid || rawDeviceId };
   }
   return { allowed: false };
@@ -8306,7 +8682,8 @@ async function verifyAiVisionBetaAccess(request, reqUrl, body, env) {
   request
  });
  if (authRes.ok) {
-  const isOwnerUser = Boolean(authRes.isOwner || isOwnerFisherId(resolvedFid));
+  sessionVerified = true;
+  const isOwnerUser = Boolean(authRes.isOwner || (sessionVerified === true && isOwnerFisherId(resolvedFid)));
   const isBetaOrOpen = Boolean(
    isOwnerUser ||
    authRes.isAdmin ||
@@ -8315,46 +8692,53 @@ async function verifyAiVisionBetaAccess(request, reqUrl, body, env) {
    !authRes.isReserve
   );
   if (isBetaOrOpen) {
-   return { allowed: true, isOwner: isOwnerUser, fisherId: resolvedFid };
+   return { allowed: true, isOwner: isOwnerUser, fisherId: resolvedFid, sessionVerified: true };
   }
+ }
+ if (isOwnerFisherId(resolvedFid) && sessionVerified !== true) {
+  return { allowed: false };
  }
  const prof = loadedProf || (fisherIdToAuthKeyMap.has(resolvedFid) ? cloudAuthProfiles.get(fisherIdToAuthKeyMap.get(resolvedFid)) : null) || await loadPersistedAuthProfile(env, '', rawLogin, resolvedFid);
  const regUser = usersRegistryStore.get(resolvedFid) || null;
  const hasValidProfileOrDevice = Boolean(
-  (prof && (
-   (sessionToken && ((prof.sessionToken && constantTimeEquals(sessionToken, prof.sessionToken)) || (prof.authTokenHash && constantTimeEquals(sessionToken, prof.authTokenHash)) || (prof.secureTokenHash && constantTimeEquals(sessionToken, prof.secureTokenHash)))) ||
-   (rawDeviceId && prof.deviceId && constantTimeEquals(rawDeviceId, prof.deviceId)) ||
-   (rawLogin && prof.login && workerNormalizeLogin(prof.login) === rawLogin)
-  )) ||
-  (regUser && (
-   (sessionToken && ((regUser.sessionToken && constantTimeEquals(sessionToken, regUser.sessionToken)) || (regUser.authTokenHash && constantTimeEquals(sessionToken, regUser.authTokenHash)))) ||
-   (rawDeviceId && regUser.deviceId && constantTimeEquals(rawDeviceId, regUser.deviceId)) ||
-   (rawLogin && regUser.login && workerNormalizeLogin(regUser.login) === rawLogin)
-  ))
+  !isOwnerFisherId(resolvedFid) && (
+   (prof && (
+    (sessionToken && ((prof.sessionToken && constantTimeEquals(sessionToken, prof.sessionToken)) || (prof.authTokenHash && constantTimeEquals(sessionToken, prof.authTokenHash)) || (prof.secureTokenHash && constantTimeEquals(sessionToken, prof.secureTokenHash)))) ||
+    (rawDeviceId && prof.deviceId && constantTimeEquals(rawDeviceId, prof.deviceId))
+   )) ||
+   (regUser && (
+    (sessionToken && ((regUser.sessionToken && constantTimeEquals(sessionToken, regUser.sessionToken)) || (regUser.authTokenHash && constantTimeEquals(sessionToken, regUser.authTokenHash)))) ||
+    (rawDeviceId && regUser.deviceId && constantTimeEquals(rawDeviceId, regUser.deviceId))
+   ))
+  )
  );
  if (hasValidProfileOrDevice) {
-  const isOwnerUser = isOwnerFisherId(resolvedFid);
-  return { allowed: true, isOwner: isOwnerUser, fisherId: resolvedFid };
+  return { allowed: true, isOwner: false, fisherId: resolvedFid, sessionVerified };
  }
- if (betaGateConfig.phase2BetaOnly === false && (resolvedFid || rawDeviceId)) {
-  return { allowed: true, isOwner: isOwnerFisherId(resolvedFid), fisherId: resolvedFid || rawDeviceId };
+ if (betaGateConfig.phase2BetaOnly === false && (resolvedFid || rawDeviceId) && !isOwnerFisherId(resolvedFid)) {
+  return { allowed: true, isOwner: false, fisherId: resolvedFid || rawDeviceId, sessionVerified: false };
  }
  return { allowed: false };
 }
 async function consumeAiUserChunkQuota(env, fisherId, addChunks = 1) {
  const dayKey = new Date().toISOString().slice(0, 10);
  const quotaKey = `AI_Q_${fisherId}_${dayKey}`;
- const memUsed = (aiUserDailyChunkCounterMap.get(quotaKey) || 0) + addChunks;
+ const inc = Math.max(1, Number(addChunks) || 1);
+ const memUsed = (aiUserDailyChunkCounterMap.get(quotaKey) || 0) + inc;
  aiUserDailyChunkCounterMap.set(quotaKey, memUsed);
  if (memUsed > AI_MAX_CHUNKS_PER_USER_DAY) return false;
  const d1 = getD1(env)?.db;
  if (d1) {
   try {
    await ensureD1Tables(d1);
-   const row = await d1.prepare('SELECT v FROM klev_kv WHERE k = ?').bind(quotaKey).first();
-   const cur = (row && Number(row.v) ? Number(row.v) : 0) + addChunks;
+   const now = Date.now();
+   const resetAt = now + 24 * 60 * 60 * 1000;
+   const row = await d1.prepare(
+    'INSERT INTO rate_limits (k, cnt, reset_at, locked_until) VALUES (?, ?, ?, 0) ON CONFLICT(k) DO UPDATE SET cnt = rate_limits.cnt + excluded.cnt RETURNING cnt'
+   ).bind(quotaKey, inc, resetAt).first();
+   const cur = row && Number(row.cnt) ? Number(row.cnt) : memUsed;
+   aiUserDailyChunkCounterMap.set(quotaKey, Math.max(memUsed, cur));
    if (cur > AI_MAX_CHUNKS_PER_USER_DAY) return false;
-   await d1.prepare('INSERT OR REPLACE INTO klev_kv (k, v, updated_at) VALUES (?, ?, ?)').bind(quotaKey, String(cur), Date.now()).run();
   } catch (_e) {}
  }
  return true;
@@ -8779,53 +9163,85 @@ export default {
    }
   }
   if (matchWorkerRoute(normPath, '/api/tile-proxy') && request.method === 'GET') {
-   if (!checkWorkerRateLimit(`tile_${clientIp}`, false, 240)) {
-    return new Response('Too many tile requests', { status: 429, headers: CORS_HEADERS });
-   }
-   const rawTileUrl = reqUrl.searchParams.get('url') || '';
-   if (!rawTileUrl || !rawTileUrl.startsWith('https://')) {
-    return new Response('Missing tile url', { status: 400, headers: CORS_HEADERS });
-   }
-   try {
-    const parsedTile = new URL(rawTileUrl);
-    if (parsedTile.port !== '') {
-     return new Response('Forbidden tile port', { status: 403, headers: CORS_HEADERS });
+    if (!checkWorkerRateLimit(`tile_${clientIp}`, false, 240)) {
+     return new Response('Too many tile requests', { status: 429, headers: CORS_HEADERS });
     }
-    const th = parsedTile.hostname.toLowerCase();
-    const isAllowedTileHost = /(^|\.)(maps\.yandex\.net|arcgisonline\.com|openstreetmap\.org|cartocdn\.com|opentopomap\.org|maps\.mail\.ru)$/i.test(th);
-    if (!isAllowedTileHost) {
-     return new Response('Forbidden tile host', { status: 403, headers: CORS_HEADERS });
+    const rawTileUrl = reqUrl.searchParams.get('url') || '';
+    if (!rawTileUrl || !rawTileUrl.startsWith('https://')) {
+     return new Response('Missing tile url', { status: 400, headers: CORS_HEADERS });
     }
-    const tileResp = await fetch(rawTileUrl, {
-     method: 'GET',
-     redirect: 'error',
-     headers: {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-      'Referer': 'https://yandex.ru/maps/',
-      'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'
+    const MAX_TILE_BYTES = 1572864; // 1.5 МБ
+    try {
+     const parsedTile = new URL(rawTileUrl);
+     if (parsedTile.port !== '') {
+      return new Response('Forbidden tile port', { status: 403, headers: CORS_HEADERS });
      }
-    });
-    if (!tileResp.ok) {
-     return new Response('Upstream tile error', { status: tileResp.status, headers: CORS_HEADERS });
-    }
-    const contentType = String(tileResp.headers.get('Content-Type') || '').trim();
-    const ct = contentType.toLowerCase();
-    if (!ct.startsWith('image/') || ct.includes('svg')) {
-     return new Response('Forbidden tile content-type', { status: 403, headers: CORS_HEADERS });
-    }
-    const buf = await tileResp.arrayBuffer();
-    return new Response(buf, {
-     status: 200,
-     headers: {
-      ...CORS_HEADERS,
-      'Content-Type': contentType,
-      'Cache-Control': 'public, max-age=86400'
+     const th = parsedTile.hostname.toLowerCase();
+     const isAllowedTileHost = /(^|\.)(maps\.yandex\.net|arcgisonline\.com|openstreetmap\.org|cartocdn\.com|opentopomap\.org|maps\.mail\.ru)$/i.test(th);
+     if (!isAllowedTileHost) {
+      return new Response('Forbidden tile host', { status: 403, headers: CORS_HEADERS });
      }
-    });
-   } catch (err) {
-    return new Response('Tile proxy error', { status: 502, headers: CORS_HEADERS });
+     const tileEdgeCache = (typeof caches !== 'undefined' && caches.default) ? caches.default : null;
+     const tileCacheKey = new Request(`https://cache.klevpro.local/tile-proxy?url=${encodeURIComponent(rawTileUrl)}`, { method: 'GET' });
+     if (tileEdgeCache) {
+      try {
+       const cachedHit = await tileEdgeCache.match(tileCacheKey);
+       if (cachedHit) return cachedHit;
+      } catch (_e) {}
+     }
+     const tileCtrl = new AbortController();
+     const tileTimeoutId = setTimeout(() => tileCtrl.abort(), 5000);
+     let tileResp = null;
+     try {
+      tileResp = await fetch(rawTileUrl, {
+       method: 'GET',
+       redirect: 'error',
+       signal: tileCtrl.signal,
+       headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Referer': 'https://yandex.ru/maps/',
+        'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'
+       }
+      });
+     } finally {
+      clearTimeout(tileTimeoutId);
+     }
+     if (!tileResp || !tileResp.ok) {
+      return new Response('Upstream tile error', { status: tileResp ? tileResp.status : 502, headers: CORS_HEADERS });
+     }
+     const contentType = String(tileResp.headers.get('Content-Type') || '').trim();
+     const ct = contentType.toLowerCase();
+     if (!ct.startsWith('image/') || ct.includes('svg')) {
+      return new Response('Forbidden tile content-type', { status: 403, headers: CORS_HEADERS });
+     }
+     const contentLengthHdr = Number(tileResp.headers.get('Content-Length') || 0);
+     if (contentLengthHdr > MAX_TILE_BYTES) {
+      return new Response('Tile payload exceeds 1.5 MB limit', { status: 413, headers: CORS_HEADERS });
+     }
+     const buf = await tileResp.arrayBuffer();
+     if (buf.byteLength > MAX_TILE_BYTES) {
+      return new Response('Tile payload exceeds 1.5 MB limit', { status: 413, headers: CORS_HEADERS });
+     }
+     const outTileResp = new Response(buf, {
+      status: 200,
+      headers: {
+       ...CORS_HEADERS,
+       'Content-Type': contentType,
+       'Cache-Control': 'public, max-age=86400'
+      }
+     });
+     if (tileEdgeCache) {
+      if (ctx && typeof ctx.waitUntil === 'function') {
+       ctx.waitUntil(tileEdgeCache.put(tileCacheKey, outTileResp.clone()).catch(() => {}));
+      } else {
+       await tileEdgeCache.put(tileCacheKey, outTileResp.clone()).catch(() => {});
+      }
+     }
+     return outTileResp;
+    } catch (err) {
+     return new Response('Tile proxy error', { status: 502, headers: CORS_HEADERS });
+    }
    }
-  }
   if (matchWorkerRoute(normPath, '/go') && request.method === 'GET') {
    const pTok = reqUrl.searchParams.get('p') || reqUrl.searchParams.get('pack') || '';
    const targetBase = 'https://klevpro.ru/';
@@ -9015,55 +9431,72 @@ export default {
    }
   }
   if (matchWorkerRoute(normPath, '/fp-vip089-console') && (request.method === 'GET' || request.method === 'POST')) {
-   if (!checkWorkerRateLimit(`console_${clientIp}`, false, 10)) {
-    return new Response('Too many requests', { status: 429, headers: CORS_HEADERS });
-   }
-   await ensurePersistentStateLoaded(env);
-   let body = {};
-   if (request.method === 'POST') {
-    try {
-     body = await readWorkerRequestPayload(request, reqUrl);
-    } catch (e) {}
-   }
-   const tok = extractAdminTokenFromRequest(request, reqUrl, body);
-   const consoleCsp = "default-src 'self' https: data: blob: 'unsafe-inline'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src *; frame-ancestors 'self' https://klevpro.ru;";
-   if (!await isValidOwnerAdminToken(tok, env)) {
-    const loginHtml = [
-     '<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">',
-     '<title>Вход в Веб-Консоль Владельца</title>',
-     '<meta name="viewport" content="width=device-width,initial-scale=1">',
-     '<style>body{background:#090d16;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px;}',
-     '.box{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:24px;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,0.5);}',
-     'input{width:100%;box-sizing:border-box;padding:11px 14px;background:#1e293b;border:1px solid #475569;border-radius:8px;color:#fff;font-size:14px;margin-bottom:12px;outline:none;}',
-     'button{width:100%;padding:11px;background:#0284c7;color:#fff;font-weight:700;border:none;border-radius:8px;cursor:pointer;font-size:15px;}</style></head>',
-     '<body><div class="box"><h2 style="margin:0 0 6px;color:#38bdf8;">Веб-Консоль Супер-Админа</h2>',
-     '<p style="font-size:12px;color:#94a3b8;margin-bottom:18px;">Клёв ПРО 2.0 • Введите пароль Владельца или токен доступа</p>',
-     '<form method="POST" action="' + reqUrl.pathname + '">',
-     '<input type="password" name="token" placeholder="Пароль или токен доступа" autofocus required>',
-     '<button type="submit">Войти в консоль</button></form></div></body></html>'
-    ].join('');
-    return new Response(loginHtml, {
-     status: 200,
+    if (!checkWorkerRateLimit(`console_${clientIp}`, false, 10)) {
+     return new Response('Too many requests', { status: 429, headers: CORS_HEADERS });
+    }
+    await ensurePersistentStateLoaded(env);
+    const consoleBfState = await checkD1LoginBruteForce(env, clientIp, 'SUPER_ADMIN_CONSOLE');
+    if (consoleBfState.locked) {
+     return new Response('Слишком много неудачных попыток входа. Доступ временно заблокирован на 15 минут.', {
+      status: 429,
+      headers: { ...CORS_HEADERS, 'Content-Type': 'text/plain;charset=utf-8' }
+     });
+    }
+    let body = {};
+    if (request.method === 'POST') {
+     try {
+      body = await readWorkerRequestPayload(request, reqUrl);
+     } catch (e) {}
+    }
+    const tok = extractAdminTokenFromRequest(request, reqUrl, body);
+    const consoleCsp = "default-src 'self' https: data: blob: 'unsafe-inline'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src *; frame-ancestors 'self' https://klevpro.ru;";
+    if (!await isValidOwnerAdminToken(tok, env)) {
+     if (request.method === 'POST' || tok) {
+      const failRec = await recordD1LoginFailure(env, clientIp, 'SUPER_ADMIN_CONSOLE', '/fp-vip089-console');
+      if (failRec && failRec.lockedUntil && failRec.lockedUntil > Date.now()) {
+       return new Response('Слишком много неудачных попыток входа. Доступ временно заблокирован на 15 минут.', {
+        status: 429,
+        headers: { ...CORS_HEADERS, 'Content-Type': 'text/plain;charset=utf-8' }
+       });
+      }
+     }
+     const loginHtml = [
+      '<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">',
+      '<title>Вход в Веб-Консоль Владельца</title>',
+      '<meta name="viewport" content="width=device-width,initial-scale=1">',
+      '<style>body{background:#090d16;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px;}',
+      '.box{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:24px;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,0.5);}',
+      'input{width:100%;box-sizing:border-box;padding:11px 14px;background:#1e293b;border:1px solid #475569;border-radius:8px;color:#fff;font-size:14px;margin-bottom:12px;outline:none;}',
+      'button{width:100%;padding:11px;background:#0284c7;color:#fff;font-weight:700;border:none;border-radius:8px;cursor:pointer;font-size:15px;}</style></head>',
+      '<body><div class="box"><h2 style="margin:0 0 6px;color:#38bdf8;">Веб-Консоль Супер-Админа</h2>',
+      '<p style="font-size:12px;color:#94a3b8;margin-bottom:18px;">Клёв ПРО 2.0 • Введите пароль Владельца или токен доступа</p>',
+      '<form method="POST" action="' + reqUrl.pathname + '">',
+      '<input type="password" name="token" placeholder="Пароль или токен доступа" autofocus required>',
+      '<button type="submit">Войти в консоль</button></form></div></body></html>'
+     ].join('');
+     return new Response(loginHtml, {
+      status: 200,
+      headers: {
+       ...CORS_HEADERS,
+       'Content-Type': 'text/html;charset=utf-8',
+       'Content-Security-Policy': consoleCsp
+      }
+     });
+    }
+    await clearD1LoginFailures(env, clientIp, 'SUPER_ADMIN_CONSOLE');
+    const d1Info = getD1(env);
+    const issuedCookieTok = await issueServerAdminSessionToken(ADMIN_SESSION_DEFAULT_TTL_MS, env);
+    await persistSystemMeta(env, ctx);
+    const sessionCookie = `klev_admin_session=${encodeURIComponent(issuedCookieTok)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800`;
+    return new Response(renderSuperAdminConsoleHtml(reqUrl.origin, d1Info), {
      headers: {
       ...CORS_HEADERS,
       'Content-Type': 'text/html;charset=utf-8',
-      'Content-Security-Policy': consoleCsp
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      'Content-Security-Policy': consoleCsp,
+      'Set-Cookie': sessionCookie
      }
     });
-   }
-   const d1Info = getD1(env);
-   const issuedCookieTok = await issueServerAdminSessionToken(ADMIN_SESSION_DEFAULT_TTL_MS, env);
-   await persistSystemMeta(env, ctx);
-   const sessionCookie = `klev_admin_session=${encodeURIComponent(issuedCookieTok)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800`;
-   return new Response(renderSuperAdminConsoleHtml(reqUrl.origin, d1Info), {
-    headers: {
-     ...CORS_HEADERS,
-     'Content-Type': 'text/html;charset=utf-8',
-     'Cache-Control': 'no-store, no-cache, must-revalidate',
-     'Content-Security-Policy': consoleCsp,
-     'Set-Cookie': sessionCookie
-    }
-   });
   }
   if (matchWorkerRoute(normPath, '/api/admin/user/delete') && (request.method === 'POST' || reqUrl.searchParams.has('payload'))) {
    if (!checkWorkerRateLimit(`admdel_${clientIp}`, false, 20)) {
@@ -9523,7 +9956,7 @@ export default {
      ok: true,
      found: true,
      fisherId: OWNER_FISHER_ID,
-     callsign: '👑 Админ',
+     callsign: ' Админ',
      login: 'admin',
      isAdmin: true,
      isOwner: true
@@ -9826,9 +10259,13 @@ export default {
    if (!weatherPayload) {
     try {
      const metUrl = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${gLat}&lon=${gLon}`;
+     const metCtrl = new AbortController();
+     const metTimeoutId = setTimeout(() => metCtrl.abort(), 5000);
      const metRes = await fetch(metUrl, {
-      headers: { 'User-Agent': 'KlevProClubBot/2.5.6 (https://klevpro.ru, i@athor.ru)' }
+      headers: { 'User-Agent': 'KlevProClubBot/2.9.2 (https://klevpro.ru, i@athor.ru)' },
+      signal: metCtrl.signal
      }).catch(() => null);
+     clearTimeout(metTimeoutId);
      if (metRes && metRes.ok) {
       const metJson = await metRes.json();
       if (metJson && metJson.properties && Array.isArray(metJson.properties.timeseries)) {
@@ -9958,7 +10395,7 @@ export default {
       regionCode: '89',
       locLabel: body.locLabel || 'Новый Уренгой',
       platform: body.platform || 'WEB',
-      version: body.version || WORKER_VERSION,
+      version: body.clientVersion || body.version || request.headers.get('X-Client-Version') || '',
       lat: body.lat,
       lon: body.lon,
       incrementSession: true
@@ -10057,7 +10494,7 @@ export default {
       profileBackup: body.profileBackup ? pickAllowedProfileFields(workerSanitizeObject(body.profileBackup)) : null,
       locLabel: permLocLabel,
       platform: body.platform || 'WEB',
-      version: body.version || WORKER_VERSION,
+      version: body.clientVersion || body.version || request.headers.get('X-Client-Version') || '',
       lat: permLat,
       lon: permLon,
       cfGeo,
@@ -10136,7 +10573,7 @@ export default {
      regionConfirmed,
      locLabel: tempLocLabel,
      platform: body.platform || 'WEB',
-     version: body.version || WORKER_VERSION,
+     version: body.clientVersion || body.version || request.headers.get('X-Client-Version') || '',
      lat: tempLat,
      lon: tempLon,
      cfGeo,
@@ -10354,7 +10791,7 @@ export default {
      callsign: cleanItem.au,
      locLabel: cleanItem.lb,
      platform: body.platform || 'WEB',
-     version: body.version || WORKER_VERSION,
+     version: body.clientVersion || body.version || request.headers.get('X-Client-Version') || '',
      lat: cleanItem.lat,
      lon: cleanItem.lon,
      incrementPosts: true
@@ -10432,7 +10869,7 @@ export default {
      deviceId: viewerDevId,
      locLabel: reqUrl.searchParams.get('locLabel') || '',
      platform: reqUrl.searchParams.get('platform') || '',
-     version: reqUrl.searchParams.get('version') || WORKER_VERSION,
+     version: reqUrl.searchParams.get('version') || reqUrl.searchParams.get('ver') || request.headers.get('X-Client-Version') || '',
      lat,
      lon
     });
@@ -10715,7 +11152,7 @@ export default {
      regionCode: resolvedRegCode,
      locLabel: effLoginLocLabel,
      platform: body.platform || 'WEB',
-     version: body.version || WORKER_VERSION,
+     version: body.clientVersion || body.version || request.headers.get('X-Client-Version') || '',
      lat: effLoginLat,
      lon: effLoginLon,
      cfGeo,
@@ -10848,7 +11285,7 @@ export default {
      regionCode: resolvedSyncRegCode,
      locLabel: effSyncLocLabel,
      platform: body.platform || 'WEB',
-     version: body.version || WORKER_VERSION,
+     version: body.clientVersion || body.version || request.headers.get('X-Client-Version') || '',
      lat: effSyncLat,
      lon: effSyncLon,
      cfGeo
@@ -10930,32 +11367,309 @@ export default {
    }
   }
   }
-  if (matchWorkerRoute(normPath, '/api/version') && request.method === 'GET') {
-   return new Response(JSON.stringify({
-    appName: 'Клёв ПРО 2.0',
-    packageName: 'ru.klevpro.app',
-    version: WORKER_VERSION,
-    versionCode: 293266,
-    buildRevision: '2026.11.23-r259',
-    releaseDate: '2026-10-30',
-    apkFileName: `klev-pro-v${WORKER_VERSION}.apk`,
-    apkUrl: `https://klevpro.ru/apk/klev-pro-v${WORKER_VERSION}.apk`,
-    apkDownloadUrl: `https://klevpro.ru/apk/klev-pro-v${WORKER_VERSION}.apk`,
-    apkSizeMb: '37.9 МБ',
-    fileSize: '37.9 МБ',
-    title: `Выпущена новая версия приложения Клёв ПРО 2.0 (v${WORKER_VERSION})`,
-    subtitle: 'Точная многоканальная проверка обновлений APK, защита от фантомных точек Круга и удалённых чатов, 1 резервный ID на 24 часа и выбор региона при регистрации.',
-    changelog: [
-     'Исправлена проверка обновлений внутри Android APK: приложение мгновенно видит выход новой версии на сервере и в репозитории',
-     'Устранено фантомное появление давно удалённых точек Круга и повторное «оживление» удалённых чатов',
-     'Исправлена выдача временных резервных ID (FP_XXRZYYYY): строго 1 резервный ID на сессию/сутки без дублей при переключении точек на карте и автоочистка из БД через 24 часа',
-     'В окне регистрации добавлен выбор региональной группы РФ или точки на карте с запросом подтверждения региона перед сохранением нового рыбака в БД',
-     'Журнал уловов на устройстве полностью независим от смены резервного или постоянного ID рыбака'
-    ]
-   }), {
-    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
-   });
-  }
+  if (matchWorkerRoute(normPath, '/api/version', '/api/version/manifest', '/version.json', '/apk/apk-version.json') && request.method === 'GET') {
+    recordClientVersionTelemetryFromRequest(request, {
+     clientVersion: reqUrl.searchParams.get('ver') || reqUrl.searchParams.get('version') || '',
+     clientRevision: reqUrl.searchParams.get('rev') || reqUrl.searchParams.get('revision') || '',
+     clientBuildNumber: reqUrl.searchParams.get('build') || reqUrl.searchParams.get('buildNumber') || 0,
+     platform: reqUrl.searchParams.get('platform') || '',
+     fisherId: reqUrl.searchParams.get('fid') || reqUrl.searchParams.get('fisherId') || '',
+     deviceId: reqUrl.searchParams.get('deviceId') || ''
+    }, env);
+    const latestRel = WORKER_RELEASE_NOTES_HISTORY[0];
+    return new Response(JSON.stringify({
+     ok: true,
+     appName: 'Клёв ПРО 2.0',
+     packageName: 'ru.klevpro.app',
+     version: WORKER_BASE_VERSION,
+     revision: WORKER_REVISION,
+     buildNumber: WORKER_BUILD_NUMBER,
+     versionCode: WORKER_VERSION_CODE,
+     displayVersion: `v${WORKER_BASE_VERSION} ${WORKER_REVISION}`,
+     fullVersion: WORKER_VERSION,
+     buildRevision: '2026.12.01-r267',
+     releaseDate: '2026-12-01',
+     date: '1 декабря 2026',
+     channel: 'stable',
+     forceCacheRefresh: true,
+     preserveUserData: true,
+     apkFileName: `klev-pro-v${WORKER_BASE_VERSION}.apk`,
+     adminApkFileName: `klev-pro-admin-v${WORKER_BASE_VERSION}.apk`,
+     apkUrl: WORKER_DEFAULT_APK_URL,
+     apkDownloadUrl: WORKER_DEFAULT_APK_URL,
+     apkFallbackUrls: WORKER_APK_FALLBACK_URLS,
+     apkSizeMb: '38.8 МБ',
+     fileSize: '38.8 МБ',
+     title: `Обновление «Клёв ПРО 2.0» (v${WORKER_BASE_VERSION} ${WORKER_REVISION})`,
+     subtitle: 'Персональный список изменений при выходе новых ревизий, уведомления о новых сборках и прямая загрузка актуального APK.',
+     summary: 'Добавлена автоматическая проверка актуальности версии и ревизии, персональный список изменений после вашей версии и прямое скачивание обновления.',
+     changelog: latestRel.changes,
+     highlights: latestRel.changes,
+     notes: 'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
+     cumulativeSince250: WORKER_BROADCAST_TEXT_SINCE_250,
+     cumulativeSince280: WORKER_BROADCAST_TEXT_SINCE_280,
+     releases: WORKER_RELEASE_NOTES_HISTORY
+    }), {
+     headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
+    });
+   }
+   if (matchWorkerRoute(normPath, '/api/version/check') && (request.method === 'GET' || request.method === 'POST')) {
+    await ensurePersistentStateLoaded(env);
+    let chkBody = {};
+    if (request.method === 'POST' || reqUrl.searchParams.has('payload')) {
+     try { chkBody = await readWorkerRequestPayload(request, reqUrl); } catch (_e) {}
+    }
+    const verParam = String(reqUrl.searchParams.get('ver') || reqUrl.searchParams.get('version') || request.headers.get('X-Client-Version') || chkBody.clientVersion || chkBody.version || '').trim();
+    const revParam = String(reqUrl.searchParams.get('rev') || reqUrl.searchParams.get('revision') || request.headers.get('X-Client-Revision') || chkBody.clientRevision || chkBody.revision || '').trim();
+    const buildParam = reqUrl.searchParams.get('build') || reqUrl.searchParams.get('buildNumber') || request.headers.get('X-Client-Build') || chkBody.clientBuildNumber || chkBody.buildNumber || 0;
+    const platParam = String(reqUrl.searchParams.get('platform') || request.headers.get('X-Client-Platform') || chkBody.platform || '').trim();
+    const fidParam = String(reqUrl.searchParams.get('fid') || reqUrl.searchParams.get('fisherId') || request.headers.get('X-Fisher-Id') || chkBody.fisherId || chkBody.fid || '').trim();
+    const devParam = String(reqUrl.searchParams.get('deviceId') || request.headers.get('X-Device-Id') || chkBody.deviceId || '').trim();
+    recordClientVersionTelemetryFromRequest(request, {
+     clientVersion: verParam,
+     clientRevision: revParam,
+     clientBuildNumber: buildParam,
+     platform: platParam,
+     fisherId: fidParam,
+     deviceId: devParam
+    }, env);
+    const installedBuild = workerResolveBuildNumber(verParam, revParam, buildParam);
+    const cleanInstalledVer = verParam.replace(/^v/i, '').replace(/-r\d+$/i, '').trim();
+    const isVersionLag = Boolean(cleanInstalledVer && cleanInstalledVer !== WORKER_BASE_VERSION && workerResolveBuildNumber(cleanInstalledVer, '', 0) < WORKER_BUILD_NUMBER);
+    const isBuildLag = installedBuild < WORKER_BUILD_NUMBER;
+    const isOutdated = isVersionLag || isBuildLag;
+    const normPlat = platParam.toUpperCase();
+    const isDesktop = normPlat === 'DESKTOP_WEB' || normPlat === 'DESKTOP' || normPlat === 'WEB_DESKTOP';
+    const needsUpdate = isDesktop ? false : isOutdated;
+    const { differentialReleases, differentialText } = workerBuildDifferentialNotes(installedBuild);
+    let activeBroadcast = serverState.updateBroadcast || null;
+    if (!activeBroadcast) {
+     const d1 = getD1(env)?.db;
+     if (d1) {
+      try {
+       const row = await d1.prepare('SELECT v FROM klev_kv WHERE k = ?').bind('ACTIVE_UPDATE_BROADCAST_V1').first();
+       if (row && row.v) {
+        activeBroadcast = workerSafeJsonParse(row.v, null);
+        if (activeBroadcast) serverState.updateBroadcast = activeBroadcast;
+       }
+      } catch (_e) {}
+     }
+    }
+    const targetBcBuild = Number(activeBroadcast?.targetBuildNumber) || WORKER_BUILD_NUMBER;
+    const shouldReceiveBroadcast = Boolean(
+     activeBroadcast &&
+     activeBroadcast.active !== false &&
+     !isDesktop &&
+     (installedBuild < targetBcBuild || isVersionLag)
+    );
+    return new Response(JSON.stringify({
+     ok: true,
+     needsUpdate,
+     isOutdated,
+     isDesktop,
+     installedVersion: cleanInstalledVer || '2.5.0',
+     installedRevision: revParam || (installedBuild > 0 ? `r${installedBuild}` : 'r0'),
+     installedBuild,
+     version: WORKER_BASE_VERSION,
+     revision: WORKER_REVISION,
+     buildNumber: WORKER_BUILD_NUMBER,
+     versionCode: WORKER_VERSION_CODE,
+     displayVersion: `v${WORKER_BASE_VERSION} ${WORKER_REVISION}`,
+     fullVersion: WORKER_VERSION,
+     apkUrl: activeBroadcast?.apkUrl || WORKER_DEFAULT_APK_URL,
+     apkFallbackUrls: WORKER_APK_FALLBACK_URLS,
+     differentialReleases,
+     differentialText,
+     cumulativeSince250: WORKER_BROADCAST_TEXT_SINCE_250,
+     cumulativeSince280: WORKER_BROADCAST_TEXT_SINCE_280,
+     broadcast: shouldReceiveBroadcast ? activeBroadcast : null
+    }), {
+     headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
+    });
+   }
+   if (matchWorkerRoute(normPath, '/api/admin/broadcast-update') && (request.method === 'POST' || request.method === 'GET' || reqUrl.searchParams.has('payload'))) {
+    await ensurePersistentStateLoaded(env);
+    let body = {};
+    if (request.method === 'POST' || reqUrl.searchParams.has('payload')) {
+     try { body = await readWorkerRequestPayload(request, reqUrl); } catch (_e) {}
+    }
+    const admTok = extractAdminTokenFromRequest(request, reqUrl, body);
+    if (!await isValidOwnerAdminToken(admTok, env)) {
+     recordSecurityIncident('idor', '/api/admin/broadcast-update', 'Попытка запуска рассылки обновлений без токена Супер-Админа', clientIp);
+     return new Response(JSON.stringify({ ok: false, error: 'Forbidden' }), {
+      status: 403,
+      headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
+     });
+    }
+    if (request.method === 'GET' && !reqUrl.searchParams.has('payload') && body.action !== 'send') {
+     return new Response(JSON.stringify({
+      ok: true,
+      activeBroadcast: serverState.updateBroadcast || null,
+      latestVersion: WORKER_BASE_VERSION,
+      latestRevision: WORKER_REVISION,
+      latestBuildNumber: WORKER_BUILD_NUMBER,
+      apkUrl: WORKER_DEFAULT_APK_URL,
+      cumulativeSince250: WORKER_BROADCAST_TEXT_SINCE_250,
+      cumulativeSince280: WORKER_BROADCAST_TEXT_SINCE_280,
+      releases: WORKER_RELEASE_NOTES_HISTORY
+     }), {
+      headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
+     });
+    }
+    const presetMode = String(body.presetMode || 'since_250').trim();
+    const targetVersion = String(body.targetVersion || WORKER_BASE_VERSION).trim();
+    const targetRevision = String(body.targetRevision || WORKER_REVISION).trim();
+    const targetBuildNumber = Number(body.targetBuildNumber) || WORKER_BUILD_NUMBER;
+    const effApkUrl = String(body.apkUrl || WORKER_DEFAULT_APK_URL).trim() || WORKER_DEFAULT_APK_URL;
+    const onlyOutdated = body.onlyOutdated !== false;
+    const excludeDesktop = body.excludeDesktop !== false;
+    const includeDifferentialAppend = Boolean(body.includeDifferentialAppend);
+    let baseText = String(body.customText || '').trim();
+    if (!baseText) {
+     if (presetMode === 'since_280' || presetMode === 'since280') {
+      baseText = WORKER_BROADCAST_TEXT_SINCE_280;
+     } else if (presetMode === 'differential') {
+      baseText = workerBuildDifferentialNotes(265).differentialText || WORKER_BROADCAST_TEXT_SINCE_280;
+     } else {
+      baseText = WORKER_BROADCAST_TEXT_SINCE_250;
+     }
+    }
+    const mergedUsersMap = new Map();
+    for (const [fid, u] of usersRegistryStore.entries()) {
+     if (u && fid) mergedUsersMap.set(fid, { ...u, fisherId: fid });
+    }
+    const d1 = getD1(env)?.db;
+    if (d1) {
+     try {
+      await ensureD1Tables(d1);
+      const d1Rows = await d1.prepare('SELECT fisher_id, tg_id, platform, version, payload FROM users_registry LIMIT 5000').all();
+      if (d1Rows && Array.isArray(d1Rows.results)) {
+       for (const r of d1Rows.results) {
+        const fid = String(r.fisher_id || '').trim();
+        if (!fid) continue;
+        const parsedU = workerSafeJsonParse(r.payload, {}) || {};
+        const prev = mergedUsersMap.get(fid) || {};
+        mergedUsersMap.set(fid, {
+         ...parsedU,
+         ...prev,
+         fisherId: fid,
+         tgId: prev.tgId || r.tg_id || parsedU.tgId || '',
+         platform: prev.platform || r.platform || parsedU.platform || 'WEB',
+         version: prev.version || r.version || parsedU.version || ''
+        });
+       }
+      }
+     } catch (_e) {}
+    }
+    let totalUsersScanned = 0;
+    let outdatedTargetedCount = 0;
+    let telegramSentCount = 0;
+    let inAppQueuedCount = 0;
+    let skippedUpToDateCount = 0;
+    let skippedDesktopCount = 0;
+    for (const u of mergedUsersMap.values()) {
+     if (!u || !u.fisherId) continue;
+     totalUsersScanned += 1;
+     const uPlat = String(u.platform || '').trim().toUpperCase();
+     const isDesktop = uPlat === 'DESKTOP_WEB' || uPlat === 'DESKTOP' || uPlat === 'WEB_DESKTOP';
+     if (excludeDesktop && isDesktop) {
+      skippedDesktopCount += 1;
+      continue;
+     }
+     const installedBuild = workerResolveBuildNumber(
+      u.clientVersion || u.version || '',
+      u.clientRevision || u.revision || '',
+      u.clientBuildNumber || u.buildNumber || 0
+     );
+     if (onlyOutdated && installedBuild >= targetBuildNumber) {
+      skippedUpToDateCount += 1;
+      continue;
+     }
+     outdatedTargetedCount += 1;
+     inAppQueuedCount += 1;
+     const tgIdStr = String(u.tgId || '').trim();
+     if (tgIdStr) {
+      let msgText = baseText;
+      if (includeDifferentialAppend) {
+       const diffInfo = workerBuildDifferentialNotes(installedBuild);
+       if (diffInfo.differentialReleases.length > 0) {
+        const diffLines = [];
+        for (const rel of diffInfo.differentialReleases) {
+         if (Array.isArray(rel.changes)) {
+          for (const ch of rel.changes) {
+           if (ch && !msgText.includes(ch) && !diffLines.includes(ch)) diffLines.push(ch);
+          }
+         }
+        }
+        if (diffLines.length > 0) {
+         msgText += '\n\nДополнения после вашей версии:\n' + diffLines.map((l, idx) => `- ${l}`).join('\n');
+        }
+       }
+      }
+      const replyMarkup = {
+       inline_keyboard: [
+        [{ text: `Скачать APK v${targetVersion} ${targetRevision} (GitHub)`, url: effApkUrl }],
+        [makeAppButton('Открыть Клёв ПРО 2.0', WEBAPP_URL, true)]
+       ]
+      };
+      const tgRes = await tgApi(BOT_TOKEN || 'LOCAL_BOT_TOKEN', 'sendMessage', {
+       chat_id: tgIdStr,
+       text: msgText,
+       reply_markup: replyMarkup
+      });
+      if ((tgRes && tgRes.ok) || !BOT_TOKEN) {
+       telegramSentCount += 1;
+      }
+     }
+    }
+    const nowMs = Date.now();
+    const broadcastId = `UPD_BC_${targetVersion.replace(/\./g, '_')}_${targetRevision}_${nowMs}`;
+    const broadcastRecord = {
+     id: broadcastId,
+     broadcastId,
+     active: true,
+     createdAt: nowMs,
+     updatedAt: new Date(nowMs).toISOString(),
+     presetMode,
+     title: `Обновление Клёв ПРО 2.0 (v${targetVersion} ${targetRevision})`,
+     text: baseText,
+     apkUrl: effApkUrl,
+     apkFallbackUrls: WORKER_APK_FALLBACK_URLS,
+     targetVersion,
+     targetRevision,
+     targetBuildNumber,
+     targetVersionCode: WORKER_VERSION_CODE,
+     onlyOutdated,
+     excludeDesktop,
+     includeDifferentialAppend,
+     stats: {
+      totalUsersScanned,
+      outdatedTargetedCount,
+      telegramSentCount,
+      inAppQueuedCount,
+      skippedUpToDateCount,
+      skippedDesktopCount
+     }
+    };
+    serverState.updateBroadcast = broadcastRecord;
+    if (d1) {
+     await d1.prepare('INSERT OR REPLACE INTO klev_kv (k, v, updated_at) VALUES (?, ?, ?)').bind('ACTIVE_UPDATE_BROADCAST_V1', JSON.stringify(broadcastRecord), nowMs).run().catch(() => {});
+    }
+    await persistSystemMeta(env, ctx);
+    return new Response(JSON.stringify({
+     ok: true,
+     broadcastId,
+     totalUsersScanned,
+     outdatedTargetedCount,
+     telegramSentCount,
+     inAppQueuedCount,
+     skippedUpToDateCount,
+     skippedDesktopCount,
+     broadcast: broadcastRecord
+    }), {
+     headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
+    });
+   }
   if ((matchWorkerRoute(normPath, '/policy-version.json') || matchWorkerRoute(normPath, '/api/policy/status')) && request.method === 'GET') {
    await ensurePersistentStateLoaded(env);
    const qFid = workerNormalizeFisherId(reqUrl.searchParams.get('fid') || '', '89');
@@ -11666,95 +12380,144 @@ export default {
    return new Response(JSON.stringify({ ok: false, error: status === 413 ? 'Payload Too Large' : 'Push failed' }), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
   }
   }
-  if (matchWorkerRoute(normPath, '/relay/pull') && request.method === 'GET') {
-  if (!checkWorkerRateLimit(`rpull_${clientIp}`, false, 60)) {
-   return new Response(JSON.stringify({ ok: false, packets: [] }), { status: 429, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
-  }
-  await ensurePersistentStateLoaded(env);
-  cleanupTransitBoxes();
-  const viewer = workerNormalizeFisherId(reqUrl.searchParams.get('viewer') || '', '89') || String(reqUrl.searchParams.get('viewer') || '').trim().toUpperCase();
-  const viewerDevId = String(reqUrl.searchParams.get('deviceId') || '').trim();
-  const viewerAuthTok = String(reqUrl.searchParams.get('authTokenHash') || '').trim();
-  const viewerAdmTok = extractAdminTokenFromRequest(request, reqUrl, null);
-  const pullAuth = await verifyUserAuth(env, {
-   fid: viewer,
-   authTokenHash: viewerAuthTok,
-   deviceId: viewerDevId,
-   adminToken: viewerAdmTok,
-   request
-  });
-  const rawBoxes = (reqUrl.searchParams.get('boxes') || '')
-   .split(',')
-   .map(s => s.trim().toUpperCase().replace(/[^A-Z0-9_:-]/g, ''))
-   .filter(bKey => {
-    if (!bKey) return false;
-    if (bKey.startsWith('DM_')) {
-     const dmTarget = bKey.slice(3);
-     if (pullAuth.isAdmin) return true;
-     if (viewer && dmTarget === viewer) {
-      return Boolean(pullAuth.ok);
-     }
-     if (viewer && isOwnerFisherId(viewer) && isOwnerFisherId(dmTarget)) {
-      return Boolean(pullAuth.ok);
-     }
-     recordSecurityIncident('idor', '/relay/pull', `Попытка чтения чужого личного ящика ${bKey} (запросил ${viewer || 'гость'})`, clientIp, viewer);
-     return false;
-    }
-    return true;
-   })
-   .slice(0, 30);
-  const since = Math.max(0, Number(reqUrl.searchParams.get('since') || 0));
-  const packets = [];
-  const seenPktIds = new Set();
-  const d1Info = getD1(env);
-  const d1 = d1Info?.db;
-  if (d1 && rawBoxes.length > 0) {
-   try {
-    const placeholders = rawBoxes.map(() => '?').join(',');
-    const query = `SELECT id, channel_id, sender_id, cipher_payload, kind, crew_key, peer_id, ts FROM transit_relay WHERE channel_id IN (${placeholders}) AND ts > ? ORDER BY ts ASC LIMIT 100`;
-    const rows = await d1.prepare(query).bind(...rawBoxes, since).all();
-    if (rows && Array.isArray(rows.results)) {
-     for (const r of rows.results) {
-      if (!viewer || r.sender_id !== viewer) {
-       seenPktIds.add(r.id);
-       packets.push({
-        id: r.id,
-        channelId: r.channel_id,
-        senderId: r.sender_id,
-        cipherPayload: r.cipher_payload,
-        kind: r.kind,
-        crewKey: r.crew_key,
-        peerId: r.peer_id,
-        ts: Number(r.ts)
-       });
+  if (matchWorkerRoute(normPath, '/relay/pull') && (request.method === 'GET' || request.method === 'POST')) {
+   if (!checkWorkerRateLimit(`rpull_${clientIp}`, false, 60)) {
+    return new Response(JSON.stringify({ ok: false, packets: [] }), { status: 429, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
+   }
+   await ensurePersistentStateLoaded(env);
+   cleanupTransitBoxes();
+   let pullBody = {};
+   if (request.method === 'POST' || reqUrl.searchParams.has('payload')) {
+    try { pullBody = await readWorkerRequestPayload(request, reqUrl); } catch (_e) {}
+   }
+   recordClientVersionTelemetryFromRequest(request, pullBody, env);
+   const viewer = workerNormalizeFisherId(reqUrl.searchParams.get('viewer') || pullBody.viewer || '', '89') || String(reqUrl.searchParams.get('viewer') || pullBody.viewer || '').trim().toUpperCase();
+   const viewerDevId = String(reqUrl.searchParams.get('deviceId') || pullBody.deviceId || '').trim();
+   const viewerAuthTok = String(reqUrl.searchParams.get('authTokenHash') || pullBody.authTokenHash || '').trim();
+   const viewerAdmTok = extractAdminTokenFromRequest(request, reqUrl, pullBody);
+   const pullAuth = await verifyUserAuth(env, {
+    fid: viewer,
+    authTokenHash: viewerAuthTok,
+    deviceId: viewerDevId,
+    adminToken: viewerAdmTok,
+    request
+   });
+   const ackIdsList = [];
+   const rawAckParam = String(reqUrl.searchParams.get('ackIds') || reqUrl.searchParams.get('ack') || '').trim();
+   if (rawAckParam) {
+    if (rawAckParam.startsWith('[')) {
+     const parsedAck = workerSafeJsonParse(rawAckParam, []);
+     if (Array.isArray(parsedAck)) {
+      for (const a of parsedAck) {
+       const sa = String(a || '').trim();
+       if (sa) ackIdsList.push(sa);
       }
      }
-    }
-   } catch (e) {
-    console.error('[relay pull D1 error]', e);
-   }
-  }
-  for (const bKey of rawBoxes) {
-   const arr = transitBoxes.get(bKey);
-   if (!arr || arr.length === 0) continue;
-   const matching = arr.filter(p => p && p.ts > since && (!viewer || p.senderId !== viewer));
-   for (const p of matching) {
-    if (!seenPktIds.has(p.id)) {
-     seenPktIds.add(p.id);
-     packets.push(p);
+    } else {
+     for (const a of rawAckParam.split(',')) {
+      const sa = a.trim();
+      if (sa) ackIdsList.push(sa);
+     }
     }
    }
-   if (bKey.startsWith('DM_') && matching.length > 0) {
-    const remaining = arr.filter(p => !matching.includes(p));
-    if (remaining.length === 0) transitBoxes.delete(bKey);
-    else transitBoxes.set(bKey, remaining);
+   if (Array.isArray(pullBody.ackIds)) {
+    for (const a of pullBody.ackIds) {
+     const sa = String(a || '').trim();
+     if (sa) ackIdsList.push(sa);
+    }
    }
-  }
-  return new Response(JSON.stringify({ ok: true, packets: packets.slice(-100) }), {
-   headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
-  });
-  }
-  if (request.method === 'GET' && reqUrl.searchParams.get('setup') === '1' && BOT_TOKEN) {
+   const ackSet = new Set(ackIdsList);
+   const rawBoxesInput = String(reqUrl.searchParams.get('boxes') || (Array.isArray(pullBody.boxes) ? pullBody.boxes.join(',') : pullBody.boxes) || '');
+   const rawBoxes = rawBoxesInput
+    .split(',')
+    .map(s => s.trim().toUpperCase().replace(/[^A-Z0-9_:-]/g, ''))
+    .filter(bKey => {
+     if (!bKey) return false;
+     if (bKey.startsWith('DM_')) {
+      const dmTarget = bKey.slice(3);
+      if (pullAuth.isAdmin) return true;
+      if (viewer && dmTarget === viewer) {
+       return Boolean(pullAuth.ok);
+      }
+      if (viewer && isOwnerFisherId(viewer) && isOwnerFisherId(dmTarget)) {
+       return Boolean(pullAuth.ok);
+      }
+      recordSecurityIncident('idor', '/relay/pull', `Попытка чтения чужого личного ящика ${bKey} (запросил ${viewer || 'гость'})`, clientIp, viewer);
+      return false;
+     }
+     return true;
+    })
+    .slice(0, 30);
+   const since = Math.max(0, Number(reqUrl.searchParams.get('since') ?? pullBody.since ?? 0));
+   const packets = [];
+   const seenPktIds = new Set();
+   const d1Info = getD1(env);
+   const d1 = d1Info?.db;
+   if (d1 && rawBoxes.length > 0) {
+    try {
+     if (ackSet.size > 0 && pullAuth.ok) {
+      const dmBoxes = rawBoxes.filter(b => b.startsWith('DM_'));
+      if (dmBoxes.length > 0) {
+       const ackSlice = Array.from(ackSet).slice(0, 40);
+       const ackPh = ackSlice.map(() => '?').join(',');
+       const boxPh = dmBoxes.map(() => '?').join(',');
+       await d1.prepare(`DELETE FROM transit_relay WHERE channel_id IN (${boxPh}) AND id IN (${ackPh})`).bind(...dmBoxes, ...ackSlice).run().catch(() => {});
+      }
+     }
+     const placeholders = rawBoxes.map(() => '?').join(',');
+     const query = `SELECT id, channel_id, sender_id, cipher_payload, kind, crew_key, peer_id, ts FROM transit_relay WHERE channel_id IN (${placeholders}) AND ts > ? ORDER BY ts ASC LIMIT 100`;
+     const rows = await d1.prepare(query).bind(...rawBoxes, since).all();
+     if (rows && Array.isArray(rows.results)) {
+      for (const r of rows.results) {
+       if (ackSet.has(r.id)) continue;
+       if (!viewer || r.sender_id !== viewer) {
+        seenPktIds.add(r.id);
+        packets.push({
+         id: r.id,
+         channelId: r.channel_id,
+         senderId: r.sender_id,
+         cipherPayload: r.cipher_payload,
+         kind: r.kind,
+         crewKey: r.crew_key,
+         peerId: r.peer_id,
+         ts: Number(r.ts)
+        });
+       }
+      }
+     }
+    } catch (e) {
+     console.error('[relay pull D1 error]', e);
+    }
+   }
+   const nowPullTs = Date.now();
+   const PULL_RETENTION_MS = 5 * 60 * 1000; // 5 минут хранения с отметкой _pulledAt
+   for (const bKey of rawBoxes) {
+    const arr = transitBoxes.get(bKey);
+    if (!arr || arr.length === 0) continue;
+    const activeArr = arr.filter(p => {
+     if (!p) return false;
+     if (ackSet.has(p.id)) return false;
+     if (bKey.startsWith('DM_') && p._pulledAt && (nowPullTs - p._pulledAt > PULL_RETENTION_MS)) return false;
+     return true;
+    });
+    const matching = activeArr.filter(p => p && (p.ts > since || (bKey.startsWith('DM_') && p._pulledAt)) && (!viewer || p.senderId !== viewer));
+    for (const p of matching) {
+     if (bKey.startsWith('DM_') && !p._pulledAt) {
+      p._pulledAt = nowPullTs;
+     }
+     if (!seenPktIds.has(p.id)) {
+      seenPktIds.add(p.id);
+      packets.push(p);
+     }
+    }
+    if (activeArr.length === 0) transitBoxes.delete(bKey);
+    else transitBoxes.set(bKey, activeArr);
+   }
+   return new Response(JSON.stringify({ ok: true, packets: packets.slice(-100), ackedCount: ackSet.size }), {
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
+   });
+   }
+   if (request.method === 'GET' && reqUrl.searchParams.get('setup') === '1' && BOT_TOKEN) {
   const setupAdmTok = extractAdminTokenFromRequest(request, reqUrl, null);
   if (!await isValidOwnerAdminToken(setupAdmTok, env)) {
    recordSecurityIncident('idor', '/?setup=1', 'Попытка неавторизованного перехвата setWebhook (?setup=1)', clientIp);
@@ -11770,8 +12533,8 @@ export default {
   return new Response(JSON.stringify({
   status: 'webhook_and_commands_registered',
   version: WORKER_VERSION,
-  menuButton: 'commands (☰)',
-  replyKeyboard: ['Рекомендации', '| | 👤 | '],
+  menuButton: 'commands ()',
+  replyKeyboard: ['Рекомендации', '| |  | '],
   speciesCount: BOT_FISH_CATALOG.length,
   watersCount: BOT_WATERS_DB.length,
   citiesCount: BOT_CITIES_DB.length,
@@ -11789,34 +12552,53 @@ export default {
   watersCount: BOT_WATERS_DB.length,
   citiesCount: BOT_CITIES_DB.length,
   service: 'Klev PRO 2.0 Telegram Bot (@KlevProClubBot) Webhook',
-  setupHint: 'Add ?setup=1 to this URL to automatically bind Telegram Webhook & Commands Menu (☰)',
+  setupHint: 'Add ?setup=1 to this URL to automatically bind Telegram Webhook & Commands Menu ()',
   webapp: WEBAPP_URL,
   processedUpdatesCount: globalThis.__klevProcessedUpdatesCount || 0,
   lastWebhookError: globalThis.__klevLastWebhookError || null
   }), { headers: { 'Content-Type': 'application/json;charset=utf-8' } });
   }
   if (WEBHOOK_SECRET) {
-  const incomingSecret = request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '';
-  if (!incomingSecret || !constantTimeEquals(incomingSecret, WEBHOOK_SECRET)) {
-  return new Response('Forbidden: invalid secret token', { status: 403 });
-  }
+   const incomingSecret = request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '';
+   if (!incomingSecret || !constantTimeEquals(incomingSecret, WEBHOOK_SECRET)) {
+    return new Response('Forbidden: Invalid Webhook Secret', { status: 403 });
+   }
   } else if (effectiveWebhookSecret) {
-  const incomingSecret = request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '';
-  const secretMatches = Boolean(incomingSecret && constantTimeEquals(incomingSecret, effectiveWebhookSecret));
-  if (!secretMatches && BOT_TOKEN && !globalThis.__klevAutoWebhookSynced) {
-  globalThis.__klevAutoWebhookSynced = true;
-  const webhookTarget = `${reqUrl.origin}${reqUrl.pathname}`;
-  const syncTask = tgApi(BOT_TOKEN, 'setWebhook', {
-   url: webhookTarget,
-   secret_token: effectiveWebhookSecret,
-   allowed_updates: ['message', 'edited_message', 'channel_post', 'callback_query', 'inline_query']
-  }).then(() => configureBotMenusAndCommands(BOT_TOKEN)).catch(() => {});
-  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(syncTask);
-  }
+   const incomingSecret = request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '';
+   const secretMatches = Boolean(incomingSecret && constantTimeEquals(incomingSecret, effectiveWebhookSecret));
+   if (incomingSecret !== effectiveWebhookSecret || !secretMatches) {
+    if (BOT_TOKEN && !globalThis.__klevAutoWebhookSynced) {
+     globalThis.__klevAutoWebhookSynced = true;
+     const webhookTarget = `${reqUrl.origin}${reqUrl.pathname}`;
+     const syncTask = tgApi(BOT_TOKEN, 'setWebhook', {
+      url: webhookTarget,
+      secret_token: effectiveWebhookSecret,
+      allowed_updates: ['message', 'edited_message', 'channel_post', 'callback_query', 'inline_query']
+     }).then(() => configureBotMenusAndCommands(BOT_TOKEN)).catch(() => {});
+     if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(syncTask);
+    }
+    return new Response('Forbidden: Invalid Webhook Secret', { status: 403 });
+   }
   }
   try {
-  await ensurePersistentStateLoaded(env);
-  const update = await request.json();
+   await ensurePersistentStateLoaded(env);
+   const update = await request.json();
+   if (!globalThis.__klevProcessedUpdates) {
+    globalThis.__klevProcessedUpdates = new Map();
+   }
+   if (update && update.update_id !== undefined && update.update_id !== null) {
+    const updIdKey = String(update.update_id);
+    const nowUpdTs = Date.now();
+    for (const [k, ts] of globalThis.__klevProcessedUpdates.entries()) {
+     if (nowUpdTs - ts > 10 * 60 * 1000 || globalThis.__klevProcessedUpdates.size > 500) {
+      globalThis.__klevProcessedUpdates.delete(k);
+     }
+    }
+    if (globalThis.__klevProcessedUpdates.has(updIdKey)) {
+     return new Response('OK', { status: 200 });
+    }
+    globalThis.__klevProcessedUpdates.set(updIdKey, nowUpdTs);
+   }
   if (!BOT_TOKEN) return new Response('OK', { status: 200 });
   if (update.inline_query) {
   const iq = update.inline_query;

@@ -1,4 +1,4 @@
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r266';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r267';
 import { store } from '../../core/store.js?v=2.9.2-r266';
 import { calcHaversineKm, calcBearingDeg } from './geo.routing.js?v=2.9.2-r266';
 
@@ -31,7 +31,8 @@ const _GPSF = {
   stillN: 0,
   moveN: 0
 };
-const _gpsFilterStats = { ok: 0, rejAcc: 0, rejStale: 0, rejOrder: 0, rejJump: 0, held: 0 };
+const _gpsFilterStats = { ok: 0, rejAcc: 0, rejStale: 0, rejOrder: 0, rejJump: 0, held: 0, signalLostCount: 0 };
+let _gpsSignalStatus = { lost: false, code: 0, reason: '', message: 'Сигнал GPS активен', ts: 0 };
 let _gpsFiltered = null;
 
 export function isManualLocationSession() {
@@ -258,4 +259,46 @@ export function computeGpsTelemetryStep(pos, prevTelemetryFix = null, fallbackHe
       nextPrevTelemetryFix: { lat, lon, ts: fixTs }
     };
   }, null);
+}
+
+export function getGpsSignalStatus() {
+  return _gpsSignalStatus;
+}
+
+export function handleGpsWatchError(err = {}) {
+  return safeModuleRun('geo:gps', () => {
+    const code = Number(err?.code) || 0;
+    const isTimeout = code === 3 || /timeout/i.test(String(err?.message || ''));
+    const isUnavailable = code === 2 || /unavailable/i.test(String(err?.message || ''));
+    const isDenied = code === 1 || /denied/i.test(String(err?.message || ''));
+    if (isTimeout || isUnavailable || isDenied || code > 0) {
+      _gpsFilterStats.signalLostCount = (_gpsFilterStats.signalLostCount || 0) + 1;
+      const reason = isTimeout ? 'TIMEOUT' : (isUnavailable ? 'POSITION_UNAVAILABLE' : (isDenied ? 'PERMISSION_DENIED' : 'GPS_ERROR'));
+      const message = isTimeout
+        ? 'Слабый сигнал спутников GPS (превышено время ожидания TIMEOUT)'
+        : (isUnavailable
+            ? 'Потеря сигнала GPS (координаты временно недоступны POSITION_UNAVAILABLE)'
+            : 'Сигнал GPS недоступен');
+      _gpsSignalStatus = {
+        lost: true,
+        code,
+        reason,
+        message,
+        ts: Date.now()
+      };
+      try {
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') { window.dispatchEvent(new CustomEvent('klev:gps_signal_lost', { detail: _gpsSignalStatus })); }
+      } catch (_e) {}
+      try {
+        if (typeof document !== 'undefined') {
+          const badgeEl = document.getElementById('geoGpsSignalStatusBadge') || document.getElementById('arcGpsSignalBadge');
+          if (badgeEl) {
+            badgeEl.textContent = 'Сигнал GPS потерян';
+            badgeEl.setAttribute('data-gps-lost', '1');
+          }
+        }
+      } catch (_e2) {}
+    }
+    return _gpsSignalStatus;
+  }, _gpsSignalStatus);
 }

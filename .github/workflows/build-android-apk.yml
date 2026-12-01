@@ -263,12 +263,14 @@ jobs:
           rm -f apk/*.apk
           if [ -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" ]; then
             cp -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" apk/klev-pro-v2.9.2.apk
+            cp -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" apk/klev-pro-latest.apk
           fi
           if [ -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" ]; then
             cp -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" apk/klev-pro-admin-v2.9.2.apk
+            cp -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" apk/klev-pro-admin-latest.apk
           fi
           ls -lh apk/
-          EXPECTED_APK_NAME=$(node -e "const v=JSON.parse(require('fs').readFileSync('version.json','utf8')); console.log(new URL(v.apkUrl).pathname.replace(/^\/+/, ''));")
+          EXPECTED_APK_NAME=$(node -e "const v=JSON.parse(require('fs').readFileSync('version.json','utf8')); const p=new URL(v.apkUrl).pathname.replace(/^\/+/, ''); console.log(p.includes('apk/') ? p.slice(p.indexOf('apk/')) : p);")
           if [ ! -s "$EXPECTED_APK_NAME" ]; then
             echo "ОШИБКА СБОРКИ: apkUrl в version.json указывает на $EXPECTED_APK_NAME, но файл отсутствует или пуст в каталоге apk/!"
             exit 1
@@ -277,7 +279,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "chore(release): publish v2.9.2-r266 web & signed apks"
+            git commit -m "chore(release): publish v2.9.2-r267 web & signed apks"
             git pull --rebase origin "${GITHUB_REF_NAME:-main}" || true
             git push origin HEAD:"${GITHUB_REF_NAME:-main}"
           fi

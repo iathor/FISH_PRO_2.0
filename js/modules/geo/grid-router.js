@@ -132,8 +132,12 @@ function _normLL(pt) {
   return null;
 }
 
-export function makeProj(lat0, lon0) {
-  const cos0 = Math.cos(lat0 * DEG2RAD);
+export function computeArcticLonScale(minLat, maxLat = minLat) {
+  return Math.max(0.15, Math.cos(((minLat + maxLat) * 0.5) * Math.PI / 180));
+}
+
+export function makeProj(lat0, lon0, minLat = lat0, maxLat = lat0) {
+  const cos0 = Math.max(0.15, Math.cos(((minLat + maxLat) * 0.5) * Math.PI / 180));
   return {
     toM(lat, lon) {
       return [
@@ -153,9 +157,12 @@ export function makeProj(lat0, lon0) {
 export function chooseGrid(a, b, padRatio = 0.35, minPadM = 1200, maxCells = 140000) {
   const ptA = _normLL(a) || [0, 0];
   const ptB = _normLL(b) || [0, 0];
-  const lat0 = (ptA[0] + ptB[0]) / 2;
+  const minLat = Math.min(ptA[0], ptB[0]);
+  const maxLat = Math.max(ptA[0], ptB[0]);
+  const lat0 = (minLat + maxLat) * 0.5;
   const lon0 = (ptA[1] + ptB[1]) / 2;
-  const proj = makeProj(lat0, lon0);
+  const lonScale = Math.max(0.15, Math.cos(((minLat + maxLat) * 0.5) * Math.PI / 180));
+  const proj = makeProj(lat0, lon0, minLat, maxLat);
   const [ax, ay] = proj.toM(ptA[0], ptA[1]);
   const [bx, by] = proj.toM(ptB[0], ptB[1]);
   const distM = Math.hypot(bx - ax, by - ay);

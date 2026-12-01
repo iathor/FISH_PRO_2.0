@@ -2233,6 +2233,15 @@ function playWebAudioFallbackPing(kind = 'normal', soundMode = 'sonar_wav') {
       osc.start(now);
       osc.stop(now + 0.25);
     }
+    const sirenTimer = setTimeout(() => {
+      try { ctx.close(); } catch (_e) {}
+    }, 700);
+    if (osc && typeof osc.onended !== 'undefined') {
+      osc.onended = () => {
+        clearTimeout(sirenTimer);
+        try { ctx.close(); } catch (_e) {}
+      };
+    }
   } catch (e) {}
 }
 
@@ -3272,6 +3281,22 @@ export async function pushEncryptedRelayPacket({ id = '', msgId = '', channelId,
     return false;
   }
 }
+let _circlePollInFlight = false;
+
+export async function pollCircleUpdates(manual = false) {
+  if (_circlePollInFlight && !manual) return false;
+  _circlePollInFlight = true;
+  try {
+    await Promise.allSettled([
+      pollEncryptedRelayPackets(manual),
+      syncNearbyCirclePointsFromServer(manual)
+    ]);
+    return true;
+  } finally {
+    _circlePollInFlight = false;
+  }
+}
+
 export async function pollEncryptedRelayPackets(manual = false) {
   if (_relayPollInFlight && !manual) return 0;
   _relayPollInFlight = true;
@@ -7718,8 +7743,7 @@ export async function init(container, chatsContainer = null, adminContainer = nu
   relayPollTimer = setInterval(() => safeModuleRun('circle:pollTick', () => {
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     if (typeof navigator !== 'undefined' && navigator.onLine) {
-      pollEncryptedRelayPackets(false);
-      syncNearbyCirclePointsFromServer(false);
+      pollCircleUpdates(false);
       const curIdent = getCurrentFisherIdentity();
       if (curIdent.isRegistered && !_cloudSessionVerified) {
         _cloudSessionVerified = true;

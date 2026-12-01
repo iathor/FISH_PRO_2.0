@@ -6,7 +6,7 @@ import { events, KLEV_EVENTS } from '../../core/events.js?v=2.9.2-r266';
 import { store } from '../../core/store.js?v=2.9.2-r266';
 import { buildAuthHeadersForProfile } from '../../core/auth.session.js?v=2.9.2-r266';
 import { storage, calcGeoDistanceKm } from '../../core/storage.js?v=2.9.2-r266';
-import { APP_VERSION } from '../../core/config.js?v=2.9.2-r266';
+import { APP_VERSION, APP_REVISION, APP_BUILD_NUMBER } from '../../core/config.js?v=2.9.2-r267';
 import { showToast } from '../../ui/components.js?v=2.9.2-r266';
 import { RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r266';
 import {
@@ -356,6 +356,10 @@ async function _buildE2EEnvelopeParam(method, origSearch, bodyStr, customHeaders
     if (customHeaders['X-Fisher-Id']) hdrs['X-Fisher-Id'] = String(customHeaders['X-Fisher-Id']);
     if (customHeaders['X-Admin-Token']) hdrs['X-Admin-Token'] = String(customHeaders['X-Admin-Token']);
     if (customHeaders['X-Idempotency-Key']) hdrs['X-Idempotency-Key'] = String(customHeaders['X-Idempotency-Key']);
+    if (customHeaders['X-Client-Version']) hdrs['X-Client-Version'] = String(customHeaders['X-Client-Version']);
+    if (customHeaders['X-Client-Revision']) hdrs['X-Client-Revision'] = String(customHeaders['X-Client-Revision']);
+    if (customHeaders['X-Client-Build']) hdrs['X-Client-Build'] = String(customHeaders['X-Client-Build']);
+    if (customHeaders['X-Client-Platform']) hdrs['X-Client-Platform'] = String(customHeaders['X-Client-Platform']);
   }
   const envelopePayload = JSON.stringify({
     v: 1,
@@ -526,6 +530,39 @@ export async function workerFetch(endpointOrUrl, options = {}, timeoutMs = 6500,
   }
   const up = store.getState()?.userProfile || {};
   Object.assign(reqHeaders, buildAuthHeadersForProfile(up, reqHeaders));
+  const resolvedPlatform = (() => {
+    try {
+      if (typeof window === 'undefined') return 'DESKTOP_WEB';
+      const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+      const isApk = Boolean(window.AndroidBridge) || /KlevProAPK|KlevProAndroid|;\s*wv\)/i.test(ua) || (typeof document !== 'undefined' && document.documentElement?.getAttribute('data-apk-webview') === '1');
+      if (isApk) {
+        return (isAdminContourActive() || window.__KLEV_ADMIN_CONTOUR__) ? 'ADMIN_APK' : 'ANDROID_APK';
+      }
+      const twa = window.Telegram && window.Telegram.WebApp;
+      if (twa && ((typeof twa.initData === 'string' && twa.initData.length > 0) || twa.initDataUnsafe?.user)) {
+        return 'TG_MINIAPP';
+      }
+      const isIOS = /iPhone|iPad|iPod/i.test(ua) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints) > 1);
+      const isStandalone = Boolean(window.navigator?.standalone === true) || Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+      if (isStandalone) {
+        return isIOS ? 'IOS_PWA' : 'ANDROID_PWA';
+      }
+      if (isIOS || /Android|Mobile/i.test(ua)) {
+        return 'MOBILE_WEB';
+      }
+      const docEl = typeof document !== 'undefined' ? document.documentElement : null;
+      if (docEl && (docEl.getAttribute('data-desktop-web') === '1' || docEl.getAttribute('data-device-layout') === 'desktop-tablet')) {
+        return 'DESKTOP_WEB';
+      }
+      return (Number(window.innerWidth) >= 900) ? 'DESKTOP_WEB' : 'MOBILE_WEB';
+    } catch (_e) {
+      return 'MOBILE_WEB';
+    }
+  })();
+  if (!reqHeaders['X-Client-Version']) reqHeaders['X-Client-Version'] = String(APP_VERSION || '2.9.2');
+  if (!reqHeaders['X-Client-Revision']) reqHeaders['X-Client-Revision'] = String(APP_REVISION || 'r267');
+  if (!reqHeaders['X-Client-Build']) reqHeaders['X-Client-Build'] = String(APP_BUILD_NUMBER || 267);
+  if (!reqHeaders['X-Client-Platform']) reqHeaders['X-Client-Platform'] = resolvedPlatform;
   const canUseGetPayload = (method === 'POST' && (!bodyStr || bodyStr.length < 7500));
   const relayReady = (method === 'GET') || canUseGetPayload;
   const isAiVisionCall = fullUrl.includes('/api/ai/identify-fish');

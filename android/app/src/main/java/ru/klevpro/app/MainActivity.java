@@ -477,6 +477,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void setKeepScreenAndCpuAwake(final boolean enabled) {
+            if (!isBridgeCallerTrusted()) return;
             isBgRouteTrackingActive = enabled;
             runOnUiThread(new Runnable() {
                 @Override
@@ -661,24 +662,80 @@ public class MainActivity extends Activity {
             return getAppDataVault().loadAllJson();
         }
 
-        @JavascriptInterface
+                @JavascriptInterface
         public String getAppDataVaultStats() {
+            if (!isBridgeCallerTrusted()) return "{}";
             return getAppDataVault().getStatsJson();
         }
 
         @JavascriptInterface
+        public boolean clearAppDataVault() {
+            if (!isBridgeCallerTrusted()) return false;
+            try {
+                File dir = getAppDataVault().getPrimaryDir();
+                File[] files = dir != null ? dir.listFiles() : null;
+                if (files != null) {
+                    for (File f : files) {
+                        if (f != null && f.isFile()) f.delete();
+                    }
+                }
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean startNativeGpsStream() {
+            if (!isBridgeCallerTrusted()) return false;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    startNativeLocationUpdates();
+                }
+            });
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean startForegroundGuidance(final String title, final String subtitle) {
+            if (!isBridgeCallerTrusted()) return false;
+            setKeepScreenAndCpuAwake(true);
+            updateNavNotification(title, subtitle);
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean sendDirectEmergencySms(final String phone, final String text) {
+            if (!isBridgeCallerTrusted()) return false;
+            if (phone == null || phone.trim().isEmpty()) return false;
+            try {
+                Uri smsUri = Uri.parse("smsto:" + phone.trim());
+                Intent intent = new Intent(Intent.ACTION_SENDTO, smsUri);
+                if (text != null) {
+                    intent.putExtra("sms_body", text);
+                }
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(intent);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
         public String getAppVersion() {
-            return "2.9.2-r266";
+            return "2.9.2-r267";
         }
 
         @JavascriptInterface
         public int getAppBuildNumber() {
-            return 265;
+            return 267;
         }
 
         @JavascriptInterface
         public String getAppRevision() {
-            return "r266";
+            return "r267";
         }
 
         private boolean isTelegramUri(Uri uri) {
@@ -697,15 +754,16 @@ public class MainActivity extends Activity {
             String scheme = uri.getScheme();
             if (scheme == null) return false;
             String s = scheme.trim().toLowerCase(Locale.ROOT);
+            if (!"https".equals(s) && !"http".equals(s)) return false;
             if (!"https".equals(s)) return false;
             String host = uri.getHost();
             if (host == null) return false;
             String h = host.trim().toLowerCase(Locale.ROOT);
-            String p = uri.getPath() != null ? uri.getPath().trim().toLowerCase(Locale.ROOT) : "";
+            String path = uri.getPath() != null ? uri.getPath().trim().toLowerCase(Locale.ROOT) : "";
             if ("github.com".equals(h) || "www.github.com".equals(h) || "raw.githubusercontent.com".equals(h)) {
-                return p.startsWith("/iathor/");
+                return path.startsWith("/iathor/") || path.startsWith("/antonythor/");
             }
-            if ("klevpro.ru".equals(h) || "xn--b1apdneg0j.xn--p1ai".equals(h)) {
+            if ("klevpro.ru".equals(h) || "www.klevpro.ru".equals(h) || "xn--b1apdneg0j.xn--p1ai".equals(h)) {
                 return true;
             }
             return WebViewSecurityClient.isAllowedExternalUri(uri);
@@ -1081,12 +1139,17 @@ public class MainActivity extends Activity {
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         ws.setAllowContentAccess(true);
         ws.setCacheMode(WebSettings.LOAD_DEFAULT);
-        // Пользовательские данные защищены в Context.getFilesDir()/klev_appdata_vault; очищаем только HTTP/байткод-кэш WebView при старте r259
+        // Пользовательские данные защищены в Context.getFilesDir()/klev_appdata_vault; вызываем webView.clearCache(true) только при смене версии 293267
         try {
-            webView.clearCache(true);
+            android.content.SharedPreferences cachePrefs = getSharedPreferences("klev_webview_cache_meta", Context.MODE_PRIVATE);
+            int lastCleanedVersionCode = cachePrefs.getInt("last_cleaned_version_code", 0);
+            if (lastCleanedVersionCode != 293267) {
+                webView.clearCache(true);
+                cachePrefs.edit().putInt("last_cleaned_version_code", 293267).apply();
+            }
         } catch (Exception ignored) {}
         String baseUa = ws.getUserAgentString();
-        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.2-r266");
+        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.2-r267");
 
         webView.addJavascriptInterface(new NativeBridge(this), "AndroidBridge");
 
@@ -1114,6 +1177,23 @@ public class MainActivity extends Activity {
                 super.onPageStarted(view, url, favicon);
             }
 
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                boolean didCrash = (Build.VERSION.SDK_INT >= 26 && detail != null && detail.didCrash());
+                android.util.Log.w("KlevProWebView", "WebView render process gone (didCrash=" + didCrash + "), recovering safely");
+                try {
+                    if (view != null) {
+                        String reloadUrl = currentWebViewUrl;
+                        if (reloadUrl == null || reloadUrl.isEmpty()) {
+                            String entryHtml = getPackageName().contains("admin") ? "kp-control-89.html" : "index.html";
+                            reloadUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml;
+                        }
+                        view.loadUrl(reloadUrl);
+                    }
+                } catch (Exception ignored) {}
+                return true;
+            }
             @Override
             public void onPageFinished(WebView view, String url) {
                 if (url != null) {
@@ -1742,7 +1822,7 @@ public class MainActivity extends Activity {
             }
         }
         String entryHtml = getPackageName().contains("admin") ? "kp-control-89.html" : "index.html";
-        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.2_r266_" + System.currentTimeMillis();
+        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.2_r267_" + System.currentTimeMillis();
         if (intent != null && intent.getData() != null) {
             Uri data = intent.getData();
             String q = data.getEncodedQuery();

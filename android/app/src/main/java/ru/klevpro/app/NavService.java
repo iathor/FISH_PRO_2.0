@@ -24,10 +24,14 @@ public class NavService extends Service {
                 .setOngoing(true)
                 .build();
         }
-        if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(1999, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
-        } else {
-            startForeground(1999, n);
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(1999, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+            } else {
+                startForeground(1999, n);
+            }
+        } catch (SecurityException | IllegalStateException e) {
+            stopSelf();
         }
         return START_STICKY;
     }

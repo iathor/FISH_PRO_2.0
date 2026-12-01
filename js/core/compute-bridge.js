@@ -1,12 +1,12 @@
 /**
  * Гибридный вычислительный мост Клёв ПРО 2.0 (js/core/compute-bridge.js)
- * Управляет пулом фонового Web Worker (через встроенный Blob URL или ./js/workers/klev-compute.worker.js)
- * и обеспечивает прозрачный фоллбэк на локальный асинхронный диспетчер executeComputeTaskInline
- * в средах без поддержки Worker (Node.js тесты, ограниченный WebView).
+ * Управляет пулом фонового Web Worker: сначала загружает полноценный ./js/workers/klev-compute.worker.js?v=2.9.2-r267
+ * с проверкой PING, а createInlineWorker() использует только как резервный фоллбэк при ошибке создания внешнего воркера,
+ * с финальным прозрачным фоллбэком на локальный асинхронный диспетчер executeComputeTaskInline.
  */
 
 let _workerInstance = null;
-let _workerMode = 'inline'; // 'blob' | 'script' | 'inline'
+let _workerMode = 'inline'; // 'script' | 'blob' | 'inline'
 let _workerInitAttempted = false;
 let _workerBlobUrl = null;
 let _taskSeq = 0;
@@ -29,8 +29,8 @@ async function _ensureInlineKernelLoaded() {
   if (_workerKernelMod && _wasmMathMod) return;
   try {
     const [wMod, mMod] = await Promise.all([
-      import(/* webpackMode: "eager" */ '../workers/klev-compute.worker.js?v=2.9.2-r266').catch(() => null),
-      import(/* webpackMode: "eager" */ './wasm-math.js?v=2.9.2-r266').catch(() => null)
+      import(/* webpackMode: "eager" */ '../workers/klev-compute.worker.js?v=2.9.2-r267').catch(() => null),
+      import(/* webpackMode: "eager" */ './wasm-math.js?v=2.9.2-r267').catch(() => null)
     ]);
     if (wMod) _workerKernelMod = wMod;
     if (mMod) {
@@ -131,7 +131,55 @@ self.onmessage = function(ev) {
 };
 `;
 
-function _initWorkerPoolIfPossible() {
+function _attachWorkerHandlers(w, modeName) {
+  w.onmessage = (event) => {
+    const data = event?.data || {};
+    const pending = _pendingTasks.get(data.id);
+    if (!pending) return;
+    _pendingTasks.delete(data.id);
+    clearTimeout(pending.timer);
+    if (data.delegateInline) {
+      pending.fallbackInline();
+      return;
+    }
+    if (data.ok) {
+      pending.resolve({
+        ok: true,
+        result: data.result,
+        viaWorker: true,
+        durationMs: typeof data.durationMs === 'number' ? data.durationMs : (Date.now() - pending.t0)
+      });
+    } else {
+      pending.fallbackInline();
+    }
+  };
+  w.onerror = () => {
+    for (const [, pending] of _pendingTasks.entries()) {
+      clearTimeout(pending.timer);
+      pending.fallbackInline();
+    }
+    _pendingTasks.clear();
+  };
+  _workerInstance = w;
+  _workerMode = modeName;
+  return w;
+}
+
+export function createInlineWorker() {
+  try {
+    if (typeof Worker === 'function' && typeof Blob === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      const blob = new Blob([_BLOB_WORKER_SOURCE], { type: 'application/javascript' });
+      _workerBlobUrl = URL.createObjectURL(blob);
+      const w = new Worker(_workerBlobUrl);
+      return _attachWorkerHandlers(w, 'blob');
+    }
+  } catch (_e) {}
+  _workerInstance = null;
+  _workerMode = 'inline';
+  return null;
+}
+
+export function ensureWorker() {
   if (_workerInitAttempted) return _workerInstance;
   _workerInitAttempted = true;
 
@@ -140,59 +188,22 @@ function _initWorkerPoolIfPossible() {
     return null;
   }
 
-  const attachHandlers = (w, modeName) => {
-    w.onmessage = (event) => {
-      const data = event?.data || {};
-      const pending = _pendingTasks.get(data.id);
-      if (!pending) return;
-      _pendingTasks.delete(data.id);
-      clearTimeout(pending.timer);
-      if (data.delegateInline) {
-        pending.fallbackInline();
-        return;
-      }
-      if (data.ok) {
-        pending.resolve({
-          ok: true,
-          result: data.result,
-          viaWorker: true,
-          durationMs: typeof data.durationMs === 'number' ? data.durationMs : (Date.now() - pending.t0)
-        });
-      } else {
-        pending.fallbackInline();
-      }
-    };
-    w.onerror = () => {
-      for (const [, pending] of _pendingTasks.entries()) {
-        clearTimeout(pending.timer);
-        pending.fallbackInline();
-      }
-      _pendingTasks.clear();
-    };
-    _workerInstance = w;
-    _workerMode = modeName;
+  // 1. Сначала загружаем полноценный внешний Web Worker ./js/workers/klev-compute.worker.js?v=2.9.2-r267 (с проверкой PING)
+  try {
+    const w = new Worker('./js/workers/klev-compute.worker.js?v=2.9.2-r267', { type: 'module' });
+    _attachWorkerHandlers(w, 'script');
+    try {
+      w.postMessage({ id: 'klev_boot_ping', type: 'PING', payload: { echo: 'r267' } });
+    } catch (_pingErr) {}
     return w;
-  };
-
-  // 1. Попытка запуска через встроенный Blob URL
-  try {
-    if (typeof Blob === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-      const blob = new Blob([_BLOB_WORKER_SOURCE], { type: 'application/javascript' });
-      _workerBlobUrl = URL.createObjectURL(blob);
-      const w = new Worker(_workerBlobUrl);
-      return attachHandlers(w, 'blob');
-    }
-  } catch (_e) {}
-
-  // 2. Резервная попытка запуска через внешний файл ./js/workers/klev-compute.worker.js
-  try {
-    const w = new Worker('./js/workers/klev-compute.worker.js', { type: 'module' });
-    return attachHandlers(w, 'script');
-  } catch (_e2) {
-    _workerInstance = null;
-    _workerMode = 'inline';
-    return null;
+  } catch (_e) {
+    // 2. Fallback на createInlineWorker() только при ошибке создания внешнего воркера
+    return createInlineWorker();
   }
+}
+
+function _initWorkerPoolIfPossible() {
+  return ensureWorker();
 }
 
 /**
@@ -230,10 +241,10 @@ export async function runComputeTask(type, payload = {}, options = {}) {
   const timeoutMs = Number(options?.timeoutMs) > 0 ? Number(options.timeoutMs) : 12000;
   await _ensureInlineKernelLoaded();
 
-  const worker = options?.forceInline ? null : _initWorkerPoolIfPossible();
-  const canUseBlobWorker = worker && (_workerMode === 'script' || taskType === 'PING' || taskType === 'BATCH_GEO_LOOKUP');
+  const worker = options?.forceInline ? null : ensureWorker();
+  const canUseWorker = worker && (_workerMode === 'script' || taskType === 'PING' || taskType === 'BATCH_GEO_LOOKUP');
 
-  if (canUseBlobWorker) {
+  if (canUseWorker) {
     const taskId = `klev_task_${++_taskSeq}_${Date.now()}`;
     const t0 = Date.now();
     return new Promise((resolve) => {

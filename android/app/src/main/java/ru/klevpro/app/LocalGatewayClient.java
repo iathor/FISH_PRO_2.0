@@ -14,6 +14,10 @@ import java.util.Locale;
 import java.util.Map;
 
 public final class LocalGatewayClient {
+    public static final int CONNECT_TIMEOUT_MS = 4000;
+    public static final int READ_TIMEOUT_MS = 5000;
+    public static final int MAX_PROXY_RESPONSE_BYTES = 5 * 1024 * 1024;
+
     private LocalGatewayClient() {}
 
     public static WebResourceResponse interceptVirtualHostRequest(Context context, Uri uri) {
@@ -45,8 +49,8 @@ public final class LocalGatewayClient {
                     conn = (HttpURLConnection) u.openConnection();
                     conn.setInstanceFollowRedirects(false);
                     conn.setRequestMethod("GET");
-                    conn.setConnectTimeout(6500);
-                    conn.setReadTimeout(7500);
+                    conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                    conn.setReadTimeout(READ_TIMEOUT_MS);
                     conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; KlevPro/2.9.2) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36");
                     conn.setRequestProperty("Accept", "application/json,text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
                     conn.setRequestProperty("Accept-Language", "ru-RU,ru;q=0.9,en;q=0.5");
@@ -65,14 +69,28 @@ public final class LocalGatewayClient {
                         continue;
                     }
                     if (code >= 200 && code < 300) {
+                        int contentLen = conn.getContentLength();
+                        if (contentLen > MAX_PROXY_RESPONSE_BYTES) {
+                            break;
+                        }
                         InputStream netIn = conn.getInputStream();
                         ByteArrayOutputStream bos = new ByteArrayOutputStream();
                         byte[] buf = new byte[8192];
                         int r;
+                        int totalRead = 0;
+                        boolean exceededLimit = false;
                         while ((r = netIn.read(buf)) != -1) {
+                            totalRead += r;
+                            if (totalRead > MAX_PROXY_RESPONSE_BYTES) {
+                                exceededLimit = true;
+                                break;
+                            }
                             bos.write(buf, 0, r);
                         }
                         netIn.close();
+                        if (exceededLimit) {
+                            break;
+                        }
                         byte[] data = bos.toByteArray();
                         String cType = conn.getContentType();
                         if (cType == null || cType.isEmpty()) cType = "application/json";
@@ -127,8 +145,8 @@ public final class LocalGatewayClient {
                     conn = (HttpURLConnection) u.openConnection();
                     conn.setInstanceFollowRedirects(false);
                     conn.setRequestMethod("GET");
-                    conn.setConnectTimeout(6000);
-                    conn.setReadTimeout(7000);
+                    conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                    conn.setReadTimeout(READ_TIMEOUT_MS);
                     conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36");
                     conn.setRequestProperty("Referer", "https://yandex.ru/maps/");
                     conn.setRequestProperty("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8");
@@ -147,14 +165,28 @@ public final class LocalGatewayClient {
                         continue;
                     }
                     if (code >= 200 && code < 300) {
+                        int contentLen = conn.getContentLength();
+                        if (contentLen > MAX_PROXY_RESPONSE_BYTES) {
+                            break;
+                        }
                         InputStream netIn = conn.getInputStream();
                         ByteArrayOutputStream bos = new ByteArrayOutputStream();
                         byte[] buf = new byte[8192];
                         int r;
+                        int totalRead = 0;
+                        boolean exceededLimit = false;
                         while ((r = netIn.read(buf)) != -1) {
+                            totalRead += r;
+                            if (totalRead > MAX_PROXY_RESPONSE_BYTES) {
+                                exceededLimit = true;
+                                break;
+                            }
                             bos.write(buf, 0, r);
                         }
                         netIn.close();
+                        if (exceededLimit) {
+                            break;
+                        }
                         byte[] data = bos.toByteArray();
                         String cType = conn.getContentType();
                         if (cType == null || cType.isEmpty()) cType = "image/png";

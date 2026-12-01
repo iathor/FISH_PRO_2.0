@@ -331,6 +331,7 @@ export async function sanitizeCatchPhotoAndComputeHash(rawDataUrl) {
             const hex2 = parseInt(bits.slice(32, 64), 2).toString(16).padStart(8, "0");
             dHash = "dh_" + hex1 + hex2;
           }
+          hc.width = 0; hc.height = 0;
           const maxDim = 1280;
           let w = img.width || 800;
           let h = img.height || 600;
@@ -339,13 +340,14 @@ export async function sanitizeCatchPhotoAndComputeHash(rawDataUrl) {
             w = Math.round(w * ratio);
             h = Math.round(h * ratio);
           }
-          const c = document.createElement("canvas");
-          c.width = w;
-          c.height = h;
-          const ctx = c.getContext("2d");
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
           if (ctx) {
             ctx.drawImage(img, 0, 0, w, h);
-            const cleanDataUrl = c.toDataURL("image/jpeg", 0.84);
+            const cleanDataUrl = canvas.toDataURL("image/jpeg", 0.84);
+            canvas.width = 0; canvas.height = 0;
             resolve({
               cleanDataUrl,
               dHash: dHash || computeDataUrlFingerprint(cleanDataUrl),

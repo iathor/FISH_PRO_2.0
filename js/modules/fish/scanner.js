@@ -169,18 +169,20 @@ export async function extractPhotoVisualFeatures(imgSrc) {
             const h2 = parseInt(bits.slice(32, 64), 2).toString(16).padStart(8, "0");
             dhash = h1 + h2;
           }
+          c98.width = 0; c98.height = 0;
           // 1. Чёткое превью для отображения на экране (до 960px, качество 0.85)
           const maxSidePreview = 960;
           const scalePreview = Math.min(1, maxSidePreview / Math.max(w, h));
-          const cThumb = document.createElement("canvas");
-          cThumb.width = Math.max(80, Math.round(w * scalePreview));
-          cThumb.height = Math.max(80, Math.round(h * scalePreview));
-          const ctxT = cThumb.getContext("2d");
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(80, Math.round(w * scalePreview));
+          canvas.height = Math.max(80, Math.round(h * scalePreview));
+          const ctxT = canvas.getContext("2d");
           let thumbDataUrl = imgSrc;
           if (ctxT) {
-            ctxT.drawImage(img, 0, 0, cThumb.width, cThumb.height);
-            thumbDataUrl = cThumb.toDataURL("image/jpeg", 0.85);
+            ctxT.drawImage(img, 0, 0, canvas.width, canvas.height);
+            thumbDataUrl = canvas.toDataURL("image/jpeg", 0.85);
           }
+          canvas.width = 0; canvas.height = 0;
           // 2. Компактный пакет для передачи через Cloudflare Worker (строго < 44 КБ в Base64, чтобы весь POST-запрос был < 64 КБ и стабильно проходил по мобильной сети 4G)
           let apiDataUrl = thumbDataUrl;
           let pureB64 = stripB64Prefix(apiDataUrl);
@@ -202,6 +204,7 @@ export async function extractPhotoVisualFeatures(imgSrc) {
               apiDataUrl = cApi.toDataURL("image/jpeg", step.quality);
               pureB64 = stripB64Prefix(apiDataUrl);
             }
+            cApi.width = 0; cApi.height = 0;
           }
           let relayB64 = pureB64;
           const relaySteps = [
@@ -220,6 +223,7 @@ export async function extractPhotoVisualFeatures(imgSrc) {
               ctxR.drawImage(img, 0, 0, cRel.width, cRel.height);
               relayB64 = stripB64Prefix(cRel.toDataURL("image/jpeg", st.quality));
             }
+            cRel.width = 0; cRel.height = 0;
           }
           // Сверхкомпактный кадр microB64 (<= 1750 символов) для одиночного E2E GET-пакета (работает даже без чанков!)
           let microB64 = relayB64;
@@ -239,6 +243,7 @@ export async function extractPhotoVisualFeatures(imgSrc) {
               ctxM.drawImage(img, 0, 0, cMic.width, cMic.height);
               microB64 = stripB64Prefix(cMic.toDataURL("image/jpeg", mst.quality));
             }
+            cMic.width = 0; cMic.height = 0;
           }
           resolve({
             dhash,

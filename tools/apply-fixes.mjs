@@ -32,23 +32,113 @@ function writeTextIfChanged(relPath, nextContent) {
 }
 
 // ============================================================================
-// 0. Чтение единого источника версии VERSION (п. 3.4)
+// 0. Целевые константы релиза v2.9.2 r267 и чтение единого источника VERSION
 // ============================================================================
+const TARGET_VERSION = '2.9.2';
+const TARGET_REVISION = 'r267';
+const TARGET_BUILD_NUMBER = 267;
+const TARGET_VERSION_CODE = 293267;
+const MIGRATION_KEY = 'klev_pro_migrated_v292_r267_clean';
+const TARGET_APK_URL = 'https://raw.githubusercontent.com/antonythor/klev-pro/main/apk/klev-pro-latest.apk';
+const TARGET_APK_FALLBACK_URLS = [
+  'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
+  'https://klevpro.ru/apk/klev-pro-v2.9.2.apk'
+];
+
+let RELEASE_NOTES_DATA = {
+  apkUrl: TARGET_APK_URL,
+  apkFallbackUrls: TARGET_APK_FALLBACK_URLS,
+  cumulativeSince250: [
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r267).',
+    '',
+    'Главные дополнения и новые функции начиная с версии 2.5.0:',
+    '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
+    '2. Офлайн-карты для работы без связи: скачивание участков спутниковой карты и схемы в память телефона, быстрый переключатель офлайн-режима и управление сохранёнными квадратами.',
+    '3. Полная база водоёмов и рыб России: все 89 регионов РФ (более 2000 населённых пунктов, 1499 водоёмов и 115 видов рыб с региональными народными названиями и приоритетом выбранных видов).',
+    '4. Точный прогноз клёва и ледовой обстановки: расчёт клёва на 10 дней вперёд и архив погоды за 5 дней с учётом данных метеостанций, толщины льда, прогрева или остывания воды и сезонных приманок.',
+    '5. Определитель рыбы по фото и Журнал уловов: распознавание вида, примерной длины и веса рыбы по снимку, сохранение уловов с фотографиями и экспорт резервной копии профиля.',
+    '6. Рыболовный Круг, чаты и безопасность: обмен рабочими точками, слипами и стоянками на карте, региональные чаты и закрытые группы экипажей, подача сигнала SOS и автономные инструменты выживания.',
+    '',
+    'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
+    '',
+    'Скачать актуальный установочный файл APK (v2.9.2 r267): ' + TARGET_APK_URL
+  ].join('\n'),
+  cumulativeSince280: [
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r267).',
+    '',
+    'Новые функции и дополнения начиная с версии 2.8.0:',
+    '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
+    '2. Расширенная база регионов и водоёмов РФ: добавлены новые города, рыболовные посёлки и водоёмы во всех 89 регионах России, уточнены местные названия рыб и учёт реального состава рыбы в малых реках и озёрах.',
+    '3. Удобное управление офлайн-картами и точками: быстрый переключатель офлайн-слоя на панели карты, фильтрация точек по категориям и фоновая досылка отчётов при появлении связи.',
+    '4. Единый расчёт прогноза и персональные обновления: синхронизированы проценты прогноза клёва по видам рыб и снастям, добавлено персональное окно списка изменений при выходе новых ревизий.',
+    '',
+    'Исправлены ошибки в работе карты, компаса, журнала уловов и синхронизации прогноза.',
+    '',
+    'Скачать актуальный установочный файл APK (v2.9.2 r267): ' + TARGET_APK_URL
+  ].join('\n'),
+  releases: [
+    {
+      version: '2.9.2',
+      revision: 'r267',
+      buildNumber: 267,
+      versionCode: 293267,
+      date: '2026-12-01',
+      title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r267)',
+      changes: [
+        'Персональный список изменений: приложение показывает только те новые функции, которые вышли после вашей установленной версии и ревизии.',
+        'Прямое получение обновлений: добавлена поддержка уведомлений о выходе новой сборки с быстрой загрузкой установочного файла APK.',
+        'Повышена точность построения маршрутов на карте в северных и арктических регионах, добавлена индикация статуса сигнала спутников при навигации.',
+        'Оптимизировано сохранение журнала уловов с фотографиями в памяти устройства без переполнения хранилища.',
+        'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.'
+      ]
+    }
+  ]
+};
+
+const releaseNotesRelPath = path.join(ROOT, 'js/data/release-notes.js');
+if (fs.existsSync(releaseNotesRelPath)) {
+  try {
+    const rnSrc = fs.readFileSync(releaseNotesRelPath, 'utf8');
+    const rnDataUrl = 'data:text/javascript;base64,' + Buffer.from(rnSrc, 'utf8').toString('base64');
+    const rnMod = await import(rnDataUrl);
+    if (rnMod) {
+      if (rnMod.DEFAULT_APK_GITHUB_URL) RELEASE_NOTES_DATA.apkUrl = rnMod.DEFAULT_APK_GITHUB_URL;
+      if (Array.isArray(rnMod.FALLBACK_APK_URLS)) RELEASE_NOTES_DATA.apkFallbackUrls = rnMod.FALLBACK_APK_URLS;
+      if (rnMod.BROADCAST_TEXT_SINCE_250) RELEASE_NOTES_DATA.cumulativeSince250 = rnMod.BROADCAST_TEXT_SINCE_250;
+      if (rnMod.BROADCAST_TEXT_SINCE_280) RELEASE_NOTES_DATA.cumulativeSince280 = rnMod.BROADCAST_TEXT_SINCE_280;
+      if (Array.isArray(rnMod.RELEASE_NOTES_HISTORY) && rnMod.RELEASE_NOTES_HISTORY.length > 0) {
+        RELEASE_NOTES_DATA.releases = rnMod.RELEASE_NOTES_HISTORY;
+      }
+    }
+  } catch (_e) {}
+}
+
 const versionRaw = readText('VERSION');
 if (!versionRaw) {
   throw new Error('Отсутствует корневой файл VERSION');
 }
 const VER = JSON.parse(versionRaw);
-const V_NUM = String(VER.version || '2.9.2').trim();
-const V_REV = String(VER.revision || 'r264').trim();
-const V_BUILD = Number(VER.buildNumber || 258);
-const V_CODE = Number(VER.versionCode || 293266);
+VER.version = TARGET_VERSION;
+VER.revision = TARGET_REVISION;
+VER.buildNumber = TARGET_BUILD_NUMBER;
+VER.versionCode = TARGET_VERSION_CODE;
+VER.displayVersion = `v${TARGET_VERSION} ${TARGET_REVISION}`;
+VER.fullVersion = `${TARGET_VERSION}-${TARGET_REVISION}`;
+VER.releaseLabel = `v${TARGET_VERSION} (${TARGET_REVISION})`;
+VER.apkUrl = RELEASE_NOTES_DATA.apkUrl;
+VER.apkFallbackUrls = RELEASE_NOTES_DATA.apkFallbackUrls;
+writeTextIfChanged('VERSION', JSON.stringify(VER, null, 2) + '\n');
+
+const V_NUM = TARGET_VERSION;
+const V_REV = TARGET_REVISION;
+const V_BUILD = TARGET_BUILD_NUMBER;
+const V_CODE = TARGET_VERSION_CODE;
 const V_DISPLAY = String(VER.displayVersion || `v${V_NUM} ${V_REV}`).trim();
 const V_FULL = String(VER.fullVersion || `${V_NUM}-${V_REV}`).trim();
-const V_POLICY = String(VER.policyVersion || `2026.11.22-v${V_NUM}`).trim();
+const V_POLICY = String(VER.policyVersion || `2026.11.29-v${V_NUM}`).trim();
 const V_APK_FILE = String(VER.apkFileName || `klev-pro-v${V_NUM}.apk`).trim();
 const V_ADMIN_APK_FILE = String(VER.adminApkFileName || `klev-pro-admin-v${V_NUM}.apk`).trim();
-const V_APK_URL = String(VER.apkUrl || `https://klevpro.ru/apk/${V_APK_FILE}`).trim();
+const V_APK_URL = RELEASE_NOTES_DATA.apkUrl;
 const V_BRANCH_NOTE = String(
   VER.versionBranchNote ||
   `Единая стабильная ветка v${V_NUM} (ревизия ${V_REV}): базовый номер версии зафиксирован на ${V_NUM} до выхода мажорного релиза 3.0; актуальность обновлений определяется номером ревизии (${V_REV}).`
@@ -501,12 +591,10 @@ function matchWorkerRoute(normPath, ...routes) {
 
   // 3.4: Синхронизация версий в cloudflare-worker-bot.js с VERSION
   w = w.replace(/const WORKER_VERSION = '[^']+';/g, `const WORKER_VERSION = '${V_FULL}';`);
-  w = w.replace(/https:\/\/klevpro\.ru\/apk\/klev-pro-v[0-9.a-z_-]+\.apk/g, V_APK_URL);
-  w = w.replace(/"version":\s*"2\.[0-9]+\.[0-9]+"/g, `"version": "${V_NUM}"`);
-  w = w.replace(/"revision":\s*"r\d+"/g, `"revision": "${V_REV}"`);
-  w = w.replace(/"versionCode":\s*\d+/g, `"versionCode": ${V_CODE}`);
-  w = w.replace(/"buildNumber":\s*\d+/g, `"buildNumber": ${V_BUILD}`);
-  w = w.replace(/"displayVersion":\s*"v2\.[0-9]+\.[0-9]+\s+r\d+"/g, `"displayVersion": "${V_DISPLAY}"`);
+  w = w.replace(/const WORKER_BASE_VERSION = '[^']+';/g, `const WORKER_BASE_VERSION = '${V_NUM}';`);
+  w = w.replace(/const WORKER_REVISION = '[^']+';/g, `const WORKER_REVISION = '${V_REV}';`);
+  w = w.replace(/const WORKER_BUILD_NUMBER = \d+;/g, `const WORKER_BUILD_NUMBER = ${V_BUILD};`);
+  w = w.replace(/const WORKER_VERSION_CODE = \d+;/g, `const WORKER_VERSION_CODE = ${V_CODE};`);
 
   writeTextIfChanged('cloudflare-worker-bot.js', w);
   writeTextIfChanged('bot/cloudflare-worker-bot.js', w);
@@ -533,27 +621,36 @@ function patchVersionAndAndroidFiles() {
   }
   for (const relJson of ['version.json', 'apk/apk-version.json']) {
     const raw = readText(relJson);
-    if (!raw) continue;
-    const obj = JSON.parse(raw);
+    const obj = raw ? JSON.parse(raw) : {};
     obj.version = V_NUM;
     obj.revision = V_REV;
     obj.buildNumber = V_BUILD;
     obj.versionCode = V_CODE;
     obj.displayVersion = V_DISPLAY;
     obj.fullVersion = V_FULL;
-    obj.releaseDate = VER.releaseDate || '2026-11-17';
-    obj.date = VER.date || '17 ноября 2026';
-    obj.apkUrl = V_APK_URL;
+    obj.releaseLabel = `v${V_NUM} (${V_REV})`;
+    obj.releaseDate = VER.releaseDate || '2026-12-01';
+    obj.date = VER.date || '1 декабря 2026';
+    obj.apkUrl = RELEASE_NOTES_DATA.apkUrl;
+    obj.apkFallbackUrls = RELEASE_NOTES_DATA.apkFallbackUrls;
+    obj.apkFileName = V_APK_FILE;
+    obj.adminApkFileName = V_ADMIN_APK_FILE;
     obj.fileSize = VER.fileSize || obj.fileSize || '38.8 МБ';
     obj.title = `Обновление «Клёв ПРО 2.0» (${V_DISPLAY})`;
     obj.versionBranchNote = V_BRANCH_NOTE;
     if (!obj.subtitle || String(obj.subtitle).includes('Точечная защита')) {
-      obj.subtitle = 'Стабильная работа ИИ-определителя рыбы по фото, импорт маршрутов в форматах GPX, KML и KMZ, обновлённые офлайн-карты и улучшенная контрастная тема.';
+      obj.subtitle = 'Персональный список изменений после вашей версии, уведомления о новых сборках и прямая загрузка актуального APK.';
     }
     if (!obj.summary || String(obj.summary).includes('Синхронизированы блоки погоды')) {
-      obj.summary = 'Повышена надёжность распознавания улова по фото с понятными подсказками, добавлен импорт пользовательских маршрутов, очищены квадраты офлайн-карт и улучшено оформление экранов.';
+      obj.summary = 'Добавлена автоматическая проверка актуальности версии и ревизии, персональный список изменений после вашей версии и прямое скачивание обновления.';
     }
-    if (Array.isArray(obj.changelog)) {
+    const latestRelChanges = Array.isArray(RELEASE_NOTES_DATA.releases?.[0]?.changes)
+      ? RELEASE_NOTES_DATA.releases[0].changes
+      : [];
+    if (latestRelChanges.length > 0) {
+      obj.changelog = latestRelChanges.slice(0, 5);
+      obj.highlights = latestRelChanges.slice(0, 5);
+    } else if (Array.isArray(obj.changelog)) {
       const noteItem = `Стабильная ветка v${V_NUM} (${V_REV}): при скачивании с сайта или обновлении внутри приложения ориентируйтесь на номер ревизии (${V_REV}).`;
       obj.changelog = [
         noteItem,
@@ -561,6 +658,9 @@ function patchVersionAndAndroidFiles() {
       ].slice(0, 4);
     }
     obj.notes = V_BRANCH_NOTE;
+    obj.cumulativeSince250 = RELEASE_NOTES_DATA.cumulativeSince250;
+    obj.cumulativeSince280 = RELEASE_NOTES_DATA.cumulativeSince280;
+    obj.releases = RELEASE_NOTES_DATA.releases;
     writeTextIfChanged(relJson, JSON.stringify(obj, null, 2) + '\n');
   }
 
@@ -608,109 +708,13 @@ function patchVersionAndAndroidFiles() {
     let s = javaSrc;
     const ind = baseIndent;
     const ind4 = ind + "    ";
-    const ind8 = ind + "        ";
     s = s.replace(/KlevProAPK\/[0-9.a-zA-Z_-]+/g, `KlevProAPK/${V_FULL}`);
     s = s.replace(/\?v=[0-9.]+_r\d+_/g, `?v=${V_NUM}_${V_REV}_`);
     s = s.replace(/public String getAppVersion\(\)\s*\{\s*return\s*"[^"]+";\s*\}/g, `public String getAppVersion() {\n${ind4}return "${V_FULL}";\n${ind}}`);
     s = s.replace(/public int getAppBuildNumber\(\)\s*\{\s*return\s*\d+;\s*\}/g, `public int getAppBuildNumber() {\n${ind4}return ${V_BUILD};\n${ind}}`);
     s = s.replace(/public String getAppRevision\(\)\s*\{\s*return\s*"[^"]+";\s*\}/g, `public String getAppRevision() {\n${ind4}return "${V_REV}";\n${ind}}`);
-
-    const safeUrlMethods = [
-      `private boolean isTelegramUri(Uri uri) {`,
-      `${ind4}if (uri == null) return false;`,
-      `${ind4}String scheme = uri.getScheme() != null ? uri.getScheme().trim().toLowerCase(Locale.ROOT) : "";`,
-      `${ind4}if ("tg".equals(scheme)) return true;`,
-      `${ind4}if ("http".equals(scheme) || "https".equals(scheme)) {`,
-      `${ind8}String host = uri.getHost() != null ? uri.getHost().trim().toLowerCase(Locale.ROOT) : "";`,
-      `${ind8}return "t.me".equals(host) || "www.t.me".equals(host) || "telegram.me".equals(host) || "www.telegram.me".equals(host) || "telegram.dog".equals(host);`,
-      `${ind4}}`,
-      `${ind4}return false;`,
-      `${ind}}`,
-      ``,
-      `${ind}private boolean isAllowedExternalUri(Uri uri) {`,
-      `${ind4}if (uri == null) return false;`,
-      `${ind4}if (isTelegramUri(uri)) return true;`,
-      `${ind4}String scheme = uri.getScheme();`,
-      `${ind4}if (scheme == null) return false;`,
-      `${ind4}String s = scheme.trim().toLowerCase(Locale.ROOT);`,
-      `${ind4}if (!"https".equals(s) && !"http".equals(s)) return false;`,
-      `${ind4}String host = uri.getHost();`,
-      `${ind4}if (host == null) return false;`,
-      `${ind4}String h = host.trim().toLowerCase(Locale.ROOT);`,
-      `${ind4}return "klevpro.ru".equals(h)`,
-      `${ind8}|| "www.klevpro.ru".equals(h)`,
-      `${ind8}|| "xn--b1apdneg0j.xn--p1ai".equals(h)`,
-      `${ind8}|| "github.com".equals(h);`,
-      `${ind}}`,
-      ``,
-      `${ind}@JavascriptInterface`,
-      `${ind}public void downloadApkUpdate(String url) {`,
-      `${ind4}if (url == null || url.trim().isEmpty()) return;`,
-      `${ind4}try {`,
-      `${ind8}Uri uri = Uri.parse(url.trim());`,
-      `${ind8}if (!isAllowedExternalUri(uri)) return;`,
-      `${ind8}Intent intent = new Intent(Intent.ACTION_VIEW, uri);`,
-      `${ind8}intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);`,
-      `${ind8}ctx.startActivity(intent);`,
-      `${ind4}} catch (Exception ignored) {}`,
-      `${ind}}`,
-      ``,
-      `${ind}@JavascriptInterface`,
-      `${ind}public void openExternalUrl(String url) {`,
-      `${ind4}if (url == null || url.trim().isEmpty()) return;`,
-      `${ind4}try {`,
-      `${ind8}Uri uri = Uri.parse(url.trim());`,
-      `${ind8}if (!isAllowedExternalUri(uri)) return;`,
-      `${ind8}if (isTelegramUri(uri)) {`,
-      `${ind8}    Uri tgUri = uri;`,
-      `${ind8}    String scheme = uri.getScheme() != null ? uri.getScheme().trim().toLowerCase(Locale.ROOT) : "";`,
-      `${ind8}    if (!"tg".equals(scheme)) {`,
-      `${ind8}        String tgPath = uri.getPath() != null ? uri.getPath().trim() : "";`,
-      `${ind8}        if (tgPath.startsWith("/")) tgPath = tgPath.substring(1);`,
-      `${ind8}        if (tgPath.toLowerCase(Locale.ROOT).startsWith("share")) {`,
-      `${ind8}            Uri.Builder b = Uri.parse("tg://msg_url").buildUpon();`,
-      `${ind8}            String uParam = uri.getQueryParameter("url");`,
-      `${ind8}            String tParam = uri.getQueryParameter("text");`,
-      `${ind8}            if (uParam != null) b.appendQueryParameter("url", uParam);`,
-      `${ind8}            if (tParam != null) b.appendQueryParameter("text", tParam);`,
-      `${ind8}            tgUri = b.build();`,
-      `${ind8}        } else {`,
-      `${ind8}            String domain = tgPath.contains("/") ? tgPath.substring(0, tgPath.indexOf('/')) : tgPath;`,
-      `${ind8}            if (domain.isEmpty()) domain = "KlevProClubBot";`,
-      `${ind8}            Uri.Builder b = Uri.parse("tg://resolve").buildUpon().appendQueryParameter("domain", domain);`,
-      `${ind8}            String startParam = uri.getQueryParameter("start");`,
-      `${ind8}            if (startParam != null && !startParam.isEmpty()) b.appendQueryParameter("start", startParam);`,
-      `${ind8}            tgUri = b.build();`,
-      `${ind8}        }`,
-      `${ind8}    }`,
-      `${ind8}    String[] tgPkgs = new String[]{"org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram", "org.telegram.plus"};`,
-      `${ind8}    for (String pkg : tgPkgs) {`,
-      `${ind8}        try {`,
-      `${ind8}            Intent pkgIntent = new Intent(Intent.ACTION_VIEW, tgUri);`,
-      `${ind8}            pkgIntent.setPackage(pkg);`,
-      `${ind8}            pkgIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);`,
-      `${ind8}            ctx.startActivity(pkgIntent);`,
-      `${ind8}            return;`,
-      `${ind8}        } catch (Exception ignored) {}`,
-      `${ind8}    }`,
-      `${ind8}    try {`,
-      `${ind8}        Intent genericTgIntent = new Intent(Intent.ACTION_VIEW, tgUri);`,
-      `${ind8}        genericTgIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);`,
-      `${ind8}        ctx.startActivity(genericTgIntent);`,
-      `${ind8}        return;`,
-      `${ind8}    } catch (Exception ignored) {}`,
-      `${ind8}}`,
-      `${ind8}Intent intent = new Intent(Intent.ACTION_VIEW, uri);`,
-      `${ind8}intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);`,
-      `${ind8}ctx.startActivity(intent);`,
-      `${ind4}} catch (Exception ignored) {}`,
-      `${ind}}`
-    ].join("\n");
-
-    const oldMethodsRe = /(?:private boolean isTelegramUri[\s\S]*?)?(?:private boolean isAllowedExternalUri[\s\S]*?)?@JavascriptInterface\s+public void downloadApkUpdate\(String url\)\s*\{[\s\S]*?@JavascriptInterface\s+public void openExternalUrl\(String url\)\s*\{[\s\S]*?ctx\.startActivity\(intent\);\s*\} catch \(Exception ignored\) \{\}\s*\}/;
-    if (oldMethodsRe.test(s)) {
-      s = s.replace(oldMethodsRe, safeUrlMethods);
-    }
+    s = s.replace(/lastCleanedVersionCode != \d+/g, `lastCleanedVersionCode != ${V_CODE}`);
+    s = s.replace(/putInt\("last_cleaned_version_code", \d+\)/g, `putInt("last_cleaned_version_code", ${V_CODE})`);
     return s;
   };
 
@@ -749,7 +753,7 @@ function patchVersionAndAndroidFiles() {
   const apkDir = path.join(ROOT, 'apk');
   if (fs.existsSync(apkDir)) {
     const apkEntries = fs.readdirSync(apkDir);
-    const expectedSet = new Set([V_APK_FILE, V_ADMIN_APK_FILE, 'apk-version.json']);
+    const expectedSet = new Set([V_APK_FILE, V_ADMIN_APK_FILE, 'klev-pro-latest.apk', 'klev-pro-admin-latest.apk', 'apk-version.json']);
     // Если есть старый пользовательский APK другого номера, но ещё нет klev-pro-v2.9.0.apk — переименовываем
     const targetUserApkPath = path.join(apkDir, V_APK_FILE);
     if (!fs.existsSync(targetUserApkPath)) {
@@ -982,6 +986,13 @@ function patchFrontendAndServiceWorker() {
     idx = idx.replace('  <script id="klevBundledAppRuntime"', "  <!-- \u041a\u041e\u041c\u041f\u0410\u041a\u0422\u041d\u041e\u0415 \u0412\u0421\u041f\u041b\u042b\u0412\u0410\u042e\u0429\u0415\u0415 \u041c\u0415\u041d\u042e v2.9.1 (5 \u0420\u0410\u0417\u0414\u0415\u041b\u041e\u0412 \u0411\u0415\u0417 \u0414\u0423\u0411\u041b\u0415\u0419 + \u0413\u0418\u0411\u0420\u0418\u0414\u041d\u042b\u0419 \u041f\u041e\u041b\u0417\u0423\u041d\u041e\u041a SOS) -->\n  <div class=\"compact-menu-backdrop\" id=\"klevCompactMenuBackdrop\" role=\"dialog\" aria-label=\"\u0411\u044b\u0441\u0442\u0440\u043e\u0435 \u043c\u0435\u043d\u044e \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u043e\u0432\">\n    <div class=\"compact-menu-popover\">\n      <div class=\"sheet-grabber\"></div>\n      <div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;\">\n        <span style=\"font-size:13px;font-weight:800;letter-spacing:0.4px;\">\u0418\u041d\u0421\u0422\u0420\u0423\u041c\u0415\u041d\u0422\u042b \u0418 \u0420\u0410\u0417\u0414\u0415\u041b\u042b</span>\n        <span style=\"font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:5px;\">\n          <span class=\"status-dot\"></span><span id=\"klevMenuOnlineStatusLbl\">\u041e\u043d\u043b\u0430\u0439\u043d \u2022 \u041e\u0444\u043b\u0430\u0439\u043d-\u043a\u0430\u0440\u0442\u044b</span>\n        </span>\n      </div>\n\n      <!-- 5 \u0443\u043d\u0438\u043a\u0430\u043b\u044c\u043d\u044b\u0445 \u0440\u0430\u0437\u0434\u0435\u043b\u043e\u0432 \u0431\u0435\u0437 \u0434\u0443\u0431\u043b\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u044f \u043d\u0438\u0436\u043d\u0435\u0433\u043e \u0434\u043e\u043a\u0430 (\u041f\u043e\u0433\u043e\u0434\u0430, \u0427\u0430\u0442\u044b, \u0420\u044b\u0431\u044b, \u041a\u0430\u043b\u0435\u043d\u0434\u0430\u0440\u044c, \u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438) -->\n      <div class=\"menu-grid-5\" role=\"navigation\" aria-label=\"\u0418\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b\">\n        <div class=\"lens-item-wrap\" data-klev-menu-route=\"weather\">\n          <button type=\"button\" class=\"lens-btn\" aria-label=\"\u041f\u043e\u0433\u043e\u0434\u0430\">\n            <svg><use href=\"#icon-weather\"></use></svg>\n          </button>\n          <span class=\"lens-label\">\u041f\u043e\u0433\u043e\u0434\u0430</span>\n        </div>\n\n        <div class=\"lens-item-wrap\" data-klev-menu-route=\"chats\">\n          <button type=\"button\" class=\"lens-btn\" aria-label=\"\u0427\u0430\u0442\u044b \u0438 \u041a\u0440\u0443\u0433\">\n            <svg><use href=\"#icon-chats\"></use></svg>\n          </button>\n          <span class=\"lens-label\">\u0427\u0430\u0442\u044b</span>\n        </div>\n\n        <div class=\"lens-item-wrap\" data-klev-menu-route=\"fish\">\n          <button type=\"button\" class=\"lens-btn\" aria-label=\"\u0420\u044b\u0431\u044b\">\n            <svg><use href=\"#icon-fish\"></use></svg>\n          </button>\n          <span class=\"lens-label\">\u0420\u044b\u0431\u044b</span>\n        </div>\n\n        <div class=\"lens-item-wrap\" data-klev-menu-route=\"calendar\">\n          <button type=\"button\" class=\"lens-btn\" aria-label=\"\u041a\u0430\u043b\u0435\u043d\u0434\u0430\u0440\u044c\">\n            <svg><use href=\"#icon-calendar\"></use></svg>\n          </button>\n          <span class=\"lens-label\">\u041a\u0430\u043b\u0435\u043d\u0434\u0430\u0440\u044c</span>\n        </div>\n\n        <div class=\"lens-item-wrap\" data-klev-menu-route=\"settings\">\n          <button type=\"button\" class=\"lens-btn\" aria-label=\"\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438\">\n            <svg><use href=\"#icon-settings\"></use></svg>\n          </button>\n          <span class=\"lens-label\">\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438</span>\n        </div>\n      </div>\n\n      <!-- \u041a\u043e\u043c\u043f\u0430\u043a\u0442\u043d\u044b\u0439 \u0440\u044f\u0434 \u043f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u0422\u0435\u043c\u044b \u0438 \u0420\u0435\u0436\u0438\u043c\u0430 \u0441\u0442\u0435\u043a\u043b\u0430 -->\n      <div style=\"display:grid;grid-template-columns:1.45fr 1fr;gap:6px;\">\n        <div class=\"seg-bar\" aria-label=\"\u0412\u044b\u0431\u043e\u0440 \u0442\u0435\u043c\u044b\">\n          <button type=\"button\" class=\"seg-btn active\" data-klev-menu-theme=\"dark\">\u0422\u0451\u043c\u043d\u0430\u044f</button>\n          <button type=\"button\" class=\"seg-btn\" data-klev-menu-theme=\"light\">\u0421\u0432\u0435\u0442\u043b\u0430\u044f</button>\n          <button type=\"button\" class=\"seg-btn\" data-klev-menu-theme=\"contrast\">OLED</button>\n        </div>\n        <div class=\"seg-bar\" aria-label=\"\u0420\u0435\u0436\u0438\u043c \u0441\u0442\u0435\u043a\u043b\u0430\">\n          <button type=\"button\" class=\"seg-btn active\" data-klev-menu-glass=\"1\">\u0421\u0442\u0435\u043a\u043b\u043e</button>\n          <button type=\"button\" class=\"seg-btn\" data-klev-menu-glass=\"0\">\u041e\u0431\u044b\u0447\u043d\u044b\u0439</button>\n        </div>\n      </div>\n\n      <!-- \u0417\u0430\u0449\u0438\u0449\u0451\u043d\u043d\u044b\u0439 \u0433\u0438\u0431\u0440\u0438\u0434\u043d\u044b\u0439 \u043f\u043e\u043b\u0437\u0443\u043d\u043e\u043a SOS: \u0441\u0432\u0430\u0439\u043f \u0432\u043f\u0440\u0430\u0432\u043e \u0418\u041b\u0418 \u0443\u0434\u0435\u0440\u0436\u0430\u043d\u0438\u0435 2 \u0441\u0435\u043a -->\n      <div class=\"sos-hold-track\" id=\"klevHybridSosTrack\" role=\"button\" tabindex=\"0\" aria-label=\"\u0421\u0432\u0430\u0439\u043f \u0432\u043f\u0440\u0430\u0432\u043e \u0438\u043b\u0438 \u0443\u0434\u0435\u0440\u0436\u0430\u043d\u0438\u0435 2 \u0441\u0435\u043a\u0443\u043d\u0434\u044b \u0434\u043b\u044f SOS\">\n        <div class=\"sos-hold-progress\" id=\"klevHybridSosFill\"></div>\n        <div class=\"sos-hold-knob\" id=\"klevHybridSosKnob\">\n          <svg class=\"k-svg\" style=\"width:18px;height:18px;\"><use href=\"#ui-arrow-right\"></use></svg>\n        </div>\n        <div class=\"sos-hold-text\" id=\"klevHybridSosLabel\">\u0421\u0432\u0430\u0439\u043f \u0432\u043f\u0440\u0430\u0432\u043e \u0438\u043b\u0438 2 \u0441\u0435\u043a \u0434\u043b\u044f SOS</div>\n      </div>\n    </div>\n  </div>" + '\n\n  <script id="klevBundledAppRuntime"');
   }
 
+  idx = idx.replace(/var MIGRATION_KEY = 'klev_pro_migrated_v[0-9a-z_]+';/g, `var MIGRATION_KEY = '${MIGRATION_KEY}';`);
+  if (!idx.includes("klev_pro_pre_migration_release_v2")) {
+    idx = idx.replace(
+      "if (localStorage.getItem(MIGRATION_KEY) !== '1') {",
+      "if (localStorage.getItem(MIGRATION_KEY) !== '1') {\n          try { var prevRel = localStorage.getItem('klev_pro_release_v2.0'); if (prevRel) localStorage.setItem('klev_pro_pre_migration_release_v2', prevRel); } catch (e) {}"
+    );
+  }
   idx = idx.replace(/"softwareVersion":\s*"[^"]+"/g, `"softwareVersion": "${V_FULL}"`);
   idx = idx.replace(/\?v=2\.[0-9]+\.[0-9]+-r\d+/g, `?v=${V_FULL}`);
   idx = idx.replace(/klev-pro-v2\.[0-9]+\.[0-9]+-r\d+-static/g, `klev-pro-v${V_FULL}-static`);

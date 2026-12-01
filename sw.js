@@ -1,9 +1,9 @@
 /**
  * @file sw.js
- * @description Service Worker для PWA «Клёв ПРО 2.0: Круг» (Ревизия 2.9.2 r265).
+ * @description Service Worker для PWA «Клёв ПРО 2.0: Круг» (Ревизия 2.9.2 r267).
  */
 
-const CACHE_VERSION = 'klev-pro-v2.9.2-r266';
+const CACHE_VERSION = 'klev-pro-v2.9.2-r267';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const CORE_ASSETS = [
@@ -12,14 +12,14 @@ const CORE_ASSETS = [
   './manifest.json',
   './version.json',
   './policy-version.json',
-  './manifest.json?v=2.9.2-r266',
-  './icon-192.png?v=2.9.2-r266',
-  './apple-touch-icon.png?v=2.9.2-r266',
-  './css/tokens.css?v=2.9.2-r266',
-  './css/base.css?v=2.9.2-r266',
-  './css/components.css?v=2.9.2-r266',
-  './css/layout.css?v=2.9.2-r266',
-  './app-runtime.js?v=2.9.2-r266'
+  './manifest.json?v=2.9.2-r267',
+  './icon-192.png?v=2.9.2-r267',
+  './apple-touch-icon.png?v=2.9.2-r267',
+  './css/tokens.css?v=2.9.2-r267',
+  './css/base.css?v=2.9.2-r267',
+  './css/components.css?v=2.9.2-r267',
+  './css/layout.css?v=2.9.2-r267',
+  './app-runtime.js?v=2.9.2-r267'
 ];
 
 function isMapTileHostname(hostname = '') {
@@ -99,17 +99,24 @@ self.addEventListener('fetch', event => {
   }
 
   if (req.mode === 'navigate') {
+    const navCacheKey = url.pathname.endsWith('kp-control-89.html') ? './kp-control-89.html' : './index.html';
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const navTimer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, 3500) : null;
     event.respondWith(
-      fetch(req)
+      fetch(req, ctrl ? { signal: ctrl.signal } : undefined)
         .then(res => {
+          if (navTimer) clearTimeout(navTimer);
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(STATIC_CACHE).then(c => c.put('./index.html', copy)).catch(() => {});
+            caches.open(STATIC_CACHE).then(c => c.put(navCacheKey, copy)).catch(() => {});
             return res;
           }
-          return caches.match('./index.html', { ignoreSearch: true }).then(r => r || caches.match('./') || res);
+          return caches.match(navCacheKey, { ignoreSearch: true }).then(r => r || caches.match('./index.html', { ignoreSearch: true }) || caches.match('./') || res);
         })
-        .catch(() => caches.match('./index.html', { ignoreSearch: true }).then(r => r || caches.match('./')))
+        .catch(() => {
+          if (navTimer) clearTimeout(navTimer);
+          return caches.match(navCacheKey, { ignoreSearch: true }).then(r => r || caches.match('./index.html', { ignoreSearch: true }) || caches.match('./'));
+        })
     );
     return;
   }
