@@ -32,13 +32,13 @@ function writeTextIfChanged(relPath, nextContent) {
 }
 
 // ============================================================================
-// 0. Целевые константы релиза v2.9.2 r267 и чтение единого источника VERSION
+// 0. Целевые константы релиза v2.9.2 r268 и чтение единого источника VERSION
 // ============================================================================
 const TARGET_VERSION = '2.9.2';
-const TARGET_REVISION = 'r267';
-const TARGET_BUILD_NUMBER = 267;
-const TARGET_VERSION_CODE = 293267;
-const MIGRATION_KEY = 'klev_pro_migrated_v292_r267_clean';
+const TARGET_REVISION = 'r268';
+const TARGET_BUILD_NUMBER = 268;
+const TARGET_VERSION_CODE = 293268;
+const MIGRATION_KEY = 'klev_pro_migrated_v292_r268_clean';
 const TARGET_APK_URL = 'https://raw.githubusercontent.com/antonythor/klev-pro/main/apk/klev-pro-latest.apk';
 const TARGET_APK_FALLBACK_URLS = [
   'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
@@ -49,7 +49,7 @@ let RELEASE_NOTES_DATA = {
   apkUrl: TARGET_APK_URL,
   apkFallbackUrls: TARGET_APK_FALLBACK_URLS,
   cumulativeSince250: [
-    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r267).',
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r268).',
     '',
     'Главные дополнения и новые функции начиная с версии 2.5.0:',
     '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -61,10 +61,10 @@ let RELEASE_NOTES_DATA = {
     '',
     'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
     '',
-    'Скачать актуальный установочный файл APK (v2.9.2 r267): ' + TARGET_APK_URL
+    'Скачать актуальный установочный файл APK (v2.9.2 r268): ' + TARGET_APK_URL
   ].join('\n'),
   cumulativeSince280: [
-    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r267).',
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r268).',
     '',
     'Новые функции и дополнения начиная с версии 2.8.0:',
     '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -74,16 +74,16 @@ let RELEASE_NOTES_DATA = {
     '',
     'Исправлены ошибки в работе карты, компаса, журнала уловов и синхронизации прогноза.',
     '',
-    'Скачать актуальный установочный файл APK (v2.9.2 r267): ' + TARGET_APK_URL
+    'Скачать актуальный установочный файл APK (v2.9.2 r268): ' + TARGET_APK_URL
   ].join('\n'),
   releases: [
     {
       version: '2.9.2',
-      revision: 'r267',
-      buildNumber: 267,
-      versionCode: 293267,
+      revision: 'r268',
+      buildNumber: 268,
+      versionCode: 293268,
       date: '2026-12-01',
-      title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r267)',
+      title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r268)',
       changes: [
         'Персональный список изменений: приложение показывает только те новые функции, которые вышли после вашей установленной версии и ревизии.',
         'Прямое получение обновлений: добавлена поддержка уведомлений о выходе новой сборки с быстрой загрузкой установочного файла APK.',
@@ -135,7 +135,7 @@ const V_BUILD = TARGET_BUILD_NUMBER;
 const V_CODE = TARGET_VERSION_CODE;
 const V_DISPLAY = String(VER.displayVersion || `v${V_NUM} ${V_REV}`).trim();
 const V_FULL = String(VER.fullVersion || `${V_NUM}-${V_REV}`).trim();
-const V_POLICY = String(VER.policyVersion || `2026.11.29-v${V_NUM}`).trim();
+const V_POLICY = String(VER.policyVersion || '2026.12.01-v2.9.2-rustore').trim();
 const V_APK_FILE = String(VER.apkFileName || `klev-pro-v${V_NUM}.apk`).trim();
 const V_ADMIN_APK_FILE = String(VER.adminApkFileName || `klev-pro-admin-v${V_NUM}.apk`).trim();
 const V_APK_URL = RELEASE_NOTES_DATA.apkUrl;
@@ -629,6 +629,7 @@ function patchVersionAndAndroidFiles() {
     obj.displayVersion = V_DISPLAY;
     obj.fullVersion = V_FULL;
     obj.releaseLabel = `v${V_NUM} (${V_REV})`;
+    obj.policyVersion = V_POLICY;
     obj.releaseDate = VER.releaseDate || '2026-12-01';
     obj.date = VER.date || '1 декабря 2026';
     obj.apkUrl = RELEASE_NOTES_DATA.apkUrl;
@@ -668,13 +669,14 @@ function patchVersionAndAndroidFiles() {
   const polRaw = readText('policy-version.json');
   if (polRaw) {
     const pol = JSON.parse(polRaw);
-    pol.policyVersion = V_POLICY;
+    pol.policyVersion = '2026.12.01-v2.9.2-rustore';
     pol.appVersion = V_NUM;
     pol.appRevision = V_REV;
-    pol.updatedAt = `${VER.releaseDate || '2026-11-17'}T12:00:00Z`;
-    pol.effectiveDate = `${VER.date || '17 ноября 2026'} г.`;
-    pol.title = `Политика конфиденциальности, Пользовательское соглашение и Правила обработки геоданных «Клёв ПРО 2.0» (Редакция ${V_DISPLAY})`;
-    pol.summary = `Редакция ${V_DISPLAY}: сохранность пользовательских данных при очистке кэша, единый постоянный ID рыбака на всех устройствах по логину и паролю, расчёт гидрологии и льда по данным Росгидромета (meteoinfo.ru).`;
+    pol.updatedAt = `${VER.releaseDate || '2026-12-01'}T12:00:00Z`;
+    pol.effectiveDate = '01 декабря 2026 г.';
+    pol.privacyUrl = 'https://klevpro.ru/privacy.html';
+    pol.title = `Политика конфиденциальности и обработки данных пользователей приложения «Клёв ПРО 2.0» (Редакция от 01 декабря 2026 года • ${V_DISPLAY})`;
+    pol.summary = `Редакция 2026.12.01-v2.9.2-rustore (${V_DISPLAY}): соответствие 152-ФЗ и Правилам RuStore, двухэтапное разрешение фоновой геолокации для NavService, модерация UGC (кнопки «Пожаловаться» и «Заблокировать автора», реакция до 24 ч), постоянный адрес https://klevpro.ru/privacy.html.`;
     pol.versionBranchNote = V_BRANCH_NOTE;
     writeTextIfChanged('policy-version.json', JSON.stringify(pol, null, 2) + '\n');
   }
@@ -1134,7 +1136,7 @@ function patchFrontendAndServiceWorker() {
     writeTextIfChanged('android/app/src/main/assets/www/index.html', idx);
     writeTextIfChanged('android/app/src/main/assets/www/kp-control-89.html', kp);
     if (sw) writeTextIfChanged('android/app/src/main/assets/www/sw.js', sw);
-    for (const fSync of ['VERSION', 'version.json', 'policy-version.json', 'manifest.json', 'js/core/config.js']) {
+    for (const fSync of ['VERSION', 'version.json', 'apk/apk-version.json', 'policy-version.json', 'manifest.json', 'privacy.html', 'js/core/config.js']) {
       const fTxt = readText(fSync);
       if (fTxt) writeTextIfChanged('android/app/src/main/assets/www/' + fSync, fTxt);
     }

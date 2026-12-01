@@ -2,19 +2,19 @@
  * @file circle.chat.js
  * @description Изолированная отрисовка каналов и сообщений чата (#klevFullScreenChatOverlay) с обязательным экранированием escapeHtml().
  */
-import { store } from '../../core/store.js?v=2.9.2-r266';
-import { storage } from '../../core/storage.js?v=2.9.2-r266';
-import { router } from '../../core/router.js?v=2.9.2-r266';
-import { escapeHtml } from '../../ui/components.js?v=2.9.2-r266';
-import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r266';
-import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r266';
+import { store } from '../../core/store.js?v=2.9.2-r268';
+import { storage } from '../../core/storage.js?v=2.9.2-r268';
+import { router } from '../../core/router.js?v=2.9.2-r268';
+import { escapeHtml } from '../../ui/components.js?v=2.9.2-r268';
+import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r268';
+import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r268';
 import {
   OWNER_BOUND_FISHER_ID,
   OWNER_SECONDARY_FISHER_ID,
   isAdminContourActive,
   isOwnerFisherId
-} from '../admin/admin.auth.js?v=2.9.2-r266';
-import { canUserAccessCrewItem } from './circle.ownership.js?v=2.9.2-r266';
+} from '../admin/admin.auth.js?v=2.9.2-r268';
+import { canUserAccessCrewItem } from './circle.ownership.js?v=2.9.2-r268';
 import {
   RUSSIA_REGIONS_DIRECTORY,
   CHAT_MSG_EDIT_MAX_AGE_MS,
@@ -34,8 +34,10 @@ import {
   getChatUiState,
   setChatUiState,
   getRelaySyncRuntimeRefs,
+  getBlockedFisherIds,
+  getReportedUgcIds,
   bindChatViewEvents
-} from './circle.module.js?v=2.9.2-r266';
+} from './circle.module.js?v=2.9.2-r268';
 
 /**
  * Форматирует безопасный заголовок собеседника с обязательным экранированием escapeHtml().
@@ -325,8 +327,16 @@ export function renderFullScreenChatWindowHtml(s, ident, visibleCrews, opts = {}
       title: `<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" fill="rgba(56,189,248,0.18)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> ${formatCleanPeerTitle(rawName, otherId)}`
     };
   }
+  const blockedFidsSet = new Set(typeof getBlockedFisherIds === 'function' ? getBlockedFisherIds() : []);
+  const reportedUgcSet = new Set(typeof getReportedUgcIds === 'function' ? getReportedUgcIds() : []);
   const activeMsgs = allMsgs
-    .filter(m => m && m.channelId === activeChan.channelId && !explicitlyDeletedLocalIds.has(m.id))
+    .filter(m => {
+      if (!m || m.channelId !== activeChan.channelId) return false;
+      if (explicitlyDeletedLocalIds.has(m.id) || reportedUgcSet.has(String(m.id || ''))) return false;
+      const sFid = String(m.senderId || m.authorId || m.fisherId || '').trim().toUpperCase();
+      if (sFid && blockedFidsSet.has(sFid)) return false;
+      return true;
+    })
     .sort((a, b) => (a.ts || 0) - (b.ts || 0));
   const chatWindowSlice = sliceWindowedItems('circle-chat-messages', activeMsgs, 60);
   const visibleChatMsgs = chatWindowSlice.hasMore
@@ -408,6 +418,18 @@ export function renderFullScreenChatWindowHtml(s, ident, visibleCrews, opts = {}
                 ${packTok ? `
                   <div style="margin-top:6px;padding-top:5px;border-top:1px dashed var(--border);display:flex;gap:6px;flex-wrap:wrap;">
                     <button type="button" class="btn btn-sm btn-good" data-chat-import-pack="${escapeHtml(packTok)}" style="min-height:28px;padding:2px 9px;font-size:11px;">Показать на карте</button>
+                  </div>
+                ` : ''}
+                ${!isMe ? `
+                  <div style="margin-top:6px;padding-top:5px;border-top:1px dashed var(--border);display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                    <button type="button" class="btn btn-sm klev-ugc-report-btn" data-ugc-report-id="${escapeHtml(m.id)}" data-ugc-report-type="chat_message" data-ugc-author-id="${escapeHtml(m.senderId || '')}" data-ugc-author-name="${senderDisplay}" title="Пожаловаться модератору (рассмотрение до 24 ч)" style="min-height:26px;padding:2px 8px;font-size:11px;color:var(--warn);border-color:rgba(245,158,11,0.45);">
+                      <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><line x1="4" y1="22" x2="4" y2="15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                      <span>Пожаловаться</span>
+                    </button>
+                    <button type="button" class="btn btn-sm klev-ugc-block-btn" data-ugc-block-author-id="${escapeHtml(m.senderId || '')}" data-ugc-block-author-name="${senderDisplay}" title="Заблокировать автора" style="min-height:26px;padding:2px 8px;font-size:11px;color:var(--bad);border-color:rgba(239,68,68,0.45);">
+                      <svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                      <span>Заблокировать автора</span>
+                    </button>
                   </div>
                 ` : ''}
               </div>

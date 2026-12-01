@@ -1,12 +1,12 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r266';
-import { events } from '../../core/events.js?v=2.9.2-r266';
-import { storage } from '../../core/storage.js?v=2.9.2-r266';
-import { store } from '../../core/store.js?v=2.9.2-r266';
-import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r266';
-import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r266';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r266';
-import { createPill, showToast, createSkeleton } from '../../ui/components.js?v=2.9.2-r266';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r266';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r268';
+import { events } from '../../core/events.js?v=2.9.2-r268';
+import { storage } from '../../core/storage.js?v=2.9.2-r268';
+import { store } from '../../core/store.js?v=2.9.2-r268';
+import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r268';
+import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r268';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r268';
+import { createPill, showToast, createSkeleton } from '../../ui/components.js?v=2.9.2-r268';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r268';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -1072,7 +1072,7 @@ export async function fetchWeather(lat, lon, forceNetwork = false) {
   const workerEdgeWeatherUrl = `${WORKER_WEATHER_EDGE_URL}?lat=${gLat}&lon=${gLon}`;
   const metUrl = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${gLat}&lon=${gLon}`;
   const isAndroidApkEnv = typeof window !== 'undefined' && Boolean(window.AndroidBridge);
-  const apkProxyWrap = (targetUrl) => `https://appassets.androidplatform.net/__klev_net_proxy__?url=${encodeURIComponent(targetUrl)}`;
+  const apkProxyWrap = (targetUrl) => `https://appassets.androidplatform.net/__klev_net_gateway__?url=${encodeURIComponent(targetUrl)}`;
   const networkPromise = (async () => {
   try {
     const res = await fallbackChain([

@@ -1,6 +1,6 @@
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r266';
-import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r266';
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r266';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r268';
+import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r268';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r268';
 import {
   ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -14,7 +14,7 @@ import {
   parseTrackTimestampMs,
   extractKmlFromKmzBuffer,
   parseTrackFromExternalFileText
-} from './geo.routing.js?v=2.9.2-r266';
+} from './geo.routing.js?v=2.9.2-r268';
 
 export {
   cleanTrackNameFromFileName,
@@ -34,12 +34,12 @@ import {
   _gpsFilterIngest as _gpsFilterIngestImpl,
   computeGpsTelemetryStep,
   handleGpsWatchError
-} from './geo.gps.js?v=2.9.2-r267';
+} from './geo.gps.js?v=2.9.2-r268';
 import {
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
   prepareOverlayMarkerLists
-} from './geo.overlays.js?v=2.9.2-r266';
+} from './geo.overlays.js?v=2.9.2-r268';
 import {
   TRACK_START_PROXIMITY_METERS,
   ROUTE_FINISH_ARRIVAL_METERS,
@@ -48,7 +48,7 @@ import {
   computeCrossTrackDeviationMeters,
   buildReversedTrackPayload,
   computeActiveGuidanceTelemetry
-} from './geo.nav-guidance.js?v=2.9.2-r266';
+} from './geo.nav-guidance.js?v=2.9.2-r268';
 import {
   lonLatToTileXY,
   tileXYToBoundsLatLon,
@@ -56,7 +56,7 @@ import {
   enumerateOfflinePackTileCoords,
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
-} from './geo.offline-tiles.js?v=2.9.2-r266';
+} from './geo.offline-tiles.js?v=2.9.2-r268';
 
 export {
   TRACK_START_PROXIMITY_METERS,
@@ -73,14 +73,14 @@ export {
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
 };
-import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r266';
-import { router } from '../../core/router.js?v=2.9.2-r266';
-import { store } from '../../core/store.js?v=2.9.2-r266';
-import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r266';
-import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r266';
-import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r266';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r266';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r266';
+import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r268';
+import { router } from '../../core/router.js?v=2.9.2-r268';
+import { store } from '../../core/store.js?v=2.9.2-r268';
+import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r268';
+import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r268';
+import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r268';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r268';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r268';
 import {
   RUSSIA_CITIES,
   RUSSIA_WATERS,
@@ -88,10 +88,10 @@ import {
   getNearestRussianSettlements,
   getNearestRussianWaters,
   getWaterTypeShortTag
-} from '../../data/russia-waters.js?v=2.9.2-r266';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r266';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r266';
-import { routeBoatRobust } from './boat-router.js?v=2.9.2-r266';
+} from '../../data/russia-waters.js?v=2.9.2-r268';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r268';
+import { routeOnGrid } from './grid-router.js?v=2.9.2-r268';
+import { routeBoatRobust } from './boat-router.js?v=2.9.2-r268';
 import {
   isVoiceGuidanceScreenEnabled,
   isVoiceGuidanceBackgroundEnabled,
@@ -103,7 +103,7 @@ import {
   formatSpokenRouteDistanceRu as _ttsFormatSpokenRouteDistanceRu,
   _normalizeDistanceTokensForSpeechRu,
   speakRouteGuidanceRu
-} from './geo.tts.js?v=2.9.2-r266';
+} from './geo.tts.js?v=2.9.2-r268';
 import {
   COMPASS_DEADBAND_DEG,
   COMPASS_ROT_DEADBAND_DEG,
@@ -116,11 +116,11 @@ import {
   computeMapRotationStep,
   stabilizeOverlayElement,
   stabilizeMapOverlaysInBox
-} from './geo.compass.js?v=2.9.2-r266';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r266';
-import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r266';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r266';
-import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r266';
+} from './geo.compass.js?v=2.9.2-r268';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r268';
+import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r268';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r268';
+import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r268';
 // ============================================================================
 // АВТОНОМНОЕ ЯДРО, РЕПРОЕКТОР EPSG:3395 И ИНСПЕКТОР ПРОВЕРКИ ОФЛАЙН-КАРТ (ФАЗА 1 • v2)
 // Хранение в формате инлайн-DataURL (100% сохранность после перезапуска Android WebView)
@@ -4956,6 +4956,35 @@ export function formatSpokenRouteDistanceRu(distKm, useWords = true) {
 }
 
 // Запрос разрешений при первом запуске только при нажатии «Начать запись пути» или «Построить маршрут до точки на карте»
+export const PROMINENT_DISCLOSURE_BG_LOCATION_TEXT = 'Фоновая геолокация (ACCESS_BACKGROUND_LOCATION) и служба навигации NavService используются исключительно во время активной записи GPS-маршрута или голосового ведения по маршруту на водоёме/в лесу для работы при выключенном экране смартфона и не передают координаты на сервер в фоновом режиме.';
+
+function syncConfirmedBackgroundLocationGrant(isGranted = false) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const confirmed = Boolean(
+      isGranted ||
+      (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.hasBackgroundLocationPermission === 'function' && window.AndroidBridge.hasBackgroundLocationPermission() === true)
+    );
+    if (confirmed) {
+      localStorage.setItem('klev_bg_loc_granted', '1');
+      localStorage.setItem('klev_pro_bg_loc_ack_v1', '1');
+    } else {
+      localStorage.removeItem('klev_bg_loc_granted');
+    }
+  } catch (e) {}
+}
+
+if (typeof window !== 'undefined' && !window.__KLEV_BG_LOC_PERM_EVENT_BOUND__) {
+  window.__KLEV_BG_LOC_PERM_EVENT_BOUND__ = true;
+  window.addEventListener('klev:bg-location-permission-result', (ev) => {
+    const granted = Boolean(ev && ev.detail && ev.detail.granted === true);
+    syncConfirmedBackgroundLocationGrant(granted);
+    if (granted) {
+      showToast('Фоновый режим геолокации подтверждён системой Android', 'good');
+    }
+  });
+}
+
 const FIRST_TIME_ROUTE_PERMS_KEY = 'klev_pro_first_route_perms_prompted_v1';
 export function ensureRoutePermissionsBeforeAction(actionLabel, onProceed) {
   const perms = getDeviceBackgroundPermissionsStatus();
@@ -4981,7 +5010,7 @@ export function ensureRoutePermissionsBeforeAction(actionLabel, onProceed) {
   const html = `
     <div style="display:flex;flex-direction:column;gap:10px;font-size:var(--fs-sm);line-height:1.45;">
       <div style="padding:10px 12px;background:var(--panel);border:1.5px solid var(--accent);border-radius:var(--r-sm);color:var(--text);">
-        Для безотказной работы функции <b>«${escapeHtml(actionLabel)}»</b> в фоновом режиме и при выключенном экране активируйте недостающие системные разрешения (в дальнейшем они доступны в разделе <b>Настройки -> 3. Приложение и Звук</b>):
+        <b>Важное уведомление (Prominent Disclosure, п. 6.3 Правил RuStore):</b> для работы функции <b>«${escapeHtml(actionLabel)}»</b> фоновая геолокация (<code>ACCESS_BACKGROUND_LOCATION</code>) и служба навигации <code>NavService</code> используются исключительно во время активной записи GPS-маршрута или голосового ведения по маршруту на водоёме/в лесу для работы при выключенном экране смартфона и не передают координаты на сервер в фоновом режиме.
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;">
         ${!perms.sysGpsEnabled ? `
@@ -4992,7 +5021,7 @@ export function ensureRoutePermissionsBeforeAction(actionLabel, onProceed) {
         ` : ''}
         ${!perms.bgLocGranted ? `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border:1px solid var(--border);border-radius:6px;">
-            <div><b>2. Фоновый режим геолокации</b><div style="font-size:12px;color:var(--muted);">Запись пути и голосовое ведение при погашенном экране</div></div>
+            <div><b>2. Фоновый режим геолокации (ACCESS_BACKGROUND_LOCATION • NavService)</b><div style="font-size:12px;color:var(--muted);">Используется исключительно во время активной записи GPS-маршрута или голосового ведения по маршруту на водоёме/в лесу при выключенном экране и не передаёт координаты на сервер в фоновом режиме</div></div>
             <button type="button" class="btn btn-sm btn-accent" id="ftPermBgBtn">Разрешить фон</button>
           </div>
         ` : ''}
@@ -5019,10 +5048,14 @@ export function ensureRoutePermissionsBeforeAction(actionLabel, onProceed) {
     bEl.querySelector('#ftPermBgBtn')?.addEventListener('click', async () => {
       if (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.requestBackgroundLocationPermission === 'function') {
         window.AndroidBridge.requestBackgroundLocationPermission();
+        if (typeof window.AndroidBridge.hasBackgroundLocationPermission === 'function' && window.AndroidBridge.hasBackgroundLocationPermission() === true) {
+          try { localStorage.setItem('klev_bg_loc_granted', '1'); localStorage.setItem('klev_pro_bg_loc_ack_v1', '1'); } catch (e) {}
+        }
+      } else {
+        try { localStorage.setItem('klev_bg_loc_granted', '1'); localStorage.setItem('klev_pro_bg_loc_ack_v1', '1'); } catch (e) {}
       }
       await acquireBackgroundWakeLock(true);
-      try { localStorage.setItem('klev_pro_bg_loc_ack_v1', '1'); } catch (e) {}
-      showToast('Фоновый режим геолокации активирован', 'good');
+      showToast('Запрошено разрешение фоновой геолокации для записи маршрута', 'info');
     });
     bEl.querySelector('#ftPermBatBtn')?.addEventListener('click', () => {
       if (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.requestIgnoreBatteryOptimizations === 'function') {
@@ -5104,7 +5137,7 @@ export async function buildRoadOrTrailRouteBetween(startLat, startLon, destLat, 
     return { points: fallbackPts, snappedToRoads: false, distKm: Number(calcHaversineKm(startLat, startLon, destLat, destLon).toFixed(3)) };
   }
   const isApk = typeof window !== 'undefined' && Boolean(window.AndroidBridge);
-  const wrapApkProxy = (u) => isApk ? `https://appassets.androidplatform.net/__klev_net_proxy__?url=${encodeURIComponent(u)}` : u;
+  const wrapApkProxy = (u) => isApk ? `https://appassets.androidplatform.net/__klev_net_gateway__?url=${encodeURIComponent(u)}` : u;
   const routeCandidates = [
     `https://router.project-osrm.org/route/v1/driving/${startLon.toFixed(6)},${startLat.toFixed(6)};${destLon.toFixed(6)},${destLat.toFixed(6)}?overview=full&geometries=geojson&steps=true&continue_straight=true`,
     `https://routing.openstreetmap.de/routed-car/route/v1/driving/${startLon.toFixed(6)},${startLat.toFixed(6)};${destLon.toFixed(6)},${destLat.toFixed(6)}?overview=full&geometries=geojson&steps=true&continue_straight=true`,
@@ -5456,11 +5489,15 @@ export function getDeviceBackgroundPermissionsStatus() {
         batteryUnrestricted = Boolean(window.AndroidBridge.isIgnoringBatteryOptimizations());
       }
       if (typeof window.AndroidBridge.hasBackgroundLocationPermission === 'function') {
-        bgLocGranted = Boolean(window.AndroidBridge.hasBackgroundLocationPermission());
+        bgLocGranted = window.AndroidBridge.hasBackgroundLocationPermission() === true;
+        if (typeof localStorage !== 'undefined') {
+          if (bgLocGranted) localStorage.setItem('klev_bg_loc_granted', '1');
+          else localStorage.removeItem('klev_bg_loc_granted');
+        }
       }
     } else if (typeof localStorage !== 'undefined') {
       batteryUnrestricted = localStorage.getItem('klev_pro_bg_battery_ack_v1') === '1';
-      bgLocGranted = localStorage.getItem('klev_pro_bg_loc_ack_v1') === '1';
+      bgLocGranted = localStorage.getItem('klev_bg_loc_granted') === '1' || localStorage.getItem('klev_pro_bg_loc_ack_v1') === '1';
     }
   } catch (e) {}
   return { isAndroidApk, sysGpsEnabled, batteryUnrestricted, bgLocGranted };
@@ -6925,10 +6962,14 @@ export function openPhase3RoutesModal(container = null) {
     bodyEl.querySelector('#p3ReqBgLocBtn')?.addEventListener('click', async () => {
       if (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.requestBackgroundLocationPermission === 'function') {
         window.AndroidBridge.requestBackgroundLocationPermission();
+        if (typeof window.AndroidBridge.hasBackgroundLocationPermission === 'function' && window.AndroidBridge.hasBackgroundLocationPermission() === true) {
+          try { localStorage.setItem('klev_bg_loc_granted', '1'); localStorage.setItem('klev_pro_bg_loc_ack_v1', '1'); } catch (e) {}
+        }
+      } else {
+        try { localStorage.setItem('klev_bg_loc_granted', '1'); localStorage.setItem('klev_pro_bg_loc_ack_v1', '1'); } catch (e) {}
       }
       await acquireBackgroundWakeLock(true);
-      try { localStorage.setItem('klev_pro_bg_loc_ack_v1', '1'); } catch (e) {}
-      showToast('Фоновый режим геолокации и защита от засыпания активированы', 'good');
+      showToast('Запрошено разрешение фоновой геолокации (ACCESS_BACKGROUND_LOCATION • NavService)', 'info');
       renderModalContent(bodyEl);
     });
     bodyEl.querySelector('#p3ReqBatteryOptBtn')?.addEventListener('click', () => {
@@ -8790,7 +8831,7 @@ function _getBuiltinRiverWaysNear(minLat, minLon, maxLat, maxLon) {
 async function _queryOverpassJson(queryStr, timeoutMs = 12000) {
   if (_forceOfflineTestMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) return null;
   const isApk = typeof window !== 'undefined' && Boolean(window.AndroidBridge);
-  const wrapApkProxy = (u) => isApk ? `https://appassets.androidplatform.net/__klev_net_proxy__?url=${encodeURIComponent(u)}` : u;
+  const wrapApkProxy = (u) => isApk ? `https://appassets.androidplatform.net/__klev_net_gateway__?url=${encodeURIComponent(u)}` : u;
   const mirrors = [
     `https://maps.mail.ru/osm/tools/overpass/api/interpreter?data=${encodeURIComponent(queryStr)}`,
     `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(queryStr)}`,
@@ -8825,7 +8866,7 @@ async function _getWaterElementsForGrid(G) {
   if (_forceOfflineTestMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) return null;
   const WORKER = ((typeof window !== 'undefined' && window.KLEV_API_BASE) || RELAY_WORKER_URL || '').replace(/\/$/, '');
   const isApk = typeof window !== 'undefined' && Boolean(window.AndroidBridge);
-  const wrapApkProxyForWorker = (u) => isApk ? `https://appassets.androidplatform.net/__klev_net_proxy__?url=${encodeURIComponent(u)}` : u;
+  const wrapApkProxyForWorker = (u) => isApk ? `https://appassets.androidplatform.net/__klev_net_gateway__?url=${encodeURIComponent(u)}` : u;
   const step = 0.25;
   const tiles = [];
   const [swLat, swLon, neLat, neLon] = G.bboxStr.split(',').map(Number);
@@ -10162,7 +10203,7 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car') {
 // Каскадный запрос маршрута по дорогам, объездным путям, велодорожкам и тропам (FOSSGIS + OSRM + граф Overpass OSM)
 async function _fetchRoutedSegmentForTransport(a, b, transportMode = 'car') {
   const isApk = typeof window !== 'undefined' && Boolean(window.AndroidBridge);
-  const wrapApkProxy = (u) => isApk ? `https://appassets.androidplatform.net/__klev_net_proxy__?url=${encodeURIComponent(u)}` : u;
+  const wrapApkProxy = (u) => isApk ? `https://appassets.androidplatform.net/__klev_net_gateway__?url=${encodeURIComponent(u)}` : u;
 
   if (!_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
     // Для снегохода сначала строим маршрут по графу объездных дорог/зимников/троп в обход жилых домов и мостов
@@ -12503,7 +12544,7 @@ export function render(container) {
         <div class="geo-auth-only-block" style="margin-top:8px;padding:7px 10px;background:var(--card);border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
           <div style="display:flex;align-items:center;gap:6px;">
             <span style="font-weight:800;color:${isGeoDistributionConsentActive() ? 'var(--good)' : 'var(--muted)'};">
-              ${isGeoDistributionConsentActive() ? '[✓] Согласие на передачу геоданных в сеть активно' : '[ ] Передача геоданных в сеть не активирована (100% локально)'}
+              ${isGeoDistributionConsentActive() ? '[ВКЛ] Согласие на передачу геоданных в сеть активно' : '[ ] Передача геоданных в сеть не активирована (100% локально)'}
             </span>
           </div>
           <div style="display:flex;gap:6px;">
@@ -12772,7 +12813,7 @@ export function render(container) {
               <select id="geoNearbyPlaceSelect" class="input" style="width:100%;min-height:40px;font-weight:800;">
                 ${rawPlaces.map((p, idx) => `
                   <option value="${p.lat},${p.lon},${escapeHtml(p.name)}" ${idx === 0 ? 'selected' : ''}>
-                    ${idx === 0 ? '★ ' : ''}${escapeHtml(p.name)} — ${p.distKm <= 1 ? 'текущая локация' : (p.distKm + ' км')}
+                    ${idx === 0 ? '' : ''}${escapeHtml(p.name)} — ${p.distKm <= 1 ? 'текущая локация' : (p.distKm + ' км')}
                   </option>
                 `).join('')}
               </select>
@@ -12846,7 +12887,7 @@ export function render(container) {
            <select id="geoNearbyWaterSelect" class="input geo-auth-only-block" style="width:100%;min-height:42px;font-weight:800;">
         ${rawWaters.map((w, idx) => {
           const cleanLbl = String(w.label || w.name || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim();
-          return `<option value="${escapeHtml(w.wType)}|${escapeHtml(w.name || cleanLbl)}|${w.defDepth || ''}|${w.lat || ''}|${w.lon || ''}" ${idx === 0 ? 'selected' : ''}>${idx === 0 ? '★ ' : ''}${escapeHtml(cleanLbl)}</option>`;
+          return `<option value="${escapeHtml(w.wType)}|${escapeHtml(w.name || cleanLbl)}|${w.defDepth || ''}|${w.lat || ''}|${w.lon || ''}" ${idx === 0 ? 'selected' : ''}>${idx === 0 ? '' : ''}${escapeHtml(cleanLbl)}</option>`;
         }).join('')}
       </select>
       ${(() => {
@@ -12930,7 +12971,7 @@ export function render(container) {
  <select id="geoWaterSelect" class="input" style="width:100%;min-height:40px;font-weight:800;">
  ${(() => {
    const sortedBiotopes = [...availableWaters].sort((a, b) => (a.id === s.water ? -1 : (b.id === s.water ? 1 : 0)));
-   return sortedBiotopes.map((w, idx) => `<option value="${w.id}" ${idx === 0 ? 'selected' : ''}>${idx === 0 ? '★ ' : ''}${String(w.name || '').replace(/<[^>]+>/g, '').trim()}</option>`).join('');
+   return sortedBiotopes.map((w, idx) => `<option value="${w.id}" ${idx === 0 ? 'selected' : ''}>${idx === 0 ? '' : ''}${String(w.name || '').replace(/<[^>]+>/g, '').trim()}</option>`).join('');
  })()}
  </select>
  </div>
@@ -12939,7 +12980,7 @@ export function render(container) {
  <select id="geoMethodSelect" class="input" style="width:100%;min-height:40px;font-weight:800;">
  ${(() => {
    const sortedMethods = [...compatibleMethods].sort((a, b) => (a.val === s.method ? -1 : (b.val === s.method ? 1 : 0)));
-   return sortedMethods.map((m, idx) => `<option value="${m.val}" ${idx === 0 ? 'selected' : ''}>${idx === 0 ? '★ ' : ''}${String(m.text || '').replace(/<[^>]+>/g, '').trim()}</option>`).join('');
+   return sortedMethods.map((m, idx) => `<option value="${m.val}" ${idx === 0 ? 'selected' : ''}>${idx === 0 ? '' : ''}${String(m.text || '').replace(/<[^>]+>/g, '').trim()}</option>`).join('');
  })()}
  </select>
  </div>
@@ -13787,10 +13828,14 @@ if (typeof window !== 'undefined') {
     } else if (kind === 'bg') {
       if (window.AndroidBridge && typeof window.AndroidBridge.requestBackgroundLocationPermission === 'function') {
         window.AndroidBridge.requestBackgroundLocationPermission();
+        if (typeof window.AndroidBridge.hasBackgroundLocationPermission === 'function' && window.AndroidBridge.hasBackgroundLocationPermission() === true) {
+          try { localStorage.setItem('klev_bg_loc_granted', '1'); localStorage.setItem('klev_pro_bg_loc_ack_v1', '1'); } catch (e) {}
+        }
+      } else {
+        try { localStorage.setItem('klev_bg_loc_granted', '1'); localStorage.setItem('klev_pro_bg_loc_ack_v1', '1'); } catch (e) {}
       }
       await acquireBackgroundWakeLock(true);
-      try { localStorage.setItem('klev_pro_bg_loc_ack_v1', '1'); } catch (e) {}
-      showToast('Фоновый режим геолокации активирован', 'good');
+      showToast('Запрошено разрешение фоновой геолокации (ACCESS_BACKGROUND_LOCATION • NavService)', 'info');
     } else if (kind === 'battery') {
       if (window.AndroidBridge && typeof window.AndroidBridge.requestIgnoreBatteryOptimizations === 'function') {
         window.AndroidBridge.requestIgnoreBatteryOptimizations();

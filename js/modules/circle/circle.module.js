@@ -9,7 +9,7 @@
  * - Выделенная вкладка « Чаты» на нижней панели навигации + отправка карточки улова прямо в чат.
  * - Закрытый режим Супер-Админа (только для Владельца + управляемая База Администраторов с синхронизацией).
  */
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r266';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r268';
 import {
   TEMP_GUEST_FISHER_ID_RE,
   PERM_FISHER_ID_RE,
@@ -19,13 +19,13 @@ import {
   isOwnerOrAdminProfile,
   buildAuthHeadersForProfile,
   sanitizePersistedSessionProfile
-} from '../../core/auth.session.js?v=2.9.2-r266';
+} from '../../core/auth.session.js?v=2.9.2-r268';
 import {
   isCircleItemMine as _ownershipIsCircleItemMine,
   isCircleItemHidden,
   canUserAccessCrewItem,
   filterCircleItemsByOwnership
-} from './circle.ownership.js?v=2.9.2-r266';
+} from './circle.ownership.js?v=2.9.2-r268';
 import {
   DB_GATEWAY_CATALOG,
   getCustomDbRelayBridgeUrl,
@@ -40,23 +40,23 @@ import {
   pullRelayPackets,
   runAdminGatewayDatabaseDiagnostics,
   syncNearbyCirclePointsFromServer
-} from './circle.api.js?v=2.9.2-r266';
+} from './circle.api.js?v=2.9.2-r268';
 import {
   formatCleanPeerTitle,
   renderChatsSubView,
   renderFullScreenChatWindowHtml,
   mountFullScreenChatOverlayPortal,
   renderChatsSection as _renderChatsSectionImpl
-} from './circle.chat.js?v=2.9.2-r266';
-import { store } from '../../core/store.js?v=2.9.2-r266';
-import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r266';
-import { router } from '../../core/router.js?v=2.9.2-r266';
-import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r266';
-import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r266';
-import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r266';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r266';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r266';
-import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r266';
+} from './circle.chat.js?v=2.9.2-r268';
+import { store } from '../../core/store.js?v=2.9.2-r268';
+import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r268';
+import { router } from '../../core/router.js?v=2.9.2-r268';
+import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r268';
+import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r268';
+import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r268';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r268';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r268';
+import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r268';
 import {
   RELAY_WORKER_URL,
   buildShareUrls,
@@ -69,7 +69,7 @@ import {
   syncToTelegramCloud,
   readFromTelegramCloud,
   triggerHaptic
-} from '../../core/telegram.js?v=2.9.2-r266';
+} from '../../core/telegram.js?v=2.9.2-r268';
 import {
   OWNER_BOUND_LOGIN,
   OWNER_BOUND_PIN_HASH,
@@ -87,10 +87,159 @@ import {
   getServerAdminSessionToken,
   setServerAdminSessionToken,
   setAdminAuthRequired
-} from '../admin/admin.auth.js?v=2.9.2-r266';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r266';
-import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r266';
+} from '../admin/admin.auth.js?v=2.9.2-r268';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r268';
+import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r268';
 export const CREW_TTL_MS = 72 * 60 * 60 * 1000;
+
+// ── Механизмы модерации UGC по п. 3.5 Правил RuStore (Пожаловаться / Заблокировать автора, SLA 24 ч) ──
+export const BLOCKED_FISHER_IDS_STORAGE_KEY = 'klev_blocked_fisher_ids_v1';
+export const REPORTED_UGC_IDS_STORAGE_KEY = 'klev_reported_ugc_ids_v1';
+
+export function getBlockedFisherIds() {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(BLOCKED_FISHER_IDS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.map(x => String(x || '').trim().toUpperCase()).filter(Boolean)
+      : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+export function getReportedUgcIds() {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(REPORTED_UGC_IDS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.map(x => String(x || '').trim()).filter(Boolean)
+      : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+export function blockFisherAuthor(authorId = '', authorName = '') {
+  const cleanId = String(authorId || '').trim().toUpperCase();
+  if (!cleanId) return false;
+  try {
+    const cur = new Set(getBlockedFisherIds());
+    cur.add(cleanId);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(BLOCKED_FISHER_IDS_STORAGE_KEY, JSON.stringify(Array.from(cur)));
+    }
+  } catch (e) {}
+  try {
+    const s = store.getState();
+    const filteredCircle = (s.circleItems || []).filter(it => {
+      const fid = String(it?.fid || it?.authorId || it?.fisherId || '').trim().toUpperCase();
+      return fid !== cleanId;
+    });
+    commitCircleItems(filteredCircle, 'ugc_block_author');
+    const secCir = typeof document !== 'undefined' ? document.getElementById('secCircle') : null;
+    if (secCir) render(secCir);
+    const secChats = typeof document !== 'undefined' ? document.getElementById('secChats') : null;
+    if (secChats || isFullScreenChatOpen) renderChatsSection(secChats);
+  } catch (e) {}
+  const dispName = String(authorName || cleanId).replace(/<[^>]+>/g, '').trim() || cleanId;
+  showToast(`Автор ${dispName} заблокирован. Его публикации и сообщения скрыты.`, 'info');
+  return true;
+}
+
+export function unblockAllFisherAuthors() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(BLOCKED_FISHER_IDS_STORAGE_KEY);
+      localStorage.removeItem(REPORTED_UGC_IDS_STORAGE_KEY);
+    }
+  } catch (e) {}
+  showToast('Список заблокированных авторов и скрытых публикаций очищен.', 'good');
+  try {
+    const secCir = typeof document !== 'undefined' ? document.getElementById('secCircle') : null;
+    if (secCir) render(secCir);
+    const secChats = typeof document !== 'undefined' ? document.getElementById('secChats') : null;
+    if (secChats || isFullScreenChatOpen) renderChatsSection(secChats);
+  } catch (e) {}
+  return true;
+}
+
+export async function reportCircleUgcContent({ targetType = 'circle', targetId = '', authorId = '', authorName = '', reason = 'Нарушение правил сообщества (п. 3.5 Правил RuStore)' } = {}) {
+  const cleanTargetId = String(targetId || '').trim();
+  const cleanAuthorId = String(authorId || '').trim().toUpperCase();
+  if (cleanTargetId) {
+    try {
+      const repSet = new Set(getReportedUgcIds());
+      repSet.add(cleanTargetId);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(REPORTED_UGC_IDS_STORAGE_KEY, JSON.stringify(Array.from(repSet)));
+      }
+      _explicitlyDeletedLocalIds.add(cleanTargetId);
+      _persistRelaySyncState();
+    } catch (e) {}
+  }
+  try {
+    const s = store.getState();
+    if (cleanTargetId) {
+      store.dispatch({ type: 'HIDE_CIRCLE_ITEM', payload: cleanTargetId });
+      const nextCircle = (s.circleItems || []).filter(it => it && String(it.id) !== cleanTargetId);
+      commitCircleItems(nextCircle, 'ugc_report');
+    }
+    const secCir = typeof document !== 'undefined' ? document.getElementById('secCircle') : null;
+    if (secCir) render(secCir);
+    const secChats = typeof document !== 'undefined' ? document.getElementById('secChats') : null;
+    if (secChats || isFullScreenChatOpen) renderChatsSection(secChats);
+  } catch (e) {}
+  showToast('Жалоба отправлена модератору (рассмотрение до 24 ч). Контент скрыт.', 'info');
+  try {
+    const ident = getCurrentFisherIdentity();
+    await workerFetch('/api/circle/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({
+        targetType: String(targetType || 'circle'),
+        targetId: cleanTargetId,
+        authorId: cleanAuthorId,
+        authorName: String(authorName || '').slice(0, 64),
+        reporterId: ident?.fisherId || 'anon',
+        reason: String(reason || 'Нарушение правил сообщества (п. 3.5 Правил RuStore)').slice(0, 240)
+      })
+    }, 4500, 1);
+  } catch (e) {}
+  return { ok: true, status: 'reported', reviewSlaHours: 24 };
+}
+
+function bindGlobalUgcModerationDelegation() {
+  if (typeof document === 'undefined' || window.__KLEV_UGC_MODERATION_DELEGATED__) return;
+  window.__KLEV_UGC_MODERATION_DELEGATED__ = true;
+  document.addEventListener('click', (e) => {
+    const repBtn = e.target && typeof e.target.closest === 'function' ? e.target.closest('.klev-ugc-report-btn, [data-ugc-report-id]') : null;
+    if (repBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const targetId = repBtn.getAttribute('data-ugc-report-id') || '';
+      const targetType = repBtn.getAttribute('data-ugc-report-type') || 'circle';
+      const authorId = repBtn.getAttribute('data-ugc-author-id') || '';
+      const authorName = repBtn.getAttribute('data-ugc-author-name') || '';
+      reportCircleUgcContent({ targetType, targetId, authorId, authorName });
+      return;
+    }
+    const blkBtn = e.target && typeof e.target.closest === 'function' ? e.target.closest('.klev-ugc-block-btn, [data-ugc-block-author-id]') : null;
+    if (blkBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const authorId = blkBtn.getAttribute('data-ugc-block-author-id') || '';
+      const authorName = blkBtn.getAttribute('data-ugc-block-author-name') || '';
+      blockFisherAuthor(authorId, authorName);
+    }
+  });
+}
+bindGlobalUgcModerationDelegation();
+
 /**
  * Вычисляет точное время окончания действия ссылки на длинную экспедицию:
  * 00:01 следующего за последним днём дня (в локальном времени).
@@ -3130,8 +3279,14 @@ export function createSharePackFromContext(mode = 'circle', customNote = '', ove
 }
 export function purgeExpiredCircleItems(items = []) {
   const now = Date.now();
+  const blockedFidsSet = new Set(getBlockedFisherIds());
+  const reportedIdsSet = new Set(getReportedUgcIds());
   const valid = (Array.isArray(items) ? items : []).filter(item => {
     if (!item) return false;
+    const itemId = String(item.id || '').trim();
+    if (itemId && reportedIdsSet.has(itemId)) return false;
+    const itemAuthorId = String(item.fid || item.authorId || item.fisherId || '').trim().toUpperCase();
+    if (itemAuthorId && blockedFidsSet.has(itemAuthorId)) return false;
     // Сигналы SOS истекают через 72 часа, а точки Экипажей и Экспедиций (item.t === 'crew' && !item.sos) сохраняются у пользователей НАВСЕГДА!
     if (item.t === 'crew' && item.sos && Number.isFinite(item.ea) && item.ea < now) {
       return false;
@@ -5100,7 +5255,7 @@ export function openAuthAndBackupModal(onBackToHub = null) {
         <div class="card" style="background:var(--card);padding:10px 12px;border:1px solid ${isGeoDistributionConsentActive() ? 'var(--good)' : 'var(--border)'};display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <div style="font-size:var(--fs-xs);font-weight:800;color:${isGeoDistributionConsentActive() ? 'var(--good)' : 'var(--accent)'};">
-              ${isGeoDistributionConsentActive() ? '[✓] Согласие на передачу геолокации в сеть активно' : '[ ] Согласие на передачу геолокации в сеть не выдано'}
+              ${isGeoDistributionConsentActive() ? '[ВКЛ] Согласие на передачу геолокации в сеть активно' : '[ ] Согласие на передачу геолокации в сеть не выдано'}
             </div>
             <span class="pill ${isGeoDistributionConsentActive() ? 'pill-good' : 'pill-neutral'}" style="font-size:11.5px;">152-ФЗ ст. 10.1</span>
           </div>
@@ -5561,7 +5716,7 @@ function renderCompactCircleRow(item, s, ident, now) {
             ${item.t !== 'workshop' ? `<button type="button" class="btn btn-sm btn-accent" data-goto-circle="${escapeHtml(item.id)}" style="padding:4px 10px;font-size:11.5px;">Показать на карте</button><button type="button" class="btn btn-sm btn-good" data-route-circle="${escapeHtml(item.id)}" style="padding:4px 10px;font-size:11.5px;">Маршрут до точки</button>` : ''}
             ${canApplyRig ? `<button type="button" class="btn btn-sm btn-good" data-apply-workshop="${escapeHtml(item.id)}" style="padding:4px 10px;font-size:11.5px;">Применить снасть</button>` : ''}
             ${cKey ? `<button type="button" class="btn btn-sm btn-good" data-open-crew-chat="${escapeHtml(cKey)}" style="padding:4px 10px;font-size:11.5px;">Чат экипажа (${escapeHtml(cKey)})</button>` : (!mine ? `<button type="button" class="btn btn-sm" data-open-dm="${escapeHtml(itemFid)}" data-open-dm-name="${authorDisplay}" style="padding:4px 10px;font-size:11.5px;">Написать в ЛС</button>` : '')}
-            ${(mine || (ident.isOwner && isAdminContourActive())) ? `<button type="button" class="btn btn-sm" data-del-my-circle="${escapeHtml(item.id)}" style="padding:4px 10px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.4);">Удалить</button>` : ''}
+            ${(mine || (ident.isOwner && isAdminContourActive())) ? `<button type="button" class="btn btn-sm" data-del-my-circle="${escapeHtml(item.id)}" style="padding:4px 10px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.4);">Удалить</button>` : `<button type="button" class="btn btn-sm klev-ugc-report-btn" data-ugc-report-id="${escapeHtml(item.id)}" data-ugc-report-type="${escapeHtml(item.t || 'circle')}" data-ugc-author-id="${escapeHtml(itemFid)}" data-ugc-author-name="${authorDisplay}" style="padding:4px 10px;font-size:11.5px;color:var(--warn);border-color:rgba(245,158,11,0.45);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><line x1="4" y1="22" x2="4" y2="15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Пожаловаться</button><button type="button" class="btn btn-sm klev-ugc-block-btn" data-ugc-block-author-id="${escapeHtml(itemFid)}" data-ugc-block-author-name="${authorDisplay}" style="padding:4px 10px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.45);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Заблокировать автора</button>`}
           </div>
         </div>
       ` : ''}
@@ -5760,7 +5915,7 @@ export function render(container) {
                   </div>
                   <div style="display:flex;gap:5px;align-items:center;">
                     <button type="button" class="btn btn-sm btn-accent" data-goto-saved-spot="${escapeHtml(sp.id)}" style="min-height:32px;padding:4px 10px;font-size:11.5px;">На карту</button>
-                    <button type="button" class="btn btn-sm" data-del-saved-spot="${escapeHtml(sp.id)}" title="Удалить личную точку" style="min-height:32px;padding:4px 8px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.4);">✕</button>
+                    <button type="button" class="btn btn-sm" data-del-saved-spot="${escapeHtml(sp.id)}" title="Удалить личную точку" style="min-height:32px;padding:4px 8px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.4);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
                   </div>
                 </div>
               `;
@@ -9271,6 +9426,11 @@ export const circleModule = {
   verifyBetaTesterStatusFromCloud,
   pushBetaRegistryToCloudRelay,
   playNotificationPing,
+  getBlockedFisherIds,
+  getReportedUgcIds,
+  blockFisherAuthor,
+  unblockAllFisherAuthors,
+  reportCircleUgcContent,
   renderChatsSection,
   renderAdminSection,
   init,

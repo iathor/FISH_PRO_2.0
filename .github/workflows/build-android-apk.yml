@@ -66,7 +66,7 @@ jobs:
           if [ -f "icon-admin-512.png" ]; then cp -f "icon-admin-512.png" /tmp/icon-admin-512.png; fi
           if [ -f "js/dist/app-user.bundle.js" ]; then cp -f "js/dist/app-user.bundle.js" /tmp/app-user.bundle.js; fi
           if [ -f "js/dist/app-admin.bundle.js" ]; then cp -f "js/dist/app-admin.bundle.js" /tmp/app-admin.bundle.js; fi
-          for f in index.html kp-control-89.html app-runtime.js VERSION policy-version.json manifest.json version.json icon.svg icon-192.png icon-512.png icon-admin-192.png icon-admin-512.png apple-touch-icon.png sw.js css js assets; do
+          for f in index.html privacy.html kp-control-89.html app-runtime.js VERSION policy-version.json manifest.json version.json icon.svg icon-192.png icon-512.png icon-admin-192.png icon-admin-512.png apple-touch-icon.png sw.js css js assets; do
             if [ -e "$f" ]; then
               cp -r "$f" "$PROJ_DIR/app/src/main/assets/www/"
             fi
@@ -200,6 +200,12 @@ jobs:
           cp -f "$SRC_APK" /tmp/klev-apk-dist/klev-pro-v2.5.6.apk
           ls -lh /tmp/klev-apk-dist/klev-pro-v2.5.6.apk
 
+          # Сборка отдельного пакета для RuStore (IS_RUSTORE_BUILD=true, без стороннего самообновления .APK)
+          /tmp/gradle-8.7/bin/gradle assembleRelease -PrustoreBuild=true --no-daemon --console=plain || ./gradlew assembleRelease -PrustoreBuild=true --no-daemon
+          RUSTORE_SRC_APK=$(ls -t "$REL_DIR"/*.apk | head -n 1)
+          cp -f "$RUSTORE_SRC_APK" /tmp/klev-apk-dist/klev-pro-rustore.apk
+          ls -lh /tmp/klev-apk-dist/klev-pro-rustore.apk
+
       - name: Build Signed Owner Admin APK (klev-pro-admin-v2.5.6.apk — Isolated Separate Admin Contour)
         working-directory: ${{ steps.locate.outputs.proj_dir }}
         run: |
@@ -265,6 +271,9 @@ jobs:
             cp -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" apk/klev-pro-v2.9.2.apk
             cp -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" apk/klev-pro-latest.apk
           fi
+          if [ -f "/tmp/klev-apk-dist/klev-pro-rustore.apk" ]; then
+            cp -f "/tmp/klev-apk-dist/klev-pro-rustore.apk" apk/klev-pro-rustore.apk
+          fi
           if [ -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" ]; then
             cp -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" apk/klev-pro-admin-v2.9.2.apk
             cp -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" apk/klev-pro-admin-latest.apk
@@ -279,7 +288,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "chore(release): publish v2.9.2-r267 web & signed apks"
+            git commit -m "chore(release): publish v2.9.2-r268 web & signed apks"
             git pull --rebase origin "${GITHUB_REF_NAME:-main}" || true
             git push origin HEAD:"${GITHUB_REF_NAME:-main}"
           fi
@@ -303,4 +312,11 @@ jobs:
         with:
           name: KlevPro-Admin-v2.5.6-Android-APK
           path: /tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk
+          retention-days: 1
+
+      - name: Upload Signed RuStore Release APK Artifact (klev-pro-rustore.apk)
+        uses: actions/upload-artifact@v4
+        with:
+          name: klevpro-rustore-release-apk
+          path: /tmp/klev-apk-dist/klev-pro-rustore.apk
           retention-days: 1

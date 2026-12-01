@@ -24,7 +24,7 @@ export function openCatchPhotoViewerModal({ photoUrl, fishName = 'Улов', dat
         <div style="font-weight:900;font-size:var(--fs-sm);color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
           Фото улова: ${escapeHtml(cleanTitle)}
         </div>
-        <button type="button" class="btn btn-sm" id="catchViewerTopCloseBtn" style="min-height:44px;padding:2px 8px;font-weight:800;">✕</button>
+        <button type="button" class="btn btn-sm" id="catchViewerTopCloseBtn" style="min-height:44px;padding:2px 8px;font-weight:800;">Закрыть</button>
       </div>
       <div style="width:100%;max-height:68vh;overflow:hidden;border-radius:10px;background:#050811;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);">
         <img id="catchViewerImg" src="${photoUrl}" alt="${escapeHtml(cleanTitle)}" style="max-width:100%;max-height:66vh;object-fit:contain;border-radius:8px;display:block;">
@@ -99,26 +99,26 @@ function downloadPhotoCrossPlatform(filename, dataUrl) {
   }
 }
 
-import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r266';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r266';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r266';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r266';
-import { events } from '../../core/events.js?v=2.9.2-r266';
-import { router } from '../../core/router.js?v=2.9.2-r266';
-import { storage } from '../../core/storage.js?v=2.9.2-r266';
-import { store } from '../../core/store.js?v=2.9.2-r266';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r266';
-import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r266';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r266';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r266';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r266';
-import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r266';
-import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r266';
+import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r268';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r268';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r268';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r268';
+import { events } from '../../core/events.js?v=2.9.2-r268';
+import { router } from '../../core/router.js?v=2.9.2-r268';
+import { storage } from '../../core/storage.js?v=2.9.2-r268';
+import { store } from '../../core/store.js?v=2.9.2-r268';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r268';
+import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r268';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r268';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r268';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r268';
+import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r268';
+import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r268';
 const escHtml = escapeHtml;
 let activeLogTab = 'active'; // 'active' | 'trash'
-import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r266';
-import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r266';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r266';
+import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r268';
+import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r268';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r268';
 
 const expandedEntryIds = new Set();
 const filterState = {
@@ -804,7 +804,7 @@ export function openCatchWizard(prefill = {}) {
       <div>
         <label for="cwFishId" style="display:block;font-weight:700;font-size:var(--fs-xs);color:var(--muted);">ШАГ 1. ПОЙМАННАЯ РЫБА (ИЗБРАННЫЕ ВВЕРХУ)</label>
         <select id="cwFishId" style="margin-top:3px;width:100%;">
-          ${sortedSpecies.map(item => `<option value="${escHtml(item.id)}" data-fish="${escHtml(item.fish || item.name)}" ${item.id === currentFish.id ? 'selected' : ''}>${favSet.has(item.id) ? '★ ' : ''}${escHtml(item.name)}</option>`).join('')}
+          ${sortedSpecies.map(item => `<option value="${escHtml(item.id)}" data-fish="${escHtml(item.fish || item.name)}" ${item.id === currentFish.id ? 'selected' : ''}>${favSet.has(item.id) ? '' : ''}${escHtml(item.name)}</option>`).join('')}
         </select>
       </div>
 

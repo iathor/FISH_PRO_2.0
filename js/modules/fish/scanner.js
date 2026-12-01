@@ -5,14 +5,14 @@
  * - Единый прямой промпт без рамок/точек/квадратов на фото: «Определи, что за рыба на фото, примерный размер и вес»
  * - Автоматическая подстановка ответа нейросети (вид, размер, вес в г/кг, диагностические признаки и разбор нескольких рыб в кадре) в карточку Атласа РФ
  */
-import { store } from '../../core/store.js?v=2.9.2-r266';
-import { router } from '../../core/router.js?v=2.9.2-r266';
-import { RELAY_WORKER_URL, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r266';
-import { workerFetch } from '../circle/circle.module.js?v=2.9.2-r266';
-import { BASIN_CONFIGS } from '../../data/basins.js?v=2.9.2-r266';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r266';
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r266';
-import { escapeHtml, openModal, closeModal, showToast, flashHighlightElement, createSkeleton } from '../../ui/components.js?v=2.9.2-r266';
+import { store } from '../../core/store.js?v=2.9.2-r268';
+import { router } from '../../core/router.js?v=2.9.2-r268';
+import { RELAY_WORKER_URL, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r268';
+import { workerFetch } from '../circle/circle.module.js?v=2.9.2-r268';
+import { BASIN_CONFIGS } from '../../data/basins.js?v=2.9.2-r268';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r268';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r268';
+import { escapeHtml, openModal, closeModal, showToast, flashHighlightElement, createSkeleton } from '../../ui/components.js?v=2.9.2-r268';
 /**
  * Коэффициент упитанности Фултона (k) по видам рыб для расчёта веса по длине:
  * W (кг) = (k * L_см^3) / 100000
@@ -1906,7 +1906,7 @@ ${escapeHtml(fullAnalysisText || activeMatch.reason || fish.idTraits || "")}
                             <span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
                               <img src="assets/fish/${m.fish.id}.png" alt="" style="width:36px;height:22px;object-fit:contain;flex-shrink:0;" onerror="this.style.display='none'">
                               <span style="font-weight:800;font-size:12.5px;white-space:normal;line-height:1.25;">
-                                ${isSel ? "✓ " : ""}${idx + 1}. ${escapeHtml(m.displayTitle || m.fish.name)}${escapeHtml(posTag)}
+                                ${isSel ? "[Выбрано] " : ""}${idx + 1}. ${escapeHtml(m.displayTitle || m.fish.name)}${escapeHtml(posTag)}
                               </span>
                             </span>
                             <span class="pill ${isSel ? "pill-good" : "pill-neutral"}" style="font-weight:900;font-size:12px;flex-shrink:0;">

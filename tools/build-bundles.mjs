@@ -87,6 +87,7 @@ function syncAndroidAssetsWww() {
 
   const copyItems = [
     'index.html',
+    'privacy.html',
     'kp-control-89.html',
     'app-runtime.js',
     'VERSION',

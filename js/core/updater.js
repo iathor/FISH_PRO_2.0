@@ -1,16 +1,16 @@
-import { store } from './store.js?v=2.9.2-r267';
+import { store } from './store.js?v=2.9.2-r268';
 /**
  * @file updater.js
- * @description Модуль строгого контроля версий и ревизий (v2.9.2 r267):
+ * @description Модуль строгого контроля версий и ревизий (v2.9.2 r268):
  * - В Android APK: запрос на обновление выводится ТОЛЬКО если версия/ревизия на сервере СТРОГО ВЫШЕ установленной в APK.
  * - На Сайте и в PWA (кроме Desktop): проверка выхода новой версии/ревизии и админской рассылки обновлений с дифференциальным списком изменений
  *   и бережной очисткой устаревшего кэша и технических куки БЕЗ удаления пользовательских данных (точек, журнала, профиля, чатов, офлайн-карт).
  * - На Desktop (isDesktopWebViewport() === true) мобильные модальные окна обновлений и APK-баннеры никогда не показываются.
  * - На iOS (isIosDevice() === true) кнопка скачивания .apk скрывается, остаётся кнопка ознакомления и обновления веб-приложения.
  */
-import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION, RELEASE_CACHE_KEY, CURRENT_RELEASE_INFO } from './config.js?v=2.9.2-r267';
-import { showToast, escapeHtml } from '../ui/components.js?v=2.9.2-r267';
-import { RELAY_WORKER_URL } from './telegram.js?v=2.9.2-r267';
+import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION, RELEASE_CACHE_KEY, CURRENT_RELEASE_INFO } from './config.js?v=2.9.2-r268';
+import { showToast, escapeHtml } from '../ui/components.js?v=2.9.2-r268';
+import { RELAY_WORKER_URL } from './telegram.js?v=2.9.2-r268';
 import {
   BROADCAST_TEXT_SINCE_250,
   BROADCAST_TEXT_SINCE_280,
@@ -19,7 +19,7 @@ import {
   FALLBACK_APK_URLS,
   resolveLegacyBuildNumber,
   getDifferentialReleaseNotes
-} from '../data/release-notes.js?v=2.9.2-r267';
+} from '../data/release-notes.js?v=2.9.2-r268';
 
 export const PUBLIC_SITE_ORIGIN = 'https://klevpro.ru';
 export const APK_MANIFEST_PATH = '/apk/apk-version.json';
@@ -35,6 +35,22 @@ let updateBannerShown = false;
 let _cachedApkManifest = null;
 let _bootInitialInstalledRecord = null;
 let _lastCheckedServerBroadcast = null;
+
+export const RUSTORE_APP_CATALOG_URL = 'https://www.rustore.ru/catalog/app/ru.klevpro.app';
+
+export function isRuStoreBuild() {
+  try {
+    if (typeof window !== 'undefined') {
+      if (window.KLEV_IS_RUSTORE_BUILD === true) return true;
+      if (window.AndroidBridge && typeof window.AndroidBridge.isRuStoreBuild === 'function' && window.AndroidBridge.isRuStoreBuild() === true) {
+        return true;
+      }
+    }
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+    if (/RuStoreBuild\/1/i.test(ua)) return true;
+  } catch (e) {}
+  return false;
+}
 
 export function isInsideAndroidApk() {
   try {
@@ -96,6 +112,7 @@ export function isDesktopWebViewport() {
 export function isAndroidWebsiteVisitor() {
   try {
     if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+    if (isRuStoreBuild()) return false;
     if (isInsideAndroidApk() || isInsideTelegramMiniApp() || isDesktopWebViewport() || isIosDevice()) return false;
     const ua = navigator.userAgent || '';
     const isAndroid = /Android/i.test(ua);
@@ -631,6 +648,17 @@ export function getCachedApkManifest() {
 }
 
 export async function triggerApkFileDownload(customManifest = null) {
+  if (isRuStoreBuild()) {
+    try {
+      if (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.openRuStoreAppPage === 'function') {
+        window.AndroidBridge.openRuStoreAppPage();
+      } else if (typeof window !== 'undefined' && typeof window.open === 'function') {
+        window.open(RUSTORE_APP_CATALOG_URL, '_blank', 'noopener');
+      }
+    } catch (e) {}
+    showToast('Переход на страницу приложения в RuStore...', 'info');
+    return true;
+  }
   if (isIosDevice()) {
     showToast('На устройствах iOS обновление применяется автоматически через веб-приложение.', 'info');
     return false;
@@ -899,7 +927,7 @@ export function showReleaseUpdateModal(releaseInfo = CURRENT_RELEASE_INFO, isPen
       <div class="modal-sticky-footer" style="flex-wrap:wrap;gap:8px;">
         ${showApkDownloadButton ? `
           <button type="button" class="btn btn-good" id="relModalDownloadApkBtn" style="flex:2;min-width:190px;font-weight:800;">
-            Скачать APK (${safeRemoteDisp})
+            ${isRuStoreBuild() ? ('Обновить в RuStore (' + safeRemoteDisp + ')') : ('Скачать APK (' + safeRemoteDisp + ')')}
           </button>
         ` : ''}
         ${!inApk && needsWebCacheRefresh ? `

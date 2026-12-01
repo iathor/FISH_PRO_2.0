@@ -2,12 +2,14 @@
  * @file circle.ownership.js
  * @description Логика владения, скрытия, доступа к закрытым Экипажам и фильтрации «Все / Мои / Чужие» для модуля Круг.
  */
-import { store } from '../../core/store.js?v=2.9.2-r266';
+import { store } from '../../core/store.js?v=2.9.2-r268';
 import {
   getCurrentFisherIdentity,
   normalizeCrewSecretKey,
-  hashCrewKeyForServer
-} from './circle.module.js?v=2.9.2-r266';
+  hashCrewKeyForServer,
+  getBlockedFisherIds,
+  getReportedUgcIds
+} from './circle.module.js?v=2.9.2-r268';
 
 /**
  * Определяет, принадлежит ли точка Круга/Слипа/Экипажа текущему пользователю.
@@ -47,7 +49,18 @@ export function isCircleItemMine(item, stateObj = null, deps = {}) {
 /**
  * Проверяет, скрыта ли чужая точка/событие пользователем.
  */
-export function isCircleItemHidden(_item, _stateObj = null) {
+export function isCircleItemHidden(item, _stateObj = null) {
+  if (!item) return false;
+  try {
+    const itemId = String(item.id || '').trim();
+    if (itemId && typeof getReportedUgcIds === 'function' && getReportedUgcIds().includes(itemId)) {
+      return true;
+    }
+    const authorId = String(item.fid || item.authorId || item.fisherId || '').trim().toUpperCase();
+    if (authorId && typeof getBlockedFisherIds === 'function' && getBlockedFisherIds().includes(authorId)) {
+      return true;
+    }
+  } catch (e) {}
   return false;
 }
 

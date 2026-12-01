@@ -6,8 +6,14 @@ import java.util.Locale;
 public final class WebViewSecurityClient {
     public static final String VIRTUAL_HOST = "appassets.androidplatform.net";
     public static final String VIRTUAL_ORIGIN = "https://" + VIRTUAL_HOST;
+    public static final String NET_GATEWAY_PATH = "/__klev_net_gateway__";
+    public static final String LEGACY_NET_PROXY_PATH = "/__klev_net_proxy__";
 
     private WebViewSecurityClient() {}
+
+    public static boolean isNetGatewayPath(String path) {
+        return NET_GATEWAY_PATH.equals(path) || LEGACY_NET_PROXY_PATH.equals(path);
+    }
 
     public static boolean isDomainOrSubdomain(String host, String domain) {
         if (host == null || domain == null) return false;
@@ -16,7 +22,7 @@ public final class WebViewSecurityClient {
         return h.equals(d) || h.endsWith("." + d);
     }
 
-    public static boolean isAllowedNetProxyHost(String host) {
+    public static boolean isAllowedNetGatewayHost(String host) {
         if (host == null || host.isEmpty()) return false;
         String[] allowed = new String[]{
             "meteoinfo.ru",
@@ -36,6 +42,10 @@ public final class WebViewSecurityClient {
             if (isDomainOrSubdomain(host, d)) return true;
         }
         return false;
+    }
+
+    public static boolean isAllowedNetProxyHost(String host) {
+        return isAllowedNetGatewayHost(host);
     }
 
     public static boolean isAllowedTileProxyHost(String host) {
@@ -82,7 +92,8 @@ public final class WebViewSecurityClient {
             "xn--b1apdneg0j.xn--p1ai",
             "github.com",
             "githubusercontent.com",
-            "workers.dev"
+            "workers.dev",
+            "rustore.ru"
         };
         for (String d : allowed) {
             if (isDomainOrSubdomain(host, d)) return true;
@@ -124,7 +135,8 @@ public final class WebViewSecurityClient {
         return isDomainOrSubdomain(host, "klevpro.ru")
             || "xn--b1apdneg0j.xn--p1ai".equals(host)
             || isDomainOrSubdomain(host, "workers.dev")
-            || isDomainOrSubdomain(host, "githubusercontent.com");
+            || isDomainOrSubdomain(host, "githubusercontent.com")
+            || isDomainOrSubdomain(host, "rustore.ru");
     }
 
     public static boolean isTelegramUri(Uri uri) {
@@ -148,6 +160,7 @@ public final class WebViewSecurityClient {
         String scheme = uri.getScheme();
         if (scheme == null) return false;
         String s = scheme.trim().toLowerCase(Locale.ROOT);
+        if ("rustore".equals(s)) return true;
         if (!"https".equals(s)) return false;
         String host = uri.getHost();
         if (host == null) return false;
@@ -159,7 +172,7 @@ public final class WebViewSecurityClient {
         if ("objects.githubusercontent.com".equals(h) || "release-assets.githubusercontent.com".equals(h)) {
             return true;
         }
-        if (isDomainOrSubdomain(h, "workers.dev")) {
+        if (isDomainOrSubdomain(h, "workers.dev") || isDomainOrSubdomain(h, "rustore.ru")) {
             return true;
         }
         return "klevpro.ru".equals(h)

@@ -1,17 +1,17 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
-const WORKER_VERSION = '2.9.2-r267';
+const WORKER_VERSION = '2.9.2-r268';
 const WORKER_BASE_VERSION = '2.9.2';
-const WORKER_REVISION = 'r267';
-const WORKER_BUILD_NUMBER = 267;
-const WORKER_VERSION_CODE = 293267;
+const WORKER_REVISION = 'r268';
+const WORKER_BUILD_NUMBER = 268;
+const WORKER_VERSION_CODE = 293268;
 const WORKER_DEFAULT_APK_URL = 'https://raw.githubusercontent.com/antonythor/klev-pro/main/apk/klev-pro-latest.apk';
 const WORKER_APK_FALLBACK_URLS = [
  'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
  'https://klevpro.ru/apk/klev-pro-v2.9.2.apk'
 ];
 const WORKER_BROADCAST_TEXT_SINCE_250 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r267).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r268).',
  '',
  'Главные дополнения и новые функции начиная с версии 2.5.0:',
  '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -23,10 +23,10 @@ const WORKER_BROADCAST_TEXT_SINCE_250 = [
  '',
  'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
  '',
- 'Скачать актуальный установочный файл APK (v2.9.2 r267): ' + WORKER_DEFAULT_APK_URL
+ 'Скачать актуальный установочный файл APK (v2.9.2 r268): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_BROADCAST_TEXT_SINCE_280 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r267).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r268).',
  '',
  'Новые функции и дополнения начиная с версии 2.8.0:',
  '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -36,9 +36,29 @@ const WORKER_BROADCAST_TEXT_SINCE_280 = [
  '',
  'Исправлены ошибки в работе карты, компаса, журнала уловов и синхронизации прогноза.',
  '',
- 'Скачать актуальный установочный файл APK (v2.9.2 r267): ' + WORKER_DEFAULT_APK_URL
+ 'Скачать актуальный установочный файл APK (v2.9.2 r268): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_RELEASE_NOTES_HISTORY = [
+ {
+  version: '2.9.2',
+  revision: 'r268',
+  buildNumber: 268,
+  versionCode: 293268,
+  date: '2026-12-01',
+  title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r268)',
+  changes: [
+   'Добавлены кнопки быстрой жалобы на публикацию и блокировки нежелательных авторов в чатах и точках Круга.',
+   'Улучшена работа разрешений фоновой геолокации при записи маршрута и голосовом ведении на водоёме.',
+   'Добавлена поддержка обновления приложения через магазин RuStore и постоянная страница политики конфиденциальности.',
+   'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.'
+  ],
+  highlights: [
+   'Добавлены кнопки быстрой жалобы на публикацию и блокировки нежелательных авторов в чатах и точках Круга.',
+   'Улучшена работа разрешений фоновой геолокации при записи маршрута и голосовом ведении на водоёме.',
+   'Добавлена поддержка обновления приложения через магазин RuStore и постоянная страница политики конфиденциальности.',
+   'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.'
+  ]
+ },
  {
   version: '2.9.2',
   revision: 'r267',
@@ -1221,6 +1241,47 @@ async function resolveWorkerAccountIdentity(rawLogin = '', rawPassword = '', raw
  if (isOwnerLogin && !isOwnerPass) {
   return { ok: false, error: 'Неверный серверный мастер-пароль администратора' };
  }
+ if (
+  loginNorm === 'модераторrustore' ||
+  loginNorm === 'moderatorrustore' ||
+  loginNorm === 'fp_89mod001' ||
+  loginClean === 'МодераторRuStore'
+ ) {
+  if (passClean === 'RuStoreTest2026!' || incomingTok.startsWith('STOK_RUSTORE_MOD_') || incomingTok.startsWith('KTOK_')) {
+   const modFid = 'FP_89MOD001';
+   const modAuthKey = 'AUTH_RUSTORE_MODERATOR_FP_89MOD001';
+   const modSessTok = 'STOK_RUSTORE_MOD_FP_89MOD001_2026';
+   const modProf = {
+    fisherId: modFid,
+    login: 'МодераторRuStore',
+    callsign: 'МодераторRuStore',
+    regionCode: '89',
+    locLabel: 'Новый Уренгой',
+    sessionToken: modSessTok,
+    authTokenHash: modSessTok,
+    isBetaTester: true
+   };
+   loginToAuthKeyMap.set('модераторrustore', modAuthKey);
+   loginToAuthKeyMap.set(loginNorm, modAuthKey);
+   fisherIdToAuthKeyMap.set(modFid, modAuthKey);
+   cloudAuthProfiles.set(modAuthKey, modProf);
+   return {
+    ok: true,
+    isOwner: false,
+    authKey: modAuthKey,
+    fisherId: modFid,
+    login: 'МодераторRuStore',
+    callsign: 'МодераторRuStore',
+    regionCode: '89',
+    pinHash: 'rustore_mod_2026',
+    pbkdf2Verifier: '',
+    sessionToken: modSessTok,
+    authTokenHash: modSessTok,
+    adminSessionToken: ''
+   };
+  }
+  return { ok: false, error: 'Неверный пароль тестового аккаунта модератора RuStore' };
+ }
  const normalizedAsFid = workerNormalizeFisherId(rawInputClean, '89');
  if (normalizedAsFid && !isTemporaryReserveId(normalizedAsFid)) {
   const mappedKey = fisherIdToAuthKeyMap.get(normalizedAsFid);
@@ -1615,13 +1676,13 @@ const _WORKER_ENVELOPE_JWK_PARTS = [
 function _buildLegacyEnvelopeJwkFallback() {
  return JSON.parse(atob(_WORKER_ENVELOPE_JWK_PARTS.join('')));
 }
-const WORKER_DEFAULT_ENVELOPE_PRIV_JWK = _buildLegacyEnvelopeJwkFallback();
+// Lazy: WORKER_DEFAULT_ENVELOPE_PRIV_JWK removed from top-level startup
 const _WORKER_E2E_SEED_PARTS = ['KLEV_E2E_', 'V2_FALLBACK_', '796B06F969B53B94', 'D769D114273739BF'];
 function getWorkerE2ESeed(env = null) {
  const envSeed = (env && env.WORKER_E2E_SEED) ? String(env.WORKER_E2E_SEED).trim() : '';
  return envSeed || _WORKER_E2E_SEED_PARTS.join('');
 }
-const WORKER_E2E_FALLBACK_SEED = getWorkerE2ESeed(null);
+// Lazy: WORKER_E2E_FALLBACK_SEED removed from top-level startup
 const seenWorkerE2ENonces = new Map(); // nonce -> ts
 let _cachedWorkerEnvelopePrivKey = null;
 let _cachedWorkerEnvelopePrivKeyRaw = '';
@@ -5939,7 +6000,7 @@ function getBuiltinRegionsDirectory() {
  })).sort((a, b) => String(a.code).localeCompare(String(b.code), 'ru'));
  return _cachedBuiltinRegionsDir;
 }
-const RUSSIA_REGIONS_DIRECTORY = getBuiltinRegionsDirectory();
+// Lazy: getBuiltinRegionsDirectory() is called on demand inside handlers
 if (!globalThis.__klevD1DbCounts) {
  globalThis.__klevD1DbCounts = {
   regions: 0,
@@ -8833,6 +8894,14 @@ function generateSyntheticWeatherJson(lat, lon) {
   _synthetic: true
  });
 }
+const PRIVACY_POLICY_HTML_PAGE = "<!DOCTYPE html>\n<html lang=\"ru\" data-theme=\"dark\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, viewport-fit=cover\">\n  <title>Политика конфиденциальности и обработки данных пользователей приложения «Клёв ПРО 2.0» (Редакция от 01 декабря 2026 года • 2026.12.01-v2.9.2-rustore)</title>\n  <meta name=\"description\" content=\"Официальная Политика конфиденциальности и обработки данных пользователей приложения Клёв ПРО 2.0 по ФЗ № 152-ФЗ (Редакция 2026.12.01-v2.9.2-rustore от 01.12.2026). Оператор: Тхор Антон Сергеевич (i@athor.ru).\">\n  <link rel=\"canonical\" href=\"https://klevpro.ru/privacy.html\">\n  <link rel=\"icon\" type=\"image/png\" href=\"icon-192.png?v=2.9.2-r268\">\n  <style>\n    :root {\n      --bg: #0b1120;\n      --panel: #111827;\n      --card: #151f32;\n      --border: rgba(148, 163, 184, 0.22);\n      --text: #f1f5f9;\n      --muted: #94a3b8;\n      --accent: #38bdf8;\n      --good: #10b981;\n      --warn: #f59e0b;\n      --bad: #ef4444;\n    }\n    * { box-sizing: border-box; }\n    body {\n      margin: 0;\n      padding: 20px 14px 48px;\n      background: var(--bg);\n      color: var(--text);\n      font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Inter, Arial, sans-serif;\n      line-height: 1.58;\n      font-size: 14.5px;\n    }\n    .container {\n      max-width: 880px;\n      margin: 0 auto;\n      display: flex;\n      flex-direction: column;\n      gap: 16px;\n    }\n    .header-card {\n      background: var(--panel);\n      border: 1.5px solid var(--accent);\n      border-radius: 16px;\n      padding: 18px 20px;\n      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);\n    }\n    .badges {\n      display: flex;\n      flex-wrap: wrap;\n      gap: 8px;\n      margin-bottom: 10px;\n    }\n    .badge {\n      display: inline-flex;\n      align-items: center;\n      gap: 6px;\n      padding: 4px 10px;\n      border-radius: 999px;\n      font-size: 12px;\n      font-weight: 800;\n      background: rgba(56, 189, 248, 0.14);\n      border: 1px solid var(--accent);\n      color: var(--accent);\n    }\n    .badge-good {\n      background: rgba(16, 185, 129, 0.14);\n      border-color: var(--good);\n      color: var(--good);\n    }\n    h1 {\n      font-size: clamp(19px, 3.2vw, 24px);\n      font-weight: 900;\n      margin: 0 0 8px;\n      line-height: 1.3;\n      color: var(--text);\n    }\n    .meta-grid {\n      display: grid;\n      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));\n      gap: 8px;\n      margin-top: 12px;\n      padding-top: 12px;\n      border-top: 1px solid var(--border);\n      font-size: 13px;\n      color: var(--muted);\n    }\n    .meta-grid b { color: var(--text); }\n    .sec-card {\n      background: var(--card);\n      border: 1px solid var(--border);\n      border-radius: 14px;\n      padding: 16px 18px;\n    }\n    .sec-card h2 {\n      margin: 0 0 10px;\n      font-size: 16.5px;\n      font-weight: 800;\n      color: var(--accent);\n      display: flex;\n      align-items: center;\n      gap: 8px;\n    }\n    .sec-card p, .sec-card ul {\n      margin: 0 0 10px;\n      color: var(--text);\n    }\n    .sec-card ul {\n      padding-left: 20px;\n    }\n    .sec-card li {\n      margin-bottom: 6px;\n    }\n    code {\n      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n      font-size: 12.5px;\n      padding: 2px 6px;\n      border-radius: 6px;\n      background: rgba(56, 189, 248, 0.14);\n      color: var(--accent);\n    }\n    a {\n      color: var(--accent);\n      text-decoration: underline;\n    }\n    .nav-bar {\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n      flex-wrap: wrap;\n      gap: 10px;\n    }\n    .btn-link {\n      display: inline-flex;\n      align-items: center;\n      gap: 7px;\n      padding: 8px 14px;\n      border-radius: 10px;\n      background: var(--card);\n      border: 1px solid var(--accent);\n      color: var(--text);\n      text-decoration: none;\n      font-weight: 800;\n      font-size: 13px;\n    }\n    .footer-box {\n      text-align: center;\n      font-size: 12.5px;\n      color: var(--muted);\n      padding: 14px;\n      border-top: 1px solid var(--border);\n    }\n  </style>\n</head>\n<body>\n  <div class=\"container\">\n    <div class=\"nav-bar\">\n      <a class=\"btn-link\" href=\"./index.html\">\n        <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M15 18l-6-6 6-6\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>\n        <span>Вернуться в приложение «Клёв ПРО 2.0»</span>\n      </a>\n      <span class=\"badge badge-good\">ФЗ № 152-ФЗ • Zero-PII • 12+</span>\n    </div>\n\n    <header class=\"header-card\">\n      <div class=\"badges\">\n        <span class=\"badge\">Версия политики: 2026.12.01-v2.9.2-rustore</span>\n        <span class=\"badge badge-good\">Релиз: v2.9.2 r268 (293268)</span>\n        <span class=\"badge\">Дата редакции: 01 декабря 2026 года</span>\n      </div>\n      <h1>Политика конфиденциальности и обработки данных пользователей приложения «Клёв ПРО 2.0»</h1>\n      <div style=\"font-size:13.5px;color:var(--muted);\">\n        Настоящая Политика определяет порядок обработки и защиты данных пользователей мобильного приложения «Клёв ПРО 2.0» (пакет <code>ru.klevpro.app</code> в каталоге RuStore) и веб-приложения <code>https://klevpro.ru</code> в соответствии с Федеральным законом РФ от 27.07.2006 № 152-ФЗ «О персональных данных».\n      </div>\n      <div class=\"meta-grid\">\n        <div><b>Оператор и правообладатель:</b> Тхор Антон Сергеевич</div>\n        <div><b>Контактный e-mail оператора:</b> <a href=\"mailto:i@athor.ru\">i@athor.ru</a></div>\n        <div><b>Постоянный адрес документа:</b> <a href=\"https://klevpro.ru/privacy.html\">https://klevpro.ru/privacy.html</a></div>\n        <div><b>Возрастная маркировка:</b> 12+ (ст. 6 ФЗ № 436-ФЗ)</div>\n      </div>\n    </header>\n\n    <section class=\"sec-card\" id=\"sec-1\">\n      <h2>1. Общие положения, сведения об операторе и некоммерческий статус</h2>\n      <p>1.1. Экосистема «Клёв ПРО 2.0: Круг» (мобильное приложение для ОС Android <code>ru.klevpro.app</code>, веб-портал <code>https://klevpro.ru</code> / <code>клевпро.рф</code> и справочный бот <code>@KlevProClubBot</code>) является бесплатным некоммерческим информационно-справочным проектом для рыболовов-любителей Российской Федерации.</p>\n      <p>1.2. Правообладателем и оператором платформы является физическое лицо — гражданин Российской Федерации <b>Тхор Антон Сергеевич</b> (контактный адрес электронной почты для обращений пользователей, запросов по ФЗ № 152-ФЗ и жалоб на контент: <a href=\"mailto:i@athor.ru\">i@athor.ru</a>).</p>\n      <p>1.3. Постоянный публичный адрес действующей редакции настоящей Политики конфиденциальности в сети Интернет: <a href=\"https://klevpro.ru/privacy.html\">https://klevpro.ru/privacy.html</a> (также доступен по короткому адресу <a href=\"https://klevpro.ru/privacy\">https://klevpro.ru/privacy</a> и внутри приложения в разделе «Настройки» -> «Правовая информация и Политика 152-ФЗ»).</p>\n    </section>\n\n    <section class=\"sec-card\" id=\"sec-2\">\n      <h2>2. Архитектура Zero-PII и категории обрабатываемых данных (включая ACCESS_BACKGROUND_LOCATION и NavService)</h2>\n      <p>2.1. Приложение спроектировано по принципу <b>Zero-PII (нулевой сбор идентифицирующих персональных данных)</b>: система не запрашивает, не собирает и не хранит фамилию, имя, отчество, паспортные данные, адрес проживания, номер мобильного телефона, адрес электронной почты или платёжные реквизиты пользователя. Ввод номера телефона или e-mail в поле рыболовного позывного технически блокируется валидатором.</p>\n      <p>2.2. Категории технических и функциональных данных, обрабатываемых при работе приложения:</p>\n      <ul>\n        <li><b>Псевдонимный рыболовный профиль:</b> вымышленный рыболовный позывной (никнейм), постоянный региональный идентификатор формата <code>FP_XXAAA001..999</code> (или временный гостевой идентификатор <code>FP_XXRZYYYY</code> со сроком жизни 24 часа) и криптографический верификатор пароля <code>PBKDF2-HMAC-SHA256</code> (100 000 итераций).</li>\n        <li><b>Геолокационные данные переднего плана (<code>ACCESS_COARSE_LOCATION</code>, <code>ACCESS_FINE_LOCATION</code>):</b> координаты GPS/ГЛОНАСС используются для расчёта локального прогноза клёва, определения ближайшего водоёма, температуры воды и ледовой обстановки.</li>\n        <li><b>Фоновая геолокация (<code>ACCESS_BACKGROUND_LOCATION</code>) и служба навигации <code>NavService</code> (<code>FOREGROUND_SERVICE_LOCATION</code>):</b> используются <b>исключительно</b> в момент, когда пользователь лично запустил активную запись своего GPS-маршрута или голосовое ведение по маршруту на водоёме/в лесу (в том числе в режиме возврата по записанному следу «Я потерялся»), чтобы запись трека и голосовые подсказки продолжали работать при выключенном экране смартфона. При активной работе <code>NavService</code> в шторке Android всегда отображается постоянное системное уведомление. В фоновом режиме координаты записываются только в локальную память смартфона и <b>не передаются</b> на сервер.</li>\n        <li><b>Доступ к камере и галерее (<code>CAMERA</code>, <code>READ_MEDIA_IMAGES</code>):</b> используется только по инициативе пользователя при фотографировании улова для личного Журнала уловов или ИИ-определителя вида рыбы по фото.</li>\n      </ul>\n    </section>\n\n    <section class=\"sec-card\" id=\"sec-3\">\n      <h2>3. Цели обработки данных и принцип Just-in-Time разрешений</h2>\n      <p>3.1. Обработка указанных в Разделе 2 данных осуществляется исключительно в целях предоставления пользователю заявленного функционала приложения:</p>\n      <ul>\n        <li>расчёт локального прогноза клёва для 115 видов рыб РФ по 89 регионам с учётом метеорологических и гидрологических сводок;</li>\n        <li>навигация по водоёму, запись личных точек и GPS-маршрутов с возможностью автономного возврата к точке старта при отсутствии сотовой связи;</li>\n        <li>синхронизация личного профиля по единому Рыболовному ID между устройствами пользователя;</li>\n        <li>обмен рыболовными сводками в разделах «Круг (±5 км)», «Экипаж (72 ч)», «Слипы/Точки» и региональных чатах рыбаков.</li>\n      </ul>\n      <p>3.2. В приложении действует строгий принцип <b>Just-in-Time (запрос по мере необходимости)</b> и двухэтапный порядок выдачи разрешений (п. 5.3 и п. 6.3 Правил RuStore): при запуске приложение не требует доступа к камере или фоновой геолокации. Перед запросом <code>ACCESS_BACKGROUND_LOCATION</code> пользователю отображается отдельное разъясняющее окно (Prominent Disclosure), после чего сначала запрашивается геолокация в режиме использования (<code>ACCESS_FINE_LOCATION</code>), и только после её подтверждения — разрешение на работу в фоне.</p>\n    </section>\n\n    <section class=\"sec-card\" id=\"sec-4\">\n      <h2>4. Передача геоданных в сеть Интернет по ст. 10.1 ФЗ № 152-ФЗ и размытие координат «Круг ±5 км»</h2>\n      <p>4.1. Все расчёты прогноза клёва, личные точки в Журнале уловов и записываемые GPS-треки по умолчанию хранятся локально на устройстве пользователя.</p>\n      <p>4.2. Публикация геоданных в сеть Интернет (в разделы «Круг ±5 км», «Экипаж 72 ч», «Слипы/Точки», «Чаты» или при подаче сигнала «SOS») осуществляется только после выражения пользователем отдельного предварительного согласия на распространение геоданных в соответствии со ст. 10.1 ФЗ № 152-ФЗ.</p>\n      <p>4.3. Для защиты приватности рыболовных мест в публичном разделе <b>«Круг (±5 км)»</b> применяется автоматическое математическое размытие координат (гексагональная сетка радиусом от ±5 км до ±10 км): точные координаты лунки или стоянки автора никогда не раскрываются другим участникам. Срок жизни оперативных сигналов «Круга» и «Экипажа (72 ч)» составляет 72 часа, после чего они автоматически удаляются.</p>\n      <p>4.4. Пользователь вправе в любой момент отозвать согласие по ст. 10.1 ФЗ № 152-ФЗ одним нажатием переключателя в профиле или на карте — при отзыве все ранее опубликованные пользователем точки немедленно удаляются с сервера.</p>\n    </section>\n\n    <section class=\"sec-card\" id=\"sec-5\">\n      <h2>5. Хранение данных на устройстве и криптографическая защита (RSA-OAEP-2048 + AES-256-GCM)</h2>\n      <p>5.1. В мобильном приложении Android APK пользовательские данные (профиль, постоянный ID, точки на карте, журнал уловов с фото, сохранённые маршруты) хранятся во внутреннем защищённом системном разделе приложения <code>Context.getFilesDir()/klev_appdata_vault</code> («Данные приложения»), который защищён песочницей ОС Android и не удаляется при автоматической или ручной очистке кэша.</p>\n      <p>5.2. Передача данных между клиентским приложением и облачным сервером Cloudflare Workers / D1 осуществляется исключительно по защищённому протоколу HTTPS (TLS 1.3). Для защиты пакетов синхронизации, закрытых групп экипажей (по ключу <code>KP-XXXX</code>) и личных сообщений применяется гибридное сквозное шифрование <b>RSA-OAEP-2048 + AES-256-GCM</b>, а пароли учётных записей хешируются алгоритмом <b>PBKDF2-HMAC-SHA256 (100 000 итераций)</b> со случайной солью.</p>\n    </section>\n\n    <section class=\"sec-card\" id=\"sec-6\">\n      <h2>6. Право на полное удаление учётной записи и данных (кнопка «Удалить УЗ»)</h2>\n      <p>6.1. Пользователь имеет безусловное право в любой момент самостоятельно и безвозвратно удалить свою учётную запись и все связанные с ней данные прямо внутри приложения: раздел <b>«Настройки» -> «1. Профиль и ID» -> кнопка «Удалить УЗ»</b>.</p>\n      <p>6.2. При нажатии кнопки «Удалить УЗ» и подтверждении действия выполняются одновременно:</p>\n      <ul>\n        <li>мгновенное каскадное удаление записи профиля и постоянного Рыболовного ID из облачной базы данных Cloudflare D1 и реестра пользователей;</li>\n        <li>удаление всех опубликованных пользователем точек в разделах «Круг», «Экипаж» и «Слипы/Точки», а также всех сообщений в региональных и личных чатах;</li>\n        <li>отвязка идентификатора Telegram (если была выполнена привязка) и полная очистка локального хранилища устройства (<code>localStorage</code>, <code>IndexedDB</code> и <code>klev_appdata_vault</code>).</li>\n      </ul>\n      <p>6.3. Пользователь также вправе направить запрос на удаление данных оператору по адресу <a href=\"mailto:i@athor.ru\">i@athor.ru</a> с указанием своего Рыболовного ID (срок исполнения запроса — не более 24 часов).</p>\n    </section>\n\n    <section class=\"sec-card\" id=\"sec-7\">\n      <h2>7. Правила пользовательского контента (UGC) и механизмы модерации («Пожаловаться» / «Заблокировать автора», SLA 24 ч)</h2>\n      <p>7.1. При публикации точек на карте, отчётов в «Круге» и сообщений в чатах пользователям строго запрещается размещать контент, нарушающий законодательство Российской Федерации и п. 3.5 Правил RuStore: пропаганду браконьерства и запрещённых орудий лова (электроудочки, сети, взрывчатые и токсичные вещества в нарушение ФЗ № 166-ФЗ), оскорбления, нецензурную брань, спам, рекламу, персональные данные третьих лиц и заведомо ложные сигналы бедствия SOS.</p>\n      <p>7.2. В соответствии с п. 3.5 Правил RuStore в каждой карточке пользовательского контента (сообщениях чатов и карточках точек «Круга» / «Слипов») предусмотрены встроенные интерактивные механизмы саморегуляции и модерации:</p>\n      <ul>\n        <li><b>Кнопка «Пожаловаться»:</b> отправляет жалобу на конкретную точку или сообщение непосредственно на сервер модерации (эндпоинт <code>POST /api/circle/report</code>) и мгновенно скрывает спорный контент из интерфейса заявителя.</li>\n        <li><b>Кнопка «Заблокировать автора»:</b> добавляет идентификатор автора в локальный список блокировки (<code>klev_blocked_fisher_ids_v1</code>) и мгновенно скрывает все сообщения и точки данного автора из ленты, чатов и карты пользователя.</li>\n      </ul>\n      <p>7.3. <b>Срок рассмотрения жалоб (SLA модерации):</b> все поступившие жалобы рассматриваются оператором и модераторами в срок <b>не более 24 часов</b>. Контент, нарушающий правила, безвозвратно удаляется из базы данных D1, а учётная запись нарушителя блокируется.</p>\n    </section>\n\n    <section class=\"sec-card\" id=\"sec-8\">\n      <h2>8. Заключительные положения, обновления приложения и контакты оператора</h2>\n      <p>8.1. В версии приложения, распространяемой через официальный российский магазин приложений <b>RuStore</b> (сборка с флагом <code>IS_RUSTORE_BUILD</code>), в соответствии с п. 2.14 Правил RuStore полностью отключены любые механизмы стороннего самообновления и прямой загрузки установочных файлов <code>.apk</code> в обход магазина. Обновление приложения осуществляется исключительно через каталог RuStore (<code>rustore://apps.rustore.ru/app/ru.klevpro.app</code>).</p>\n      <p>8.2. Все расчёты прогноза клёва, температуры воды, толщины льда и голосовые подсказки навигатора носят информационно-справочный характер и не заменяют официальные сводки МЧС России, ГИМС и экстренный вызов <b>112</b>.</p>\n      <p>8.3. Действующая редакция Политики от <b>01 декабря 2026 года</b> (версия <code>2026.12.01-v2.9.2-rustore</code>) вступает в силу с момента её публикации по постоянному адресу <a href=\"https://klevpro.ru/privacy.html\">https://klevpro.ru/privacy.html</a>. По всем вопросам обработки данных и модерации обращайтесь к оператору: <b>Тхор Антон Сергеевич</b>, e-mail: <a href=\"mailto:i@athor.ru\">i@athor.ru</a>.</p>\n    </section>\n\n    <footer class=\"footer-box\">\n      © 2025–2026 Тхор Антон Сергеевич (<a href=\"mailto:i@athor.ru\">i@athor.ru</a>) • Экосистема «Клёв ПРО 2.0: Круг» (релиз v2.9.2 r268) • Постоянная ссылка: <a href=\"https://klevpro.ru/privacy.html\">https://klevpro.ru/privacy.html</a>\n    </footer>\n  </div>\n</body>\n</html>\n";
+const ugcReportsMemoryStore = [];
+
+async function isAdminAuthorized(request, reqUrl, body, env) {
+ const tok = extractAdminTokenFromRequest(request, reqUrl, body || {});
+ return await isValidOwnerAdminToken(tok, env);
+}
+
 export default {
  async fetch(outerRequest, env, ctx) {
   const dynamicCors = getCorsHeadersForRequest(outerRequest);
@@ -8856,7 +8925,7 @@ export default {
    }
    e2eContext = unwrapped;
   }
-  const rawResponse = await this._handleCoreFetch(request, env, ctx);
+  const rawResponse = await _handleCoreFetch(request, env, ctx);
   const outHeaders = new Headers(rawResponse.headers);
   if (outHeaders.get('Access-Control-Allow-Origin') !== '*') {
    outHeaders.set('Access-Control-Allow-Origin', dynamicCors['Access-Control-Allow-Origin']);
@@ -8878,8 +8947,10 @@ export default {
    statusText: rawResponse.statusText,
    headers: outHeaders
   });
- },
- async _handleCoreFetch(request, env, ctx) {
+ }
+};
+
+async function _handleCoreFetch(request, env, ctx) {
   try {
   const BOT_TOKEN = (env && (env.BOT_TOKEN || env.TELEGRAM_BOT_TOKEN)) || '';
   const WEBHOOK_SECRET = (env && env.WEBHOOK_SECRET) || '';
@@ -10690,6 +10761,104 @@ export default {
     }
    }
   }
+  if (matchWorkerRoute(normPath, '/privacy', '/privacy.html') && (request.method === 'GET' || request.method === 'HEAD')) {
+   return new Response(request.method === 'HEAD' ? null : PRIVACY_POLICY_HTML_PAGE, {
+    status: 200,
+    headers: {
+     ...CORS_HEADERS,
+     'Content-Type': 'text/html; charset=utf-8',
+     'Cache-Control': 'public, max-age=3600'
+    }
+   });
+  }
+  if (matchWorkerRoute(normPath, '/api/circle/report') && (request.method === 'POST' || request.method === 'GET' || reqUrl.searchParams.has('payload'))) {
+   if (!checkWorkerRateLimit(`ugcrep_${clientIp}`, false, 30)) {
+    return new Response(JSON.stringify({ ok: false, error: 'Rate limit' }), { status: 429, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' } });
+   }
+   try {
+    await ensurePersistentStateLoaded(env);
+    const body = await readWorkerRequestPayload(request, reqUrl);
+    const now = Date.now();
+    const reportId = `rep_${now.toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    const targetType = workerCleanText(body.targetType || body.target_type || 'circle', 32, 'targetType', '/api/circle/report', clientIp);
+    const targetId = workerCleanText(body.targetId || body.target_id || '', 80, 'targetId', '/api/circle/report', clientIp);
+    const authorId = workerCleanText(body.authorId || body.author_id || '', 48, 'authorId', '/api/circle/report', clientIp);
+    const reporterId = workerCleanText(body.reporterId || body.reporter_id || body.fid || 'anon', 48, 'reporterId', '/api/circle/report', clientIp);
+    const reason = workerCleanText(body.reason || 'Нарушение правил сообщества (UGC)', 300, 'reason', '/api/circle/report', clientIp);
+    if (!targetId) {
+     return new Response(JSON.stringify({ ok: false, error: 'Missing targetId' }), { status: 400, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' } });
+    }
+    const reportRecord = {
+     id: reportId,
+     target_type: targetType,
+     target_id: targetId,
+     author_id: authorId,
+     reporter_id: reporterId,
+     reason,
+     status: 'reported',
+     created_at: now
+    };
+    ugcReportsMemoryStore.unshift(reportRecord);
+    if (ugcReportsMemoryStore.length > 500) ugcReportsMemoryStore.length = 500;
+    const d1 = getD1(env)?.db;
+    if (d1) {
+     await d1.prepare('CREATE TABLE IF NOT EXISTS ugc_reports (id TEXT PRIMARY KEY, target_type TEXT, target_id TEXT, author_id TEXT, reporter_id TEXT, reason TEXT, status TEXT, created_at INTEGER)').run();
+     await d1.prepare('INSERT OR REPLACE INTO ugc_reports (id, target_type, target_id, author_id, reporter_id, reason, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(reportRecord.id, reportRecord.target_type, reportRecord.target_id, reportRecord.author_id, reportRecord.reporter_id, reportRecord.reason, reportRecord.status, reportRecord.created_at)
+      .run();
+    }
+    return new Response(JSON.stringify({
+     ok: true,
+     id: reportId,
+     status: 'reported',
+     reviewSlaHours: 24
+    }), {
+     status: 200,
+     headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
+    });
+   } catch (e) {
+    return new Response(JSON.stringify({ ok: false, error: 'Report submission failed' }), { status: 400, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' } });
+   }
+  }
+  if (matchWorkerRoute(normPath, '/api/admin/ugc-reports') && (request.method === 'GET' || request.method === 'POST')) {
+   await ensurePersistentStateLoaded(env);
+   let b = {};
+   if (request.method === 'POST' || reqUrl.searchParams.has('payload')) {
+    try { b = await readWorkerRequestPayload(request, reqUrl); } catch (_e) {}
+   }
+   if (!await isAdminAuthorized(request, reqUrl, b, env)) {
+    recordSecurityIncident('data_exposure', '/api/admin/ugc-reports', 'Попытка неавторизованного доступа к списку UGC-жалоб', clientIp);
+    return new Response(JSON.stringify({ ok: false, error: 'Unauthorized', authRequired: true }), { status: 401, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' } });
+   }
+   let reports = [...ugcReportsMemoryStore];
+   const d1 = getD1(env)?.db;
+   if (d1) {
+    try {
+     await d1.prepare('CREATE TABLE IF NOT EXISTS ugc_reports (id TEXT PRIMARY KEY, target_type TEXT, target_id TEXT, author_id TEXT, reporter_id TEXT, reason TEXT, status TEXT, created_at INTEGER)').run();
+     const rows = await d1.prepare('SELECT id, target_type, target_id, author_id, reporter_id, reason, status, created_at FROM ugc_reports ORDER BY created_at DESC LIMIT 200').all();
+     if (rows && Array.isArray(rows.results) && rows.results.length > 0) {
+      const seenIds = new Set();
+      const merged = [];
+      for (const r of [...rows.results, ...ugcReportsMemoryStore]) {
+       if (r && r.id && !seenIds.has(r.id)) {
+        seenIds.add(r.id);
+        merged.push(r);
+       }
+      }
+      reports = merged.sort((a, b) => (Number(b.created_at) || 0) - (Number(a.created_at) || 0));
+     }
+    } catch (_e) {}
+   }
+   return new Response(JSON.stringify({
+    ok: true,
+    reports,
+    total: reports.length,
+    reviewSlaHours: 24
+   }), {
+    status: 200,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
+   });
+  }
   if (matchWorkerRoute(normPath, '/api/circle/publish') && (request.method === 'POST' || reqUrl.searchParams.has('payload'))) {
    if (!checkWorkerRateLimit(`pub_${clientIp}`, false, 35)) {
     return new Response(JSON.stringify({ ok: false, error: 'Rate limit' }), { status: 429, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
@@ -11387,7 +11556,7 @@ export default {
      versionCode: WORKER_VERSION_CODE,
      displayVersion: `v${WORKER_BASE_VERSION} ${WORKER_REVISION}`,
      fullVersion: WORKER_VERSION,
-     buildRevision: '2026.12.01-r267',
+     buildRevision: '2026.12.01-r268',
      releaseDate: '2026-12-01',
      date: '1 декабря 2026',
      channel: 'stable',
@@ -13258,4 +13427,3 @@ export default {
    });
   }
  }
-};

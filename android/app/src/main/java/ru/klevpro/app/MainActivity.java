@@ -77,6 +77,8 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE_CHOOSER = 1002;
     private static final int REQ_CAMERA_CAPTURE = 1003;
     private static final int REQ_CAMERA_PERM = 1004;
+    private static final int REQ_BG_LOCATION_ONLY = 5101;
+    private static final int REQ_FG_BEFORE_BG_LOCATION = 5102;
     private static final String VIRTUAL_HOST = WebViewSecurityClient.VIRTUAL_HOST;
     private static final String VIRTUAL_ORIGIN = WebViewSecurityClient.VIRTUAL_ORIGIN;
     private static final int MAX_VAULT_VALUE_CHARS = 15 * 1024 * 1024;
@@ -463,12 +465,14 @@ public class MainActivity extends Activity {
                     try {
                         if (Build.VERSION.SDK_INT >= 29) {
                             if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, "android.permission.ACCESS_BACKGROUND_LOCATION"}, REQ_PERMISSIONS);
-                            } else {
-                                requestPermissions(new String[]{"android.permission.ACCESS_BACKGROUND_LOCATION"}, REQ_PERMISSIONS);
+                                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_FG_BEFORE_BG_LOCATION);
+                            } else if (checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                                requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 5101);
+                            } else if (webView != null) {
+                                webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('klev:bg-location-permission-result', { detail: { granted: true } }));", null);
                             }
                         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_PERMISSIONS);
+                            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 5101);
                         }
                     } catch (Exception ignored) {}
                 }
@@ -725,17 +729,17 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "2.9.2-r267";
+            return "2.9.2-r268";
         }
 
         @JavascriptInterface
         public int getAppBuildNumber() {
-            return 267;
+            return 268;
         }
 
         @JavascriptInterface
         public String getAppRevision() {
-            return "r267";
+            return "r268";
         }
 
         private boolean isTelegramUri(Uri uri) {
@@ -822,7 +826,33 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean isRuStoreBuild() {
+            return BuildConfig.IS_RUSTORE_BUILD;
+        }
+
+        @JavascriptInterface
+        public void openRuStoreAppPage() {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("rustore://apps.rustore.ru/app/ru.klevpro.app"));
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(intent);
+                } catch (Exception e) {
+                    try {
+                        Intent webIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.rustore.ru/catalog/app/ru.klevpro.app"));
+                        webIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(webIntent);
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void downloadApkUpdate(String url) {
+            if (BuildConfig.IS_RUSTORE_BUILD) {
+                openRuStoreAppPage();
+                return;
+            }
             if (!isBridgeCallerTrusted()) return;
             if (url == null || url.trim().isEmpty()) return;
             try {
@@ -1139,17 +1169,17 @@ public class MainActivity extends Activity {
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         ws.setAllowContentAccess(true);
         ws.setCacheMode(WebSettings.LOAD_DEFAULT);
-        // Пользовательские данные защищены в Context.getFilesDir()/klev_appdata_vault; вызываем webView.clearCache(true) только при смене версии 293267
+        // Пользовательские данные защищены в Context.getFilesDir()/klev_appdata_vault; вызываем webView.clearCache(true) только при смене версии 293268
         try {
             android.content.SharedPreferences cachePrefs = getSharedPreferences("klev_webview_cache_meta", Context.MODE_PRIVATE);
             int lastCleanedVersionCode = cachePrefs.getInt("last_cleaned_version_code", 0);
-            if (lastCleanedVersionCode != 293267) {
+            if (lastCleanedVersionCode != 293268) {
                 webView.clearCache(true);
-                cachePrefs.edit().putInt("last_cleaned_version_code", 293267).apply();
+                cachePrefs.edit().putInt("last_cleaned_version_code", 293268).apply();
             }
         } catch (Exception ignored) {}
         String baseUa = ws.getUserAgentString();
-        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.2-r267");
+        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.2-r268" + (BuildConfig.IS_RUSTORE_BUILD ? " RuStoreBuild/1" : ""));
 
         webView.addJavascriptInterface(new NativeBridge(this), "AndroidBridge");
 
@@ -1207,7 +1237,7 @@ public class MainActivity extends Activity {
                 Uri uri = request != null ? request.getUrl() : null;
                 if (uri != null && VIRTUAL_HOST.equalsIgnoreCase(uri.getHost())) {
                     String path = uri.getPath();
-                    if ("/__klev_net_proxy__".equals(path)) {
+                    if ("/__klev_net_gateway__".equals(path) || "/__klev_net_proxy__".equals(path)) {
                         return LocalGatewayClient.handleNetProxy(uri);
                     }
                     if ("/__klev_tile_proxy__".equals(path)) {
@@ -1822,7 +1852,7 @@ public class MainActivity extends Activity {
             }
         }
         String entryHtml = getPackageName().contains("admin") ? "kp-control-89.html" : "index.html";
-        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.2_r267_" + System.currentTimeMillis();
+        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.2_r268_" + System.currentTimeMillis();
         if (intent != null && intent.getData() != null) {
             Uri data = intent.getData();
             String q = data.getEncodedQuery();
@@ -1938,6 +1968,32 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         startNativeLocationUpdates();
+        if (requestCode == 5102) {
+            if (Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                // ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 5101);
+                requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 5101);
+            } else if (webView != null) {
+                webView.post(() -> {
+                    try {
+                        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('klev:bg-location-permission-result', { detail: { granted: false } }));", null);
+                    } catch (Exception ignored) {}
+                });
+            }
+            return;
+        }
+        if (requestCode == 5101) {
+            final boolean bgGranted = (Build.VERSION.SDK_INT >= 29)
+                ? (checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED)
+                : (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED);
+            if (webView != null) {
+                webView.post(() -> {
+                    try {
+                        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('klev:bg-location-permission-result', { detail: { granted: " + (bgGranted ? "true" : "false") + " } }));", null);
+                    } catch (Exception ignored) {}
+                });
+            }
+            return;
+        }
         if (requestCode == REQ_CAMERA_PERM || requestCode == REQ_PERMISSIONS) {
             if (pendingCameraLaunchAfterPerm) {
                 pendingCameraLaunchAfterPerm = false;

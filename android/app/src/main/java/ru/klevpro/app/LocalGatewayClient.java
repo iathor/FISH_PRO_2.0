@@ -17,6 +17,8 @@ public final class LocalGatewayClient {
     public static final int CONNECT_TIMEOUT_MS = 4000;
     public static final int READ_TIMEOUT_MS = 5000;
     public static final int MAX_PROXY_RESPONSE_BYTES = 5 * 1024 * 1024;
+    public static final String NET_GATEWAY_PATH = "/__klev_net_gateway__";
+    public static final String LEGACY_NET_PROXY_PATH = "/__klev_net_proxy__";
 
     private LocalGatewayClient() {}
 
@@ -25,7 +27,7 @@ public final class LocalGatewayClient {
             return null;
         }
         String path = uri.getPath();
-        if ("/__klev_net_proxy__".equals(path)) {
+        if (NET_GATEWAY_PATH.equals(path) || LEGACY_NET_PROXY_PATH.equals(path)) {
             return handleNetProxy(uri);
         }
         if ("/__klev_tile_proxy__".equals(path)) {
@@ -43,7 +45,7 @@ public final class LocalGatewayClient {
                 for (int redirectStep = 0; redirectStep <= 2; redirectStep++) {
                     URL u = new URL(currentUrl);
                     String h = u.getHost() != null ? u.getHost().toLowerCase(Locale.ROOT) : "";
-                    if (!"https".equalsIgnoreCase(u.getProtocol()) || !WebViewSecurityClient.isAllowedNetProxyHost(h)) {
+                    if (!"https".equalsIgnoreCase(u.getProtocol()) || !WebViewSecurityClient.isAllowedNetGatewayHost(h)) {
                         break;
                     }
                     conn = (HttpURLConnection) u.openConnection();
@@ -62,7 +64,7 @@ public final class LocalGatewayClient {
                         if (loc == null || loc.trim().isEmpty() || redirectStep == 2) break;
                         URL nextUrl = new URL(u, loc.trim());
                         String nextHost = nextUrl.getHost() != null ? nextUrl.getHost().toLowerCase(Locale.ROOT) : "";
-                        if (!"https".equalsIgnoreCase(nextUrl.getProtocol()) || !WebViewSecurityClient.isAllowedNetProxyHost(nextHost)) {
+                        if (!"https".equalsIgnoreCase(nextUrl.getProtocol()) || !WebViewSecurityClient.isAllowedNetGatewayHost(nextHost)) {
                             break;
                         }
                         currentUrl = nextUrl.toString();

@@ -1576,7 +1576,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'yanao_arctic_coast',
   displayBasinName: 'Обь-Тазовский арктический бассейн (ЯНАО)',
-  searchPlaceholder: '🔍 Поиск рыбы (пелядь, сырок, щокур, ряпушка, корюшка, навага, налим, щука...)',
+  searchPlaceholder: 'Поиск рыбы (пелядь, сырок, щокур, ряпушка, корюшка, навага, налим, щука...)',
   signatureSpecies: isSea
   ? ['peled', 'chir', 'pizhyan', 'cisco', 'smelt', 'navaga', 'omul_arctic', 'pike', 'perch', 'burbot', 'dace', 'ide', 'roach', 'ruffe', 'char', 'saffron_cod']
   : ['peled', 'chir', 'pizhyan', 'pike', 'perch', 'dace', 'burbot', 'cisco', 'roach', 'ide', 'ruffe', 'grayling', 'smelt', 'char']
@@ -1587,7 +1587,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'yanao_north_taiga',
   displayBasinName: 'Обь-Тазовский северный бассейн (ЯНАО: Пур, Таз, Надым, Обь)',
-  searchPlaceholder: '🔍 Поиск рыбы (елец, сырок, пелядь, щука, окунь, сорога, щокур, налим...)',
+  searchPlaceholder: 'Поиск рыбы (елец, сырок, пелядь, щука, окунь, сорога, щокур, налим...)',
   signatureSpecies: isLakeOrQuarry
   ? ['perch', 'pike', 'peled', 'roach', 'chir', 'pizhyan', 'burbot', 'crucian', 'dace', 'ide', 'ruffe', 'cisco']
   : ['perch', 'pike', 'dace', 'roach', 'peled', 'ide', 'burbot', 'chir', 'pizhyan', 'ruffe', 'cisco', 'grayling', 'tugun']
@@ -1598,7 +1598,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'hmao_middle_ob',
   displayBasinName: 'Обь-Иртышский таёжный бассейн (Югра: Обь, Иртыш, Конда, Вах)',
-  searchPlaceholder: '🔍 Поиск рыбы (щука, окунь, язь, сорога, чебак, елец, сырок, карась, налим, судак...)',
+  searchPlaceholder: 'Поиск рыбы (щука, окунь, язь, сорога, чебак, елец, сырок, карась, налим, судак...)',
   signatureSpecies: isLakeOrQuarry
   ? ['perch', 'pike', 'crucian', 'roach', 'peled', 'ide', 'rotan', 'burbot', 'bream', 'zander', 'tench', 'ruffe']
   : ['pike', 'perch', 'roach', 'ide', 'dace', 'burbot', 'peled', 'zander', 'bream', 'crucian', 'ruffe', 'gudgeon', 'tugun', 'sterlet']
@@ -1609,7 +1609,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'ural_mountain_lakes',
   displayBasinName: 'Уральский бассейн (Исеть, Чусовая, Миасс, озёра Урала)',
-  searchPlaceholder: '🔍 Поиск рыбы (окунь, щука, чебак, лещ, карась, судак, карп, рипус, сиг, язь...)',
+  searchPlaceholder: 'Поиск рыбы (окунь, щука, чебак, лещ, карась, судак, карп, рипус, сиг, язь...)',
   signatureSpecies: waterType === 'quarry'
   ? ['perch', 'pike', 'roach', 'bream', 'crucian', 'zander', 'carp', 'vendace', 'whitefish', 'peled', 'ide', 'tench', 'ruffe', 'burbot', 'rudd', 'bleak', 'rotan']
   : (waterType === 'tundra_lake'
@@ -1625,7 +1625,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   displayBasinName: isKurgan
   ? 'Тобол-Исетский бассейн (Зауралье: Тобол, Исеть, Миасс, озёра)'
   : 'Обь-Иртышский бассейн (Тура, Тобол, Ишим, Иртыш)',
-  searchPlaceholder: '🔍 Поиск рыбы (карась, окунь, щука, чебак, плотва, лещ, судак, язь, сазан, ротан...)',
+  searchPlaceholder: 'Поиск рыбы (карась, окунь, щука, чебак, плотва, лещ, судак, язь, сазан, ротан...)',
   signatureSpecies: isLakeOrQuarry
   ? ['crucian', 'perch', 'rotan', 'pike', 'roach', 'carp', 'bream', 'zander', 'tench', 'peled', 'ide', 'rudd', 'bleak', 'ruffe', 'loach']
   : (waterType === 'big_river'
@@ -1641,8 +1641,8 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   ? 'Верхне-Обский и Алтайский бассейн (Бия, Катунь, Томь, Телецкое оз.)'
   : 'Верхне-Обский бассейн (Обь, Обское море, Томь, оз. Чаны)',
   searchPlaceholder: isAltaiFoothills
-  ? '🔍 Поиск рыбы (хариус, окунь, щука, чебак, елец, ленок, таймень, налим...)'
-  : '🔍 Поиск рыбы (окунь, щука, судак, чебак, плотва, лещ, язь, карась, сазан...)',
+  ? 'Поиск рыбы (хариус, окунь, щука, чебак, елец, ленок, таймень, налим...)'
+  : 'Поиск рыбы (окунь, щука, судак, чебак, плотва, лещ, язь, карась, сазан...)',
   signatureSpecies: isAltaiFoothills
   ? ['grayling', 'perch', 'pike', 'dace', 'roach', 'lenok', 'ide', 'burbot', 'zander', 'bream', 'crucian', 'gudgeon', 'ruffe']
   : (isLakeOrQuarry
@@ -1656,7 +1656,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'lower_volga_caspian',
   displayBasinName: 'Нижне-Волжский и Каспийский бассейн (Дельта Волги, Ахтуба, Каспий)',
-  searchPlaceholder: '🔍 Поиск рыбы (сазан, судак, жерех, сом, вобла, щука, окунь, лещ, красноперка, кутум...)',
+  searchPlaceholder: 'Поиск рыбы (сазан, судак, жерех, сом, вобла, щука, окунь, лещ, красноперка, кутум...)',
   signatureSpecies: isSea
   ? ['vobla', 'kutum', 'carp', 'zander', 'asp', 'pike', 'perch', 'rudd', 'bream', 'catfish', 'goby', 'chekhon', 'mullet']
   : ['carp', 'zander', 'asp', 'catfish', 'pike', 'perch', 'vobla', 'bream', 'crucian', 'rudd', 'roach', 'chekhon', 'white_bream', 'volga_zander', 'tench', 'silver_carp', 'grass_carp', 'buffalo', 'blue_bream', 'sopa', 'ide', 'bleak']
@@ -1671,7 +1671,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   displayBasinName: isUralRiver
   ? 'Уральский бассейн (р. Урал, Сакмара, Ириклинское вдхр.)'
   : 'Камско-Бельский бассейн (Белая, Уфа, Кама, Павловское вдхр.)',
-  searchPlaceholder: '🔍 Поиск рыбы (щука, окунь, судак, лещ, голавль, жерех, сорога, карась, сазан, сом...)',
+  searchPlaceholder: 'Поиск рыбы (щука, окунь, судак, лещ, голавль, жерех, сорога, карась, сазан, сом...)',
   signatureSpecies: isLakeOrQuarry
   ? ['perch', 'pike', 'crucian', 'bream', 'roach', 'zander', 'carp', 'white_bream', 'rudd', 'tench', 'ide', 'bleak', 'catfish', 'rotan', 'ruffe']
   : [
@@ -1686,7 +1686,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'upper_middle_volga',
   displayBasinName: 'Волжско-Окский бассейн (Волга, Ока, водохранилища Центра и Поволжья)',
-  searchPlaceholder: '🔍 Поиск рыбы (лещ, судак, окунь, щука, плотва, карась, голавль, жерех, сазан, сом...)',
+  searchPlaceholder: 'Поиск рыбы (лещ, судак, окунь, щука, плотва, карась, голавль, жерех, сазан, сом...)',
   signatureSpecies: isLakeOrQuarry
   ? ['perch', 'pike', 'bream', 'roach', 'crucian', 'zander', 'white_bream', 'carp', 'rudd', 'tench', 'bleak', 'ide', 'catfish', 'volga_zander', 'blue_bream', 'rotan', 'ruffe', 'burbot']
   : ['perch', 'pike', 'bream', 'roach', 'zander', 'crucian', 'white_bream', 'chub', 'asp', 'carp', 'ide', 'catfish', 'bleak', 'rudd', 'tench', 'chekhon', 'volga_zander', 'blue_bream', 'sopa', 'dace', 'gudgeon', 'ruffe', 'burbot', 'undermouth', 'sterlet']
@@ -1699,7 +1699,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'black_azov_sea',
   displayBasinName: 'Черноморско-Азовский морской бассейн (Чёрное и Азовское моря)',
-  searchPlaceholder: '🔍 Поиск рыбы (ставрида, барабулька, сарган, смарида, луфарь, пеленгас, скорпена, ласкирь...)',
+  searchPlaceholder: 'Поиск рыбы (ставрида, барабулька, сарган, смарида, луфарь, пеленгас, скорпена, ласкирь...)',
   signatureSpecies: ['horse_mackerel', 'red_mullet', 'sea_bass', 'garfish', 'mullet', 'scorpionfish', 'sea_bream', 'wrasse', 'bluefish', 'goby', 'flounder', 'turbot', 'mackerel', 'crab']
   };
   }
@@ -1707,7 +1707,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'caucasus_mountain_river',
   displayBasinName: 'Черноморский бассейн (горные реки Кавказа и Сочи)',
-  searchPlaceholder: '🔍 Поиск рыбы (форель, пеструшка, голавль, усач, подуст, бычок, кумжа...)',
+  searchPlaceholder: 'Поиск рыбы (форель, пеструшка, голавль, усач, подуст, бычок, кумжа...)',
   signatureSpecies: ['brown_trout', 'chub', 'barbel', 'trout', 'undermouth', 'gudgeon', 'dace', 'goby', 'bleak']
   };
   }
@@ -1715,7 +1715,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'don_kuban_inland',
   displayBasinName: isDon ? 'Донской бассейн (Дон, Северский Донец, Маныч, Воронеж)' : 'Кубанско-Азовский бассейн (Кубань, лиманы, водохранилища)',
-  searchPlaceholder: '🔍 Поиск рыбы (сазан, карась, судак, тарань, щука, окунь, лещ, сом, голавль, жерех, рыбец...)',
+  searchPlaceholder: 'Поиск рыбы (сазан, карась, судак, тарань, щука, окунь, лещ, сом, голавль, жерех, рыбец...)',
   signatureSpecies: ['carp', 'crucian', 'zander', 'pike', 'perch', 'taran', 'bream', 'roach', 'catfish', 'chub', 'asp', 'rudd', 'white_bream', 'silver_carp', 'grass_carp', 'vimba', 'chekhon', 'goby', 'tench', 'bleak', 'volga_zander', 'barbel']
   };
  }
@@ -1724,7 +1724,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'euro_west_desna_seim',
   displayBasinName: 'Днепровско-Деснянский и Сеймский бассейн (Днепр, Десна, Сейм, Оскол)',
-  searchPlaceholder: '🔍 Поиск рыбы (щука, окунь, лещ, карась, плотва, судак, голавль, карп, жерех, сом...)',
+  searchPlaceholder: 'Поиск рыбы (щука, окунь, лещ, карась, плотва, судак, голавль, карп, жерех, сом...)',
   signatureSpecies: ['perch', 'pike', 'crucian', 'bream', 'roach', 'zander', 'carp', 'chub', 'asp', 'white_bream', 'ide', 'tench', 'rudd', 'bleak', 'catfish', 'dace', 'gudgeon', 'ruffe', 'burbot', 'rotan']
   };
  }
@@ -1733,7 +1733,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'baltic_sea_rivers',
   displayBasinName: 'Балтийский бассейн (Финский и Куршский заливы, Преголя, Луга, Чудское оз.)',
-  searchPlaceholder: '🔍 Поиск рыбы (судак, окунь, щука, лещ, корюшка, плотва, камбала, сарган, треска, рыбец...)',
+  searchPlaceholder: 'Поиск рыбы (судак, окунь, щука, лещ, корюшка, плотва, камбала, сарган, треска, рыбец...)',
   signatureSpecies: isSea
   ? ['smelt', 'flounder', 'zander', 'perch', 'pike', 'bream', 'roach', 'garfish', 'cod', 'herring', 'plaice', 'vimba', 'goby', 'salmon', 'trout']
   : ['perch', 'pike', 'zander', 'bream', 'roach', 'white_bream', 'crucian', 'smelt', 'ide', 'vimba', 'chub', 'asp', 'tench', 'rudd', 'bleak', 'burbot', 'ruffe', 'dace']
@@ -1744,7 +1744,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'karelia_ladoga_onega',
   displayBasinName: 'Ладожско-Онежский и Карельский бассейн (Ладога, Онега, Вуокса, Карелия)',
-  searchPlaceholder: '🔍 Поиск рыбы (окунь, щука, судак, сиг, хариус, форель, ряпушка, плотва, лещ, налим...)',
+  searchPlaceholder: 'Поиск рыбы (окунь, щука, судак, сиг, хариус, форель, ряпушка, плотва, лещ, налим...)',
   signatureSpecies: ['perch', 'pike', 'zander', 'roach', 'bream', 'whitefish', 'vendace', 'grayling', 'trout', 'burbot', 'ide', 'dace', 'smelt', 'salmon', 'broad_whitefish', 'ruffe', 'crucian']
   };
  }
@@ -1757,8 +1757,8 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   ? 'Северо-Двинский и Печорский бассейн (Северная Двина, Вычегда, Печора, Белое море)'
   : 'Кольско-Баренцевоморский бассейн (Кольский п-ов, Баренцево и Белое моря)',
   searchPlaceholder: isSea
-  ? '🔍 Поиск рыбы (треска, сайда, пикша, камбала, палтус, навага, корюшка, горбуша, семга...)'
-  : '🔍 Поиск рыбы (хариус, сиг, кумжа, семга, щука, окунь, налим, горбуша, голец, плотва...)',
+  ? 'Поиск рыбы (треска, сайда, пикша, камбала, палтус, навага, корюшка, горбуша, семга...)'
+  : 'Поиск рыбы (хариус, сиг, кумжа, семга, щука, окунь, налим, горбуша, голец, плотва...)',
   signatureSpecies: isSea
   ? ['cod', 'haddock', 'saithe', 'flounder', 'plaice', 'navaga', 'smelt', 'halibut', 'wolffish', 'herring', 'salmon', 'pink_salmon', 'sea_bass', 'capelin']
   : (isPechoraDvina
@@ -1777,8 +1777,8 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   ? 'Нижне-Енисейский и Таймырский северный бассейн'
   : 'Верхне-Енисейский и Ангарский бассейн (Енисей, Ангара, Мана, Хакасия)'),
   searchPlaceholder: isNorthYeniseiOrLena
-  ? '🔍 Поиск рыбы (хариус, ленок, щука, окунь, пелядь, чир, пыжьян, тугун, налим, елец...)'
-  : '🔍 Поиск рыбы (хариус, окунь, щука, елец, ленок, сорога, налим, пелядь, лещ, таймень...)',
+  ? 'Поиск рыбы (хариус, ленок, щука, окунь, пелядь, чир, пыжьян, тугун, налим, елец...)'
+  : 'Поиск рыбы (хариус, окунь, щука, елец, ленок, сорога, налим, пелядь, лещ, таймень...)',
   signatureSpecies: isNorthYeniseiOrLena
   ? ['pike', 'perch', 'grayling', 'lenok', 'dace', 'peled', 'chir', 'pizhyan', 'tugun', 'valek', 'ide', 'roach', 'crucian', 'burbot', 'cisco', 'char']
   : ['grayling', 'perch', 'pike', 'dace', 'roach', 'lenok', 'ide', 'crucian', 'burbot', 'peled', 'bream', 'zander', 'ruffe', 'gudgeon', 'tugun', 'pizhyan']
@@ -1789,7 +1789,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'baikal_angara_selenga',
   displayBasinName: 'Байкало-Ангарский бассейн (Байкал, Ангара, Селенга, Баргузин)',
-  searchPlaceholder: '🔍 Поиск рыбы (байкальский хариус, омуль, ленок, окунь, щука, сорога, елец, сиг, налим...)',
+  searchPlaceholder: 'Поиск рыбы (байкальский хариус, омуль, ленок, окунь, щука, сорога, елец, сиг, налим...)',
   signatureSpecies: ['baikal_grayling', 'perch', 'pike', 'roach', 'dace', 'omul', 'lenok', 'crucian', 'ide', 'burbot', 'pizhyan', 'peled', 'ruffe']
   };
  }
@@ -1798,7 +1798,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
   return {
   subRegion: 'amur_ussuri_zeya',
   displayBasinName: 'Амурский бассейн (Амур, Зея, Бурея, Уссури, оз. Ханка)',
-  searchPlaceholder: '🔍 Поиск рыбы (карась, сазан, щука, верхогляд, змееголов, ленок, хариус, сом, конь-губарь, кета...)',
+  searchPlaceholder: 'Поиск рыбы (карась, сазан, щука, верхогляд, змееголов, ленок, хариус, сом, конь-губарь, кета...)',
   signatureSpecies: ['crucian', 'carp', 'pike', 'sky_gazer', 'snakehead', 'amur_catfish', 'tarpon_carp', 'parabramis', 'lenok', 'grayling', 'grass_carp', 'burbot', 'rotan', 'chum_salmon', 'pink_salmon', 'gudgeon']
   };
  }
@@ -1806,7 +1806,7 @@ function getSpotEcoregion(lat, lon, basinCode, waterType = 'small_river', select
  return {
   subRegion: 'pacific_far_east',
   displayBasinName: 'Тихоокеанский бассейн (Приморье, Сахалин, Камчатка, Охотское море)',
-  searchPlaceholder: '🔍 Поиск рыбы (кета, горбуша, кижуч, мальма, кунджа, корюшка, навага, камбала, терпуг, сима...)',
+  searchPlaceholder: 'Поиск рыбы (кета, горбуша, кижуч, мальма, кунджа, корюшка, навага, камбала, терпуг, сима...)',
   signatureSpecies: isSea
   ? ['smelt', 'navaga', 'starry_flounder', 'flounder', 'greenling', 'pink_salmon', 'chum_salmon', 'coho_salmon', 'cherry_salmon', 'char', 'dolly_varden', 'herring', 'walleye_pollock', 'sea_bass', 'halibut', 'crab', 'king_crab']
   : ['dolly_varden', 'char', 'pink_salmon', 'chum_salmon', 'coho_salmon', 'cherry_salmon', 'sockeye_salmon', 'chinook_salmon', 'smelt', 'navaga', 'grayling', 'crucian', 'pike', 'rotan']
@@ -2472,8 +2472,8 @@ function saveUserSession(userId, patch = {}) {
 
 const BOT_REPLY_KEYBOARD = {
  keyboard: [
-  [{ text: '🌟 Рекомендации' }],
-  [{ text: '⚡' }, { text: '🔍' }, { text: '👤' }, { text: '❓' }]
+  [{ text: 'Рекомендации' }],
+  [{ text: '' }, { text: '' }, { text: '' }, { text: '' }]
  ],
  resize_keyboard: true,
  is_persistent: true,
@@ -2481,14 +2481,14 @@ const BOT_REPLY_KEYBOARD = {
 };
 
 const BOT_COMMANDS_LIST = [
- { command: 'start', description: '🧭 Запуск и панель быстрых кнопок' },
- { command: 'klev', description: '🎣 Прогноз клёва (напр. /klev Ярославль судак)' },
- { command: 'top', description: '🌟 Рекомендации и ТОП-5 клёва сегодня' },
- { command: 'waters', description: '🌊 Водоёмы рядом (радиус 50 и 120 км)' },
- { command: 'fish', description: '🐟 Полный список рыб в локации' },
- { command: 'crew', description: '⚡ Экспресс-радар на 72 часа (3 дня)' },
- { command: 'profile', description: '👤 Мой профиль и домашняя точка' },
- { command: 'help', description: '❓ Справка и работа в группах/каналах' }
+ { command: 'start', description: 'Запуск и панель быстрых кнопок' },
+ { command: 'klev', description: 'Прогноз клёва (напр. /klev Ярославль судак)' },
+ { command: 'top', description: 'Рекомендации и ТОП-5 клёва сегодня' },
+ { command: 'waters', description: 'Водоёмы рядом (радиус 50 и 120 км)' },
+ { command: 'fish', description: 'Полный список рыб в локации' },
+ { command: 'crew', description: 'Экспресс-радар на 72 часа (3 дня)' },
+ { command: 'profile', description: 'Мой профиль и домашняя точка' },
+ { command: 'help', description: 'Справка и работа в группах/каналах' }
 ];
 
 async function tgApi(botToken, method, payload) {
@@ -2518,11 +2518,11 @@ async function configureBotMenusAndCommands(botToken, chatId = null) {
   }),
   tgApi(botToken, 'setMyCommands', {
   commands: [
-  { command: 'klev', description: '🎣 Прогноз клёва (напр. /klev Астрахань сазан)' },
-  { command: 'top', description: '🌟 ТОП-5 активных рыб в локации' },
-  { command: 'waters', description: '🌊 Ближайшие водоёмы (50 / 120 км)' },
-  { command: 'fish', description: '🐟 Видовой состав рыб в точке' },
-  { command: 'help', description: '❓ Как пользоваться ботом в группе' }
+  { command: 'klev', description: 'Прогноз клёва (напр. /klev Астрахань сазан)' },
+  { command: 'top', description: 'ТОП-5 активных рыб в локации' },
+  { command: 'waters', description: 'Ближайшие водоёмы (50 / 120 км)' },
+  { command: 'fish', description: 'Видовой состав рыб в точке' },
+  { command: 'help', description: 'Как пользоваться ботом в группе' }
   ],
   scope: { type: 'all_group_chats' }
   })
@@ -2640,8 +2640,8 @@ async function fetchLiveSpotWeather(lat, lon) {
   const wind = Math.round((first.wind_speed ?? 3) * 10) / 10;
   const waterTemp = Math.max(0.4, Math.min(24, Math.round((tAir * 0.52 + 2.4) * 10) / 10));
   const iceText = tAir <= -6 && waterTemp <= 0.8
-  ? '❄️ Устойчивый ледостав'
-  : (tAir <= 2.5 && tAir >= -3.5 ? '🌊❄️ Шуга и забереги (сплошного льда нет)' : '🌊 Открытая вода');
+  ? 'Устойчивый ледостав'
+  : (tAir <= 2.5 && tAir >= -3.5 ? 'Шуга и забереги (сплошного льда нет)' : 'Открытая вода');
 
   const tAir24 = Math.round((d24?.air_temperature ?? tAir) * 10) / 10;
   const pMm24 = Math.round(((d24?.air_pressure_at_sea_level || 1013) * 0.750062) - elev / 11.5);
@@ -2664,7 +2664,7 @@ async function fetchLiveSpotWeather(lat, lon) {
   waterTemp: 4.5,
   press: 756,
   wind: 3.4,
-  iceText: '🌊 Открытая вода',
+  iceText: 'Открытая вода',
   day2: { tAir: 4.5, waterTemp: 4.5, press: 757, wind: 3.0 },
   day3: { tAir: 5.0, waterTemp: 4.6, press: 758, wind: 2.8 }
  };
@@ -2707,11 +2707,11 @@ function getRegionalQuickFishKeyboard(city, currentFish) {
  const top8 = pool.slice(0, 8);
  const shortCity = String(city.name || 'Точка').split('(')[0].trim().slice(0, 14);
  const row1 = top8.slice(0, 4).map(f => ({
-  text: `${f.id === currentFish?.id ? '✅ ' : '🐟 '}${f.name.split(/[\s(/]/)[0]}`,
+  text: `${f.id === currentFish?.id ? '' : ''}${f.name.split(/[\s(/]/)[0]}`,
   callback_data: `f:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${f.id}:${shortCity}`
  }));
  const row2 = top8.slice(4, 8).map(f => ({
-  text: `${f.id === currentFish?.id ? '✅ ' : '🐟 '}${f.name.split(/[\s(/]/)[0]}`,
+  text: `${f.id === currentFish?.id ? '' : ''}${f.name.split(/[\s(/]/)[0]}`,
   callback_data: `f:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${f.id}:${shortCity}`
  }));
  const rows = row2.length > 0 ? [row1, row2] : [row1];
@@ -2721,7 +2721,7 @@ function getRegionalQuickFishKeyboard(city, currentFish) {
   const isCur = nw.cleanName === city.waterName;
   const shortW = nw.cleanName.replace(/^(озеро|река|вдхр\.?|оз\.|р\.)\s*/i, '').split('(')[0].trim().slice(0, 12);
   return {
-  text: `${isCur ? '🌊✓ ' : '🌊 '}${shortW}`,
+  text: `${isCur ? '' : ''}${shortW}`,
   callback_data: `w:${nw.lat.toFixed(3)}:${nw.lon.toFixed(3)}:${currentFish?.id || 'pike'}:${shortW}`
   };
   });
@@ -2729,8 +2729,8 @@ function getRegionalQuickFishKeyboard(city, currentFish) {
  }
 
  rows.push([
-  { text: '🌟 ТОП-5 клёва здесь', callback_data: `top:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${shortCity}` },
-  { text: '⚡ Радар 72ч', callback_data: `exp:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${currentFish?.id || 'pike'}:${shortCity}` }
+  { text: 'ТОП-5 клёва здесь', callback_data: `top:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${shortCity}` },
+  { text: 'Радар 72ч', callback_data: `exp:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${currentFish?.id || 'pike'}:${shortCity}` }
  ]);
 
  return rows;
@@ -2740,42 +2740,42 @@ async function buildWorkerForecastCard(city, fish, webappUrl, isPrivateChat = tr
  const w = await fetchLiveSpotWeather(city.lat, city.lon);
  const fishScore = computeFishScoreForWeather(fish, w);
  const verdict = fish.legal === 'redbook'
-  ? '⛔ Красная книга (Поймал — отпусти)'
+  ? 'Красная книга (Поймал — отпусти)'
   : (fishScore >= 65
-  ? '🟢 Отличный клёв (Стоит ехать)'
-  : (fishScore >= 42 ? '🟡 Умеренный / Осторожный клёв' : '🔴 Капризный клёв (слом погоды)'));
+  ? 'Отличный клёв (Стоит ехать)'
+  : (fishScore >= 42 ? 'Умеренный / Осторожный клёв' : 'Капризный клёв (слом погоды)'));
 
  const waterParam = city.waterName ? `&tg_water=${encodeURIComponent(city.waterName)}` : '';
  const deepAppUrl = `${webappUrl}?tg_lat=${city.lat.toFixed(4)}&tg_lon=${city.lon.toFixed(4)}&tg_city=${encodeURIComponent(city.name)}${waterParam}&tg_fish=${fish.id}#/forecast`;
 
  const isNativeToBasin = fish.basins && fish.basins.includes(city.basinCode);
  const habitatWarning = !isNativeToBasin
-  ? `⚠️ _Примечание: ${fish.name} не является типичным массовым видом бассейна «${city.basin}» (расчёт выполнен по физическим параметрам воды)._\n\n`
+  ? `_Примечание: ${fish.name} не является типичным массовым видом бассейна «${city.basin}» (расчёт выполнен по физическим параметрам воды)._\n\n`
   : '';
 
  const allSpotFishNames = (city.speciesList || []).slice(0, 12).map(f => f.name.split(' (')[0]).join(', ');
  const nearbyWatersLine = (city.nearWaters && city.nearWaters.length > 1)
-  ? `\n🌊 *Водоёмы рядом:* ${city.nearWaters.slice(0, 4).map(nw => `${nw.name} (${nw.distKm} км)`).join(', ')}`
+  ? `\n*Водоёмы рядом:* ${city.nearWaters.slice(0, 4).map(nw => `${nw.name} (${nw.distKm} км)`).join(', ')}`
   : '';
 
  const replyText =
-  `🎣 *Клёв ПРО 2.0: Круг • Оперативная сводка*\n` +
-  `📍 *Локация:* ${city.name}${city.admin1 && !city.name.includes(city.admin1) ? ' (' + city.admin1 + ')' : ''}\n` +
-  `🌊 *Водоём / биотоп:* ${city.water} (${WATER_TYPE_LABELS[city.wType] || 'Водоём'})\n` +
-  `🧭 *Бассейн:* ${city.basin}\n\n` +
+  `*Клёв ПРО 2.0: Круг • Оперативная сводка*\n` +
+  `*Локация:* ${city.name}${city.admin1 && !city.name.includes(city.admin1) ? ' (' + city.admin1 + ')' : ''}\n` +
+  `*Водоём / биотоп:* ${city.water} (${WATER_TYPE_LABELS[city.wType] || 'Водоём'})\n` +
+  `*Бассейн:* ${city.basin}\n\n` +
   habitatWarning +
-  `🐟 *Целевая рыба:* *${fish.name}* — активность *${fishScore}%*\n` +
-  `📊 *Вердикт:* ${verdict}\n` +
+  `*Целевая рыба:* *${fish.name}* — активность *${fishScore}%*\n` +
+  `*Вердикт:* ${verdict}\n` +
   `⏰ *Лучшие часы выхода:* ${fish.win}\n` +
-  `🎯 *Рекомендуемая снасть:* ${fish.gear}\n\n` +
-  `🌡 *Воздух:* ${w.tAir > 0 ? '+' + w.tAir : w.tAir}°C • 💧 *Вода:* ~${w.waterTemp}°C\n` +
-  `🧭 *Давление:* ${w.press} мм рт. ст. • 💨 *Ветер:* ${w.wind} м/с\n` +
-  `🧊 *Режим водоёма:* ${w.iceText}` +
+  `*Рекомендуемая снасть:* ${fish.gear}\n\n` +
+  `*Воздух:* ${w.tAir > 0 ? '+' + w.tAir : w.tAir}°C • *Вода:* ~${w.waterTemp}°C\n` +
+  `*Давление:* ${w.press} мм рт. ст. • *Ветер:* ${w.wind} м/с\n` +
+  `*Режим водоёма:* ${w.iceText}` +
   nearbyWatersLine +
-  `\n\n🐟 *Рыбы в этой локации (${(city.speciesList || []).length} видов):* ${allSpotFishNames}`;
+  `\n\n*Рыбы в этой локации (${(city.speciesList || []).length} видов):* ${allSpotFishNames}`;
 
  const fishRows = getRegionalQuickFishKeyboard(city, fish);
- const appBtnText = `🎣 Открыть навигатор: ${city.name.split('(')[0].trim()} • ${fish.name.split(' ')[0]}`;
+ const appBtnText = `Открыть навигатор: ${city.name.split('(')[0].trim()} • ${fish.name.split(' ')[0]}`;
  const replyMarkup = {
   inline_keyboard: [
   [makeAppButton(appBtnText, deepAppUrl, isPrivateChat)],
@@ -2800,9 +2800,9 @@ async function buildRecommendationsCard(city, webappUrl, isPrivateChat = true) {
  const deepAppUrl = `${webappUrl}?tg_lat=${city.lat.toFixed(4)}&tg_lon=${city.lon.toFixed(4)}&tg_city=${encodeURIComponent(city.name)}${waterParam}&tg_fish=${bestFish.id}#/forecast`;
 
  const topLines = top5.map((item, i) => {
-  const icon = item.score >= 65 ? '🟢' : (item.score >= 45 ? '🟡' : '🔴');
+  const icon = item.score >= 65 ? '' : (item.score >= 45 ? '' : '');
   const shortGear = String(item.fish.gear || '').split(',')[0].split('.')[0];
-  return `${i + 1}. ${icon} *${item.fish.name}* — *${item.score}%*\n   ⏰ _${item.fish.win}_ • 🎯 _${shortGear}_`;
+  return `${i + 1}. ${icon} *${item.fish.name}* — *${item.score}%*\n   ⏰ _${item.fish.win}_ • _${shortGear}_`;
  }).join('\n\n');
 
  const watersBlock = (city.nearWaters && city.nearWaters.length > 0)
@@ -2810,26 +2810,26 @@ async function buildRecommendationsCard(city, webappUrl, isPrivateChat = true) {
   : `• ${city.water}`;
 
  const text =
-  `🌟 *Рекомендации ихтиолога • ТОП-5 клёва сегодня*\n` +
-  `📍 *Локация:* ${city.name}${city.admin1 && !city.name.includes(city.admin1) ? ' (' + city.admin1 + ')' : ''}\n` +
-  `🧭 *Субрегион:* ${city.basin}\n` +
-  `🌡 *Погода в точке:* Воздух ${w.tAir > 0 ? '+' + w.tAir : w.tAir}°C • Вода ~${w.waterTemp}°C • 🧭 ${w.press} мм • 💨 ${w.wind} м/с\n` +
-  `🧊 *Состояние воды:* ${w.iceText}\n\n` +
-  `🏆 *На кого лучше всего идти сегодня:*\n${topLines}\n\n` +
-  `🌊 *Рекомендуемые водоёмы в радиусе 50 км:*\n${watersBlock}`;
+  `*Рекомендации ихтиолога • ТОП-5 клёва сегодня*\n` +
+  `*Локация:* ${city.name}${city.admin1 && !city.name.includes(city.admin1) ? ' (' + city.admin1 + ')' : ''}\n` +
+  `*Субрегион:* ${city.basin}\n` +
+  `*Погода в точке:* Воздух ${w.tAir > 0 ? '+' + w.tAir : w.tAir}°C • Вода ~${w.waterTemp}°C • ${w.press} мм • ${w.wind} м/с\n` +
+  `*Состояние воды:* ${w.iceText}\n\n` +
+  `*На кого лучше всего идти сегодня:*\n${topLines}\n\n` +
+  `*Рекомендуемые водоёмы в радиусе 50 км:*\n${watersBlock}`;
 
  const shortCity = String(city.name || 'Точка').split('(')[0].trim().slice(0, 14);
  const btnRow1 = top5.slice(0, 3).map(item => ({
-  text: `🐟 ${item.fish.name.split(/[\s(/]/)[0]} (${item.score}%)`,
+  text: `${item.fish.name.split(/[\s(/]/)[0]} (${item.score}%)`,
   callback_data: `f:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${item.fish.id}:${shortCity}`
  }));
  const btnRow2 = top5.slice(3, 5).map(item => ({
-  text: `🐟 ${item.fish.name.split(/[\s(/]/)[0]} (${item.score}%)`,
+  text: `${item.fish.name.split(/[\s(/]/)[0]} (${item.score}%)`,
   callback_data: `f:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${item.fish.id}:${shortCity}`
  }));
 
  const inline_keyboard = [
-  [makeAppButton(`🎣 Открыть полный прогноз: ${shortCity}`, deepAppUrl, isPrivateChat)],
+  [makeAppButton(`Открыть полный прогноз: ${shortCity}`, deepAppUrl, isPrivateChat)],
   btnRow1
  ];
  if (btnRow2.length > 0) inline_keyboard.push(btnRow2);
@@ -2842,28 +2842,28 @@ async function buildExpress72hCard(city, fish, webappUrl, isPrivateChat = true) 
  const sc1 = computeFishScoreForWeather(fish, w);
  const sc2 = computeFishScoreForWeather(fish, w.day2 || w);
  const sc3 = computeFishScoreForWeather(fish, w.day3 || w);
- const iconFor = sc => sc >= 65 ? '🟢 Клюёт отлично' : (sc >= 42 ? '🟡 Умеренный клёв' : '🔴 Слом погоды');
+ const iconFor = sc => sc >= 65 ? 'Клюёт отлично' : (sc >= 42 ? 'Умеренный клёв' : 'Слом погоды');
  const shortCity = String(city.name || 'Точка').split('(')[0].trim().slice(0, 14);
  const deepAppUrl = `${webappUrl}?tg_lat=${city.lat.toFixed(4)}&tg_lon=${city.lon.toFixed(4)}&tg_city=${encodeURIComponent(city.name)}&tg_fish=${fish.id}#/forecast`;
 
  const text =
-  `⚡ *Экспресс-радар на 72 часа (Экипаж 3 дня)*\n` +
-  `📍 *Точка:* ${city.name} • 🌊 *Водоём:* ${city.water}\n` +
-  `🐟 *Объект лова:* *${fish.name}*\n\n` +
-  `📅 *СЕГОДНЯ:* *${sc1}%* — ${iconFor(sc1)}\n` +
-  `   🌡 Воздух ${w.tAir > 0 ? '+' + w.tAir : w.tAir}°C • 💧 Вода ~${w.waterTemp}°C • 🧭 ${w.press} мм • 💨 ${w.wind} м/с\n\n` +
-  `📅 *ЗАВТРА:* *${sc2}%* — ${iconFor(sc2)}\n` +
-  `   🌡 Воздух ${w.day2.tAir > 0 ? '+' + w.day2.tAir : w.day2.tAir}°C • 💧 Вода ~${w.day2.waterTemp}°C • 🧭 ${w.day2.press} мм • 💨 ${w.day2.wind} м/с\n\n` +
-  `📅 *ПОСЛЕЗАВТРА:* *${sc3}%* — ${iconFor(sc3)}\n` +
-  `   🌡 Воздух ${w.day3.tAir > 0 ? '+' + w.day3.tAir : w.day3.tAir}°C • 💧 Вода ~${w.day3.waterTemp}°C • 🧭 ${w.day3.press} мм • 💨 ${w.day3.wind} м/с\n\n` +
+  `*Экспресс-радар на 72 часа (Экипаж 3 дня)*\n` +
+  `*Точка:* ${city.name} • *Водоём:* ${city.water}\n` +
+  `*Объект лова:* *${fish.name}*\n\n` +
+  `*СЕГОДНЯ:* *${sc1}%* — ${iconFor(sc1)}\n` +
+  `   Воздух ${w.tAir > 0 ? '+' + w.tAir : w.tAir}°C • Вода ~${w.waterTemp}°C • ${w.press} мм • ${w.wind} м/с\n\n` +
+  `*ЗАВТРА:* *${sc2}%* — ${iconFor(sc2)}\n` +
+  `   Воздух ${w.day2.tAir > 0 ? '+' + w.day2.tAir : w.day2.tAir}°C • Вода ~${w.day2.waterTemp}°C • ${w.day2.press} мм • ${w.day2.wind} м/с\n\n` +
+  `*ПОСЛЕЗАВТРА:* *${sc3}%* — ${iconFor(sc3)}\n` +
+  `   Воздух ${w.day3.tAir > 0 ? '+' + w.day3.tAir : w.day3.tAir}°C • Вода ~${w.day3.waterTemp}°C • ${w.day3.press} мм • ${w.day3.wind} м/с\n\n` +
   `⏰ *Лучшие окна выхода:* ${fish.win}\n` +
-  `🎯 *Рабочая снасть:* ${fish.gear}`;
+  `*Рабочая снасть:* ${fish.gear}`;
 
  const inline_keyboard = [
-  [makeAppButton(`🎣 Почасовой график: ${shortCity} • ${fish.name.split(' ')[0]}`, deepAppUrl, isPrivateChat)],
+  [makeAppButton(`Почасовой график: ${shortCity} • ${fish.name.split(' ')[0]}`, deepAppUrl, isPrivateChat)],
   [
-  { text: '📊 Сводка по рыбе', callback_data: `f:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${fish.id}:${shortCity}` },
-  { text: '🌟 ТОП-5 рыб', callback_data: `top:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${shortCity}` }
+  { text: 'Сводка по рыбе', callback_data: `f:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${fish.id}:${shortCity}` },
+  { text: 'ТОП-5 рыб', callback_data: `top:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${shortCity}` }
   ]
  ];
 
@@ -2884,34 +2884,34 @@ function buildSearchDirectoryCard(city) {
   : '• Все основные водоёмы находятся ближе 50 км';
 
  const text =
-  `🔍 *Поиск локации, водоёма (50 / 120 км) и рыбы*\n` +
-  `📍 *Ваша текущая точка:* *${city.name}* (${city.basin})\n\n` +
-  `🌊 *Водоёмы в радиусе до 50 км:*\n${w50Str}\n\n` +
-  `🔭 *Водоёмы в радиусе 50–120 км (выезд выходного дня):*\n${w120Str}\n\n` +
-  `✍️ *Как найти любую точку или рыбу:*\n` +
+  `*Поиск локации, водоёма (50 / 120 км) и рыбы*\n` +
+  `*Ваша текущая точка:* *${city.name}* (${city.basin})\n\n` +
+  `*Водоёмы в радиусе до 50 км:*\n${w50Str}\n\n` +
+  `*Водоёмы в радиусе 50–120 км (выезд выходного дня):*\n${w120Str}\n\n` +
+  `*Как найти любую точку или рыбу:*\n` +
   `Просто напишите в чат название города, посёлка, реки, озера или рыбы:\n` +
   `• \`Мишкино Курганская карась\` или \`Курган судак\`\n` +
   `• \`Мишкино Башкортостан чехонь\` или \`Уфа жерех\`\n` +
   `• \`Новый Уренгой елец\` или \`Озеро Негито пелядь\`\n` +
   `• \`Ярославль судак\`, \`Астрахань сазан\`, \`Сочи барабуля\`\n\n` +
-  `👇 Или выберите один из быстрых центров ловли кнопками ниже:`;
+  `Или выберите один из быстрых центров ловли кнопками ниже:`;
 
  const inline_keyboard = [
   [
-  { text: '📍 Новый Уренгой', callback_data: 'f:66.083:76.680:dace:Новый Уренгой' },
-  { text: '📍 Сургут (Обь)', callback_data: 'f:61.250:73.400:pike:Сургут' }
+  { text: 'Новый Уренгой', callback_data: 'f:66.083:76.680:dace:Новый Уренгой' },
+  { text: 'Сургут (Обь)', callback_data: 'f:61.250:73.400:pike:Сургут' }
   ],
   [
-  { text: '📍 Мишкино (Курган)', callback_data: 'f:55.338:63.918:crucian:Мишкино (Кург)' },
-  { text: '📍 Мишкино (Башкирия)', callback_data: 'f:55.461:55.948:zander:Мишкино (РБ)' }
+  { text: 'Мишкино (Курган)', callback_data: 'f:55.338:63.918:crucian:Мишкино (Кург)' },
+  { text: 'Мишкино (Башкирия)', callback_data: 'f:55.461:55.948:zander:Мишкино (РБ)' }
   ],
   [
-  { text: '📍 Москва / Ока', callback_data: 'f:55.756:37.617:zander:Москва' },
-  { text: '📍 Ярославль / Волга', callback_data: 'f:57.626:39.885:zander:Ярославль' }
+  { text: 'Москва / Ока', callback_data: 'f:55.756:37.617:zander:Москва' },
+  { text: 'Ярославль / Волга', callback_data: 'f:57.626:39.885:zander:Ярославль' }
   ],
   [
-  { text: '📍 Астрахань (Дельта)', callback_data: 'f:46.350:48.041:carp:Астрахань' },
-  { text: '📍 Сочи (Чёрное море)', callback_data: 'f:43.586:39.723:red_mullet:Сочи' }
+  { text: 'Астрахань (Дельта)', callback_data: 'f:46.350:48.041:carp:Астрахань' },
+  { text: 'Сочи (Чёрное море)', callback_data: 'f:43.586:39.723:red_mullet:Сочи' }
   ]
  ];
 
@@ -2923,23 +2923,23 @@ function buildUserProfileCard(session, city, fish, webappUrl, isPrivateChat = tr
  const deepAppUrl = `${webappUrl}?tg_lat=${city.lat.toFixed(4)}&tg_lon=${city.lon.toFixed(4)}&tg_city=${encodeURIComponent(city.name)}&tg_fish=${fish.id}#/forecast`;
 
  const text =
-  `👤 *Ваш рыболовный профиль в боте*\n\n` +
-  `📍 *Закреплённая локация:* *${city.name}* (${city.lat.toFixed(3)}°N, ${city.lon.toFixed(3)}°E)\n` +
-  `🧭 *Рыбохозяйственный субрегион:* ${city.basin}\n` +
-  `🌊 *Активный водоём:* ${city.water} (${WATER_TYPE_LABELS[city.wType] || 'Водоём'})\n` +
-  `🐟 *Текущая целевая рыба:* *${fish.name}*\n` +
-  `🐟 *Всего видов в вашей локации:* ${(city.speciesList || []).length} видов\n\n` +
-  `💡 *Как сменить домашнюю точку:*\n` +
-  `Отправьте в чат геопозицию (скрепка 📎 ➔ *Геопозиция*) или напишите название вашего города/водоёма — бот автоматически запомнит вашу новую локацию для кнопок *«🌟 Рекомендации»* и *«⚡»*!`;
+  `*Ваш рыболовный профиль в боте*\n\n` +
+  `*Закреплённая локация:* *${city.name}* (${city.lat.toFixed(3)}°N, ${city.lon.toFixed(3)}°E)\n` +
+  `*Рыбохозяйственный субрегион:* ${city.basin}\n` +
+  `*Активный водоём:* ${city.water} (${WATER_TYPE_LABELS[city.wType] || 'Водоём'})\n` +
+  `*Текущая целевая рыба:* *${fish.name}*\n` +
+  `*Всего видов в вашей локации:* ${(city.speciesList || []).length} видов\n\n` +
+  `*Как сменить домашнюю точку:*\n` +
+  `Отправьте в чат геопозицию (скрепка *Геопозиция*) или напишите название вашего города/водоёма — бот автоматически запомнит вашу новую локацию для кнопок *«Рекомендации»* и *«»*!`;
 
  const inline_keyboard = [
-  [makeAppButton('📱 Открыть полный навигатор «Клёв ПРО 2.0»', deepAppUrl, isPrivateChat)],
+  [makeAppButton('Открыть полный навигатор «Клёв ПРО 2.0»', deepAppUrl, isPrivateChat)],
   [
-  { text: '🌟 ТОП-5 клёва у меня', callback_data: `top:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${shortCity}` },
-  { text: '⚡ Прогноз на 72 часа', callback_data: `exp:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${fish.id}:${shortCity}` }
+  { text: 'ТОП-5 клёва у меня', callback_data: `top:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${shortCity}` },
+  { text: 'Прогноз на 72 часа', callback_data: `exp:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${fish.id}:${shortCity}` }
   ],
   [
-  { text: '🔍 Водоёмы 50 / 120 км', callback_data: `srch:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${shortCity}` }
+  { text: 'Водоёмы 50 / 120 км', callback_data: `srch:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}:${shortCity}` }
   ]
  ];
 
@@ -2948,19 +2948,19 @@ function buildUserProfileCard(session, city, fish, webappUrl, isPrivateChat = tr
 
 function buildHelpAndGroupsCard(webappUrl, isPrivateChat = true) {
  const text =
-  `❓ *Справка по боту «Клёв ПРО 2.0: Круг» (@KlevProClubBot)*\n\n` +
-  `📌 *1. Кнопки нижней панели (в личном чате с ботом):*\n` +
-  `• *🌟 Рекомендации* — ТОП-5 самых уловистых рыб прямо сейчас в вашей локации + список водоёмов рядом.\n` +
-  `• *⚡* — Экспресс-радар клёва на 72 часа (Сегодня / Завтра / Послезавтра).\n` +
-  `• *🔍* — Поиск водоёмов в радиусах *50 км* и *120 км*, быстрый выбор регионов РФ.\n` +
-  `• *👤* — Ваш профиль (сохранённая точка, водоём, целевая рыба и переход в веб-навигатор).\n` +
-  `• *❓* — Эта памятка.\n\n` +
-  `📌 *2. Как запрашивать прогноз текстом:*\n` +
+  `*Справка по боту «Клёв ПРО 2.0: Круг» (@KlevProClubBot)*\n\n` +
+  `*1. Кнопки нижней панели (в личном чате с ботом):*\n` +
+  `• *Рекомендации* — ТОП-5 самых уловистых рыб прямо сейчас в вашей локации + список водоёмов рядом.\n` +
+  `• ** — Экспресс-радар клёва на 72 часа (Сегодня / Завтра / Послезавтра).\n` +
+  `• ** — Поиск водоёмов в радиусах *50 км* и *120 км*, быстрый выбор регионов РФ.\n` +
+  `• ** — Ваш профиль (сохранённая точка, водоём, целевая рыба и переход в веб-навигатор).\n` +
+  `• ** — Эта памятка.\n\n` +
+  `*2. Как запрашивать прогноз текстом:*\n` +
   `Напишите в любом порядке *город/посёлок*, *название реки/озера* или *рыбу*:\n` +
   `• \`Мишкино Курганская карась\`\n` +
   `• \`Озеро Негито пелядь\`\n` +
   `• \`Ярославль судак\` или просто \`щука\` (для вашей текущей точки)\n\n` +
-  `👥 *3. Как использовать бота в других группах и каналах:*\n` +
+  `*3. Как использовать бота в других группах и каналах:*\n` +
   `*Способ А — В любом чате/группе без добавления бота (Инлайн-режим):*\n` +
   `Наберите в строке ввода любого чата:\n` +
   `\`@KlevProClubBot Ярославль судак\`\n` +
@@ -2974,10 +2974,10 @@ function buildHelpAndGroupsCard(webappUrl, isPrivateChat = true) {
   `Добавьте бота администратором канала (с правом публикации) и напишите в канале пост \`/klev Город Рыба\` — бот мгновенно превратит его в карточку прогноза с кнопками!`;
 
  const inline_keyboard = [
-  [makeAppButton('🌐 Открыть навигатор «Клёв ПРО 2.0»', webappUrl, isPrivateChat)],
+  [makeAppButton('Открыть навигатор «Клёв ПРО 2.0»', webappUrl, isPrivateChat)],
   [
-  { text: '➕ Добавить бота в группу', url: 'https://t.me/KlevProClubBot?startgroup=klev' },
-  { text: '📢 Добавить в канал', url: 'https://t.me/KlevProClubBot?startchannel=klev' }
+  { text: 'Добавить бота в группу', url: 'https://t.me/KlevProClubBot?startgroup=klev' },
+  { text: 'Добавить в канал', url: 'https://t.me/KlevProClubBot?startchannel=klev' }
   ]
  ];
 
@@ -3002,8 +3002,8 @@ export default {
   return new Response(JSON.stringify({
   status: 'webhook_and_commands_registered',
   version: '2.0.168',
-  menuButton: 'commands (☰)',
-  replyKeyboard: ['🌟 Рекомендации', '⚡ | 🔍 | 👤 | ❓'],
+  menuButton: 'commands ()',
+  replyKeyboard: ['Рекомендации', '| | | '],
   speciesCount: BOT_FISH_CATALOG.length,
   watersCount: BOT_WATERS_DB.length,
   citiesCount: BOT_CITIES_DB.length,
@@ -3022,7 +3022,7 @@ export default {
   watersCount: BOT_WATERS_DB.length,
   citiesCount: BOT_CITIES_DB.length,
   service: 'Klev PRO 2.0 Telegram Bot (@KlevProClubBot) Webhook',
-  setupHint: 'Add ?setup=1 to this URL to automatically bind Telegram Webhook & Commands Menu (☰)',
+  setupHint: 'Add ?setup=1 to this URL to automatically bind Telegram Webhook & Commands Menu ()',
   webapp: WEBAPP_URL
   }), { headers: { 'Content-Type': 'application/json;charset=utf-8' } });
   }
@@ -3051,8 +3051,8 @@ export default {
   {
   type: 'article',
   id: `fc_${city.lat.toFixed(2)}_${city.lon.toFixed(2)}_${fish.id}`,
-  title: `🎣 ${city.name}: ${fish.name} — клёв ${card.fishScore}%`,
-  description: `🌊 ${city.water} • 🌡 Вода ~${card.weather.waterTemp}°C • 🧭 ${card.weather.press} мм • 💨 ${card.weather.wind} м/с`,
+  title: `${city.name}: ${fish.name} — клёв ${card.fishScore}%`,
+  description: `${city.water} • Вода ~${card.weather.waterTemp}°C • ${card.weather.press} мм • ${card.weather.wind} м/с`,
   input_message_content: {
   message_text: card.replyText,
   parse_mode: 'Markdown'
@@ -3062,7 +3062,7 @@ export default {
   {
   type: 'article',
   id: `top_${city.lat.toFixed(2)}_${city.lon.toFixed(2)}`,
-  title: `🌟 ТОП-5 активных рыб сегодня: ${city.name}`,
+  title: `ТОП-5 активных рыб сегодня: ${city.name}`,
   description: `Рекомендации ихтиолога по водоёмам в радиусе 50 км (${city.basin})`,
   input_message_content: {
   message_text: recCard.text,
@@ -3073,7 +3073,7 @@ export default {
   {
   type: 'article',
   id: `exp_${city.lat.toFixed(2)}_${city.lon.toFixed(2)}_${fish.id}`,
-  title: `⚡ Экспресс-радар на 72 часа (3 дня): ${city.name}`,
+  title: `Экспресс-радар на 72 часа (3 дня): ${city.name}`,
   description: `Прогноз на Сегодня, Завтра и Послезавтра • ${fish.name}`,
   input_message_content: {
   message_text: expCard.text,
@@ -3105,7 +3105,7 @@ export default {
   const city = buildSpotContext(Number.isFinite(lat) ? lat : 66.0833, Number.isFinite(lon) ? lon : 76.6800, customName || '');
   saveUserSession(cqUserId, { lat: city.lat, lon: city.lon, cityName: city.name, wType: city.wType, waterName: city.waterName });
   const rec = await buildRecommendationsCard(city, WEBAPP_URL, isPrivate);
-  await tgApi(BOT_TOKEN, 'answerCallbackQuery', { callback_query_id: cq.id, text: `🌟 ТОП-5 клёва: ${city.name}` });
+  await tgApi(BOT_TOKEN, 'answerCallbackQuery', { callback_query_id: cq.id, text: `ТОП-5 клёва: ${city.name}` });
   if (cq.message && cq.message.chat) {
   await tgApi(BOT_TOKEN, 'editMessageText', {
   chat_id: cq.message.chat.id,
@@ -3126,7 +3126,7 @@ export default {
   const city = buildSpotContext(Number.isFinite(lat) ? lat : 66.0833, Number.isFinite(lon) ? lon : 76.6800, customName || '');
   saveUserSession(cqUserId, { lat: city.lat, lon: city.lon, cityName: city.name, fishId: fish.id });
   const exp = await buildExpress72hCard(city, fish, WEBAPP_URL, isPrivate);
-  await tgApi(BOT_TOKEN, 'answerCallbackQuery', { callback_query_id: cq.id, text: `⚡ Радар 72ч: ${city.name}` });
+  await tgApi(BOT_TOKEN, 'answerCallbackQuery', { callback_query_id: cq.id, text: `Радар 72ч: ${city.name}` });
   if (cq.message && cq.message.chat) {
   await tgApi(BOT_TOKEN, 'editMessageText', {
   chat_id: cq.message.chat.id,
@@ -3145,7 +3145,7 @@ export default {
   const lon = parseFloat(lonStr);
   const city = buildSpotContext(Number.isFinite(lat) ? lat : 66.0833, Number.isFinite(lon) ? lon : 76.6800, customName || '');
   const srch = buildSearchDirectoryCard(city);
-  await tgApi(BOT_TOKEN, 'answerCallbackQuery', { callback_query_id: cq.id, text: `🔍 Водоёмы рядом: ${city.name}` });
+  await tgApi(BOT_TOKEN, 'answerCallbackQuery', { callback_query_id: cq.id, text: `Водоёмы рядом: ${city.name}` });
   if (cq.message && cq.message.chat) {
   await tgApi(BOT_TOKEN, 'editMessageText', {
   chat_id: cq.message.chat.id,
@@ -3194,7 +3194,7 @@ export default {
   const card = await buildWorkerForecastCard(city, fish, WEBAPP_URL, isPrivate);
   await tgApi(BOT_TOKEN, 'answerCallbackQuery', {
   callback_query_id: cq.id,
-  text: `🎣 ${city.name}: ${fish.name} (${card.fishScore}%)`
+  text: `${city.name}: ${fish.name} (${card.fishScore}%)`
   });
 
   if (cq.message && cq.message.chat) {
@@ -3230,7 +3230,7 @@ export default {
   await configureBotMenusAndCommands(BOT_TOKEN, chatId);
   await tgApi(BOT_TOKEN, 'sendMessage', {
   chat_id: chatId,
-  text: '🧭 *Панель быстрого управления активирована* (`🌟 Рекомендации`, `⚡`, `🔍`, `👤`, `❓`):',
+  text: '*Панель быстрого управления активирована* (`Рекомендации`, ``, ``, ``, ``):',
   parse_mode: 'Markdown',
   reply_markup: BOT_REPLY_KEYBOARD
   });
@@ -3294,7 +3294,7 @@ export default {
   if (isPrivateChat) {
   await tgApi(BOT_TOKEN, 'sendMessage', {
   chat_id: chatId,
-  text: `📍 Загружена точка: *${city.name}* • *${fish.name}*`,
+  text: `Загружена точка: *${city.name}* • *${fish.name}*`,
   parse_mode: 'Markdown',
   reply_markup: BOT_REPLY_KEYBOARD
   });
@@ -3315,13 +3315,13 @@ export default {
   await tgApi(BOT_TOKEN, 'sendMessage', {
   chat_id: chatId,
   text:
-  `👋 *Добро пожаловать в «Клёв ПРО 2.0: Круг» (@KlevProClubBot)!*\n` +
+  `*Добро пожаловать в «Клёв ПРО 2.0: Круг» (@KlevProClubBot)!*\n` +
   `Нижняя панель быстрых кнопок активирована:\n` +
-  `• *🌟 Рекомендации* — ТОП-5 клёва сегодня в вашей точке\n` +
-  `• *⚡* — Экспресс-радар на 72 часа (3 дня)\n` +
-  `• *🔍* — Поиск водоёмов (50 и 120 км) и регионов\n` +
-  `• *👤* — Ваш профиль и домашняя локация\n` +
-  `• *❓* — Справка и работа в группах/каналах`,
+  `• *Рекомендации* — ТОП-5 клёва сегодня в вашей точке\n` +
+  `• ** — Экспресс-радар на 72 часа (3 дня)\n` +
+  `• ** — Поиск водоёмов (50 и 120 км) и регионов\n` +
+  `• ** — Ваш профиль и домашняя локация\n` +
+  `• ** — Справка и работа в группах/каналах`,
   parse_mode: 'Markdown',
   reply_markup: BOT_REPLY_KEYBOARD
   });
@@ -3330,28 +3330,28 @@ export default {
   await tgApi(BOT_TOKEN, 'sendMessage', {
   chat_id: chatId,
   text:
-  `🎣 *В базе навигатора — все 115 видов рыб РФ, 609 городов/посёлков и 491 водоём.*\n\n` +
+  `*В базе навигатора — все 115 видов рыб РФ, 609 городов/посёлков и 491 водоём.*\n\n` +
   `Напишите мне *город/посёлок, водоём или рыбу* в любом сочетании:\n` +
   `• \`Мишкино Курганская карась\` или \`Курган судак\`\n` +
   `• \`Мишкино Башкортостан чехонь\`\n` +
   `• \`Озеро Негито\` или \`Новый Уренгой елец\`\n` +
   `• \`Ярославль судак\` или \`Сочи барабулька\`\n\n` +
-  `Или отправьте геопозицию (📎 ➔ Геопозиция), или выберите точку ниже:`,
+  `Или отправьте геопозицию (Геопозиция), или выберите точку ниже:`,
   parse_mode: 'Markdown',
   reply_markup: {
   inline_keyboard: [
-  [makeAppButton('🎣 Открыть навигатор «Клёв ПРО 2.0»', appLink, isPrivateChat)],
+  [makeAppButton('Открыть навигатор «Клёв ПРО 2.0»', appLink, isPrivateChat)],
   [
-  { text: '📍 Мишкино (Кург) • Карась', callback_data: 'f:55.338:63.918:crucian:Мишкино (Кург)' },
-  { text: '📍 Мишкино (РБ) • Судак', callback_data: 'f:55.461:55.948:zander:Мишкино (РБ)' }
+  { text: 'Мишкино (Кург) • Карась', callback_data: 'f:55.338:63.918:crucian:Мишкино (Кург)' },
+  { text: 'Мишкино (РБ) • Судак', callback_data: 'f:55.461:55.948:zander:Мишкино (РБ)' }
   ],
   [
-  { text: '📍 Озеро Негито • Пелядь', callback_data: 'f:65.410:77.120:peled:Озеро Негито' },
-  { text: '📍 Сочи • Барабулька', callback_data: 'f:43.586:39.723:red_mullet:Сочи' }
+  { text: 'Озеро Негито • Пелядь', callback_data: 'f:65.410:77.120:peled:Озеро Негито' },
+  { text: 'Сочи • Барабулька', callback_data: 'f:43.586:39.723:red_mullet:Сочи' }
   ],
   [
-  { text: '📍 Ярославль • Судак', callback_data: 'f:57.626:39.885:zander:Ярославль' },
-  { text: '📍 Астрахань • Сазан', callback_data: 'f:46.350:48.041:carp:Астрахань' }
+  { text: 'Ярославль • Судак', callback_data: 'f:57.626:39.885:zander:Ярославль' },
+  { text: 'Астрахань • Сазан', callback_data: 'f:46.350:48.041:carp:Астрахань' }
   ]
   ]
   }
@@ -3361,8 +3361,8 @@ export default {
 
   await ensurePrivateReplyKeyboard();
 
-  if (cleanText === '🌟 Рекомендации' || cleanText.toLowerCase() === 'рекомендации' || /^\/top(\s|$)/i.test(cleanText)) {
-  const arg = cleanText.replace(/^\/top\s*/i, '').replace(/^🌟\s*Рекомендации/i, '').trim();
+  if (cleanText === 'Рекомендации' || cleanText.toLowerCase() === 'рекомендации' || /^\/top(\s|$)/i.test(cleanText)) {
+  const arg = cleanText.replace(/^\/top\s*/i, '').replace(/^\s*Рекомендации/i, '').trim();
   const { city } = await resolveQueryCityAndFish(arg || session.cityName, session);
   saveUserSession(userId, { lat: city.lat, lon: city.lon, cityName: city.name, wType: city.wType, waterName: city.waterName });
   const rec = await buildRecommendationsCard(city, WEBAPP_URL, isPrivateChat);
@@ -3374,8 +3374,8 @@ export default {
   return new Response('OK', { status: 200 });
   }
 
-  if (cleanText === '⚡' || /^\/(crew|express)(\s|$)/i.test(cleanText)) {
-  const arg = cleanText.replace(/^\/(crew|express)\s*/i, '').replace(/^⚡\s*/, '').trim();
+  if (cleanText === '' || /^\/(crew|express)(\s|$)/i.test(cleanText)) {
+  const arg = cleanText.replace(/^\/(crew|express)\s*/i, '').replace(/^\s*/, '').trim();
   const { city, fish } = await resolveQueryCityAndFish(arg || `${session.cityName} ${session.fishId}`, session);
   saveUserSession(userId, { lat: city.lat, lon: city.lon, cityName: city.name, fishId: fish.id });
   const exp = await buildExpress72hCard(city, fish, WEBAPP_URL, isPrivateChat);
@@ -3387,8 +3387,8 @@ export default {
   return new Response('OK', { status: 200 });
   }
 
-  if (cleanText === '🔍' || /^\/(search|waters|fish)(\s|$)/i.test(cleanText)) {
-  const arg = cleanText.replace(/^\/(search|waters|fish)\s*/i, '').replace(/^🔍\s*/, '').trim();
+  if (cleanText === '' || /^\/(search|waters|fish)(\s|$)/i.test(cleanText)) {
+  const arg = cleanText.replace(/^\/(search|waters|fish)\s*/i, '').replace(/^\s*/, '').trim();
   const { city } = await resolveQueryCityAndFish(arg || session.cityName, session);
   saveUserSession(userId, { lat: city.lat, lon: city.lon, cityName: city.name });
   const srch = buildSearchDirectoryCard(city);
@@ -3396,14 +3396,14 @@ export default {
   return new Response('OK', { status: 200 });
   }
 
-  if (cleanText === '👤' || /^\/(profile|my|app)(\s|$)/i.test(cleanText)) {
+  if (cleanText === '' || /^\/(profile|my|app)(\s|$)/i.test(cleanText)) {
   const { city, fish } = await resolveQueryCityAndFish(`${session.cityName} ${session.fishId}`, session);
   const prof = buildUserProfileCard(session, city, fish, WEBAPP_URL, isPrivateChat);
   await tgApi(BOT_TOKEN, 'sendMessage', { chat_id: chatId, text: prof.text, parse_mode: 'Markdown', reply_markup: prof.replyMarkup });
   return new Response('OK', { status: 200 });
   }
 
-  if (cleanText === '❓' || cleanText === '?' || /^\/help(\s|$)/i.test(cleanText)) {
+  if (cleanText === '' || cleanText === '?' || /^\/help(\s|$)/i.test(cleanText)) {
   const helpCard = buildHelpAndGroupsCard(WEBAPP_URL, isPrivateChat);
   await tgApi(BOT_TOKEN, 'sendMessage', { chat_id: chatId, text: helpCard.text, parse_mode: 'Markdown', reply_markup: helpCard.replyMarkup });
   return new Response('OK', { status: 200 });
@@ -3414,11 +3414,11 @@ export default {
   const packUrl = `${WEBAPP_URL}#klev_pack=${kpMatch[1]}`;
   await tgApi(BOT_TOKEN, 'sendMessage', {
   chat_id: chatId,
-  text: `📥 *Обнаружен зашифрованный пакет «Круга / Экипажа»!*\nНажмите кнопку ниже, чтобы сразу открыть и импортировать эту точку на карту:`,
+  text: `*Обнаружен зашифрованный пакет «Круга / Экипажа»!*\nНажмите кнопку ниже, чтобы сразу открыть и импортировать эту точку на карту:`,
   parse_mode: 'Markdown',
   reply_markup: {
   inline_keyboard: [
-  [makeAppButton('📥 Открыть точку в навигаторе', packUrl, isPrivateChat)]
+  [makeAppButton('Открыть точку в навигаторе', packUrl, isPrivateChat)]
   ]
   }
   });
