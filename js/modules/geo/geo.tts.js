@@ -1,5 +1,5 @@
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r270';
-import { showToast } from '../../ui/components.js?v=2.9.2-r270';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r271';
+import { showToast } from '../../ui/components.js?v=2.9.2-r271';
 
 export const VOICE_SCREEN_STORAGE_KEY = 'klev_pro_voice_screen_v1';
 export const VOICE_BG_STORAGE_KEY = 'klev_pro_voice_bg_v1';

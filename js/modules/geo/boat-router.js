@@ -4,7 +4,7 @@ import {
   buildCostGridFromElements,
   assembleRings,
   solveRouteOnPreparedGrid
-} from './grid-router.js?v=2.9.2-r270';
+} from './grid-router.js?v=2.9.2-r271';
 
 const R = 6371000, D = Math.PI / 180;
 const distM = (p, q) => {
@@ -420,7 +420,7 @@ export async function traceWaterRouteAsync(startLat, startLon, endLat, endLon, e
   }
 
   try {
-    let bridgeMod = await import(/* webpackMode: "eager" */ '../../core/compute-bridge.js?v=2.9.2-r270').catch(() => null);
+    let bridgeMod = await import(/* webpackMode: "eager" */ '../../core/compute-bridge.js?v=2.9.2-r271').catch(() => null);
     if (!bridgeMod && typeof process !== 'undefined' && process.versions?.node) {
       const dynImport = Function('m', 'return import(m)');
       const fsMod = await dynImport('node:fs');

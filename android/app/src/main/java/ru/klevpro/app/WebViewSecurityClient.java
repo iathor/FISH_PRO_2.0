@@ -160,7 +160,9 @@ public final class WebViewSecurityClient {
         String scheme = uri.getScheme();
         if (scheme == null) return false;
         String s = scheme.trim().toLowerCase(Locale.ROOT);
-        if ("rustore".equals(s)) return true;
+        if ("rustore".equals(s) || "geo".equals(s) || "yandexmaps".equals(s) || "yandexnavi".equals(s) || "dgis".equals(s)) {
+            return true;
+        }
         if (!"https".equals(s)) return false;
         String host = uri.getHost();
         if (host == null) return false;
@@ -173,6 +175,14 @@ public final class WebViewSecurityClient {
             return true;
         }
         if (isDomainOrSubdomain(h, "workers.dev") || isDomainOrSubdomain(h, "rustore.ru")) {
+            return true;
+        }
+        if (isDomainOrSubdomain(h, "yandex.ru")
+            || isDomainOrSubdomain(h, "yandex.com")
+            || isDomainOrSubdomain(h, "google.com")
+            || isDomainOrSubdomain(h, "google.ru")
+            || isDomainOrSubdomain(h, "2gis.ru")
+            || isDomainOrSubdomain(h, "2gis.com")) {
             return true;
         }
         return "klevpro.ru".equals(h)

@@ -1,12 +1,12 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r270';
-import { events } from '../../core/events.js?v=2.9.2-r270';
-import { storage } from '../../core/storage.js?v=2.9.2-r270';
-import { store } from '../../core/store.js?v=2.9.2-r270';
-import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r270';
-import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r270';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r270';
-import { createPill, showToast, createSkeleton } from '../../ui/components.js?v=2.9.2-r270';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r270';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r271';
+import { events } from '../../core/events.js?v=2.9.2-r271';
+import { storage } from '../../core/storage.js?v=2.9.2-r271';
+import { store } from '../../core/store.js?v=2.9.2-r271';
+import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r271';
+import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r271';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r271';
+import { createPill, showToast, createSkeleton } from '../../ui/components.js?v=2.9.2-r271';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r271';
 
 function escapeHtml(str) {
   return String(str ?? '')

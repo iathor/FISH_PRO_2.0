@@ -9,7 +9,7 @@
  * - Выделенная вкладка « Чаты» на нижней панели навигации + отправка карточки улова прямо в чат.
  * - Закрытый режим Супер-Админа (только для Владельца + управляемая База Администраторов с синхронизацией).
  */
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r270';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r271';
 import {
   TEMP_GUEST_FISHER_ID_RE,
   PERM_FISHER_ID_RE,
@@ -19,13 +19,13 @@ import {
   isOwnerOrAdminProfile,
   buildAuthHeadersForProfile,
   sanitizePersistedSessionProfile
-} from '../../core/auth.session.js?v=2.9.2-r270';
+} from '../../core/auth.session.js?v=2.9.2-r271';
 import {
   isCircleItemMine as _ownershipIsCircleItemMine,
   isCircleItemHidden,
   canUserAccessCrewItem,
   filterCircleItemsByOwnership
-} from './circle.ownership.js?v=2.9.2-r270';
+} from './circle.ownership.js?v=2.9.2-r271';
 import {
   DB_GATEWAY_CATALOG,
   getCustomDbRelayBridgeUrl,
@@ -40,23 +40,23 @@ import {
   pullRelayPackets,
   runAdminGatewayDatabaseDiagnostics,
   syncNearbyCirclePointsFromServer
-} from './circle.api.js?v=2.9.2-r270';
+} from './circle.api.js?v=2.9.2-r271';
 import {
   formatCleanPeerTitle,
   renderChatsSubView,
   renderFullScreenChatWindowHtml,
   mountFullScreenChatOverlayPortal,
   renderChatsSection as _renderChatsSectionImpl
-} from './circle.chat.js?v=2.9.2-r270';
-import { store } from '../../core/store.js?v=2.9.2-r270';
-import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r270';
-import { router } from '../../core/router.js?v=2.9.2-r270';
-import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r270';
-import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r270';
-import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r270';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r270';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r270';
-import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r270';
+} from './circle.chat.js?v=2.9.2-r271';
+import { store } from '../../core/store.js?v=2.9.2-r271';
+import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r271';
+import { router } from '../../core/router.js?v=2.9.2-r271';
+import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r271';
+import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r271';
+import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r271';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r271';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r271';
+import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r271';
 import {
   RELAY_WORKER_URL,
   buildShareUrls,
@@ -69,7 +69,7 @@ import {
   syncToTelegramCloud,
   readFromTelegramCloud,
   triggerHaptic
-} from '../../core/telegram.js?v=2.9.2-r270';
+} from '../../core/telegram.js?v=2.9.2-r271';
 import {
   OWNER_BOUND_LOGIN,
   OWNER_BOUND_PIN_HASH,
@@ -87,9 +87,9 @@ import {
   getServerAdminSessionToken,
   setServerAdminSessionToken,
   setAdminAuthRequired
-} from '../admin/admin.auth.js?v=2.9.2-r270';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r270';
-import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r270';
+} from '../admin/admin.auth.js?v=2.9.2-r271';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r271';
+import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r271';
 export const CREW_TTL_MS = 72 * 60 * 60 * 1000;
 
 // ── Механизмы модерации UGC по п. 3.5 Правил RuStore, двусторонняя блокировка в ЛС, Экипаж и санкции ──
@@ -4490,10 +4490,12 @@ export function evaluateCircleFieldConfirmation(fish, lat, lon, circleItems = []
     commentary: `В радиусе 35 км есть свежие независимые сигналы Круга по соседним видам (${otherFishNames}), общая кормовая активность водоёма подтверждена.`
   };
 }
-export function openAddThematicMapPointModal(initialCat = 'slip') {
+export function openAddThematicMapPointModal(initialCat = 'slip', explicitCoords = null) {
   const s = store.getState();
   const ident = getCurrentFisherIdentity(s);
-  const wTitle = s.selectedWaterName || WATER_PROFILES[s.water]?.shortName || s.locLabel || 'Водоём';
+  const targetLat = Number.isFinite(Number(explicitCoords?.lat)) ? Number(explicitCoords.lat) : Number(s.lat);
+  const targetLon = Number.isFinite(Number(explicitCoords?.lon)) ? Number(explicitCoords.lon) : Number(s.lon);
+  const wTitle = explicitCoords?.title || s.selectedWaterName || WATER_PROFILES[s.water]?.shortName || s.locLabel || 'Водоём';
   const normalizedInitCat = (initialCat === 'hole' || initialCat === 'spot') ? 'bite' : (initialCat === 'hazard' ? 'danger' : (initialCat || 'slip'));
   let chosenCat = SPOT_CATEGORIES[normalizedInitCat] ? normalizedInitCat : 'slip';
   let chosenScope = ident.isRegistered ? 'shared' : 'private';
@@ -4661,7 +4663,7 @@ export function openAddThematicMapPointModal(initialCat = 'slip') {
   const html = `
     <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--fs-sm);">
       <div style="padding:9px 11px;background:var(--accent-soft-bg);border:1px solid var(--accent);border-radius:var(--r-sm);font-size:var(--fs-xs);line-height:1.42;">
-        <b>Координаты точки:</b> ${Number(s.lat).toFixed(4)}°N, ${Number(s.lon).toFixed(4)}°E (${escapeHtml(wTitle)})
+        <b>Координаты точки:</b> ${targetLat.toFixed(4)}°N, ${targetLon.toFixed(4)}°E (${escapeHtml(wTitle)})
       </div>
       <div>
         <label style="display:block;font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:6px;">1. ВЫБЕРИТЕ ТЕМАТИКУ ТОЧКИ НА КАРТЕ:</label>
@@ -4746,8 +4748,8 @@ export function openAddThematicMapPointModal(initialCat = 'slip') {
         category: catObj.id,
         clipMeters,
         metaSummary,
-        lat: s.lat,
-        lon: s.lon,
+        lat: targetLat,
+        lon: targetLon,
         basinCode: s.basinCode,
         water: s.water,
         selectedWaterName: s.selectedWaterName,
@@ -4756,7 +4758,8 @@ export function openAddThematicMapPointModal(initialCat = 'slip') {
         au: ident.callsign,
         did: storage.getDeviceId ? storage.getDeviceId() : 'dev_local',
         visibility: chosenScope,
-        createdAt: new Date().toISOString()
+        showOnMainMap: true,
+        createdAt: now
       };
       if (chosenScope === 'shared') {
         if (!requireRegisteredFisherId('публикации общей точки на карту региона')) {
@@ -4768,8 +4771,8 @@ export function openAddThematicMapPointModal(initialCat = 'slip') {
           closeModal();
           return;
         }
-        const roundedLat = Math.round(s.lat * 10000) / 10000;
-        const roundedLon = Math.round(s.lon * 10000) / 10000;
+        const roundedLat = Math.round(targetLat * 10000) / 10000;
+        const roundedLon = Math.round(targetLon * 10000) / 10000;
         const circleSpotItem = {
           id: `cspot_${now.toString(36)}`,
           t: 'spot',
@@ -4825,7 +4828,9 @@ export function openAddThematicMapPointModal(initialCat = 'slip') {
       } else {
         await storage.putToStore('spots', spotObj);
         const allSpots = await storage.getAllFromStore('spots');
+        if (storage.saveSpots) storage.saveSpots(allSpots);
         store.dispatch({ type: 'SET_SAVED_SPOTS', payload: allSpots });
+        events.emit('geo:forceEnableSpotCategory', { category: catObj.id, lat: targetLat, lon: targetLon });
         showToast(`${catObj.icon} Личная точка «${spotObj.name}» (${catObj.short}) сохранена на карте!`, 'good');
       }
       closeModal();

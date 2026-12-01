@@ -5,10 +5,10 @@
  * с аккаунтом Telegram (@KlevProClubBot) по запросу пользователя, нативными кнопками BackButton / MainButton,
  * синхронизацией цветов шапки Telegram, Telegram CloudStorage, HapticFeedback и Deep-Linking (Ревизия 2.1.1).
  */
-import { showToast } from '../ui/components.js?v=2.9.2-r270';
-import { syncInstallButtons } from './pwa.js?v=2.9.2-r270';
-import { store } from './store.js?v=2.9.2-r270';
-import { storage } from './storage.js?v=2.9.2-r270';
+import { showToast } from '../ui/components.js?v=2.9.2-r271';
+import { syncInstallButtons } from './pwa.js?v=2.9.2-r271';
+import { store } from './store.js?v=2.9.2-r271';
+import { storage } from './storage.js?v=2.9.2-r271';
 export const TELEGRAM_BOT_USERNAME = 'KlevProClubBot';
 export const TELEGRAM_BOT_HTTP_URL = 'http://t.me/KlevProClubBot';
 export const TELEGRAM_BOT_HTTPS_URL = 'https://t.me/KlevProClubBot';
