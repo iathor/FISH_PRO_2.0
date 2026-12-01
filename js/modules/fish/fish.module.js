@@ -1,16 +1,16 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r269';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r269';
-import { events } from '../../core/events.js?v=2.9.2-r269';
-import { store } from '../../core/store.js?v=2.9.2-r269';
-import { router } from '../../core/router.js?v=2.9.2-r269';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r269';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r269';
-import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r269';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r269';
-import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r269';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r269';
-import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r269';
-import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r269';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r270';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r270';
+import { events } from '../../core/events.js?v=2.9.2-r270';
+import { store } from '../../core/store.js?v=2.9.2-r270';
+import { router } from '../../core/router.js?v=2.9.2-r270';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r270';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r270';
+import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r270';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r270';
+import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r270';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r270';
+import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r270';
+import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r270';
 import {
   openAuthAndBackupModal,
   openNotificationsModal,
@@ -22,11 +22,11 @@ import {
   syncCurrentProfileToCloudIfLoggedIn,
   renderSettingsZoneTabsHtml,
   bindSettingsZoneTabs
-} from '../circle/circle.module.js?v=2.9.2-r269';
-import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r269';
-import { checkForReleaseUpdate, isAndroidWebsiteVisitor, isRuStoreBuild, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r269';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r269';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r269';
+} from '../circle/circle.module.js?v=2.9.2-r270';
+import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r270';
+import { checkForReleaseUpdate, isAndroidWebsiteVisitor, isRuStoreBuild, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r270';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r270';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r270';
 /**
  * Региональные приоритетные виды для каждого бассейна РФ,
  * чтобы самые популярные и характерные для региона виды (например, Елец и Пелядь/Сырок в Новом Уренгое)
@@ -858,7 +858,7 @@ export function openAppParamsModal(onBackToHub = null) {
     });
 
   }
-  openModal('Настройки приложения', '<div id="appParamsMount"></div>', (bodyEl) => {
+  openModal('Система', '<div id="appParamsMount"></div>', (bodyEl) => {
     if (bodyEl) renderParamsBody(bodyEl);
   }, true, { onBack: backFn });
 }
@@ -1323,7 +1323,7 @@ export function openProfileHubModal() {
       <button type="button" class="settings-hub-card" data-open-hub-zone="auth">
         <div class="settings-hub-card-icon"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="1.8"/><path d="M8 11V7a4 4 0 0 1 8 0v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
         <div class="settings-hub-card-body">
-          <div class="settings-hub-card-title">1. Вход, Пароль и Мой ID (${ident.fisherId})</div>
+          <div class="settings-hub-card-title">Профиль (${ident.fisherId})</div>
           <div class="settings-hub-card-sub">
             ${ident.isAuthenticated
               ? `Вход выполнен (${savedLogin || ident.callsign}) • Доступ со всех устройств, ${ownerMode ? 'База Супер-Админа и ' : ''}Бэкап`
@@ -1336,7 +1336,7 @@ export function openProfileHubModal() {
       <button type="button" class="settings-hub-card" data-open-hub-zone="fishing">
         <div class="settings-hub-card-icon"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 20C5 11 11 5 20 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v7c0 1.7-1.3 3-3 3s-3-1.3-3-3" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/><circle cx="14" cy="16" r="2.2" fill="#10b981"/></svg></div>
         <div class="settings-hub-card-body">
-          <div class="settings-hub-card-title">2. Моя рыбалка: Локация, Снасти и Рыбы</div>
+          <div class="settings-hub-card-title">Рыбалка: Локация, Снасти и Рыбы</div>
           <div class="settings-hub-card-sub">
             <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" fill="rgba(239,68,68,0.22)" stroke="#ef4444" stroke-width="1.9"/><circle cx="12" cy="11" r="2.3" fill="#ef4444"/></svg> ${s.locLabel} • Избранных рыб: ${favCount} • Выбрать водоёмы, рабочие снасти и виды рыб
           </div>
@@ -1347,7 +1347,7 @@ export function openProfileHubModal() {
       <button type="button" class="settings-hub-card" data-open-hub-zone="app">
         <div class="settings-hub-card-icon"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.9"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.05 1.41 1.19H21a2 2 0 1 1 0 4h-.09c-.64.14-1.15.59-1.51 1.21z" stroke="currentColor" stroke-width="1.6"/></svg></div>
         <div class="settings-hub-card-body">
-          <div class="settings-hub-card-title">3. Настройки приложения</div>
+          <div class="settings-hub-card-title">Система</div>
           <div class="settings-hub-card-sub">
             Режим: ${modeLabels[s.appMode] || 'Рыбак'} • Тема: ${themeLabels[s.theme || 'auto']} • Уведомления и сигналы Круга
           </div>
@@ -1360,7 +1360,7 @@ export function openProfileHubModal() {
         <div class="settings-hub-card-icon"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M19.1 4.9C23 8.8 23 15.2 19.1 19.1" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#ef4444"/></svg></div>
         <div class="settings-hub-card-body">
           <div class="settings-hub-card-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span>4. Автономная связь и Авто-SOS (Тайга / Море)</span>
+            <span>SOS (Автономная связь • Тайга / Море)</span>
             <span class="pill pill-good" style="font-size:12px;padding:1px 6px;">АДМИН-ТЕСТ</span>
           </div>
           <div class="settings-hub-card-sub">
@@ -1374,7 +1374,7 @@ export function openProfileHubModal() {
         <div class="settings-hub-card-icon"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M19.1 4.9C23 8.8 23 15.2 19.1 19.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></div>
         <div class="settings-hub-card-body">
           <div class="settings-hub-card-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span>4. Автономная связь и Авто-SOS (Тайга / Море)</span>
+            <span>SOS (Автономная связь • Тайга / Море)</span>
             <span class="pill pill-warn" style="font-size:12px;padding:1px 7px;font-weight:900;">Скоро</span>
           </div>
           <div class="settings-hub-card-sub">

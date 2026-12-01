@@ -1,19 +1,19 @@
-import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r269';
-import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r269';
-import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r269';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r269';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r269';
-import { events } from '../../core/events.js?v=2.9.2-r269';
-import { storage } from '../../core/storage.js?v=2.9.2-r269';
-import { store } from '../../core/store.js?v=2.9.2-r269';
-import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r269';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r269';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r269';
-import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r269';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r269';
-import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r269';
-import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r269';
-import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r269';
+import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r270';
+import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r270';
+import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r270';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r270';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r270';
+import { events } from '../../core/events.js?v=2.9.2-r270';
+import { storage } from '../../core/storage.js?v=2.9.2-r270';
+import { store } from '../../core/store.js?v=2.9.2-r270';
+import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r270';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r270';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r270';
+import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r270';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r270';
+import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r270';
+import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r270';
+import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r270';
 /**
  * Список морских, проходных и полупроходных видов, которые заходят в пресные реки
  * (big_river, small_river) и эстуарии (sea_gulf) при нересте, сезонных миграциях или приливах/отливах.
@@ -1929,7 +1929,8 @@ export function renderExpress(container) {
   const ePt = pts[eveningPeakHr] || pts[17];
   const mLabelX = Math.max(46, Math.min(svgW - 46, mPt.x));
   const eLabelX = Math.max(46, Math.min(svgW - 46, ePt.x));
-  const tAirVal = activeDayForTackle.tDay ?? 3;
+  const curHrFc = new Date().getHours();
+  const tAirVal = Math.round(Number((activeDayForTackle.relOffset === 0 || (s.dayIdx ?? 2) === 2) ? (activeDayForTackle.tCurrent ?? activeDayForTackle.hours?.[s.selectedHour ?? curHrFc]?.tAir ?? activeDayForTackle.hours?.[curHrFc]?.tAir ?? activeDayForTackle.tDay ?? -21) : (activeDayForTackle.tDay ?? 3)));
   const tAirStr = `${tAirVal > 0 ? '+' + tAirVal : tAirVal}°C`;
   const tWatStr = `${effWaterTempForTackle > 0 ? '+' + effWaterTempForTackle : effWaterTempForTackle}°C`;
   const iceThickVal = activeDayForTackle.iceThickness ?? s.iceThickness ?? 0;
@@ -3399,7 +3400,7 @@ function renderMobileRedesignForecast(container) {
     <div id="fcRedesignMobileRoot" class="klev-v291-forecast-shell" style="display:flex;flex-direction:column;gap:10px;">
       <!-- 1. Компактная верхняя капсула выбора водоёма и даты (1 строка) -->
       <div style="display:flex;align-items:center;justify-content:center;padding-top:2px;">
-        <button type="button" class="pill-btn" id="fcOpenLocationSheetBtn" style="padding:7px 15px;border-radius:999px;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:8px;">
+        <button type="button" class="pill-btn" id="fcOpenLocationSheetBtn" style="padding:7px 15px;border-radius:10px;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:8px;">
           <span class="status-dot"></span>
           <span>${nearWaterTitle} • ${activeDayForTackle.label || 'Сегодня'}</span>
         </button>

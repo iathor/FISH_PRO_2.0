@@ -1,6 +1,6 @@
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r269';
-import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r269';
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r269';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r270';
+import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r270';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r270';
 import {
   ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -14,7 +14,7 @@ import {
   parseTrackTimestampMs,
   extractKmlFromKmzBuffer,
   parseTrackFromExternalFileText
-} from './geo.routing.js?v=2.9.2-r269';
+} from './geo.routing.js?v=2.9.2-r270';
 
 export {
   cleanTrackNameFromFileName,
@@ -34,12 +34,12 @@ import {
   _gpsFilterIngest as _gpsFilterIngestImpl,
   computeGpsTelemetryStep,
   handleGpsWatchError
-} from './geo.gps.js?v=2.9.2-r269';
+} from './geo.gps.js?v=2.9.2-r270';
 import {
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
   prepareOverlayMarkerLists
-} from './geo.overlays.js?v=2.9.2-r269';
+} from './geo.overlays.js?v=2.9.2-r270';
 import {
   TRACK_START_PROXIMITY_METERS,
   ROUTE_FINISH_ARRIVAL_METERS,
@@ -48,7 +48,7 @@ import {
   computeCrossTrackDeviationMeters,
   buildReversedTrackPayload,
   computeActiveGuidanceTelemetry
-} from './geo.nav-guidance.js?v=2.9.2-r269';
+} from './geo.nav-guidance.js?v=2.9.2-r270';
 import {
   lonLatToTileXY,
   tileXYToBoundsLatLon,
@@ -56,7 +56,7 @@ import {
   enumerateOfflinePackTileCoords,
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
-} from './geo.offline-tiles.js?v=2.9.2-r269';
+} from './geo.offline-tiles.js?v=2.9.2-r270';
 
 export {
   TRACK_START_PROXIMITY_METERS,
@@ -73,14 +73,14 @@ export {
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
 };
-import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r269';
-import { router } from '../../core/router.js?v=2.9.2-r269';
-import { store } from '../../core/store.js?v=2.9.2-r269';
-import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r269';
-import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r269';
-import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r269';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r269';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r269';
+import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r270';
+import { router } from '../../core/router.js?v=2.9.2-r270';
+import { store } from '../../core/store.js?v=2.9.2-r270';
+import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r270';
+import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r270';
+import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r270';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r270';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r270';
 import {
   RUSSIA_CITIES,
   RUSSIA_WATERS,
@@ -88,10 +88,10 @@ import {
   getNearestRussianSettlements,
   getNearestRussianWaters,
   getWaterTypeShortTag
-} from '../../data/russia-waters.js?v=2.9.2-r269';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r269';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r269';
-import { routeBoatRobust } from './boat-router.js?v=2.9.2-r269';
+} from '../../data/russia-waters.js?v=2.9.2-r270';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r270';
+import { routeOnGrid } from './grid-router.js?v=2.9.2-r270';
+import { routeBoatRobust } from './boat-router.js?v=2.9.2-r270';
 import {
   isVoiceGuidanceScreenEnabled,
   isVoiceGuidanceBackgroundEnabled,
@@ -103,7 +103,7 @@ import {
   formatSpokenRouteDistanceRu as _ttsFormatSpokenRouteDistanceRu,
   _normalizeDistanceTokensForSpeechRu,
   speakRouteGuidanceRu
-} from './geo.tts.js?v=2.9.2-r269';
+} from './geo.tts.js?v=2.9.2-r270';
 import {
   COMPASS_DEADBAND_DEG,
   COMPASS_ROT_DEADBAND_DEG,
@@ -116,11 +116,11 @@ import {
   computeMapRotationStep,
   stabilizeOverlayElement,
   stabilizeMapOverlaysInBox
-} from './geo.compass.js?v=2.9.2-r269';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r269';
-import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r269';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r269';
-import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r269';
+} from './geo.compass.js?v=2.9.2-r270';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r270';
+import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r270';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r270';
+import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r270';
 // ============================================================================
 // АВТОНОМНОЕ ЯДРО, РЕПРОЕКТОР EPSG:3395 И ИНСПЕКТОР ПРОВЕРКИ ОФЛАЙН-КАРТ (ФАЗА 1 • v2)
 // Хранение в формате инлайн-DataURL (100% сохранность после перезапуска Android WebView)
@@ -10727,7 +10727,11 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
   }
 
   const dayObj = s.weatherDays?.[s.dayIdx] || s.weatherDays?.[2] || s.weatherDays?.[0] || {};
-  const tAir = Math.round(Number(dayObj.tDay ?? -4));
+  const curHrMap = new Date().getHours();
+  const rawMapTemp = (dayObj.relOffset === 0 || (s.dayIdx ?? 2) === 2)
+    ? (dayObj.tCurrent ?? dayObj.hours?.[s.selectedHour ?? curHrMap]?.tAir ?? dayObj.hours?.[curHrMap]?.tAir ?? dayObj.tDay ?? -21)
+    : (dayObj.tDay ?? -21);
+  const tAir = Math.round(Number(rawMapTemp));
   const tAirFormatted = `${tAir > 0 ? '+' + tAir : tAir}°`; // п. 2.4: без буквы C, только точка градуса над цифрой и без текста
 
   const curTransport = ARC_TRANSPORT_MODES[_arcTransportMode] || ARC_TRANSPORT_MODES.car;
@@ -11207,7 +11211,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
       <!-- Полноэкранное окно Погоды поверх карты (п. 2.4, п. 3 — закреплённая кнопка «На карту» при прокрутке) -->
       <div id="arcFullScreenWeatherModal" style="display:${_arcFullScreenWeatherOpen ? 'block' : 'none'};position:fixed;inset:0;z-index:1350;background-color:var(--bg);background-image:var(--bg-grad);overflow-y:auto;padding:0 10px 28px;">
         <div style="max-width:960px;margin:0 auto;">
-          <div class="weather-sticky-back-bar" style="position:sticky;top:0;z-index:1380;display:flex;align-items:center;justify-content:space-between;padding:10px 0 8px;margin-bottom:6px;background:linear-gradient(180deg, var(--bg) 78%, rgba(7,17,31,0));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">
+          <div class="weather-sticky-back-bar" style="position:sticky;top:0;z-index:1380;display:flex;align-items:center;justify-content:space-between;padding:10px 0 8px;margin-bottom:6px;background:var(--panel);border-bottom:1px solid var(--border);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);">
             <button type="button" class="klev-arc-glass" id="arcCloseWeatherModalBtn" style="height:38px;padding:0 14px;border-radius:13px;display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;cursor:pointer;">
               <svg class="k-ico" viewBox="0 0 24 24" fill="none"><polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span>Назад</span>

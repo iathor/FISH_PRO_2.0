@@ -5,6 +5,7 @@
   --bg-grad: radial-gradient(circle at 50% 18%, #0a2239 0%, #07111f 58%, #040912 100%);
   --panel: rgba(11, 24, 42, 0.94);
   --card: rgba(15, 31, 53, 0.92);
+  --bg-card: rgba(15, 31, 53, 0.92);
   --input-bg: #081322;
   --text: #f0f9ff;
   --muted: #94b8d7;
@@ -55,7 +56,7 @@
 
   --r-sm: 11px;
   --r-md: 16px;
-  --r-pill: 999px;
+  --r-pill: 10px;
 
   --shadow-card: 0 6px 20px 0 rgba(0, 0, 0, 0.40), 0 0 14px rgba(0, 229, 255, 0.05);
   --shadow-header: 0 4px 18px 0 rgba(0, 0, 0, 0.48);
@@ -67,6 +68,7 @@
   --bg-grad: linear-gradient(180deg, #d7e7f6 0%, #eef5fb 48%, #d9e8f5 100%);
   --panel: rgba(255, 255, 255, 0.94);
   --card: rgba(255, 255, 255, 0.89);
+  --bg-card: rgba(255, 255, 255, 0.89);
   --input-bg: #ffffff;
   --text: #142438;
   --muted: #4b6584;
@@ -119,6 +121,7 @@
   --bg-grad: linear-gradient(180deg, #111827 0%, #0d131d 55%, #090e16 100%);
   --panel: #121926;
   --card: #182232;
+  --bg-card: #182232;
   --input-bg: #0d131f;
   --text: #f8fafc;
   --muted: #a3b8cc;

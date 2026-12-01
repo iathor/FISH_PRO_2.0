@@ -3,7 +3,7 @@
  * @description Единый источник истины по авторизации рыбака, валидации Рыболовного ID (FP_XXAAA001 / FP_XXRZYYYY / FP_89VIP089),
  * проверке прав владельца/администратора и формированию заголовков авторизации.
  */
-import { safeModuleRun } from './events.js?v=2.9.2-r269';
+import { safeModuleRun } from './events.js?v=2.9.2-r270';
 
 export const OWNER_PRIMARY_FISHER_ID = 'FP_89VIP089';
 export const OWNER_SECONDARY_FISHER_ID = 'FP_FMP089';

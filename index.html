@@ -71,7 +71,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob: https://klevpro.ru https://www.klevpro.ru https://xn--b1apdneg0j.xn--p1ai https://api.github.com https://klevprohbot.thorantony82.workers.dev https://*.workers.dev https://generativelanguage.googleapis.com https://text.pollinations.ai https://ia-thor.github.io https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://allorigins.hexlet.app https://*.hexlet.app https://corsproxy-seven.vercel.app https://every-origin.vercel.app https://*.vercel.app https://script.google.com https://script.googleusercontent.com https://*.yandexcloud.net https://maps.mail.ru https://overpass.kumi.systems https://overpass.private.coffee https://overpass-api.de https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co https://raw.githubusercontent.com https://github.com https://*.githubusercontent.com https://appassets.androidplatform.net;">
-    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-3B/Wfi0IIcY8DFJoUBxto7Xy/aDMx+oMcCvw4U6R3D4=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-aLM3Yt4j1taDGWMVSOAB/XTI3/ssW0lvSuMYGbpZFDY='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
+    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-6PBmQlGmAq1kvrvB2owYTrZwlcfjfC/j3Oi31ruZQ9o=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-aLM3Yt4j1taDGWMVSOAB/XTI3/ssW0lvSuMYGbpZFDY='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <meta name="mobile-web-app-capable" content="yes">
@@ -108,7 +108,7 @@
     "applicationCategory": "SportsApplication",
     "operatingSystem": "Android, iOS, Windows, Web",
     "inLanguage": "ru-RU",
-    "softwareVersion": "2.9.2-r269",
+    "softwareVersion": "2.9.2-r270",
     "contentRating": "12+",
     "image": "https://klevpro.ru/icon-512.png",
     "downloadUrl": "https://klevpro.ru/apk/klev-pro-v2.9.2.apk",
@@ -120,9 +120,9 @@
   }
   </script>
   <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__KLEV_ON_TG_SDK_LOAD__&&window.__KLEV_ON_TG_SDK_LOAD__()"></script>
-  <link rel="manifest" href="manifest.json?v=2.9.2-r269">
-  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.9.2-r269">
-  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r269">
+  <link rel="manifest" href="manifest.json?v=2.9.2-r270">
+  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.9.2-r270">
+  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r270">
   <script>
     window.__KLEV_ADMIN_CONTOUR__ = false;
     (function() {
@@ -176,7 +176,7 @@
             regs.forEach(function(r) { r.unregister(); });
           }).catch(function() {});
         }
-        var MIGRATION_KEY = 'klev_pro_migrated_v292_r269_clean';
+        var MIGRATION_KEY = 'klev_pro_migrated_v292_r270_clean';
         var needCleanMigration = localStorage.getItem(MIGRATION_KEY) !== '1';
         if (localStorage.getItem(MIGRATION_KEY) !== '1') {
           try { var prevRel = localStorage.getItem('klev_pro_release_v2.0'); if (prevRel) localStorage.setItem('klev_pro_pre_migration_release_v2', prevRel); } catch (e) {}
@@ -204,7 +204,7 @@
         if ((inApkNow || localStorage.getItem(MIGRATION_KEY) !== '1') && 'caches' in window) {
           caches.keys().then(function(keys) {
             return Promise.all(
-              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r269-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
+              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r270-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
             );
           }).then(function() {
             localStorage.setItem(MIGRATION_KEY, '1');
@@ -213,10 +213,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r269">
-  <link rel="stylesheet" href="css/base.css?v=2.9.2-r269">
-  <link rel="stylesheet" href="css/components.css?v=2.9.2-r269">
-  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r269">
+  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r270">
+  <link rel="stylesheet" href="css/base.css?v=2.9.2-r270">
+  <link rel="stylesheet" href="css/components.css?v=2.9.2-r270">
+  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r270">
   <style id="klevCoreBundledCss">
 :root,
 [data-theme="dark"] {
@@ -275,7 +275,7 @@
 
   --r-sm: 11px;
   --r-md: 16px;
-  --r-pill: 999px;
+  --r-pill: 10px;
 
   --shadow-card: 0 6px 20px 0 rgba(0, 0, 0, 0.40), 0 0 14px rgba(0, 229, 255, 0.05);
   --shadow-header: 0 4px 18px 0 rgba(0, 0, 0, 0.48);
@@ -525,10 +525,10 @@ html[data-pwa-installed="1"] .btn-install-header {
 .w-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 34px;
-  padding: 5px 11px;
-  border-radius: var(--r-pill);
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
   background: var(--card);
   border: 1px solid var(--border);
   font-size: var(--fs-xs);
@@ -1084,9 +1084,11 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   border-radius: var(--r-md);
   max-width: 580px;
   width: 100%;
-  max-height: 90vh;
-  overflow-y: auto;
-  padding: 16px;
+  max-height: min(88dvh, 88vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px 16px 0 16px;
   box-shadow: var(--shadow-header);
   position: relative;
 }
@@ -1095,19 +1097,20 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
 }
 /* Ревизия 2.0.13 (Пункт 1c): Закреплённая нижняя полоса кнопок «Я поймал» и «Закрыть» */
 .modal-sticky-footer {
-  position: sticky;
-  bottom: 0;
+  position: relative !important;
+  bottom: 0 !important;
   left: 0;
   right: 0;
-  margin: 14px -16px 0 -16px;
-  padding: 10px 16px 12px 16px;
-  background: var(--panel);
-  border-top: 1.5px solid var(--border);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  z-index: 20;
-  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.28);
+  flex-shrink: 0 !important;
+  margin: 0 -16px !important;
+  padding: 12px 16px !important;
+  background: var(--panel) !important;
+  border-top: 1.5px solid var(--border) !important;
+  display: grid;
+  align-items: stretch;
+  gap: 12px;
+  z-index: 30 !important;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.22);
 }
 
 
@@ -1130,21 +1133,28 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
 }
 
 
-/* Ревизия 2.1.1: Полная защита модальных окон и подменю от горизонтального переполнения на смартфонах */
+/* Ревизия 2.9.2 r270: 3-зонная архитектура модальных окон (шапка сверху, скролл в центре, кнопки Закрыть строго внизу) */
 .modal-box {
+  display: flex !important;
+  flex-direction: column !important;
+  max-height: min(88dvh, 88vh) !important;
+  overflow: hidden !important;
+  overscroll-behavior: contain !important;
+  box-sizing: border-box !important;
+}
+.modal-dynamic-body,
+.modal-body {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
   overflow-x: hidden !important;
   overflow-y: auto !important;
   -webkit-overflow-scrolling: touch !important;
   overscroll-behavior: contain !important;
   touch-action: pan-y !important;
-  box-sizing: border-box !important;
-}
-.modal-dynamic-body {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  overflow: visible !important;
-  padding-bottom: 24px;
+  padding-bottom: 12px !important;
 }
 .modal-box .w-chip,
 .modal-chip-wrap .w-chip {
@@ -2214,8 +2224,8 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 7px 13px;
-  border-radius: 9999px;
+  padding: 7px 12px;
+  border-radius: 10px;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
@@ -2249,10 +2259,10 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  align-items: center;
+  align-items: stretch;
   background: rgba(15, 23, 42, 0.42);
   border: 1px solid var(--border);
-  border-radius: 9999px;
+  border-radius: 10px;
   padding: 3px;
   gap: 2px;
   width: 100%;
@@ -2271,8 +2281,8 @@ html[data-theme="light"] .seg-bar {
   color: var(--muted);
   font-size: var(--fs-2xs, 12px);
   font-weight: 800;
-  padding: 7px 2px;
-  border-radius: 9999px;
+  padding: 7px 4px;
+  border-radius: 8px;
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
   text-align: center;
@@ -5559,7 +5569,18 @@ details.klev-calm-details .klev-calm-body {
 }
 
 
-/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r269): Режим отладки сетки (.debug-grid) */
+
+/* П. 9 (r270): Светлый фон шапки и карточек Погоды на светлой теме */
+html[data-theme="light"] .weather-sticky-header,
+html[data-theme="light"] .weather-sticky-back-bar,
+[data-theme="light"] .weather-sticky-header,
+[data-theme="light"] .weather-sticky-back-bar {
+  background: rgba(240, 247, 255, 0.95) !important;
+  color: var(--text) !important;
+  border-bottom-color: var(--border) !important;
+}
+
+/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r270): Режим отладки сетки (.debug-grid) */
 body.debug-grid::after,
 html.debug-grid::after {
   content: "";
@@ -5806,8 +5827,8 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 7px 13px;
-  border-radius: 9999px;
+  padding: 7px 12px;
+  border-radius: 10px;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
@@ -5825,10 +5846,10 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
 
 .seg-bar {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   background: rgba(15, 23, 42, 0.42);
   border: 1px solid var(--border);
-  border-radius: 9999px;
+  border-radius: 10px;
   padding: 3px;
   gap: 3px;
 }
@@ -5846,7 +5867,7 @@ html[data-theme="light"] .seg-bar {
   font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   padding: 7px 4px;
-  border-radius: 9999px;
+  border-radius: 8px;
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
   text-align: center;
@@ -7955,11 +7976,11 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
   <main id="app" class="app-main">
     <div id="androidApkSiteBanner" class="bento-card" style="display:none;background:rgba(16,185,129,0.12);border:1.5px solid var(--good);padding:9px 12px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
       <div style="min-width:0;flex:1;">
-        <div id="androidApkBannerTitle" style="font-weight:800;font-size:var(--fs-xs);color:var(--good);">Приложение «Клёв ПРО 2.0» для Android (v2.9.2 r269)</div>
+        <div id="androidApkBannerTitle" style="font-weight:800;font-size:var(--fs-xs);color:var(--good);">Приложение «Клёв ПРО 2.0» для Android (v2.9.2 r270)</div>
         <div style="font-size: var(--fs-2xs, 12px);color:var(--muted);">Установите автономное приложение (.APK) на ваш смартфон</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-        <button type="button" class="btn btn-sm btn-good" id="androidApkBannerDownloadBtn" style="min-height:32px;padding:4px 10px;font-size: var(--fs-2xs, 12px);font-weight:800;">Скачать APK (v2.9.2 r269)</button>
+        <button type="button" class="btn btn-sm btn-good" id="androidApkBannerDownloadBtn" style="min-height:32px;padding:4px 10px;font-size: var(--fs-2xs, 12px);font-weight:800;">Скачать APK (v2.9.2 r270)</button>
         <button type="button" class="btn btn-sm" id="androidApkBannerCloseBtn" title="Скрыть плашку" aria-label="Закрыть плашку загрузки APK" style="min-height:32px;padding:4px 8px;font-size:12px;">Закрыть</button>
       </div>
     </div>
@@ -7991,7 +8012,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
       </article>
     </noscript>
     <div id="appLegalScannerMeta" style="display:none;" aria-hidden="true">
-      © 2025–2026 «Клёв ПРО 2.0: Круг» (версия 2.9.2 r269) • Возрастная маркировка: 12+ (ст. 6 ФЗ № 436-ФЗ).
+      © 2025–2026 «Клёв ПРО 2.0: Круг» (версия 2.9.2 r270) • Возрастная маркировка: 12+ (ст. 6 ФЗ № 436-ФЗ).
       Правообладатель программы для ЭВМ, базы данных и графических иллюстраций (ст. 1259, 1260, 1261, 1334 ГК РФ): Тхор Антон Сергеевич (Тхор А. С.) • Контакт для обращений (ст. 10 и ст. 10.2-2 ФЗ № 149-ФЗ): i@athor.ru.
       Правовой статус: бесплатный некоммерческий информационно-справочный проект (возмездные услуги и торговая деятельность не осуществляются; реквизиты ИНН / ОГРН / ОГРНИП по ст. 9 ЗоЗПП РФ не применяются).
       Политика конфиденциальности (ФЗ № 152-ФЗ ст. 3, 12, 18.1, 22): архитектура Zero-PII с вымышленными рыболовными позывными без сбора ФИО, телефонов и e-mail. При фоновом прогнозе координаты обрабатываются локально на устройстве; при публикации в «Круг» размываются гексагоном ±5..10 км; передача точных координат точки осуществляется только при добровольной публикации пользователем в «Экипаж (72 ч)», «Слипы/Точки», личный диалог или при активации вспомогательного сигнала «SOS на воде».
@@ -8108,6 +8129,6 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
     </div>
   </div>
 
-  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r269"></script>
+  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r270"></script>
 </body>
 </html>

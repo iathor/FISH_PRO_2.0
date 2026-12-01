@@ -1,16 +1,16 @@
-import { store } from './store.js?v=2.9.2-r269';
+import { store } from './store.js?v=2.9.2-r270';
 /**
  * @file updater.js
- * @description Модуль строгого контроля версий и ревизий (v2.9.2 r269):
+ * @description Модуль строгого контроля версий и ревизий (v2.9.2 r270):
  * - В Android APK: запрос на обновление выводится ТОЛЬКО если версия/ревизия на сервере СТРОГО ВЫШЕ установленной в APK.
  * - На Сайте и в PWA (кроме Desktop): проверка выхода новой версии/ревизии и админской рассылки обновлений с дифференциальным списком изменений
  *   и бережной очисткой устаревшего кэша и технических куки БЕЗ удаления пользовательских данных (точек, журнала, профиля, чатов, офлайн-карт).
  * - На Desktop (isDesktopWebViewport() === true) мобильные модальные окна обновлений и APK-баннеры никогда не показываются.
  * - На iOS (isIosDevice() === true) кнопка скачивания .apk скрывается, остаётся кнопка ознакомления и обновления веб-приложения.
  */
-import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION, RELEASE_CACHE_KEY, CURRENT_RELEASE_INFO } from './config.js?v=2.9.2-r269';
-import { showToast, escapeHtml } from '../ui/components.js?v=2.9.2-r269';
-import { RELAY_WORKER_URL } from './telegram.js?v=2.9.2-r269';
+import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION, RELEASE_CACHE_KEY, CURRENT_RELEASE_INFO } from './config.js?v=2.9.2-r270';
+import { showToast, escapeHtml } from '../ui/components.js?v=2.9.2-r270';
+import { RELAY_WORKER_URL } from './telegram.js?v=2.9.2-r270';
 import {
   BROADCAST_TEXT_SINCE_250,
   BROADCAST_TEXT_SINCE_280,
@@ -19,7 +19,7 @@ import {
   FALLBACK_APK_URLS,
   resolveLegacyBuildNumber,
   getDifferentialReleaseNotes
-} from '../data/release-notes.js?v=2.9.2-r269';
+} from '../data/release-notes.js?v=2.9.2-r270';
 
 export const PUBLIC_SITE_ORIGIN = 'https://klevpro.ru';
 export const APK_MANIFEST_PATH = '/apk/apk-version.json';
@@ -902,8 +902,8 @@ export function showReleaseUpdateModal(releaseInfo = CURRENT_RELEASE_INFO, isPen
 
   const safeRemoteDisp = escapeHtml(remoteDisp);
   modal.innerHTML = `
-    <div class="modal-box modal-has-sticky-footer" role="dialog" aria-modal="true" aria-label="${escapeHtml(headerTitle)}" style="max-width:540px;border-color:var(--accent);">
-      <div style="margin-bottom:8px;">
+    <div class="modal-box modal-has-sticky-footer" role="dialog" aria-modal="true" aria-label="${escapeHtml(headerTitle)}" style="max-width:540px;border-color:var(--accent);display:flex;flex-direction:column;max-height:88dvh;overflow:hidden;">
+      <div style="margin-bottom:8px;flex-shrink:0;">
         <span class="pill ${hasNewerApk || needsWebCacheRefresh ? 'pill-good' : 'pill-neutral'}" style="margin-bottom:6px;">
           ${hasNewerApk ? `Новое обновление APK (${safeRemoteDisp})` : (needsWebCacheRefresh ? `Доступно обновление (${safeRemoteDisp})` : `Актуальная версия ${safeRemoteDisp}`)}
         </span>
@@ -914,17 +914,17 @@ export function showReleaseUpdateModal(releaseInfo = CURRENT_RELEASE_INFO, isPen
           ${escapeHtml(subtitleText)}
         </div>
       </div>
-      <div style="max-height:46vh;overflow-y:auto;padding-right:2px;margin:8px 0;">
+      <div class="modal-dynamic-body" style="flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:2px;margin:8px 0;">
         ${customBroadcastBlockHtml}
         <div style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);margin:4px 0 6px;">
           Новые функции после вашей версии (${escapeHtml(installedDisp)} -> ${safeRemoteDisp}):
         </div>
         ${changesHtml}
+        <div style="padding:9px 11px;background:rgba(16,185,129,0.10);border:1px solid rgba(16,185,129,0.30);border-radius:var(--r-sm);font-size:var(--fs-xs);color:var(--muted);margin-top:8px;">
+          <b>Ваши данные надёжно защищены:</b> при обновлении версии все ваши точки на карте, журнал уловов с фото, профиль, чаты и офлайн-карты полностью сохраняются.
+        </div>
       </div>
-      <div style="padding:9px 11px;background:rgba(16,185,129,0.10);border:1px solid rgba(16,185,129,0.30);border-radius:var(--r-sm);font-size:var(--fs-xs);color:var(--muted);margin-bottom:4px;">
-        <b>Ваши данные надёжно защищены:</b> при обновлении версии все ваши точки на карте, журнал уловов с фото, профиль, чаты и офлайн-карты полностью сохраняются.
-      </div>
-      <div class="modal-sticky-footer" style="flex-wrap:wrap;gap:8px;">
+      <div class="modal-sticky-footer" style="flex-shrink:0;display:flex;flex-wrap:wrap;gap:8px;">
         ${showApkDownloadButton ? `
           <button type="button" class="btn btn-good" id="relModalDownloadApkBtn" style="flex:2;min-width:190px;font-weight:800;">
             ${isRuStoreBuild() ? ('Обновить в RuStore (' + safeRemoteDisp + ')') : ('Скачать APK (' + safeRemoteDisp + ')')}

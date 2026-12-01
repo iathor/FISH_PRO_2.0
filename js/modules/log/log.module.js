@@ -99,26 +99,26 @@ function downloadPhotoCrossPlatform(filename, dataUrl) {
   }
 }
 
-import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r269';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r269';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r269';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r269';
-import { events } from '../../core/events.js?v=2.9.2-r269';
-import { router } from '../../core/router.js?v=2.9.2-r269';
-import { storage } from '../../core/storage.js?v=2.9.2-r269';
-import { store } from '../../core/store.js?v=2.9.2-r269';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r269';
-import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r269';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r269';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r269';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r269';
-import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r269';
-import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r269';
+import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r270';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r270';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r270';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r270';
+import { events } from '../../core/events.js?v=2.9.2-r270';
+import { router } from '../../core/router.js?v=2.9.2-r270';
+import { storage } from '../../core/storage.js?v=2.9.2-r270';
+import { store } from '../../core/store.js?v=2.9.2-r270';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r270';
+import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r270';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r270';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r270';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r270';
+import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r270';
+import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r270';
 const escHtml = escapeHtml;
 let activeLogTab = 'active'; // 'active' | 'trash'
-import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r269';
-import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r269';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r269';
+import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r270';
+import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r270';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r270';
 
 const expandedEntryIds = new Set();
 const filterState = {
@@ -1530,11 +1530,7 @@ export function renderLog(container) {
                       </div>
                     </div>
                   </div>
-                  <button type="button" class="pill-btn" data-toggle-catch-card="${escHtml(c.id)}" aria-label="Раскрыть детали улова" style="width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;flex-shrink:0;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="transform:rotate(${isExpanded ? '180deg' : '0deg'});transition:transform 0.2s ease;">
-                      <polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                  </button>
+
                 </div>
 
                 <!-- Полный блок деталей (показывается при раскрытии) -->

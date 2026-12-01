@@ -1,12 +1,12 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r269';
-import { events } from '../../core/events.js?v=2.9.2-r269';
-import { storage } from '../../core/storage.js?v=2.9.2-r269';
-import { store } from '../../core/store.js?v=2.9.2-r269';
-import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r269';
-import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r269';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r269';
-import { createPill, showToast, createSkeleton } from '../../ui/components.js?v=2.9.2-r269';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r269';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r270';
+import { events } from '../../core/events.js?v=2.9.2-r270';
+import { storage } from '../../core/storage.js?v=2.9.2-r270';
+import { store } from '../../core/store.js?v=2.9.2-r270';
+import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r270';
+import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r270';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r270';
+import { createPill, showToast, createSkeleton } from '../../ui/components.js?v=2.9.2-r270';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r270';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -588,7 +588,7 @@ export function buildFallback(lat = store.getState()?.lat ?? 55.7558, waterType 
   const dayOfYear = Math.floor((todayDt - new Date(todayDt.getFullYear(), 0, 0)) / 86400000);
   const seasonOffset = -Math.cos(((dayOfYear + 10) / 365) * 2 * Math.PI);
   const latBase = Math.abs(lat);
-  const meanT = 22 - (latBase - 40) * 0.82;
+  const meanT = 19 - (latBase - 40) * 0.83;
   const amplitude = 10 + (latBase - 40) * 0.38;
   const allMeanT = [];
   const allMaxT = [];
@@ -628,6 +628,10 @@ export function buildFallback(lat = store.getState()?.lat ?? 55.7558, waterType 
         precip: 0
       });
     }
+    if (rel === 0) {
+      const curHrNow = new Date().getHours();
+      if (hours[curHrNow]) hours[curHrNow].tAir = tMax;
+    }
     const histSlice = allMeanT.slice(0, seriesIdx + 1);
     const ice = evaluateDayIce(histSlice, tMax, tMin, waterTemp, waterType, dStr, wMax, 0, lat);
     const effWt = ice.iceState === 'ice_safe' ? Math.min(waterTemp, 0.3) : (ice.iceState === 'ice_danger' ? Math.min(waterTemp, 0.4) : waterTemp);
@@ -639,6 +643,7 @@ export function buildFallback(lat = store.getState()?.lat ?? 55.7558, waterType 
       relTitle: getRelativeDayTitle(rel),
       label: `${RU.daysShort[cur.getDay()]}, ${cur.getDate()} ${RU.monthsGen[cur.getMonth()]}`,
       tDay: tMax,
+      tCurrent: tMax,
       tNight: tMin,
       pressAvg: pAvg,
       dP,
@@ -726,8 +731,20 @@ export function normalizeOpenMeteo(data, waterType) {
     const prevAvg = i > 0
       ? Math.round(allP.slice((i - 1) * 24, i * 24).reduce((a, b) => a + b, 0) / 24)
       : pAvg;
-    const tMax = dailyMaxs[i];
+    let tMax = dailyMaxs[i];
     const tMin = dailyMins[i];
+    let tCurrentVal = tMax;
+    if (rel === 0) {
+      const curHrNow = new Date().getHours();
+      const rawCur = (data.current && Number.isFinite(Number(data.current.temperature_2m)))
+        ? Number(data.current.temperature_2m)
+        : (hours[curHrNow] && Number.isFinite(Number(hours[curHrNow].tAir)) ? Number(hours[curHrNow].tAir) : tMax);
+      tCurrentVal = Math.round(rawCur);
+      tMax = tCurrentVal;
+      if (hours[curHrNow]) {
+        hours[curHrNow].tAir = Math.round(rawCur * 10) / 10;
+      }
+    }
     const rawWaterTemp = wtSeries[i];
     const wMaxVal = Math.round(data.daily.wind_speed_10m_max?.[i] || 3);
     const dayPrecipSum = hours.reduce((acc, h) => acc + (Number(h.precip) || 0), 0);
@@ -741,6 +758,7 @@ export function normalizeOpenMeteo(data, waterType) {
       relTitle: getRelativeDayTitle(rel),
       label: `${RU.daysShort[dt.getDay()]}, ${dt.getDate()} ${RU.monthsGen[dt.getMonth()]}`,
       tDay: tMax,
+      tCurrent: tCurrentVal,
       tNight: tMin,
       pressAvg: pAvg,
       dP: pAvg - prevAvg,
@@ -899,7 +917,10 @@ export function normalizeMetNo(metNo, lat, waterType, prevArchiveDays = []) {
     const tArr = hours.map(x => x.tAir);
     const pArr = hours.map(x => x.press);
     const wArr = hours.map(x => x.wind);
-    const tMax = Math.round(Math.max(...tArr));
+    const curHrMet = new Date().getHours();
+    const tMax = rel === 0 && hours[curHrMet] && Number.isFinite(Number(hours[curHrMet].tAir))
+      ? Math.round(Number(hours[curHrMet].tAir))
+      : Math.round(Math.max(...tArr));
     const tMin = Math.round(Math.min(...tArr));
     const pAvg = Math.round(pArr.reduce((a, b) => a + b, 0) / 24);
     const prevP = fullSeries.length > 0 ? fullSeries[fullSeries.length - 1].pressAvg : pAvg;
@@ -973,7 +994,12 @@ export function recalculateIceForWaterType(days, waterType, archive5Days = []) {
   const means = combined.map(d => (d.tDay + d.tNight) / 2);
   const wtSeries = computeWaterTempSeries(means, maxs, mins, waterType);
   const hydroAssim = (typeof window !== 'undefined' && window.__KLEV_METEOINFO_LATEST__?.hydro) ? window.__KLEV_METEOINFO_LATEST__.hydro : null;
+  const curHrRecalc = new Date().getHours();
   const updatedCombined = combined.map((d, idx) => {
+    if (d && d.relOffset === 0 && Array.isArray(d.hours) && d.hours[curHrRecalc] && Number.isFinite(Number(d.hours[curHrRecalc].tAir))) {
+      const liveHrT = Math.round(Number(d.tCurrent ?? d.hours[curHrRecalc].tAir));
+      d = { ...d, tDay: liveHrT, tCurrent: liveHrT };
+    }
     const rawWt = wtSeries[idx];
     const hist = means.slice(0, idx + 1);
     const dayPrecip = Array.isArray(d.hours) ? d.hours.reduce((acc, h) => acc + (Number(h.precip) || 0), 0) : 0;
@@ -1068,7 +1094,7 @@ export async function fetchWeather(lat, lon, forceNetwork = false) {
   if (inFlightWeatherRequests.has(gridDedupKey) && !forceNetwork) {
     return inFlightWeatherRequests.get(gridDedupKey);
   }
-  const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${gLat}&longitude=${gLon}&past_days=14&hourly=temperature_2m,surface_pressure,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max,wind_direction_10m_dominant&forecast_days=10&wind_speed_unit=ms&timezone=auto`;
+  const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${gLat}&longitude=${gLon}&past_days=14&current=temperature_2m,surface_pressure,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,surface_pressure,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max,wind_direction_10m_dominant&forecast_days=10&wind_speed_unit=ms&timezone=auto`;
   const workerEdgeWeatherUrl = `${WORKER_WEATHER_EDGE_URL}?lat=${gLat}&lon=${gLon}`;
   const metUrl = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${gLat}&lon=${gLon}`;
   const isAndroidApkEnv = typeof window !== 'undefined' && Boolean(window.AndroidBridge);
@@ -1626,10 +1652,10 @@ export function render(container) {
   const wTempStr = `${day.waterTemp > 0 ? '+' + day.waterTemp : day.waterTemp}°C`;
   container.innerHTML = `
     <div class="bento-dashboard-wrap">
-      <div class="weather-sticky-back-bar weather-sticky-header" style="position:sticky;top:0;z-index:940;background:var(--bg-card, rgba(13, 22, 35, 0.94));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
+      <div class="weather-sticky-back-bar weather-sticky-header" style="position:sticky;top:0;z-index:940;background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
         ${!isInsideArcModal ? `
           <div class="subscreen-nav-bar" style="display:flex;align-items:center;justify-content:space-between;padding:6px 0 2px;">
-            <button type="button" class="pill-btn" id="weatherStickyBackToMapBtn" data-klev-smart-back="1" style="height:36px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:12.5px;cursor:pointer;">
+            <button type="button" class="pill-btn" id="weatherStickyBackToMapBtn" data-klev-smart-back="1" style="height:36px;padding:0 14px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:12.5px;cursor:pointer;">
               <svg class="k-ico" viewBox="0 0 24 24" fill="none"><polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span>Назад</span>
             </button>
