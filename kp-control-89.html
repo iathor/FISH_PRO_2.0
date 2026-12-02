@@ -72,7 +72,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob: https://klevpro.ru https://www.klevpro.ru https://xn--b1apdneg0j.xn--p1ai https://api.github.com https://klevprohbot.thorantony82.workers.dev https://*.workers.dev https://generativelanguage.googleapis.com https://text.pollinations.ai https://ia-thor.github.io https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://allorigins.hexlet.app https://*.hexlet.app https://corsproxy-seven.vercel.app https://every-origin.vercel.app https://*.vercel.app https://script.google.com https://script.googleusercontent.com https://*.yandexcloud.net https://maps.mail.ru https://overpass.kumi.systems https://overpass.private.coffee https://overpass-api.de https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co https://raw.githubusercontent.com https://github.com https://*.githubusercontent.com https://appassets.androidplatform.net;">
-    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-KkJjLTCINjw/5Cpn3cTsRqrzcHe1lRQIP65wIUX9qW4=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-CD0a49KFXpgPQ2YpKCUzhO5H7FbZYJEvoCKDFHGo6g0='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
+    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-AQd/vTF54OLjUZazfk32+sL3274O2HYtNlMj/GIlTb0=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-Wuk7XNXBrCD2MvUq2+eS7k2CvH+pGehq/0ehXBEUEmE='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <meta name="mobile-web-app-capable" content="yes">
@@ -203,14 +203,7 @@
         window.__KLEV_SYNC_DESKTOP_WEB_ATTR__ = function() {
           var isDesk = window.__KLEV_COMPUTE_DESKTOP_WEB_MODE__();
           document.documentElement.setAttribute('data-desktop-web', isDesk ? '1' : '0');
-          if (isDesk) {
-            var vpMeta = document.querySelector('meta[name="viewport"]');
-            var isTouchHw = Boolean((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1));
-            var rawW = window.innerWidth || document.documentElement.clientWidth || 1024;
-            if (vpMeta && isTouchHw && rawW < 1024) {
-              vpMeta.setAttribute('content', 'width=1200, initial-scale=0.8, minimum-scale=0.25, maximum-scale=5.0, user-scalable=yes');
-            }
-          }
+          /* Нативный viewport сохраняется без принудительного initial-scale=0.8 для свободного скролла и свайпов */
           return isDesk;
         };
         window.__KLEV_SYNC_DESKTOP_WEB_ATTR__();
@@ -6431,9 +6424,7 @@ span.klev-switch input {
 
 /* Пункт 5: Полная блокировка прокрутки основного экрана под открытыми модалками, шторками и всплывашками */
 html.klev-overlay-scroll-locked,
-body.klev-overlay-scroll-locked,
-html:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsentModalContainer.active, #userAgreementModalContainer.active, #fishLightboxContainer.active, #klevCustomSelectBackdrop.active, #klevCompactMenuBackdrop.active, #circleLightbox.active, .klev-modal-overlay.active, #appModalBackdrop.open, #appModalBackdrop.active, #klevConfirmDeleteBackdrop.active, #klevGeoConsentBackdrop.active, #klevUserAgreementBackdrop.active, #fishImageLightbox.open, #fishImageLightbox.active, #klevCustomSelectBackdrop.open, #klevCompactMenuBackdrop.open),
-body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsentModalContainer.active, #userAgreementModalContainer.active, #fishLightboxContainer.active, #klevCustomSelectBackdrop.active, #klevCompactMenuBackdrop.active, #circleLightbox.active, .klev-modal-overlay.active, #appModalBackdrop.open, #appModalBackdrop.active, #klevConfirmDeleteBackdrop.active, #klevGeoConsentBackdrop.active, #klevUserAgreementBackdrop.active, #fishImageLightbox.open, #fishImageLightbox.active, #klevCustomSelectBackdrop.open, #klevCompactMenuBackdrop.open) {
+body.klev-overlay-scroll-locked {
   overflow: hidden !important;
   overscroll-behavior: none !important;
 }
@@ -8203,6 +8194,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
         if (elapsedMs >= 6900) {
           splashStopped = true;
           splashEl.classList.add('splash-hide');
+          setTimeout(function() { if (splashEl) splashEl.style.display = 'none'; }, 480);
           try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch (_e) {}
           return;
         }
@@ -8220,7 +8212,10 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
 
       setTimeout(function() {
         splashStopped = true;
-        if (splashEl) splashEl.classList.add('splash-hide');
+        if (splashEl) {
+          splashEl.classList.add('splash-hide');
+          setTimeout(function() { if (splashEl) splashEl.style.display = 'none'; }, 480);
+        }
         try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch (_e) {}
       }, 7000);
     })();

@@ -2473,9 +2473,7 @@ html[data-liquid-glass="0"]:not([data-desktop-web="1"]):not([data-admin-contour=
 
 /* Пункт 5: Полная блокировка прокрутки основного экрана под открытыми модалками, шторками и всплывашками */
 html.klev-overlay-scroll-locked,
-body.klev-overlay-scroll-locked,
-html:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsentModalContainer.active, #userAgreementModalContainer.active, #fishLightboxContainer.active, #klevCustomSelectBackdrop.active, #klevCompactMenuBackdrop.active, #circleLightbox.active, .klev-modal-overlay.active, #appModalBackdrop.open, #appModalBackdrop.active, #klevConfirmDeleteBackdrop.active, #klevGeoConsentBackdrop.active, #klevUserAgreementBackdrop.active, #fishImageLightbox.open, #fishImageLightbox.active, #klevCustomSelectBackdrop.open, #klevCompactMenuBackdrop.open),
-body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsentModalContainer.active, #userAgreementModalContainer.active, #fishLightboxContainer.active, #klevCustomSelectBackdrop.active, #klevCompactMenuBackdrop.active, #circleLightbox.active, .klev-modal-overlay.active, #appModalBackdrop.open, #appModalBackdrop.active, #klevConfirmDeleteBackdrop.active, #klevGeoConsentBackdrop.active, #klevUserAgreementBackdrop.active, #fishImageLightbox.open, #fishImageLightbox.active, #klevCustomSelectBackdrop.open, #klevCompactMenuBackdrop.open) {
+body.klev-overlay-scroll-locked {
   overflow: hidden !important;
   overscroll-behavior: none !important;
 }

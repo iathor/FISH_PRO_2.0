@@ -8039,13 +8039,13 @@ const DEFAULT_WORKER_POLICY_SECTIONS = [
  }
 ];
 const policyStateStore = {
- policyVersion: '2026.11.10-v2.8.3',
- appVersion: '2.8.3',
- appRevision: 'r239',
- effectiveDate: '10 ноября 2026 г.',
- title: 'Политика конфиденциальности, Пользовательское соглашение и Правила обработки геоданных «Клёв ПРО 2.0»',
- updatedAt: '2026-11-10T03:35:00Z',
- broadcastId: 'POL_BC_INIT_283',
+ policyVersion: '2026.12.01-v2.9.2-rustore',
+ appVersion: '2.9.2',
+ appRevision: 'r274',
+ effectiveDate: '01 декабря 2026 г.',
+ title: 'Политика конфиденциальности и обработки данных пользователей приложения «Клёв ПРО 2.0» (Редакция от 01 декабря 2026 года)',
+ updatedAt: '2026-12-01T12:00:00Z',
+ broadcastId: '',
  summary: 'Редакция v2.8.3 (r235): защита пользовательских данных в разделе «Данные приложения» Android APK (Context.getFilesDir), единая привязка постоянного ID к логину и паролю на всех устройствах, калибровка гидрологии по сводкам Росгидромета (meteoinfo.ru) и динамическая рассылка политики без пересборки.',
  sections: DEFAULT_WORKER_POLICY_SECTIONS
 };

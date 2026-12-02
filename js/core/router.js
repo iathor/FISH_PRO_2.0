@@ -18,10 +18,17 @@ export function pushBackGuardState(reason = 'guard') {
 }
 export function handleAppBackAction(source = 'popstate') {
   if (typeof document === 'undefined') return false;
+  const syncLock = () => {
+    if (typeof window !== 'undefined' && typeof window.__klevSyncOverlayScrollLock === 'function') {
+      try { window.__klevSyncOverlayScrollLock(); } catch (_e) {}
+    }
+  };
   const menuBackdrop = document.getElementById('klevCompactMenuBackdrop');
-  if (menuBackdrop && menuBackdrop.classList.contains('open')) {
-    menuBackdrop.classList.remove('open', 'is-open'); document.getElementById('klevCompactMenuSheet')?.classList.remove('is-open');
+  if (menuBackdrop && (menuBackdrop.classList.contains('open') || menuBackdrop.classList.contains('active'))) {
+    menuBackdrop.classList.remove('open', 'is-open', 'active');
+    document.getElementById('klevCompactMenuSheet')?.classList.remove('is-open');
     document.getElementById('bottomNavMenuTriggerBtn')?.classList.remove('active');
+    syncLock();
     return true;
   }
   const arcExpandedClose = document.getElementById('arcExpandedPlaqueHeader');
@@ -35,27 +42,48 @@ export function handleAppBackAction(source = 'popstate') {
     return true;
   }
   const selBackdrop = document.getElementById('klevCustomSelectBackdrop');
-  if (selBackdrop && selBackdrop.classList.contains('open')) {
-    selBackdrop.classList.remove('open');
+  if (selBackdrop && (selBackdrop.classList.contains('open') || selBackdrop.classList.contains('active'))) {
+    selBackdrop.classList.remove('open', 'active');
+    selBackdrop.innerHTML = '';
+    syncLock();
     return true;
   }
   const confirmEl = document.getElementById('klevConfirmDeleteBackdrop');
-  if (confirmEl && confirmEl.style.display === 'flex') {
+  if (confirmEl && (confirmEl.style.display === 'flex' || confirmEl.classList.contains('active'))) {
+    confirmEl.classList.remove('active', 'open');
     confirmEl.style.display = 'none';
     confirmEl.innerHTML = '';
+    syncLock();
+    return true;
+  }
+  const geoConsentEl = document.getElementById('klevGeoConsentBackdrop');
+  if (geoConsentEl && (geoConsentEl.style.display === 'flex' || geoConsentEl.classList.contains('active'))) {
+    geoConsentEl.classList.remove('active', 'open');
+    geoConsentEl.style.display = 'none';
+    geoConsentEl.innerHTML = '';
+    syncLock();
     return true;
   }
   const uaEl = document.getElementById('klevUserAgreementBackdrop');
-  if (uaEl && uaEl.style.display === 'flex') {
-    uaEl.querySelector('#uaCancelCloseBtn')?.click();
+  if (uaEl && (uaEl.style.display === 'flex' || uaEl.classList.contains('active'))) {
+    const cancelBtn = uaEl.querySelector('#uaCancelCloseBtn');
+    if (cancelBtn) {
+      cancelBtn.click();
+    } else {
+      uaEl.classList.remove('active', 'open');
+      uaEl.style.display = 'none';
+      uaEl.innerHTML = '';
+    }
+    syncLock();
     return true;
   }
   if (typeof window !== 'undefined' && typeof window.__KLEV_CLOSE_FULLSCREEN_CHAT__ === 'function') {
     if (window.__KLEV_CLOSE_FULLSCREEN_CHAT__()) return true;
   }
   const lb = document.getElementById('fishImageLightbox');
-  if (lb && lb.classList.contains('open')) {
-    lb.classList.remove('open');
+  if (lb && (lb.classList.contains('open') || lb.classList.contains('active'))) {
+    lb.classList.remove('open', 'active');
+    syncLock();
     return true;
   }
   const relModal = document.getElementById('releaseUpdateModal');
