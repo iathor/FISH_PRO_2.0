@@ -9,7 +9,7 @@
   "channel": "stable",
   "forceCacheRefresh": true,
   "preserveUserData": true,
-  "apkUrl": "https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk",
+  "apkUrl": "https://klevpro.ru/apk/klev-pro-v2.9.2.apk",
   "fileSize": "38.8 МБ",
   "title": "Обновление «Клёв ПРО 2.0» (v2.9.2 r274)",
   "subtitle": "Исправлены ошибки, расширена база городов и водоёмов по всем регионам России, уточнены региональные названия рыб и приоритет видов из настроек.",
