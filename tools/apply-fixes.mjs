@@ -32,13 +32,13 @@ function writeTextIfChanged(relPath, nextContent) {
 }
 
 // ============================================================================
-// 0. Целевые константы релиза v2.9.2 r271 и чтение единого источника VERSION
+// 0. Целевые константы релиза v2.9.2 r272 и чтение единого источника VERSION
 // ============================================================================
 const TARGET_VERSION = '2.9.2';
-const TARGET_REVISION = 'r271';
-const TARGET_BUILD_NUMBER = 271;
-const TARGET_VERSION_CODE = 293271;
-const MIGRATION_KEY = 'klev_pro_migrated_v292_r271_clean';
+const TARGET_REVISION = 'r272';
+const TARGET_BUILD_NUMBER = 272;
+const TARGET_VERSION_CODE = 293272;
+const MIGRATION_KEY = 'klev_pro_migrated_v292_r272_clean';
 const TARGET_APK_URL = 'https://raw.githubusercontent.com/antonythor/klev-pro/main/apk/klev-pro-latest.apk';
 const TARGET_APK_FALLBACK_URLS = [
   'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
@@ -49,7 +49,7 @@ let RELEASE_NOTES_DATA = {
   apkUrl: TARGET_APK_URL,
   apkFallbackUrls: TARGET_APK_FALLBACK_URLS,
   cumulativeSince250: [
-    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r271).',
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r272).',
     '',
     'Главные дополнения и новые функции начиная с версии 2.5.0:',
     '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -61,10 +61,10 @@ let RELEASE_NOTES_DATA = {
     '',
     'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
     '',
-    'Скачать актуальный установочный файл APK (v2.9.2 r271): ' + TARGET_APK_URL
+    'Скачать актуальный установочный файл APK (v2.9.2 r272): ' + TARGET_APK_URL
   ].join('\n'),
   cumulativeSince280: [
-    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r271).',
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r272).',
     '',
     'Новые функции и дополнения начиная с версии 2.8.0:',
     '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -74,16 +74,16 @@ let RELEASE_NOTES_DATA = {
     '',
     'Исправлены ошибки в работе карты, компаса, журнала уловов и синхронизации прогноза.',
     '',
-    'Скачать актуальный установочный файл APK (v2.9.2 r271): ' + TARGET_APK_URL
+    'Скачать актуальный установочный файл APK (v2.9.2 r272): ' + TARGET_APK_URL
   ].join('\n'),
   releases: [
     {
       version: '2.9.2',
-      revision: 'r271',
-      buildNumber: 271,
-      versionCode: 293271,
+      revision: 'r272',
+      buildNumber: 272,
+      versionCode: 293272,
       date: '2026-12-01',
-      title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r271)',
+      title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r272)',
       changes: [
         'Персональный список изменений: приложение показывает только те новые функции, которые вышли после вашей установленной версии и ревизии.',
         'Прямое получение обновлений: добавлена поддержка уведомлений о выходе новой сборки с быстрой загрузкой установочного файла APK.',
@@ -978,7 +978,7 @@ function patchFrontendAndServiceWorker() {
   
   // 6.2b: Вставка .debug-grid в <style id="klevCoreBundledCss"> в index.html (идемпотентно)
   if (!idx.includes('body.debug-grid::after')) {
-    idx = idx.replace('  </style>', "\n/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r271): Режим отладки сетки (.debug-grid) */\nbody.debug-grid::after,\nhtml.debug-grid::after {\n  content: \"\";\n  position: fixed;\n  inset: 0;\n  pointer-events: none;\n  z-index: 99999;\n  background-image:\n    repeating-linear-gradient(\n      90deg,\n      rgba(56, 189, 248, 0.14) 0,\n      rgba(56, 189, 248, 0.14) calc((100% - 11 * 8px) / 12),\n      transparent calc((100% - 11 * 8px) / 12),\n      transparent calc(((100% - 11 * 8px) / 12) + 8px)\n    ),\n    linear-gradient(180deg, transparent calc(25% - 1px), rgba(245, 158, 11, 0.45) 25%, transparent calc(25% + 1px)),\n    linear-gradient(180deg, transparent calc(33.33% - 1px), rgba(16, 185, 129, 0.45) 33.33%, transparent calc(33.33% + 1px)),\n    linear-gradient(180deg, transparent calc(50% - 1px), rgba(56, 189, 248, 0.55) 50%, transparent calc(50% + 1px)),\n    linear-gradient(180deg, transparent calc(66.67% - 1px), rgba(16, 185, 129, 0.45) 66.67%, transparent calc(66.67% + 1px)),\n    linear-gradient(180deg, transparent calc(75% - 1px), rgba(245, 158, 11, 0.45) 75%, transparent calc(75% + 1px));\n}\n" + '\n  </style>');
+    idx = idx.replace('  </style>', "\n/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r272): Режим отладки сетки (.debug-grid) */\nbody.debug-grid::after,\nhtml.debug-grid::after {\n  content: \"\";\n  position: fixed;\n  inset: 0;\n  pointer-events: none;\n  z-index: 99999;\n  background-image:\n    repeating-linear-gradient(\n      90deg,\n      rgba(56, 189, 248, 0.14) 0,\n      rgba(56, 189, 248, 0.14) calc((100% - 11 * 8px) / 12),\n      transparent calc((100% - 11 * 8px) / 12),\n      transparent calc(((100% - 11 * 8px) / 12) + 8px)\n    ),\n    linear-gradient(180deg, transparent calc(25% - 1px), rgba(245, 158, 11, 0.45) 25%, transparent calc(25% + 1px)),\n    linear-gradient(180deg, transparent calc(33.33% - 1px), rgba(16, 185, 129, 0.45) 33.33%, transparent calc(33.33% + 1px)),\n    linear-gradient(180deg, transparent calc(50% - 1px), rgba(56, 189, 248, 0.55) 50%, transparent calc(50% + 1px)),\n    linear-gradient(180deg, transparent calc(66.67% - 1px), rgba(16, 185, 129, 0.45) 66.67%, transparent calc(66.67% + 1px)),\n    linear-gradient(180deg, transparent calc(75% - 1px), rgba(245, 158, 11, 0.45) 75%, transparent calc(75% + 1px));\n}\n" + '\n  </style>');
   }
 
   // 6.3: Вставка спрайта SVG-иконок (#klevRedesignSvgSprite)
@@ -987,7 +987,7 @@ function patchFrontendAndServiceWorker() {
   }
 
   // 6.4: Обновление всех иконок нижнего дока (.bottom-nav) на единые монохромные векторные значки UX_UI + 4-я кнопка «Меню»
-  idx = idx.replace(/<nav class="bottom-nav"[\s\S]*?<\/nav>/, "<nav class=\"bottom-nav\" aria-label=\"\u0411\u044b\u0441\u0442\u0440\u044b\u0439 \u0434\u043e\u0441\u0442\u0443\u043f\">\n    <div class=\"quick-dock-tab-label\">\u0411\u044b\u0441\u0442\u0440\u044b\u0439 \u0434\u043e\u0441\u0442\u0443\u043f</div>\n    <div class=\"bottom-nav-inner\">\n      <button type=\"button\" class=\"nav-tab\" data-nav-tab=\"geo\" aria-label=\"\u041a\u0430\u0440\u0442\u0430 \u0432\u043e\u0434\u043e\u0451\u043c\u043e\u0432\">\n        <span class=\"dock-ico\">\n          <svg class=\"k-svg\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\"><use href=\"#icon-map\"/></svg>\n        </span>\n        <span>\u041a\u0430\u0440\u0442\u0430</span>\n      </button>\n      <button type=\"button\" class=\"nav-tab\" data-nav-tab=\"chats\" id=\"navCircleChatsHubBtn\" aria-label=\"\u0427\u0430\u0442\u044b, \u041a\u0440\u0443\u0433 \u0438 \u042d\u043a\u0438\u043f\u0430\u0436\u0438\">\n        <span class=\"dock-ico\">\n          <svg class=\"k-svg\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\"><use href=\"#icon-chats\"/></svg>\n        </span>\n        <span>\u0427\u0430\u0442\u044b\u00b7\u041a\u0440\u0443\u0433</span>\n      </button>\n      <button type=\"button\" class=\"nav-tab active\" data-nav-tab=\"forecast\" id=\"navForecastMainBtn\" aria-label=\"\u0413\u043b\u0430\u0432\u043d\u044b\u0439 \u044d\u043a\u0440\u0430\u043d \u041f\u0440\u043e\u0433\u043d\u043e\u0437 \u043a\u043b\u0451\u0432\u0430\">\n        <span class=\"dock-ico\">\n          <svg class=\"k-svg\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\"><use href=\"#icon-forecast\"/></svg>\n        </span>\n        <span>\u041f\u0440\u043e\u0433\u043d\u043e\u0437</span>\n      </button>\n      <button type=\"button\" class=\"nav-tab nav-sos-btn\" id=\"bottomQuickSosBtn\" aria-label=\"\u042d\u043a\u0441\u0442\u0440\u0435\u043d\u043d\u044b\u0439 \u0441\u0438\u0433\u043d\u0430\u043b SOS \u043d\u0430 \u0432\u043e\u0434\u0435\">\n        <span class=\"sos-red-circle\">SOS</span>\n        <span class=\"sos-lbl-text\">SOS</span>\n      </button>\n      <button type=\"button\" class=\"nav-tab\" data-nav-tab=\"log\" aria-label=\"\u0416\u0443\u0440\u043d\u0430\u043b \u0443\u043b\u043e\u0432\u043e\u0432\">\n        <span class=\"dock-ico\">\n          <svg class=\"k-svg\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\"><use href=\"#icon-journal\"/></svg>\n        </span>\n        <span>\u0416\u0443\u0440\u043d\u0430\u043b</span>\n      </button>\n      <button type=\"button\" class=\"nav-tab\" id=\"bottomNavMenuTriggerBtn\" aria-label=\"\u041c\u0435\u043d\u044e \u0438 \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b\">\n        <span class=\"dock-ico\">\n          <svg class=\"k-svg\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\"><use href=\"#icon-menu-grid\"/></svg>\n        </span>\n        <span>\u041c\u0435\u043d\u044e</span>\n      </button>\n    </div>\n  </nav>");
+  idx = idx.replace(/<nav class="bottom-nav"[\s\S]*?<\/nav>/, "<nav class=\"bottom-nav\" aria-label=\"\u0411\u044b\u0441\u0442\u0440\u044b\u0439 \u0434\u043e\u0441\u0442\u0443\u043f\">\n    <div class=\"quick-dock-tab-label\">\u0411\u044b\u0441\u0442\u0440\u044b\u0439 \u0434\u043e\u0441\u0442\u0443\u043f</div>\n    <div class=\"bottom-nav-inner\">\n      <button type=\"button\" class=\"nav-tab active\" data-nav-tab=\"forecast\" data-tab=\"forecast\" id=\"navForecastMainBtn\" aria-label=\"\u0413\u043b\u0430\u0432\u043d\u044b\u0439 \u044d\u043a\u0440\u0430\u043d \u041f\u0440\u043e\u0433\u043d\u043e\u0437 \u043a\u043b\u0451\u0432\u0430\">\n        <span class=\"dock-ico\">\n          <svg class=\"k-svg\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\"><use href=\"#icon-forecast\"/></svg>\n        </span>\n        <span>\u041f\u0440\u043e\u0433\u043d\u043e\u0437</span>\n      </button>\n      <button type=\"button\" class=\"nav-tab\" data-nav-tab=\"geo\" data-tab=\"geo\" aria-label=\"\u041a\u0430\u0440\u0442\u0430 \u0432\u043e\u0434\u043e\u0451\u043c\u043e\u0432\">\n        <span class=\"dock-ico\">\n          <svg class=\"k-svg\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\"><use href=\"#icon-map\"/></svg>\n        </span>\n        <span>\u041a\u0430\u0440\u0442\u0430</span>\n      </button>\n      <button type=\"button\" class=\"nav-tab\" data-nav-tab=\"log\" data-tab=\"journal\" aria-label=\"\u0416\u0443\u0440\u043d\u0430\u043b \u0443\u043b\u043e\u0432\u043e\u0432\">\n        <span class=\"dock-ico\">\n          <svg class=\"k-svg\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\"><use href=\"#icon-journal\"/></svg>\n        </span>\n        <span>\u0416\u0443\u0440\u043d\u0430\u043b</span>\n      </button>\n      <button type=\"button\" class=\"nav-tab bottom-nav-chat-btn\" data-nav-tab=\"chats\" data-tab=\"circle\" id=\"navCircleChatsHubBtn\" aria-label=\"\u0427\u0430\u0442\u044b \u0440\u044b\u0431\u0430\u043a\u043e\u0432 \u0438 \u044d\u043a\u0438\u043f\u0430\u0436\u0435\u0439\">\n        <span class=\"dock-ico\">\n          <svg class=\"k-svg\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\"><use href=\"#icon-chats\"/></svg>\n        </span>\n        <span>\u0427\u0430\u0442\u044b</span>\n        <span class=\"nav-chat-unread-badge\"></span>\n      </button>\n      <button type=\"button\" class=\"nav-tab nav-sos-btn\" id=\"bottomQuickSosBtn\" aria-label=\"\u042d\u043a\u0441\u0442\u0440\u0435\u043d\u043d\u044b\u0439 \u0441\u0438\u0433\u043d\u0430\u043b SOS \u043d\u0430 \u0432\u043e\u0434\u0435\">\n        <span class=\"sos-red-circle\">SOS</span>\n        <span class=\"sos-lbl-text\">SOS</span>\n      </button>\n      <button type=\"button\" class=\"nav-tab\" id=\"bottomNavMenuTriggerBtn\" aria-label=\"\u0415\u0449\u0451: \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u0438 \u0440\u0430\u0437\u0434\u0435\u043b\u044b\">\n        <span class=\"dock-ico\">\n          <svg class=\"k-svg\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"none\"><use href=\"#icon-more-vert\"/></svg>\n        </span>\n        <span>\u0415\u0449\u0451</span>\n      </button>\n    </div>\n  </nav>");
 
   // 6.5: Компактное всплывающее Меню (#klevCompactMenuBackdrop) с гибридным ползунком SOS (#klevHybridSosTrack)
   if (!idx.includes('id="klevCompactMenuBackdrop"')) {

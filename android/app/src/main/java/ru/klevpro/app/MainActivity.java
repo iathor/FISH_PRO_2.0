@@ -729,17 +729,17 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "2.9.2-r271";
+            return "2.9.2-r272";
         }
 
         @JavascriptInterface
         public int getAppBuildNumber() {
-            return 271;
+            return 272;
         }
 
         @JavascriptInterface
         public String getAppRevision() {
-            return "r271";
+            return "r272";
         }
 
         private boolean isTelegramUri(Uri uri) {
@@ -864,6 +864,23 @@ public class MainActivity extends Activity {
                 Intent intent = new Intent(Intent.ACTION_VIEW, uri);
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 ctx.startActivity(intent);
+            } catch (Exception ignored) {}
+        }
+
+
+        @JavascriptInterface
+        public void setBackgroundChatIdentity(final String fisherId, final String regionCode, final String apiBase) {
+            try {
+                String cleanFid = fisherId != null ? fisherId.trim().toUpperCase(Locale.ROOT) : "";
+                String cleanReg = regionCode != null && !regionCode.trim().isEmpty() ? regionCode.trim() : "89";
+                String cleanApi = apiBase != null && !apiBase.trim().isEmpty() ? apiBase.trim() : "https://klevprohbot.thorantony82.workers.dev";
+                android.content.SharedPreferences prefs = ctx.getSharedPreferences("klev_bg_chat_prefs", Context.MODE_PRIVATE);
+                prefs.edit()
+                    .putString("fisherId", cleanFid)
+                    .putString("regionCode", cleanReg)
+                    .putString("apiBase", cleanApi)
+                    .apply();
+                NavService.ensureBackgroundChatPoller(ctx);
             } catch (Exception ignored) {}
         }
 
@@ -1173,15 +1190,18 @@ public class MainActivity extends Activity {
         try {
             android.content.SharedPreferences cachePrefs = getSharedPreferences("klev_webview_cache_meta", Context.MODE_PRIVATE);
             int lastCleanedVersionCode = cachePrefs.getInt("last_cleaned_version_code", 0);
-            if (lastCleanedVersionCode != 293271) {
+            if (lastCleanedVersionCode != 293272) {
                 webView.clearCache(true);
-                cachePrefs.edit().putInt("last_cleaned_version_code", 293271).apply();
+                cachePrefs.edit().putInt("last_cleaned_version_code", 293272).apply();
             }
         } catch (Exception ignored) {}
         String baseUa = ws.getUserAgentString();
-        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.2-r271" + (BuildConfig.IS_RUSTORE_BUILD ? " RuStoreBuild/1" : ""));
+        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.2-r272" + (BuildConfig.IS_RUSTORE_BUILD ? " RuStoreBuild/1" : ""));
 
-        webView.addJavascriptInterface(new NativeBridge(this), "AndroidBridge");
+        NativeBridge nativeBridgeInstance = new NativeBridge(this);
+        webView.addJavascriptInterface(nativeBridgeInstance, "AndroidBridge");
+        webView.addJavascriptInterface(nativeBridgeInstance, "KlevAndroidNav");
+        NavService.ensureBackgroundChatPoller(this);
 
         webView.setDownloadListener(new DownloadListener() {
             @Override
@@ -1852,7 +1872,7 @@ public class MainActivity extends Activity {
             }
         }
         String entryHtml = getPackageName().contains("admin") ? "kp-control-89.html" : "index.html";
-        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.2_r271_" + System.currentTimeMillis();
+        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.2_r272_" + System.currentTimeMillis();
         if (intent != null && intent.getData() != null) {
             Uri data = intent.getData();
             String q = data.getEncodedQuery();
