@@ -2844,20 +2844,18 @@ html:not([data-liquid-glass="0"]) .compact-menu-popover {
 /* П. 6: Визуальное построение графика почасового прогноза при смене рыбы или дня */
 @keyframes klevWaveDrawIn {
   0% {
-    stroke-dasharray: 1000;
-    stroke-dashoffset: 1000;
+    clip-path: inset(0 100% 0 0);
     opacity: 0.35;
   }
   100% {
-    stroke-dasharray: 1000;
-    stroke-dashoffset: 0;
+    clip-path: inset(0 0% 0 0);
     opacity: 1;
   }
 }
 @keyframes klevWaveRiseIn {
   0% {
-    opacity: 0.08;
-    transform: scaleY(0.22);
+    opacity: 0.12;
+    transform: scaleY(0.24);
   }
   100% {
     opacity: 1;
@@ -2865,10 +2863,10 @@ html:not([data-liquid-glass="0"]) .compact-menu-popover {
   }
 }
 .klev-wave-stroke-anim {
-  stroke-dasharray: 1000;
-  stroke-dashoffset: 0;
+  stroke-dasharray: none !important;
+  stroke-dashoffset: 0 !important;
   transform-origin: center bottom;
-  animation: klevWaveDrawIn 0.64s cubic-bezier(0.22, 1, 0.36, 1) both, klevWaveRiseIn 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: klevWaveDrawIn 0.58s cubic-bezier(0.22, 1, 0.36, 1) both, klevWaveRiseIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .klev-wave-area-anim {
   transform-origin: center bottom;

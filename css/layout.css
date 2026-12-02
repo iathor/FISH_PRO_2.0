@@ -2123,25 +2123,25 @@ html:not([data-desktop-web="1"]) .leaflet-pane img.leaflet-marker-shadow {
    На ПК скрыты скачивание офлайн-карт, ведение/рисование/запись маршрутов,
    запись/редактирование уловов в журнале (только просмотр) и подача сигнала SOS (только просмотр на карте) */
 html[data-desktop-web="1"] #bottomQuickSosBtn,
-html[data-desktop-web="1"] #geoOpenOfflineMapsBtn,
-html[data-desktop-web="1"] #geoOpenPhase3RoutesBtn,
-html[data-desktop-web="1"] #geoQuickLogCatchBtn,
-html[data-desktop-web="1"] [data-popup-nav-spot],
-html[data-desktop-web="1"] [data-share-mode="sos"],
-html[data-desktop-web="1"] #logOpenWizardBtn,
-html[data-desktop-web="1"] #logOpenAiScannerBtn,
-html[data-desktop-web="1"] #logBlankTripBtn,
-html[data-desktop-web="1"] #logImportFileLabel,
-html[data-desktop-web="1"] #logTabTrashBtn,
-html[data-desktop-web="1"] #logPurgeAllTrashBtn,
-html[data-desktop-web="1"] [data-del-catch],
-html[data-desktop-web="1"] [data-restore-catch],
-html[data-desktop-web="1"] [data-purge-catch] {
+html[data-desktop-web="1"] #bottomNavMenuTriggerBtn {
   display: none !important;
 }
 
-html[data-desktop-web="1"] .bottom-nav {
+html[data-desktop-web="1"] .bottom-nav,
+html[data-desktop-web="1"] .bottom-nav-inner {
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  max-width: 680px !important;
+}
+
+@media (min-width: 768px) {
+  #app.app-main {
+    max-width: 1100px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .bottom-nav-inner {
+    max-width: 680px;
+  }
 }
 
 /* Стеклянные элементы «Жидкое стекло» (Liquid Glass) на карте */

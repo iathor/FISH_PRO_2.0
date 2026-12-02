@@ -72,7 +72,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob: https://klevpro.ru https://www.klevpro.ru https://xn--b1apdneg0j.xn--p1ai https://api.github.com https://klevprohbot.thorantony82.workers.dev https://*.workers.dev https://generativelanguage.googleapis.com https://text.pollinations.ai https://ia-thor.github.io https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://allorigins.hexlet.app https://*.hexlet.app https://corsproxy-seven.vercel.app https://every-origin.vercel.app https://*.vercel.app https://script.google.com https://script.googleusercontent.com https://*.yandexcloud.net https://maps.mail.ru https://overpass.kumi.systems https://overpass.private.coffee https://overpass-api.de https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co https://raw.githubusercontent.com https://github.com https://*.githubusercontent.com https://appassets.androidplatform.net;">
-    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-9fYKIhJd6WFIlWWyGS//u/npeBZuh8fXuUEhIsIWPGo=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-m2t66L2NJ40766t6uxwiHSQB2jlA2ifxJf+ZUccH0Ao='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
+    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-KkJjLTCINjw/5Cpn3cTsRqrzcHe1lRQIP65wIUX9qW4=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-CD0a49KFXpgPQ2YpKCUzhO5H7FbZYJEvoCKDFHGo6g0='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <meta name="mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@
     "applicationCategory": "SportsApplication",
     "operatingSystem": "Android, iOS, Windows, Web",
     "inLanguage": "ru-RU",
-    "softwareVersion": "2.9.2-r273",
+    "softwareVersion": "2.9.2-r274",
     "contentRating": "12+",
     "image": "https://klevpro.ru/icon-admin-512.png",
     "downloadUrl": "https://klevpro.ru/apk/klev-pro-v2.9.2.apk",
@@ -121,9 +121,9 @@
   }
   </script>
   <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__KLEV_ON_TG_SDK_LOAD__&&window.__KLEV_ON_TG_SDK_LOAD__()"></script>
-  <link rel="manifest" href="manifest.json?v=2.9.2-r273">
-  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-admin-192.png?v=2.9.2-r273">
-  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r273">
+  <link rel="manifest" href="manifest.json?v=2.9.2-r274">
+  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-admin-192.png?v=2.9.2-r274">
+  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r274">
   <script>
     window.__KLEV_ADMIN_CONTOUR__ = true;
     try { localStorage.setItem('klev_pro_admin_contour_unlocked_v1', '1'); } catch (_) {}
@@ -167,6 +167,53 @@
         if (isStandalone || localStorage.getItem('klev_pro_pwa_installed') === '1') {
           document.documentElement.setAttribute('data-pwa-installed', '1');
         }
+
+        window.__KLEV_COMPUTE_DESKTOP_WEB_MODE__ = function() {
+          try {
+            if (window.__KLEV_ADMIN_CONTOUR__ === true) return false;
+            var search = (window.location && window.location.search) ? window.location.search : '';
+            if (/[?&]desktop=1\b/i.test(search) || window.__KLEV_MAP_UI_OVERRIDE__ === 'desktop') return true;
+            if (/[?&]mobile=1\b/i.test(search) || window.__KLEV_MAP_UI_OVERRIDE__ === 'mobile') return false;
+            var savedMode = '';
+            try { savedMode = localStorage.getItem('klev_ui_layout_mode') || ''; } catch (_e) {}
+            if (savedMode === 'desktop') return true;
+            if (savedMode === 'mobile') return false;
+            var hName = (window.location && window.location.hostname ? window.location.hostname : '').toLowerCase();
+            var uAgent = navigator.userAgent || '';
+            var inApk = hName.indexOf('androidplatform.net') !== -1 || /;\s*wv\)|KlevProAPK/i.test(uAgent) || typeof window.AndroidBridge !== 'undefined';
+            var inTma = Boolean(
+              (window.Telegram && window.Telegram.WebApp && (window.Telegram.WebApp.initData || (window.Telegram.WebApp.platform && window.Telegram.WebApp.platform !== 'unknown'))) ||
+              (window.location && window.location.hash && window.location.hash.indexOf('tgWebAppData') !== -1) ||
+              search.indexOf('tgWebAppStartParam') !== -1 || search.indexOf('tma=1') !== -1
+            );
+            if (inApk || inTma) return false;
+            var hasMobileOrTabletUa = /\b(Android|iPhone|iPad|iPod|Mobile|Tablet|Windows Phone|BlackBerry|Opera Mini|IEMobile)\b/i.test(uAgent);
+            if (hasMobileOrTabletUa) return false;
+            var isTouchHw = Boolean((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1));
+            if (isTouchHw && !hasMobileOrTabletUa) {
+              return true;
+            }
+            var vw = window.innerWidth || document.documentElement.clientWidth || (window.screen && window.screen.width) || 1024;
+            return vw >= 768;
+          } catch (_err) {
+            return false;
+          }
+        };
+
+        window.__KLEV_SYNC_DESKTOP_WEB_ATTR__ = function() {
+          var isDesk = window.__KLEV_COMPUTE_DESKTOP_WEB_MODE__();
+          document.documentElement.setAttribute('data-desktop-web', isDesk ? '1' : '0');
+          if (isDesk) {
+            var vpMeta = document.querySelector('meta[name="viewport"]');
+            var isTouchHw = Boolean((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1));
+            var rawW = window.innerWidth || document.documentElement.clientWidth || 1024;
+            if (vpMeta && isTouchHw && rawW < 1024) {
+              vpMeta.setAttribute('content', 'width=1200, initial-scale=0.8, minimum-scale=0.25, maximum-scale=5.0, user-scalable=yes');
+            }
+          }
+          return isDesk;
+        };
+        window.__KLEV_SYNC_DESKTOP_WEB_ATTR__();
       } catch (e) {}
 
       try {
@@ -178,7 +225,7 @@
             regs.forEach(function(r) { r.unregister(); });
           }).catch(function() {});
         }
-        var MIGRATION_KEY = 'klev_pro_migrated_v292_r273_clean';
+        var MIGRATION_KEY = 'klev_pro_migrated_v292_r274_clean';
         var needCleanMigration = localStorage.getItem(MIGRATION_KEY) !== '1';
         if (localStorage.getItem(MIGRATION_KEY) !== '1') {
           try { var prevRel = localStorage.getItem('klev_pro_release_v2.0'); if (prevRel) localStorage.setItem('klev_pro_pre_migration_release_v2', prevRel); } catch (e) {}
@@ -206,7 +253,7 @@
         if ((inApkNow || localStorage.getItem(MIGRATION_KEY) !== '1') && 'caches' in window) {
           caches.keys().then(function(keys) {
             return Promise.all(
-              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r273-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
+              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r274-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
             );
           }).then(function() {
             localStorage.setItem(MIGRATION_KEY, '1');
@@ -215,10 +262,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r273">
-  <link rel="stylesheet" href="css/base.css?v=2.9.2-r273">
-  <link rel="stylesheet" href="css/components.css?v=2.9.2-r273">
-  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r273">
+  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r274">
+  <link rel="stylesheet" href="css/base.css?v=2.9.2-r274">
+  <link rel="stylesheet" href="css/components.css?v=2.9.2-r274">
+  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r274">
   <style id="klevCoreBundledCss">
 :root,
 [data-theme="dark"] {
@@ -1142,7 +1189,7 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
 }
 
 
-/* Ревизия 2.9.2 r273: 3-зонная архитектура модальных окон (шапка сверху, скролл в центре, кнопки Закрыть строго внизу) */
+/* Ревизия 2.9.2 r274: 3-зонная архитектура модальных окон (шапка сверху, скролл в центре, кнопки Закрыть строго внизу) */
 .modal-box {
   display: flex !important;
   flex-direction: column !important;
@@ -2624,17 +2671,40 @@ span.klev-switch input {
   flex-direction: column;
   gap: 10px;
 }
-@media (orientation: landscape) and (max-width: 1180px) {
+@media (orientation: landscape) and (max-width: 1180px), (min-width: 720px) {
   html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .klev-fc-mobile-bento-grid {
     display: grid !important;
-    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) !important;
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) !important;
     gap: 12px !important;
-    align-items: start !important;
+    align-items: stretch !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .klev-fc-bento-hero-col {
+    grid-column: 1 / 2 !important;
+    grid-row: 1 / 2 !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .klev-fc-bento-right-col {
+    grid-column: 2 / 3 !important;
+    grid-row: 1 / 2 !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .klev-fc-bento-species-fullrow {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 / 3 !important;
+    width: 100% !important;
   }
   html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarStage,
   html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarCanvas {
-    width: 196px !important;
-    height: 196px !important;
+    width: 204px !important;
+    height: 204px !important;
+  }
+}
+@media (min-width: 768px) {
+  #app.app-main {
+    max-width: 1100px !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .bottom-nav-inner {
+    max-width: 680px !important;
   }
 }
 
@@ -5037,25 +5107,14 @@ html:not([data-desktop-web="1"]) .leaflet-pane img.leaflet-marker-shadow {
    На ПК скрыты скачивание офлайн-карт, ведение/рисование/запись маршрутов,
    запись/редактирование уловов в журнале (только просмотр) и подача сигнала SOS (только просмотр на карте) */
 html[data-desktop-web="1"] #bottomQuickSosBtn,
-html[data-desktop-web="1"] #geoOpenOfflineMapsBtn,
-html[data-desktop-web="1"] #geoOpenPhase3RoutesBtn,
-html[data-desktop-web="1"] #geoQuickLogCatchBtn,
-html[data-desktop-web="1"] [data-popup-nav-spot],
-html[data-desktop-web="1"] [data-share-mode="sos"],
-html[data-desktop-web="1"] #logOpenWizardBtn,
-html[data-desktop-web="1"] #logOpenAiScannerBtn,
-html[data-desktop-web="1"] #logBlankTripBtn,
-html[data-desktop-web="1"] #logImportFileLabel,
-html[data-desktop-web="1"] #logTabTrashBtn,
-html[data-desktop-web="1"] #logPurgeAllTrashBtn,
-html[data-desktop-web="1"] [data-del-catch],
-html[data-desktop-web="1"] [data-restore-catch],
-html[data-desktop-web="1"] [data-purge-catch] {
+html[data-desktop-web="1"] #bottomNavMenuTriggerBtn {
   display: none !important;
 }
 
-html[data-desktop-web="1"] .bottom-nav {
+html[data-desktop-web="1"] .bottom-nav,
+html[data-desktop-web="1"] .bottom-nav-inner {
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  max-width: 680px !important;
 }
 
 /* Стеклянные элементы «Жидкое стекло» (Liquid Glass) на карте */
@@ -5671,7 +5730,7 @@ html[data-theme="light"] .weather-sticky-back-bar,
   border-bottom-color: var(--border) !important;
 }
 
-/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r273): Режим отладки сетки (.debug-grid) */
+/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r274): Режим отладки сетки (.debug-grid) */
 body.debug-grid::after,
 html.debug-grid::after {
   content: "";
@@ -5698,20 +5757,18 @@ html.debug-grid::after {
 /* П. 6: Визуальное построение графика почасового прогноза при смене рыбы или дня */
 @keyframes klevWaveDrawIn {
   0% {
-    stroke-dasharray: 1000;
-    stroke-dashoffset: 1000;
+    clip-path: inset(0 100% 0 0);
     opacity: 0.35;
   }
   100% {
-    stroke-dasharray: 1000;
-    stroke-dashoffset: 0;
+    clip-path: inset(0 0% 0 0);
     opacity: 1;
   }
 }
 @keyframes klevWaveRiseIn {
   0% {
-    opacity: 0.08;
-    transform: scaleY(0.22);
+    opacity: 0.12;
+    transform: scaleY(0.24);
   }
   100% {
     opacity: 1;
@@ -5719,10 +5776,10 @@ html.debug-grid::after {
   }
 }
 .klev-wave-stroke-anim {
-  stroke-dasharray: 1000;
-  stroke-dashoffset: 0;
+  stroke-dasharray: none !important;
+  stroke-dashoffset: 0 !important;
   transform-origin: center bottom;
-  animation: klevWaveDrawIn 0.64s cubic-bezier(0.22, 1, 0.36, 1) both, klevWaveRiseIn 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: klevWaveDrawIn 0.58s cubic-bezier(0.22, 1, 0.36, 1) both, klevWaveRiseIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .klev-wave-area-anim {
   transform-origin: center bottom;
@@ -6335,17 +6392,40 @@ span.klev-switch input {
   flex-direction: column;
   gap: 10px;
 }
-@media (orientation: landscape) and (max-width: 1180px) {
+@media (orientation: landscape) and (max-width: 1180px), (min-width: 720px) {
   html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .klev-fc-mobile-bento-grid {
     display: grid !important;
-    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) !important;
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) !important;
     gap: 12px !important;
-    align-items: start !important;
+    align-items: stretch !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .klev-fc-bento-hero-col {
+    grid-column: 1 / 2 !important;
+    grid-row: 1 / 2 !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .klev-fc-bento-right-col {
+    grid-column: 2 / 3 !important;
+    grid-row: 1 / 2 !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .klev-fc-bento-species-fullrow {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 / 3 !important;
+    width: 100% !important;
   }
   html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarStage,
   html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarCanvas {
-    width: 196px !important;
-    height: 196px !important;
+    width: 204px !important;
+    height: 204px !important;
+  }
+}
+@media (min-width: 768px) {
+  #app.app-main {
+    max-width: 1100px !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .bottom-nav-inner {
+    max-width: 680px !important;
   }
 }
 
@@ -7890,7 +7970,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
         if (pct < 50) return 'Синхронизация метеорадара, давления и ледовой обстановки...';
         if (pct < 76) return 'Загрузка ихтиобазы (115 видов рыб и 491 водоём РФ)...';
         if (pct < 96) return 'Проверка спутников GPS/ГЛОНАСС и офлайн-кэша...';
-        return 'Система Клёв ПРО 2.0 (v2.9.2 r273) готова к выходу на водоём';
+        return 'Система Клёв ПРО 2.0 (v2.9.2 r274) готова к выходу на водоём';
       }
 
       function renderFrame(now) {
@@ -8290,6 +8370,6 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
       </div>
     </div>
   </div>
-  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r273"></script>
+  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r274"></script>
 </body>
 </html>

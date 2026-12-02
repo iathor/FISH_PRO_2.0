@@ -1,12 +1,12 @@
-import { APP_VERSION, APP_REVISION } from './core/config.js?v=2.9.2-r273';
-import { storage } from './core/storage.js?v=2.9.2-r273';
-import { svgIcon } from './ui/icons.js?v=2.9.2-r273';
-import { initReleaseUpdater, checkForReleaseUpdate } from './core/updater.js?v=2.9.2-r273';
-import { RU } from './i18n/ru.js?v=2.9.2-r273';
-import { events, KLEV_EVENTS, safeModuleRun } from './core/events.js?v=2.9.2-r273';
-import { store } from './core/store.js?v=2.9.2-r273';
-import { router } from './core/router.js?v=2.9.2-r273';
-import { installShortcut, initPwa } from './core/pwa.js?v=2.9.2-r273';
+import { APP_VERSION, APP_REVISION } from './core/config.js?v=2.9.2-r274';
+import { storage } from './core/storage.js?v=2.9.2-r274';
+import { svgIcon } from './ui/icons.js?v=2.9.2-r274';
+import { initReleaseUpdater, checkForReleaseUpdate } from './core/updater.js?v=2.9.2-r274';
+import { RU } from './i18n/ru.js?v=2.9.2-r274';
+import { events, KLEV_EVENTS, safeModuleRun } from './core/events.js?v=2.9.2-r274';
+import { store } from './core/store.js?v=2.9.2-r274';
+import { router } from './core/router.js?v=2.9.2-r274';
+import { installShortcut, initPwa } from './core/pwa.js?v=2.9.2-r274';
 import {
   initTelegramMiniApp,
   extractIncomingDeepLinkParams,
@@ -16,20 +16,20 @@ import {
   syncTelegramTheme,
   syncTelegramBackButton,
   getTelegramUser
-} from './core/telegram.js?v=2.9.2-r273';
-import { FISH_DB } from './data/species.js?v=2.9.2-r273';
-import { WATER_PROFILES } from './data/waters.js?v=2.9.2-r273';
-import { showToast, openModal, closeModal } from './ui/components.js?v=2.9.2-r273';
-import { weatherModule } from './modules/weather/weather.module.js?v=2.9.2-r273';
-import { geoModule } from './modules/geo/geo.module.js?v=2.9.2-r273';
-import { fishModule } from './modules/fish/fish.module.js?v=2.9.2-r273';
-import { forecastModule } from './modules/forecast/forecast.module.js?v=2.9.2-r273';
-import { calendarModule } from './modules/calendar/calendar.module.js?v=2.9.2-r273';
-import { logModule } from './modules/log/log.module.js?v=2.9.2-r273';
-import { circleModule } from './modules/circle/circle.module.js?v=2.9.2-r273';
-import './shells/shell.desktop.js?v=2.9.2-r273';
-import './shells/shell.mobile.js?v=2.9.2-r273';
-import './shells/shell.ios-pwa.js?v=2.9.2-r273';
+} from './core/telegram.js?v=2.9.2-r274';
+import { FISH_DB } from './data/species.js?v=2.9.2-r274';
+import { WATER_PROFILES } from './data/waters.js?v=2.9.2-r274';
+import { showToast, openModal, closeModal } from './ui/components.js?v=2.9.2-r274';
+import { weatherModule } from './modules/weather/weather.module.js?v=2.9.2-r274';
+import { geoModule } from './modules/geo/geo.module.js?v=2.9.2-r274';
+import { fishModule } from './modules/fish/fish.module.js?v=2.9.2-r274';
+import { forecastModule } from './modules/forecast/forecast.module.js?v=2.9.2-r274';
+import { calendarModule } from './modules/calendar/calendar.module.js?v=2.9.2-r274';
+import { logModule } from './modules/log/log.module.js?v=2.9.2-r274';
+import { circleModule } from './modules/circle/circle.module.js?v=2.9.2-r274';
+import './shells/shell.desktop.js?v=2.9.2-r274';
+import './shells/shell.mobile.js?v=2.9.2-r274';
+import './shells/shell.ios-pwa.js?v=2.9.2-r274';
 if (typeof window !== 'undefined') {
   window.__KLEV_BOOTSTRAPPED__ = true;
   window.__KLEV_STORE__ = store;
@@ -460,7 +460,7 @@ function updateHeaderUI() {
   if (seasonMain && seasonSub) {
     if (!_adminModLoaded && (typeof window === 'undefined' || window.__KLEV_BUILD_TARGET__ !== 'user')) {
       _adminModLoaded = true;
-      import(/* webpackMode: "eager" */ './modules/admin/admin.module.js?v=2.9.2-r273')
+      import(/* webpackMode: "eager" */ './modules/admin/admin.module.js?v=2.9.2-r274')
         .then((m) => {
           if (typeof window !== 'undefined' && window.__KLEV_ADMIN_CONTOUR__ === true && m && typeof m.renderAdminSection === 'function') {
             const admSec = document.getElementById('secAdmin');
@@ -704,11 +704,21 @@ function bindGlobalShellEvents() {
     }
   };
 
-  const closeCompactMenu = () => {
+  const closeCompactMenu = (instant = false) => {
     if (menuBackdrop) {
+      if (instant) {
+        menuBackdrop.style.transition = 'none';
+        menuBackdrop.style.display = 'none';
+      }
       menuBackdrop.classList.remove('open', 'is-open');
       document.getElementById('klevCompactMenuSheet')?.classList.remove('is-open');
       menuTriggerBtn?.setAttribute('aria-expanded', 'false');
+      if (instant) {
+        requestAnimationFrame(() => {
+          menuBackdrop.style.display = '';
+          menuBackdrop.style.transition = '';
+        });
+      }
     }
   };
 
@@ -764,7 +774,7 @@ function bindGlobalShellEvents() {
         e.stopPropagation();
         const target = btn.getAttribute('data-klev-menu-route');
         triggerHaptic('selection');
-        closeCompactMenu();
+        closeCompactMenu(target === 'settings');
         if (target === 'settings') {
           if (circleModule && typeof circleModule.isMobileGuestRestricted === 'function' && circleModule.isMobileGuestRestricted()) {
             circleModule.openAuthAndBackupModal();
@@ -1122,8 +1132,46 @@ function initScrollCompactMenus() {
   document.querySelector('.app-header')?.addEventListener('pointerdown', expandMenusOnTap, { passive: true });
   document.querySelector('.bottom-nav')?.addEventListener('pointerdown', expandMenusOnTap, { passive: true });
 }
+function syncDesktopWebLayoutMode(reRenderModules = false) {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  const prevAttr = document.documentElement.getAttribute('data-desktop-web');
+  let isDesk = false;
+  if (typeof window.__KLEV_SYNC_DESKTOP_WEB_ATTR__ === 'function') {
+    isDesk = Boolean(window.__KLEV_SYNC_DESKTOP_WEB_ATTR__());
+  } else if (typeof window.__KLEV_COMPUTE_DESKTOP_WEB_MODE__ === 'function') {
+    isDesk = Boolean(window.__KLEV_COMPUTE_DESKTOP_WEB_MODE__());
+    document.documentElement.setAttribute('data-desktop-web', isDesk ? '1' : '0');
+  } else {
+    const ua = navigator.userAgent || '';
+    const inApk = /;\s*wv\)|KlevProAPK/i.test(ua) || typeof window.AndroidBridge !== 'undefined';
+    const hasMobUa = /\b(Android|iPhone|iPad|iPod|Mobile|Tablet|Windows Phone)\b/i.test(ua);
+    const w = window.innerWidth || document.documentElement.clientWidth || 1024;
+    isDesk = !inApk && !hasMobUa && (w >= 768 || Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
+    document.documentElement.setAttribute('data-desktop-web', isDesk ? '1' : '0');
+  }
+  const nextAttr = isDesk ? '1' : '0';
+  if (reRenderModules && prevAttr !== null && prevAttr !== nextAttr) {
+    syncHeaderLayout(true);
+    syncFishDockState(true);
+    const secFc = document.getElementById('secForecast');
+    if (secFc && forecastModule && typeof forecastModule.render === 'function') {
+      secFc.innerHTML = '';
+      forecastModule.render(secFc);
+    }
+    const secG = document.getElementById('secGeo');
+    if (secG && geoModule && typeof geoModule.render === 'function') {
+      geoModule.render(secG);
+    }
+  }
+  return isDesk;
+}
+
 function bootstrapApp() {
   window.__KLEV_BOOTSTRAPPED__ = true;
+  syncDesktopWebLayoutMode(false);
+  window.addEventListener('resize', () => {
+    syncDesktopWebLayoutMode(true);
+  }, { passive: true });
   syncSystemFontScaleCompensation();
   initScrollCompactMenus();
   window.__KLEV_STORE__ = store;

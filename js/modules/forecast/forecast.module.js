@@ -1,19 +1,19 @@
-import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r273';
-import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r273';
-import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r273';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r273';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r273';
-import { events } from '../../core/events.js?v=2.9.2-r273';
-import { storage } from '../../core/storage.js?v=2.9.2-r273';
-import { store } from '../../core/store.js?v=2.9.2-r273';
-import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r273';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r273';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r273';
-import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r273';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r273';
-import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r273';
-import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r273';
-import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r273';
+import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r274';
+import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r274';
+import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r274';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r274';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r274';
+import { events } from '../../core/events.js?v=2.9.2-r274';
+import { storage } from '../../core/storage.js?v=2.9.2-r274';
+import { store } from '../../core/store.js?v=2.9.2-r274';
+import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r274';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r274';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r274';
+import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r274';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r274';
+import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r274';
+import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r274';
+import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r274';
 /**
  * Список морских, проходных и полупроходных видов, которые заходят в пресные реки
  * (big_river, small_river) и эстуарии (sea_gulf) при нересте, сезонных миграциях или приливах/отливах.
@@ -2130,8 +2130,8 @@ export function renderExpress(container) {
               <line x1="${padL}" y1="${padT + plotH * 0.25}" x2="${svgW - padR}" y2="${padT + plotH * 0.25}" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0.45"/>
               <line x1="${padL}" y1="${padT + plotH * 0.65}" x2="${svgW - padR}" y2="${padT + plotH * 0.65}" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0.55"/>
               ${hourlyBarsSvg}
-              <path d="${waveAreaD}" fill="url(#bentoWaveFill)"/>
-              <path d="${wavePathD}" fill="none" stroke="var(--wave-stroke, #38bdf8)" stroke-width="2.8" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+              <path class="klev-wave-area-anim" d="${waveAreaD}" fill="url(#bentoWaveFill)"/>
+              <path class="klev-wave-stroke-anim" d="${wavePathD}" fill="none" stroke="var(--wave-stroke, #38bdf8)" stroke-width="2.8" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
               <line x1="${mPt.x}" y1="${mPt.y}" x2="${mPt.x}" y2="${svgH - 6}" stroke="#10b981" stroke-dasharray="3 3" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity="0.75"/>
               <line x1="${ePt.x}" y1="${ePt.y}" x2="${ePt.x}" y2="${svgH - 6}" stroke="#38bdf8" stroke-dasharray="3 3" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity="0.75"/>
             </svg>
@@ -3535,9 +3535,9 @@ function renderMobileRedesignForecast(container) {
 
       <!-- 2. Адаптивная Bento-сетка -->
       <div class="klev-fc-mobile-bento-grid">
-        <!-- ЛЕВАЯ КОЛОНКА: Центрированная Hero-карточка с Живым Радаром-Сонаром + Лента видов рыб -->
-        <div style="display:flex;flex-direction:column;gap:10px;min-width:0;">
-          <div class="bento-card fc-hero-box" id="bentoSwipeHeroCard" style="padding:12px 14px 13px;display:flex;flex-direction:column;align-items:center;text-align:center;">
+        <!-- ЛЕВАЯ КОЛОНКА: Центрированная Hero-карточка с Живым Радаром-Сонаром -->
+        <div class="klev-fc-bento-hero-col" style="display:flex;flex-direction:column;gap:10px;min-width:0;">
+          <div class="bento-card fc-hero-box" id="bentoSwipeHeroCard" style="padding:12px 14px 13px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;height:100%;">
             <div style="font-size:16.5px;font-weight:900;letter-spacing:-0.2px;width:100%;margin-bottom:4px;">Прогноз клёва • ${fish.name}</div>
 
             <!-- Живой сонарный радар 236x236px (без ссылки над сонаром; в центре только процент клёва и мягкая полупрозрачная градиентная шкала) -->
@@ -3566,9 +3566,12 @@ function renderMobileRedesignForecast(container) {
               </div>
             </div>
           </div>
+        </div>
 
+        <!-- ПОЛНОШИРИННАЯ СТРОКА ВИДОВ РЫБ (на смартфоне под радаром, на планшете — на всю ширину обеих колонок grid-column: 1 / -1) -->
+        <div class="klev-fc-bento-species-fullrow" style="min-width:0;width:100%;">
           <!-- Горизонтальная лента выбора рыбы (пользовательские PNG из assets/fish/*.png через IMG_SEARCH_DIRS) -->
-          <div class="chip-scroll-row bento-top-species-strip species-strip-wrap" style="padding:2px 2px 4px;">
+          <div class="chip-scroll-row bento-top-species-strip species-strip-wrap" id="bentoFishHorizStrip" style="padding:2px 2px 4px;">
             ${speciesStripList.map(item => `
               <button type="button" class="fish-chip w-chip ${item.fish.id === fish.id ? 'active' : ''}" data-novice-pick-fish="${item.fish.id}" style="padding:6px 12px;min-height:44px;display:inline-flex;align-items:center;gap:7px;flex-shrink:0;white-space:nowrap;border-radius:999px;">
                 <span style="width:28px;height:16px;display:inline-flex;align-items:center;justify-content:center;">${renderFishVisual(item.fish)}</span>
@@ -3580,7 +3583,7 @@ function renderMobileRedesignForecast(container) {
         </div>
 
         <!-- ПРАВАЯ КОЛОНКА: 4 Внутренние вкладки (Обзор | Снасти | 10 дней | Погода) -->
-        <div style="display:flex;flex-direction:column;gap:10px;min-width:0;">
+        <div class="klev-fc-bento-right-col" style="display:flex;flex-direction:column;gap:10px;min-width:0;">
           <div class="seg-bar klev-fc-subtabs-bar" role="tablist" aria-label="Внутренние вкладки прогноза" style="display:grid;grid-template-columns:repeat(4,1fr);">
             <button type="button" class="seg-btn ${_activeForecastSubTab === 'overview' ? 'active' : ''}" data-klev-fc-subtab="overview">Обзор</button>
             <button type="button" class="seg-btn ${_activeForecastSubTab === 'tackle' ? 'active' : ''}" data-klev-fc-subtab="tackle">Снасти</button>
@@ -3616,7 +3619,7 @@ function renderMobileRedesignForecast(container) {
                     <line x1="${svgW - padR}" y1="14" x2="${svgW - padR}" y2="${baseLineY}"/>
                   </g>
                   <path id="bentoWaveAreaPath" class="klev-wave-area-anim" d="${waveAreaD}" fill="url(#bentoWaveFill)"/>
-                  <path id="bentoWaveStrokePath" class="klev-wave-stroke-anim" pathLength="1000" d="${wavePathD}" fill="none" stroke="var(--accent)" stroke-width="2.8" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+                  <path id="bentoWaveStrokePath" class="klev-wave-stroke-anim" d="${wavePathD}" fill="none" stroke="var(--accent)" stroke-width="2.8" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
                 </svg>
                 <div class="bento-scrub-cursor-line" id="bentoScrubCursorLine" style="display:block;opacity:0.85;left:${((selPt.x / svgW) * 100).toFixed(1)}%;"></div>
                 <div class="bento-scrub-cursor-dot" id="bentoScrubCursorDot" style="display:block;opacity:1;left:${((selPt.x / svgW) * 100).toFixed(1)}%;top:${((selPt.y / svgH) * 100).toFixed(1)}%;"></div>

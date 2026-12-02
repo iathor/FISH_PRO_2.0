@@ -1,16 +1,16 @@
-import { store } from './store.js?v=2.9.2-r273';
+import { store } from './store.js?v=2.9.2-r274';
 /**
  * @file updater.js
- * @description Модуль строгого контроля версий и ревизий (v2.9.2 r273):
+ * @description Модуль строгого контроля версий и ревизий (v2.9.2 r274):
  * - В Android APK: запрос на обновление выводится ТОЛЬКО если версия/ревизия на сервере СТРОГО ВЫШЕ установленной в APK.
  * - На Сайте и в PWA (кроме Desktop): проверка выхода новой версии/ревизии и админской рассылки обновлений с дифференциальным списком изменений
  *   и бережной очисткой устаревшего кэша и технических куки БЕЗ удаления пользовательских данных (точек, журнала, профиля, чатов, офлайн-карт).
  * - На Desktop (isDesktopWebViewport() === true) мобильные модальные окна обновлений и APK-баннеры никогда не показываются.
  * - На iOS (isIosDevice() === true) кнопка скачивания .apk скрывается, остаётся кнопка ознакомления и обновления веб-приложения.
  */
-import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION, RELEASE_CACHE_KEY, CURRENT_RELEASE_INFO } from './config.js?v=2.9.2-r273';
-import { showToast, escapeHtml } from '../ui/components.js?v=2.9.2-r273';
-import { RELAY_WORKER_URL } from './telegram.js?v=2.9.2-r273';
+import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION, RELEASE_CACHE_KEY, CURRENT_RELEASE_INFO } from './config.js?v=2.9.2-r274';
+import { showToast, escapeHtml } from '../ui/components.js?v=2.9.2-r274';
+import { RELAY_WORKER_URL } from './telegram.js?v=2.9.2-r274';
 import {
   BROADCAST_TEXT_SINCE_250,
   BROADCAST_TEXT_SINCE_280,
@@ -19,7 +19,7 @@ import {
   FALLBACK_APK_URLS,
   resolveLegacyBuildNumber,
   getDifferentialReleaseNotes
-} from '../data/release-notes.js?v=2.9.2-r273';
+} from '../data/release-notes.js?v=2.9.2-r274';
 
 export const PUBLIC_SITE_ORIGIN = 'https://klevpro.ru';
 export const APK_MANIFEST_PATH = '/apk/apk-version.json';
@@ -92,19 +92,28 @@ export function isIosDevice() {
   }
 }
 
+export function normalizeApkDownloadUrl(rawUrl = '') {
+  const s = String(rawUrl || '').trim();
+  if (!s) return DEFAULT_APK_GITHUB_URL;
+  // Заменяем устаревший репозиторий antonythor/klev-pro на актуальный iathor/FISH_PRO_2.0
+  if (/raw\.githubusercontent\.com\/antonythor\/klev-pro\/main\/apk\//i.test(s)) {
+    return 'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk';
+  }
+  return s;
+}
+
 export function isDesktopWebViewport() {
   try {
     if (typeof window === 'undefined') return false;
-    if (isInsideAndroidApk() || isInsideTelegramMiniApp() || isIosDevice()) return false;
-    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
-    if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua)) return false;
+    if (isInsideAndroidApk() || isInsideTelegramMiniApp()) return false;
     if (typeof document !== 'undefined' && document.documentElement) {
       if (document.documentElement.getAttribute('data-desktop-web') === '1') return true;
       if (document.documentElement.getAttribute('data-device-layout') === 'desktop-tablet') return true;
     }
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+    if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet/i.test(ua)) return false;
     const w = Number(window.innerWidth) || 0;
-    const h = Number(window.innerHeight) || 0;
-    if (w >= 900 && h > 540) return true;
+    if (w >= 768) return true;
   } catch (e) {}
   return false;
 }
@@ -591,7 +600,7 @@ export async function fetchApkReleaseManifest() {
           const ver = String(data.version || data.latestVersion).replace(/^v/i, '').replace(/-r\d+$/i, '').trim();
           const revNum = extractBuildRevisionNumber(data) || APP_BUILD_NUMBER;
           const revStr = `r${revNum}`;
-          const resolvedApkUrl = data.apkDownloadUrl || data.apkUrl || data.broadcast?.apkUrl || DEFAULT_APK_GITHUB_URL;
+          const resolvedApkUrl = normalizeApkDownloadUrl(data.apkDownloadUrl || data.apkUrl || data.broadcast?.apkUrl || DEFAULT_APK_GITHUB_URL);
           const candidate = {
             ...CURRENT_RELEASE_INFO,
             ...data,
@@ -668,7 +677,27 @@ export async function triggerApkFileDownload(customManifest = null) {
   const ver = manifest?.version || APP_VERSION;
   const rev = manifest?.revision || APP_REVISION;
   const disp = formatVersionWithRevision(ver, rev);
-  const rawBaseUrl = manifest?.apkUrl || DEFAULT_APK_GITHUB_URL;
+  let rawBaseUrl = normalizeApkDownloadUrl(manifest?.apkUrl || DEFAULT_APK_GITHUB_URL);
+  const candidateMirrors = [
+    rawBaseUrl,
+    'https://klevpro.ru/apk/klev-pro-v2.9.2.apk',
+    'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
+    'https://klevpro.ru/apk/klev-pro-latest.apk',
+    'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-latest.apk',
+    `${RELAY_WORKER_URL}/apk/klev-pro-v2.9.2.apk`
+  ].filter((u, idx, arr) => Boolean(u) && arr.indexOf(u) === idx);
+  for (const probeUrl of candidateMirrors) {
+    try {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const tId = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, 2200) : null;
+      const headRes = await fetch(probeUrl, { method: 'HEAD', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+      if (tId) clearTimeout(tId);
+      if (headRes && headRes.ok) {
+        rawBaseUrl = probeUrl;
+        break;
+      }
+    } catch (_e) {}
+  }
   const targetUrl = `${rawBaseUrl}${rawBaseUrl.includes('?') ? '&' : '?'}rev=${encodeURIComponent(rev)}_${Date.now()}`;
   if (isInsideAndroidApk()) {
     try {

@@ -299,8 +299,8 @@ jobs:
           git reset --soft "origin/${GITHUB_REF_NAME:-main}" || true
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "chore(release): publish v2.9.2-r273 web & signed apks"
-            git push origin HEAD:"${GITHUB_REF_NAME:-main}" || (git fetch origin "${GITHUB_REF_NAME:-main}" && git reset --soft "origin/${GITHUB_REF_NAME:-main}" && git add -A && git commit -m "chore(release): publish v2.9.2-r273 web & signed apks" && git push --force-with-lease origin HEAD:"${GITHUB_REF_NAME:-main}") || true
+            git commit -m "chore(release): publish v2.9.2-r274 web & signed apks"
+            git push origin HEAD:"${GITHUB_REF_NAME:-main}" || (git fetch origin "${GITHUB_REF_NAME:-main}" && git reset --soft "origin/${GITHUB_REF_NAME:-main}" && git add -A && git commit -m "chore(release): publish v2.9.2-r274 web & signed apks" && git push --force-with-lease origin HEAD:"${GITHUB_REF_NAME:-main}") || true
           fi
           # Cancel any stuck in_progress/queued pages-build-deployment runs before triggering a clean Pages build
           STUCK_IDS=$(curl -sSL -H "Accept: application/vnd.github+json" -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs?per_page=20" | python3 -c "import sys,json; data=json.load(sys.stdin); print(' '.join(str(r['id']) for r in data.get('workflow_runs',[]) if r.get('name')=='pages build and deployment' and r.get('status') in ('in_progress','queued','waiting','pending')))" 2>/dev/null || true)

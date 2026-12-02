@@ -1,6 +1,6 @@
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r273';
-import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r273';
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r273';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r274';
+import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r274';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r274';
 import {
   ARC_TRANSPORT_MODES as _BASE_ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -14,7 +14,7 @@ import {
   parseTrackTimestampMs,
   extractKmlFromKmzBuffer,
   parseTrackFromExternalFileText
-} from './geo.routing.js?v=2.9.2-r273';
+} from './geo.routing.js?v=2.9.2-r274';
 
 export {
   cleanTrackNameFromFileName,
@@ -34,7 +34,7 @@ import {
   _gpsFilterIngest as _gpsFilterIngestImpl,
   computeGpsTelemetryStep,
   handleGpsWatchError
-} from './geo.gps.js?v=2.9.2-r273';
+} from './geo.gps.js?v=2.9.2-r274';
 import {
   USER_BATHY_POINTS_STORAGE_KEY,
   BATHY_OVERLAY_SETTINGS_KEY,
@@ -49,7 +49,7 @@ import {
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
   prepareOverlayMarkerLists
-} from './geo.overlays.js?v=2.9.2-r273';
+} from './geo.overlays.js?v=2.9.2-r274';
 
 export const ARC_TRANSPORT_MODES = {
   car: _BASE_ARC_TRANSPORT_MODES.car,
@@ -81,7 +81,7 @@ import {
   computeCrossTrackDeviationMeters,
   buildReversedTrackPayload,
   computeActiveGuidanceTelemetry
-} from './geo.nav-guidance.js?v=2.9.2-r273';
+} from './geo.nav-guidance.js?v=2.9.2-r274';
 import {
   lonLatToTileXY,
   tileXYToBoundsLatLon,
@@ -89,7 +89,7 @@ import {
   enumerateOfflinePackTileCoords,
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
-} from './geo.offline-tiles.js?v=2.9.2-r273';
+} from './geo.offline-tiles.js?v=2.9.2-r274';
 
 export {
   TRACK_START_PROXIMITY_METERS,
@@ -106,14 +106,14 @@ export {
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
 };
-import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r273';
-import { router } from '../../core/router.js?v=2.9.2-r273';
-import { store } from '../../core/store.js?v=2.9.2-r273';
-import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r273';
-import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r273';
-import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r273';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r273';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r273';
+import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r274';
+import { router } from '../../core/router.js?v=2.9.2-r274';
+import { store } from '../../core/store.js?v=2.9.2-r274';
+import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r274';
+import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r274';
+import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r274';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r274';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r274';
 import {
   RUSSIA_CITIES,
   RUSSIA_WATERS,
@@ -121,10 +121,10 @@ import {
   getNearestRussianSettlements,
   getNearestRussianWaters,
   getWaterTypeShortTag
-} from '../../data/russia-waters.js?v=2.9.2-r273';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r273';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r273';
-import { routeBoatRobust } from './boat-router.js?v=2.9.2-r273';
+} from '../../data/russia-waters.js?v=2.9.2-r274';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r274';
+import { routeOnGrid } from './grid-router.js?v=2.9.2-r274';
+import { routeBoatRobust } from './boat-router.js?v=2.9.2-r274';
 import {
   isVoiceGuidanceScreenEnabled,
   isVoiceGuidanceBackgroundEnabled,
@@ -136,7 +136,7 @@ import {
   formatSpokenRouteDistanceRu as _ttsFormatSpokenRouteDistanceRu,
   _normalizeDistanceTokensForSpeechRu,
   speakRouteGuidanceRu
-} from './geo.tts.js?v=2.9.2-r273';
+} from './geo.tts.js?v=2.9.2-r274';
 import {
   COMPASS_DEADBAND_DEG,
   COMPASS_ROT_DEADBAND_DEG,
@@ -149,11 +149,11 @@ import {
   computeMapRotationStep,
   stabilizeOverlayElement,
   stabilizeMapOverlaysInBox
-} from './geo.compass.js?v=2.9.2-r273';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r273';
-import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r273';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r273';
-import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r273';
+} from './geo.compass.js?v=2.9.2-r274';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r274';
+import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r274';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r274';
+import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r274';
 // ============================================================================
 // АВТОНОМНОЕ ЯДРО, РЕПРОЕКТОР EPSG:3395 И ИНСПЕКТОР ПРОВЕРКИ ОФЛАЙН-КАРТ (ФАЗА 1 • v2)
 // Хранение в формате инлайн-DataURL (100% сохранность после перезапуска Android WebView)
@@ -8120,14 +8120,24 @@ export function isMobileOrTabletMapMode() {
     res = true;
   } else if (window.__KLEV_ADMIN_CONTOUR__ === true) {
     res = false;
+  } else if (typeof window.__KLEV_COMPUTE_DESKTOP_WEB_MODE__ === 'function') {
+    res = !window.__KLEV_COMPUTE_DESKTOP_WEB_MODE__();
   } else {
     const w = window.innerWidth || document.documentElement?.clientWidth || 1024;
     const ua = navigator.userAgent || '';
-    const isTouchDevice = /Android|iPhone|iPad|iPod|Mobile|Tablet|KlevProAPK/i.test(ua) ||
-      Boolean(window.AndroidBridge) ||
-      Boolean(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) ||
-      Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-    res = w <= 1100 || isTouchDevice;
+    const isNativeOrTma = Boolean(window.AndroidBridge) ||
+      /;\s*wv\)|KlevProAPK/i.test(ua) ||
+      Boolean(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+    const hasMobileOrTabletUa = /\b(Android|iPhone|iPad|iPod|Mobile|Tablet|Windows Phone|BlackBerry|Opera Mini|IEMobile)\b/i.test(ua);
+    const isTouchHw = Boolean((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1));
+    if (isNativeOrTma || hasMobileOrTabletUa) {
+      res = true;
+    } else if (isTouchHw && !hasMobileOrTabletUa) {
+      // На планшете или смартфоне в браузере включён режим «Версия для ПК» (Request Desktop Site)
+      res = false;
+    } else {
+      res = w < 768;
+    }
   }
   try {
     if (typeof document !== 'undefined' && document.documentElement) {

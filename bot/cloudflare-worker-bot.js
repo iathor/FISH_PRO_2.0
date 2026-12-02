@@ -1,17 +1,23 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
-const WORKER_VERSION = '2.9.2-r273';
+const WORKER_VERSION = '2.9.2-r274';
 const WORKER_BASE_VERSION = '2.9.2';
-const WORKER_REVISION = 'r273';
-const WORKER_BUILD_NUMBER = 273;
-const WORKER_VERSION_CODE = 293273;
-const WORKER_DEFAULT_APK_URL = 'https://raw.githubusercontent.com/antonythor/klev-pro/main/apk/klev-pro-latest.apk';
+const WORKER_REVISION = 'r274';
+const WORKER_BUILD_NUMBER = 274;
+const WORKER_VERSION_CODE = 293274;
+const WORKER_DEFAULT_APK_URL = 'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk';
 const WORKER_APK_FALLBACK_URLS = [
- 'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
- 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk'
+ 'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-latest.apk',
+ 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk',
+ 'https://klevpro.ru/apk/klev-pro-latest.apk'
 ];
+function normalizeWorkerApkUrl(rawUrl = '') {
+ const s = String(rawUrl || '').trim();
+ if (!s || /antonythor\/klev-pro/i.test(s)) return WORKER_DEFAULT_APK_URL;
+ return s;
+}
 const WORKER_BROADCAST_TEXT_SINCE_250 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r273).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r274).',
  '',
  'Главные дополнения и новые функции начиная с версии 2.5.0:',
  '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -26,7 +32,7 @@ const WORKER_BROADCAST_TEXT_SINCE_250 = [
  'Скачать актуальный установочный файл APK (v2.9.2 r273): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_BROADCAST_TEXT_SINCE_280 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r273).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r274).',
  '',
  'Новые функции и дополнения начиная с версии 2.8.0:',
  '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -9108,6 +9114,24 @@ async function _handleCoreFetch(request, env, ctx) {
   const WEBAPP_URL = ((_rawEnvUrl && !/github\.io|klev-pro-2/i.test(_rawEnvUrl)) ? _rawEnvUrl : 'https://klevpro.ru/').replace(/\/?$/, '/');
   const reqUrl = new URL(request.url);
   const normPath = normalizeWorkerPath(reqUrl.pathname);
+  if (matchWorkerRoute(normPath, '/apk/klev-pro-latest.apk', '/apk/klev-pro-v2.9.2.apk', '/download/apk')) {
+   const mirrors = [
+    'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
+    'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-latest.apk',
+    'https://klevpro.ru/apk/klev-pro-v2.9.2.apk',
+    'https://klevpro.ru/apk/klev-pro-latest.apk'
+   ];
+   for (const mUrl of mirrors) {
+    try {
+     const hRes = await fetch(mUrl, { method: 'HEAD', cf: { cacheTtl: 60 } });
+     if (hRes && hRes.ok) {
+      return Response.redirect(mUrl, 302);
+     }
+    } catch (_e) {}
+   }
+   return Response.redirect('https://klevpro.ru/apk/klev-pro-v2.9.2.apk', 302);
+  }
+
   if (reqUrl.protocol === 'http:' && reqUrl.hostname !== 'localhost' && reqUrl.hostname !== '127.0.0.1') {
    return Response.redirect(reqUrl.toString().replace(/^http:/, 'https:'), 301);
   }
@@ -12066,7 +12090,7 @@ async function _handleCoreFetch(request, env, ctx) {
      versionCode: WORKER_VERSION_CODE,
      displayVersion: `v${WORKER_BASE_VERSION} ${WORKER_REVISION}`,
      fullVersion: WORKER_VERSION,
-     apkUrl: activeBroadcast?.apkUrl || WORKER_DEFAULT_APK_URL,
+     apkUrl: normalizeWorkerApkUrl(activeBroadcast?.apkUrl || WORKER_DEFAULT_APK_URL),
      apkFallbackUrls: WORKER_APK_FALLBACK_URLS,
      differentialReleases,
      differentialText,
@@ -12110,7 +12134,7 @@ async function _handleCoreFetch(request, env, ctx) {
     const targetVersion = String(body.targetVersion || WORKER_BASE_VERSION).trim();
     const targetRevision = String(body.targetRevision || WORKER_REVISION).trim();
     const targetBuildNumber = Number(body.targetBuildNumber) || WORKER_BUILD_NUMBER;
-    const effApkUrl = String(body.apkUrl || WORKER_DEFAULT_APK_URL).trim() || WORKER_DEFAULT_APK_URL;
+    const effApkUrl = normalizeWorkerApkUrl(body.apkUrl || WORKER_DEFAULT_APK_URL);
     const onlyOutdated = body.onlyOutdated !== false;
     const excludeDesktop = body.excludeDesktop !== false;
     const includeDifferentialAppend = Boolean(body.includeDifferentialAppend);
