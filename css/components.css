@@ -1744,8 +1744,6 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   width: 46px !important;
   height: 46px !important;
   border-radius: 50% !important;
-  background: linear-gradient(155deg, rgba(18, 30, 52, 0.96) 0%, rgba(10, 18, 34, 0.99) 100%) !important;
-  color: #f8fafc !important;
   opacity: 1 !important;
 }
 
@@ -2391,23 +2389,46 @@ html[data-liquid-glass="0"] .seg-btn.active {
   box-shadow: 0 0 12px var(--accent-glow) !important;
 }
 
-.klev-arc-map-stage .klev-arc-icon-btn,
-html[data-liquid-glass="0"] .klev-arc-map-stage .klev-arc-icon-btn,
+/* П. 8: Кнопки на карте (Слои, Способ передвижения, GPS, Точки, Компас) в стиле Жидкое стекло */
 html[data-liquid-glass="1"] .klev-arc-map-stage .klev-arc-icon-btn,
-html[data-theme="light"] .klev-arc-map-stage .klev-arc-icon-btn,
-html[data-theme="contrast"] .klev-arc-map-stage .klev-arc-icon-btn,
-#arcBtnGpsCompass,
-#arcBtnCompassResetNorth,
-#arcBtnAddSpot,
-#arcBtnLayers,
-#arcBtnTransport {
-  background: linear-gradient(155deg, rgba(18, 30, 52, 0.96) 0%, rgba(10, 18, 34, 0.99) 100%) !important;
+html[data-liquid-glass="1"] #arcBtnGpsCompass,
+html[data-liquid-glass="1"] #arcBtnCompassResetNorth,
+html[data-liquid-glass="1"] #arcBtnAddSpot,
+html[data-liquid-glass="1"] #arcBtnLayers,
+html[data-liquid-glass="1"] #arcBtnTransport {
+  background:
+    radial-gradient(120% 80% at 30% 8%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(155deg, rgba(40, 74, 118, 0.54) 0%, rgba(16, 33, 58, 0.64) 55%, rgba(8, 18, 34, 0.72) 100%) !important;
+  backdrop-filter: blur(18px) saturate(190%) brightness(1.08) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.08) !important;
+  border: 1.5px solid rgba(148, 226, 255, 0.48) !important;
+  color: #f8fafc !important;
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.54),
+    inset 1px 0 1px rgba(255, 255, 255, 0.22),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.40),
+    0 10px 26px rgba(2, 8, 20, 0.44) !important;
+}
+html[data-liquid-glass="1"][data-theme="light"] .klev-arc-map-stage .klev-arc-icon-btn,
+html[data-liquid-glass="1"][data-theme="light"] #arcBtnGpsCompass,
+html[data-liquid-glass="1"][data-theme="light"] #arcBtnCompassResetNorth,
+html[data-liquid-glass="1"][data-theme="light"] #arcBtnAddSpot,
+html[data-liquid-glass="1"][data-theme="light"] #arcBtnLayers,
+html[data-liquid-glass="1"][data-theme="light"] #arcBtnTransport {
+  background:
+    radial-gradient(120% 80% at 30% 8%, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.74) 0%, rgba(226, 242, 255, 0.64) 100%) !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.46) !important;
+  color: #0c2136 !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 3px rgba(2, 132, 199, 0.14),
+    0 8px 22px rgba(15, 38, 64, 0.16) !important;
+}
+html[data-liquid-glass="0"] .klev-arc-map-stage .klev-arc-icon-btn {
+  background: linear-gradient(155deg, rgba(18, 30, 52, 0.92) 0%, rgba(10, 18, 34, 0.96) 100%) !important;
   border: 1.5px solid rgba(148, 163, 184, 0.34) !important;
   color: #f8fafc !important;
-  opacity: 1 !important;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.22),
-    0 6px 18px rgba(2, 8, 20, 0.58) !important;
 }
 
 .klev-arc-icon-btn.active,
@@ -2427,14 +2448,18 @@ html[data-liquid-glass="1"][data-theme="contrast"] .map-single-pill.active,
 #arcBtnAddSpot.active,
 #arcBtnLayers.active,
 #arcBtnTransport.active {
-  background: linear-gradient(155deg, rgba(16, 36, 64, 0.98) 0%, rgba(9, 20, 38, 0.99) 100%) !important;
+  background:
+    radial-gradient(120% 80% at 30% 8%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(155deg, rgba(44, 88, 142, 0.62) 0%, rgba(18, 38, 68, 0.72) 100%) !important;
+  backdrop-filter: blur(18px) saturate(195%) brightness(1.1) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(195%) brightness(1.1) !important;
   border: 2px solid var(--accent, #00e5ff) !important;
   color: var(--accent, #00e5ff) !important;
   opacity: 1 !important;
   box-shadow:
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.38),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.56),
     0 0 0 2px rgba(0, 229, 255, 0.30),
-    0 8px 22px rgba(2, 8, 20, 0.72) !important;
+    0 8px 22px rgba(2, 8, 20, 0.54) !important;
 }
 
 html[data-liquid-glass="0"]:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav {
@@ -2814,3 +2839,53 @@ html:not([data-liquid-glass="0"]) .compact-menu-popover {
 .klev-custom-select-wrap { overflow: visible !important; }
 
 .modal-dynamic-body { padding-bottom: 24px; }
+
+
+/* П. 6: Визуальное построение графика почасового прогноза при смене рыбы или дня */
+@keyframes klevWaveDrawIn {
+  0% {
+    stroke-dasharray: 1000;
+    stroke-dashoffset: 1000;
+    opacity: 0.35;
+  }
+  100% {
+    stroke-dasharray: 1000;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+@keyframes klevWaveRiseIn {
+  0% {
+    opacity: 0.08;
+    transform: scaleY(0.22);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+.klev-wave-stroke-anim {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 0;
+  transform-origin: center bottom;
+  animation: klevWaveDrawIn 0.64s cubic-bezier(0.22, 1, 0.36, 1) both, klevWaveRiseIn 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.klev-wave-area-anim {
+  transform-origin: center bottom;
+  animation: klevWaveRiseIn 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* П. 10 & П. 15: Кастомные кнопки выбора файлов и защита пунктов списка водоёмов от наложения */
+.klev-select-opt {
+  height: auto !important;
+  min-height: 46px !important;
+  white-space: normal !important;
+}
+input[type="file"]::file-selector-button {
+  border-radius: 12px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft-bg);
+  color: var(--text);
+  padding: 6px 12px;
+  font-weight: 800;
+  cursor: pointer;
+}

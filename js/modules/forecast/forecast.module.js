@@ -1,19 +1,19 @@
-import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r272';
-import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r272';
-import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r272';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r272';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r272';
-import { events } from '../../core/events.js?v=2.9.2-r272';
-import { storage } from '../../core/storage.js?v=2.9.2-r272';
-import { store } from '../../core/store.js?v=2.9.2-r272';
-import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r272';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r272';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r272';
-import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r272';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r272';
-import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r272';
-import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r272';
-import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r272';
+import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r273';
+import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r273';
+import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r273';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r273';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r273';
+import { events } from '../../core/events.js?v=2.9.2-r273';
+import { storage } from '../../core/storage.js?v=2.9.2-r273';
+import { store } from '../../core/store.js?v=2.9.2-r273';
+import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r273';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r273';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r273';
+import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r273';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r273';
+import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r273';
+import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r273';
+import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r273';
 /**
  * Список морских, проходных и полупроходных видов, которые заходят в пресные реки
  * (big_river, small_river) и эстуарии (sea_gulf) при нересте, сезонных миграциях или приливах/отливах.
@@ -1362,7 +1362,7 @@ export function openTripChecklistModal() {
         ${gearItems.map((item, idx) => `
           <div class="klev-checklist-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;background:var(--card);border:1px solid var(--border);border-radius:12px;font-size:12px;line-height:1.4;">
             <span style="flex:1;min-width:0;">${item}</span>
-            <label class="klev-switch"><input type="checkbox" data-tackle-check="${idx}" class="klev-check-box" checked><span class="klev-switch-slider"></span></label>
+            <label class="klev-switch"><input type="checkbox" data-tackle-check="${idx}" class="klev-check-box"><span class="klev-switch-slider"></span></label>
           </div>
         `).join('')}
       </div>
@@ -1374,7 +1374,7 @@ export function openTripChecklistModal() {
         ${seasonItems.map((item, idx) => `
           <div class="klev-checklist-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;background:var(--card);border:1px solid var(--border);border-radius:12px;font-size:12px;line-height:1.4;">
             <span style="flex:1;min-width:0;">${item}</span>
-            <label class="klev-switch"><input type="checkbox" data-tackle-check="s_${idx}" class="klev-check-box" checked><span class="klev-switch-slider"></span></label>
+            <label class="klev-switch"><input type="checkbox" data-tackle-check="s_${idx}" class="klev-check-box"><span class="klev-switch-slider"></span></label>
           </div>
         `).join('')}
       </div>
@@ -1386,13 +1386,63 @@ export function openTripChecklistModal() {
         ${safetyItems.map((item, idx) => `
           <div class="klev-checklist-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;background:var(--card);border:1px solid var(--border);border-radius:12px;font-size:12px;line-height:1.4;">
             <span style="flex:1;min-width:0;">${item}</span>
-            <label class="klev-switch"><input type="checkbox" data-tackle-check="safe_${idx}" class="klev-check-box" checked><span class="klev-switch-slider"></span></label>
+            <label class="klev-switch"><input type="checkbox" data-tackle-check="safe_${idx}" class="klev-check-box"><span class="klev-switch-slider"></span></label>
           </div>
         `).join('')}
       </div>
     </div>
   `;
-  openModal('Чек-лист сборов и безопасности на выезд', html);
+  openModal('Чек-лист сборов и безопасности на выезд', html, (bodyEl) => {
+    bindChecklistCompletionToMap10km(bodyEl);
+  });
+}
+
+export function openChecklistCompleteMapPromptModal() {
+  const promptHtml = `
+    <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--fs-sm);line-height:1.45;">
+      <div class="glass-panel" style="padding:12px 14px;border-radius:16px;border:1.5px solid var(--good);background:rgba(16,185,129,0.10);">
+        <div style="font-weight:900;font-size:14.5px;color:var(--good);margin-bottom:6px;">Все пункты чек-листа отмечены</div>
+        <div style="color:var(--text);font-size:13px;">
+          Снасти и экипировка проверены. Перейти на карту для выбора ближайшей точки ловли в квадрате 10 км?
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;">
+        <button type="button" class="btn btn-good" id="checklistGoMap10KmConfirmBtn" style="min-height:44px;font-weight:900;width:100%;">На карту (10 км)</button>
+        <button type="button" class="btn" id="checklistGoMapLaterCancelBtn" style="min-height:44px;font-weight:800;width:100%;">Позже</button>
+      </div>
+    </div>
+  `;
+  openModal('Готовность к выезду', promptHtml, (bodyEl) => {
+    bodyEl.querySelector('#checklistGoMapLaterCancelBtn')?.addEventListener('click', () => {
+      closeModal();
+    });
+    bodyEl.querySelector('#checklistGoMap10KmConfirmBtn')?.addEventListener('click', () => {
+      closeModal();
+      if (typeof window !== 'undefined' && typeof window.__KLEV_OPEN_MAP_10KM_SQUARE__ === 'function') {
+        window.__KLEV_OPEN_MAP_10KM_SQUARE__();
+      } else {
+        router.navigate('geo');
+      }
+    });
+  });
+}
+
+export function bindChecklistCompletionToMap10km(scopeEl) {
+  if (!scopeEl) return;
+  const boxes = Array.from(scopeEl.querySelectorAll('input[type="checkbox"][data-tackle-check]'));
+  if (!boxes.length) return;
+  boxes.forEach(chk => {
+    if (chk.__klevChecklistBound) return;
+    chk.__klevChecklistBound = true;
+    chk.addEventListener('change', () => {
+      const allBoxes = Array.from(scopeEl.querySelectorAll('input[type="checkbox"][data-tackle-check]'));
+      if (allBoxes.length > 0 && allBoxes.every(b => b.checked)) {
+        setTimeout(() => {
+          openChecklistCompleteMapPromptModal();
+        }, 140);
+      }
+    });
+  });
 }
 
 export function openRigEncyclopediaModal(fishParam) {
@@ -2716,8 +2766,43 @@ function _rebuildHeroSonarBlips(scorePct) {
   _heroSonarBlips = arr;
 }
 
-function _ensureHeroSonarStaticDial(w, h, scorePct, theme) {
-  const key = `${w}x${h}_${scorePct}_${theme}`;
+let _heroSonarDisplayScore = 0;
+let _heroSonarReloadStartMs = 0;
+let _heroSonarReloadFromScore = 0;
+let _heroSonarScrubOverrideScore = null;
+let _heroSonarPrevTickMs = 0;
+let _lastSonarContextKey = '';
+
+export function triggerHeroSonarReloadAnimation(targetScore) {
+  const sc = Math.max(0, Math.min(100, Math.round(Number(targetScore) || 50)));
+  _heroSonarTargetScore = sc;
+  _heroSonarReloadFromScore = 0;
+  _heroSonarDisplayScore = 0;
+  _heroSonarReloadStartMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  _rebuildHeroSonarBlips(sc);
+}
+
+export function setHeroSonarScrubScore(hourScore) {
+  const sc = Math.max(0, Math.min(100, Math.round(Number(hourScore) || 0)));
+  _heroSonarScrubOverrideScore = sc;
+  _rebuildHeroSonarBlips(sc);
+  const pctEl = typeof document !== 'undefined' ? document.getElementById('bentoHeroSonarPctText') : null;
+  if (pctEl) {
+    pctEl.textContent = `${sc}%`;
+  }
+}
+
+export function clearHeroSonarScrubScore() {
+  if (_heroSonarScrubOverrideScore === null) return;
+  const fromSc = _heroSonarScrubOverrideScore;
+  _heroSonarScrubOverrideScore = null;
+  _heroSonarReloadFromScore = fromSc;
+  _heroSonarReloadStartMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  _rebuildHeroSonarBlips(_heroSonarTargetScore);
+}
+
+function _ensureHeroSonarStaticDial(w, h, theme) {
+  const key = `${w}x${h}_base_${theme}`;
   if (_heroSonarStaticCanvas && _heroSonarStaticKey === key) {
     return _heroSonarStaticCanvas;
   }
@@ -2789,7 +2874,7 @@ function _ensureHeroSonarStaticDial(w, h, scorePct, theme) {
     ctx.stroke();
   }
 
-  // 3. Мягкая полупрозрачная градиентная шкала заполнения клёва (0..100%)
+  // 3. Фоновая дорожка под градиентную шкалу клёва
   const trackR = R * 0.855;
   ctx.beginPath();
   ctx.arc(cx, cy, trackR, 0, Math.PI * 2);
@@ -2797,46 +2882,32 @@ function _ensureHeroSonarStaticDial(w, h, scorePct, theme) {
   ctx.lineWidth = 13;
   ctx.stroke();
 
-  const startAng = -Math.PI / 2;
-  const endAng = startAng + (Math.PI * 2) * (scorePct / 100);
-  const scaleGrad = ctx.createLinearGradient(cx - trackR, cy + trackR, cx + trackR, cy - trackR);
-  if (isContrast) {
-    scaleGrad.addColorStop(0, 'rgba(245, 158, 11, 0.50)');
-    scaleGrad.addColorStop(0.6, 'rgba(251, 191, 36, 0.58)');
-    scaleGrad.addColorStop(1, 'rgba(16, 185, 129, 0.62)');
-  } else if (isLight) {
-    scaleGrad.addColorStop(0, 'rgba(2, 132, 199, 0.45)');
-    scaleGrad.addColorStop(0.55, 'rgba(14, 165, 233, 0.54)');
-    scaleGrad.addColorStop(1, 'rgba(16, 185, 129, 0.58)');
-  } else {
-    scaleGrad.addColorStop(0, 'rgba(14, 165, 233, 0.44)');
-    scaleGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.54)');
-    scaleGrad.addColorStop(1, 'rgba(16, 185, 129, 0.60)');
-  }
-  ctx.beginPath();
-  ctx.arc(cx, cy, trackR, startAng, endAng, false);
-  ctx.strokeStyle = scaleGrad;
-  ctx.lineWidth = 13;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-
   return off;
 }
 
-export function initOrUpdateHeroSonarCanvas(scorePct) {
+export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
   if (typeof document === 'undefined') return;
   const sc = Math.max(0, Math.min(100, Math.round(Number(scorePct) || 50)));
-  if (sc !== _heroSonarTargetScore || !_heroSonarBlips.length) {
+  if (forceReloadAnim || sc !== _heroSonarTargetScore || !_heroSonarBlips.length) {
     _heroSonarTargetScore = sc;
     _rebuildHeroSonarBlips(sc);
+    if (forceReloadAnim) {
+      _heroSonarReloadFromScore = 0;
+      _heroSonarDisplayScore = 0;
+      _heroSonarReloadStartMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    } else if (!_heroSonarReloadStartMs) {
+      _heroSonarDisplayScore = sc;
+    }
   }
   const pctEl = document.getElementById('bentoHeroSonarPctText');
-  if (pctEl) {
+  if (pctEl && !forceReloadAnim && _heroSonarScrubOverrideScore === null) {
     pctEl.textContent = `${sc}%`;
     const theme = document.documentElement.getAttribute('data-theme') || 'dark';
     pctEl.style.color = theme === 'light' ? '#0F172A' : (theme === 'contrast' ? '#FBBF24' : '#F8FAFC');
   }
   if (_heroSonarAnimId) return;
+
+  _heroSonarPrevTickMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
   const drawFrame = (nowMs) => {
     const curRoute = store.getState().route;
@@ -2849,11 +2920,13 @@ export function initOrUpdateHeroSonarCanvas(scorePct) {
       _heroSonarAnimId = null;
       return;
     }
-    // Ограничиваем частоту кадров сонара до ~28 FPS (35 мс), снижая нагрузку на CPU/GPU более чем на 90%
-    if (nowMs - _heroSonarLastFrameMs < 35) {
+    // Автономная частота ~42 FPS (24 мс) с расчётом реального dt, чтобы радар работал автономно и быстрее
+    if (nowMs - _heroSonarLastFrameMs < 24) {
       _heroSonarAnimId = requestAnimationFrame(drawFrame);
       return;
     }
+    const dtSec = Math.max(0.016, Math.min(0.14, (nowMs - (_heroSonarPrevTickMs || nowMs)) / 1000));
+    _heroSonarPrevTickMs = nowMs;
     _heroSonarLastFrameMs = nowMs;
 
     const ctx = canvas.getContext('2d');
@@ -2870,20 +2943,72 @@ export function initOrUpdateHeroSonarCanvas(scorePct) {
     const isLight = theme === 'light';
     const isContrast = theme === 'contrast';
 
-    // 1. Копируем закэшированный статический циферблат за 0.05 мс
-    const staticDial = _ensureHeroSonarStaticDial(w, h, _heroSonarTargetScore, theme);
+    // Вычисляем текущий отображаемый процент клёва (с учётом скраббинга по графику или анимации перезагрузки радара)
+    let buildProgress = 1;
+    if (_heroSonarScrubOverrideScore !== null) {
+      _heroSonarDisplayScore += (_heroSonarScrubOverrideScore - _heroSonarDisplayScore) * 0.48;
+      if (Math.abs(_heroSonarScrubOverrideScore - _heroSonarDisplayScore) < 0.4) {
+        _heroSonarDisplayScore = _heroSonarScrubOverrideScore;
+      }
+    } else if (_heroSonarReloadStartMs > 0) {
+      const elapsed = Math.max(0, nowMs - _heroSonarReloadStartMs);
+      const dur = 580;
+      const rawT = Math.min(1, elapsed / dur);
+      const eased = 1 - Math.pow(1 - rawT, 3);
+      buildProgress = eased;
+      _heroSonarDisplayScore = _heroSonarReloadFromScore + (_heroSonarTargetScore - _heroSonarReloadFromScore) * eased;
+      if (rawT >= 1) {
+        _heroSonarDisplayScore = _heroSonarTargetScore;
+        _heroSonarReloadStartMs = 0;
+      }
+    } else {
+      _heroSonarDisplayScore = _heroSonarTargetScore;
+    }
+
+    const activeDrawScore = Math.max(0, Math.min(100, _heroSonarDisplayScore));
+
+    // 1. Копируем закэшированный базовый циферблат
+    const staticDial = _ensureHeroSonarStaticDial(w, h, theme);
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(staticDial, 0, 0);
 
-    // 2. Вращающийся луч сонара (спокойная скорость 0.52)
-    _heroSonarSweepAngle = (_heroSonarSweepAngle + 0.017) % (Math.PI * 2);
+    // 1.5. Динамическая дуга процента клёва (плавно строится при выборе рыбы/дня и перестраивается при скраббинге по графику)
+    const trackR = R * 0.855;
+    const startAng = -Math.PI / 2;
+    const endAng = startAng + (Math.PI * 2) * (activeDrawScore / 100);
+    if (activeDrawScore > 0.5) {
+      const scaleGrad = ctx.createLinearGradient(cx - trackR, cy + trackR, cx + trackR, cy - trackR);
+      if (isContrast) {
+        scaleGrad.addColorStop(0, 'rgba(245, 158, 11, 0.52)');
+        scaleGrad.addColorStop(0.6, 'rgba(251, 191, 36, 0.62)');
+        scaleGrad.addColorStop(1, 'rgba(16, 185, 129, 0.66)');
+      } else if (isLight) {
+        scaleGrad.addColorStop(0, 'rgba(2, 132, 199, 0.48)');
+        scaleGrad.addColorStop(0.55, 'rgba(14, 165, 233, 0.56)');
+        scaleGrad.addColorStop(1, 'rgba(16, 185, 129, 0.62)');
+      } else {
+        scaleGrad.addColorStop(0, 'rgba(14, 165, 233, 0.48)');
+        scaleGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.58)');
+        scaleGrad.addColorStop(1, 'rgba(16, 185, 129, 0.65)');
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, trackR, startAng, endAng, false);
+      ctx.strokeStyle = scaleGrad;
+      ctx.lineWidth = 13;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+
+    // 2. Автономный вращающийся луч сонара (ускоренный до 1.25 рад/с + импульс при перестроении)
+    const speedBoost = _heroSonarReloadStartMs > 0 ? 1.85 : (_heroSonarScrubOverrideScore !== null ? 1.35 : 1.0);
+    _heroSonarSweepAngle = (_heroSonarSweepAngle + dtSec * 1.25 * speedBoost) % (Math.PI * 2);
     const sweepSteps = 14;
-    const sweepSpan = 0.65;
+    const sweepSpan = 0.68;
     for (let s = 0; s < sweepSteps; s++) {
       const frac = s / sweepSteps;
       const a0 = _heroSonarSweepAngle - frac * sweepSpan;
       const a1 = _heroSonarSweepAngle - ((s + 1) / sweepSteps) * sweepSpan;
-      const alpha = (1 - frac) * (isLight ? 0.19 : 0.24);
+      const alpha = (1 - frac) * (isLight ? 0.20 : 0.26);
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.arc(cx, cy, R * 0.78, a1, a0);
@@ -2897,24 +3022,25 @@ export function initOrUpdateHeroSonarCanvas(scorePct) {
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + Math.cos(_heroSonarSweepAngle) * (R * 0.79), cy + Math.sin(_heroSonarSweepAngle) * (R * 0.79));
-    ctx.strokeStyle = isContrast ? 'rgba(251, 191, 36, 0.88)' : (isLight ? 'rgba(2, 132, 199, 0.85)' : 'rgba(125, 211, 252, 0.90)');
+    ctx.strokeStyle = isContrast ? 'rgba(251, 191, 36, 0.90)' : (isLight ? 'rgba(2, 132, 199, 0.88)' : 'rgba(125, 211, 252, 0.92)');
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
-    // 3. Силуэты рыб на радаре
+    // 3. Силуэты рыб на радаре (с плавным появлением при перестроении радара)
     for (let i = 0; i < _heroSonarBlips.length; i++) {
       const b = _heroSonarBlips[i];
-      const bx = cx + Math.cos(b.ang) * (R * b.dist);
-      const by = cy + Math.sin(b.ang) * (R * b.dist);
+      const appearScale = _heroSonarReloadStartMs > 0 ? Math.max(0.15, buildProgress) : 1;
+      const bx = cx + Math.cos(b.ang) * (R * b.dist * (0.4 + 0.6 * appearScale));
+      const by = cy + Math.sin(b.ang) * (R * b.dist * (0.4 + 0.6 * appearScale));
       let diff = (_heroSonarSweepAngle - b.ang) % (Math.PI * 2);
       if (diff < 0) diff += Math.PI * 2;
       const glow = diff < 1.35 ? (1 - diff / 1.35) : 0.18;
-      const fishAlpha = Math.min(0.95, 0.30 + glow * 0.65);
+      const fishAlpha = Math.min(0.95, (0.30 + glow * 0.65) * appearScale);
 
       ctx.save();
       ctx.translate(bx, by);
       ctx.beginPath();
-      ctx.arc(0, 0, 11 * b.size, 0, Math.PI * 2);
+      ctx.arc(0, 0, 11 * b.size * appearScale, 0, Math.PI * 2);
       ctx.strokeStyle = isContrast
         ? `rgba(251, 191, 36, ${(fishAlpha * 0.55).toFixed(2)})`
         : (isLight ? `rgba(2, 132, 199, ${(fishAlpha * 0.55).toFixed(2)})` : `rgba(56, 189, 248, ${(fishAlpha * 0.55).toFixed(2)})`);
@@ -2952,6 +3078,7 @@ export function initOrUpdateHeroSonarCanvas(scorePct) {
 
     const pctNode = document.getElementById('bentoHeroSonarPctText');
     if (pctNode) {
+      pctNode.textContent = `${Math.round(activeDrawScore)}%`;
       pctNode.style.color = isLight ? '#0F172A' : (isContrast ? '#FBBF24' : '#F8FAFC');
     }
 
@@ -3488,8 +3615,8 @@ function renderMobileRedesignForecast(container) {
                     <line x1="${padL + plotW * 0.833}" y1="14" x2="${padL + plotW * 0.833}" y2="${baseLineY}"/>
                     <line x1="${svgW - padR}" y1="14" x2="${svgW - padR}" y2="${baseLineY}"/>
                   </g>
-                  <path d="${waveAreaD}" fill="url(#bentoWaveFill)"/>
-                  <path d="${wavePathD}" fill="none" stroke="var(--accent)" stroke-width="2.8" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+                  <path id="bentoWaveAreaPath" class="klev-wave-area-anim" d="${waveAreaD}" fill="url(#bentoWaveFill)"/>
+                  <path id="bentoWaveStrokePath" class="klev-wave-stroke-anim" pathLength="1000" d="${wavePathD}" fill="none" stroke="var(--accent)" stroke-width="2.8" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
                 </svg>
                 <div class="bento-scrub-cursor-line" id="bentoScrubCursorLine" style="display:block;opacity:0.85;left:${((selPt.x / svgW) * 100).toFixed(1)}%;"></div>
                 <div class="bento-scrub-cursor-dot" id="bentoScrubCursorDot" style="display:block;opacity:1;left:${((selPt.x / svgW) * 100).toFixed(1)}%;top:${((selPt.y / svgH) * 100).toFixed(1)}%;"></div>
@@ -3566,7 +3693,7 @@ function renderMobileRedesignForecast(container) {
               ].map((lbl, idx) => `
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:14px;background:var(--card);border:1px solid var(--border);font-size:12px;">
                   <span style="flex:1;min-width:0;font-weight:700;">${escapeHtml(lbl)}</span>
-                  <label class="klev-switch"><input type="checkbox" data-tackle-check="${idx}" checked><span class="klev-switch-slider"></span></label>
+                  <label class="klev-switch"><input type="checkbox" data-tackle-check="${idx}"><span class="klev-switch-slider"></span></label>
                 </div>
               `).join('')}
             </div>
@@ -3769,7 +3896,11 @@ function renderMobileRedesignForecast(container) {
     });
   }
 
-  initOrUpdateHeroSonarCanvas(activeHeroScore);
+  const nextContextKey = `${fish.id}_${s.dayIdx}_${s.water}_${s.method}`;
+  const shouldReloadSonarAndWave = (_lastSonarContextKey !== nextContextKey);
+  _lastSonarContextKey = nextContextKey;
+  initOrUpdateHeroSonarCanvas(activeHeroScore, shouldReloadSonarAndWave);
+  bindChecklistCompletionToMap10km(container);
   bindForecastEvents(container);
 }
 
@@ -4264,6 +4395,7 @@ function bindForecastEvents(container) {
       const th = parseInt(cell.getAttribute('data-tick-hour'), 10);
       cell.classList.toggle('scrub-active-tick', th === nearestTick);
     });
+    setHeroSonarScrubScore(pt.sc);
   };
 
   const resetWaveScrubState = (waveCard) => {
@@ -4278,18 +4410,16 @@ function bindForecastEvents(container) {
       const scrubbedHrStr = waveCard.getAttribute('data-scrubbing-hour');
       waveCard.classList.remove('is-scrubbing');
       waveCard.removeAttribute('data-scrubbing-hour');
-      if (scrubbedHrStr !== null && scrubbedHrStr !== '') {
-        const nextHr = parseInt(scrubbedHrStr, 10);
-        if (Number.isFinite(nextHr) && nextHr !== store.getState().selectedHour) {
-          store.dispatch({ type: 'SET_HOUR', payload: nextHr });
-        } else {
-          updateMobileSelectedHourInPlace(container);
-        }
-      } else {
-        const headLbl = waveCard.querySelector('#bentoChartTimeRangeLabel');
-        if (headLbl && headLbl.dataset.origText) {
-          headLbl.textContent = headLbl.dataset.origText;
-        }
+      clearHeroSonarScrubScore();
+      const curNowHr = clampHour(new Date().getHours());
+      if (store.getState().selectedHour !== curNowHr) {
+        store.dispatch({ type: 'SET_HOUR', payload: curNowHr });
+      }
+      updateMobileSelectedHourInPlace(container);
+      const headLbl = waveCard.querySelector('#bentoChartTimeRangeLabel');
+      if (headLbl && headLbl.dataset.origText) {
+        headLbl.textContent = headLbl.dataset.origText;
+        headLbl.style.color = 'var(--text)';
       }
       const peaksRow = waveCard.querySelector('#bentoChartPeaksRow');
       const liveRow = waveCard.querySelector('#bentoChartScrubLiveRow');

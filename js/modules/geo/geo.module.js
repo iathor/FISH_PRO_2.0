@@ -1,6 +1,6 @@
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r272';
-import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r272';
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r272';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r273';
+import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r273';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r273';
 import {
   ARC_TRANSPORT_MODES as _BASE_ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -14,7 +14,7 @@ import {
   parseTrackTimestampMs,
   extractKmlFromKmzBuffer,
   parseTrackFromExternalFileText
-} from './geo.routing.js?v=2.9.2-r272';
+} from './geo.routing.js?v=2.9.2-r273';
 
 export {
   cleanTrackNameFromFileName,
@@ -34,7 +34,7 @@ import {
   _gpsFilterIngest as _gpsFilterIngestImpl,
   computeGpsTelemetryStep,
   handleGpsWatchError
-} from './geo.gps.js?v=2.9.2-r272';
+} from './geo.gps.js?v=2.9.2-r273';
 import {
   USER_BATHY_POINTS_STORAGE_KEY,
   BATHY_OVERLAY_SETTINGS_KEY,
@@ -49,7 +49,7 @@ import {
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
   prepareOverlayMarkerLists
-} from './geo.overlays.js?v=2.9.2-r272';
+} from './geo.overlays.js?v=2.9.2-r273';
 
 export const ARC_TRANSPORT_MODES = {
   car: _BASE_ARC_TRANSPORT_MODES.car,
@@ -81,7 +81,7 @@ import {
   computeCrossTrackDeviationMeters,
   buildReversedTrackPayload,
   computeActiveGuidanceTelemetry
-} from './geo.nav-guidance.js?v=2.9.2-r272';
+} from './geo.nav-guidance.js?v=2.9.2-r273';
 import {
   lonLatToTileXY,
   tileXYToBoundsLatLon,
@@ -89,7 +89,7 @@ import {
   enumerateOfflinePackTileCoords,
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
-} from './geo.offline-tiles.js?v=2.9.2-r272';
+} from './geo.offline-tiles.js?v=2.9.2-r273';
 
 export {
   TRACK_START_PROXIMITY_METERS,
@@ -106,14 +106,14 @@ export {
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
 };
-import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r272';
-import { router } from '../../core/router.js?v=2.9.2-r272';
-import { store } from '../../core/store.js?v=2.9.2-r272';
-import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r272';
-import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r272';
-import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r272';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r272';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r272';
+import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r273';
+import { router } from '../../core/router.js?v=2.9.2-r273';
+import { store } from '../../core/store.js?v=2.9.2-r273';
+import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r273';
+import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r273';
+import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r273';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r273';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r273';
 import {
   RUSSIA_CITIES,
   RUSSIA_WATERS,
@@ -121,10 +121,10 @@ import {
   getNearestRussianSettlements,
   getNearestRussianWaters,
   getWaterTypeShortTag
-} from '../../data/russia-waters.js?v=2.9.2-r272';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r272';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r272';
-import { routeBoatRobust } from './boat-router.js?v=2.9.2-r272';
+} from '../../data/russia-waters.js?v=2.9.2-r273';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r273';
+import { routeOnGrid } from './grid-router.js?v=2.9.2-r273';
+import { routeBoatRobust } from './boat-router.js?v=2.9.2-r273';
 import {
   isVoiceGuidanceScreenEnabled,
   isVoiceGuidanceBackgroundEnabled,
@@ -136,7 +136,7 @@ import {
   formatSpokenRouteDistanceRu as _ttsFormatSpokenRouteDistanceRu,
   _normalizeDistanceTokensForSpeechRu,
   speakRouteGuidanceRu
-} from './geo.tts.js?v=2.9.2-r272';
+} from './geo.tts.js?v=2.9.2-r273';
 import {
   COMPASS_DEADBAND_DEG,
   COMPASS_ROT_DEADBAND_DEG,
@@ -149,11 +149,11 @@ import {
   computeMapRotationStep,
   stabilizeOverlayElement,
   stabilizeMapOverlaysInBox
-} from './geo.compass.js?v=2.9.2-r272';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r272';
-import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r272';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r272';
-import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r272';
+} from './geo.compass.js?v=2.9.2-r273';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r273';
+import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r273';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r273';
+import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r273';
 // ============================================================================
 // АВТОНОМНОЕ ЯДРО, РЕПРОЕКТОР EPSG:3395 И ИНСПЕКТОР ПРОВЕРКИ ОФЛАЙН-КАРТ (ФАЗА 1 • v2)
 // Хранение в формате инлайн-DataURL (100% сохранность после перезапуска Android WebView)
@@ -2916,7 +2916,54 @@ export function focusCircleOnMap(circleId, lat, lon) {
     flashHighlightElement('#mapBox', { scroll: true, block: 'center', delayMs: 40 });
   }, 140);
 }
+export function focusMapOn10KmSquare(explicitLat = null, explicitLon = null) {
+  const s = store.getState();
+  let centerLat = Number(explicitLat);
+  let centerLon = Number(explicitLon);
+  if (!Number.isFinite(centerLat) || !Number.isFinite(centerLon)) {
+    if (_arcPickedSpot && Number.isFinite(Number(_arcPickedSpot.lat)) && Number.isFinite(Number(_arcPickedSpot.lon))) {
+      centerLat = Number(_arcPickedSpot.lat);
+      centerLon = Number(_arcPickedSpot.lon);
+    } else if (s.hasUserLocation && Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lon))) {
+      centerLat = Number(s.lat);
+      centerLon = Number(s.lon);
+    } else if (Array.isArray(s.savedSpots) && s.savedSpots.length > 0 && Number.isFinite(Number(s.savedSpots[0].lat))) {
+      centerLat = Number(s.savedSpots[0].lat);
+      centerLon = Number(s.savedSpots[0].lon);
+    } else {
+      const gpsPos = getTrueUserGpsCoords(s);
+      centerLat = Number(gpsPos.lat);
+      centerLon = Number(gpsPos.lon);
+    }
+  }
+  router.navigate('geo');
+  setTimeout(() => {
+    const mapBox = document.getElementById('mapBox');
+    if (!mapInstance && mapBox) {
+      initLeafletMap(mapBox);
+    }
+    if (mapInstance) {
+      if (typeof mapInstance.invalidateSize === 'function') mapInstance.invalidateSize();
+      // Квадрат 10x10 км (±5.0 км от центра по широте и долготе)
+      const halfSideKm = 5.0;
+      const dLat = halfSideKm / 111.32;
+      const cosLat = Math.max(0.2, Math.cos((centerLat * Math.PI) / 180));
+      const dLon = halfSideKm / (111.32 * cosLat);
+      const sw = [centerLat - dLat, centerLon - dLon];
+      const ne = [centerLat + dLat, centerLon + dLon];
+      if (typeof window !== 'undefined' && window.L && typeof window.L.latLngBounds === 'function' && typeof mapInstance.fitBounds === 'function') {
+        const bounds10km = window.L.latLngBounds(sw, ne);
+        mapInstance.fitBounds(bounds10km, { padding: [12, 12], maxZoom: 13, animate: true });
+      } else if (typeof mapInstance.setView === 'function') {
+        mapInstance.setView([centerLat, centerLon], 12);
+      }
+      renderMapOverlays();
+      showToast('Карта открыта в квадрате 10 км: выберите ближайшую точку ловли', 'good');
+    }
+  }, 90);
+}
 if (typeof window !== 'undefined') {
+  window.__KLEV_OPEN_MAP_10KM_SQUARE__ = focusMapOn10KmSquare;
   window.__KLEV_FOCUS_MAP_CIRCLE__ = focusCircleOnMap;
 }
 let currentTileLayer = null;
@@ -3812,7 +3859,7 @@ export async function searchPlaceByQuery(query) {
         const curWaters = store.getState().nearbyWaters || [];
         const customWaterEntry = {
           name: rawTitle,
-          label: `${rawTitle} [${typeTag}] • 0 км`,
+          label: `${String(rawTitle || '').replace(/\s*\[[^\]]*\]/g, '').trim()} • 0 км`,
           wType,
           typeTag,
           defDepth,
@@ -4016,7 +4063,7 @@ export async function getNearbyWatersAndPlaces(lat, lon, customRadiusKm = null, 
         const distStr = distKm < 1 ? `${Math.round(distKm * 1000)} м` : `${distKm} км`;
         waters.push({
           name: cleanName,
-          label: `${prefix}${cleanName} [${typeTag}] • ${distStr}`,
+          label: `${prefix}${String(cleanName || '').replace(/\s*\[[^\]]*\]/g, '').trim()} • ${distStr}`,
           wType,
           typeTag,
           defDepth,
@@ -7114,6 +7161,7 @@ function renderMapOverlays(stateObj = null) {
         depth: sp.depth || 0,
         clipMeters: sp.clipMeters || 0,
         metaSummary: sp.metaSummary || sp.nt || '',
+        photoDataUrl: sp.photoDataUrl || sp.photo || '',
         au: sp.au || ident.callsign,
         mine: true,
         isSavedSpot: true
@@ -7146,6 +7194,8 @@ function renderMapOverlays(stateObj = null) {
         depth: c.depth || s.depth || 0,
         clipMeters: 0,
         metaSummary: metaParts.join(' • '),
+        photoDataUrl: c.photoDataUrl || c.photo || '',
+        isCatchRecord: true,
         au: ident.callsign || 'Мой журнал',
         mine: true,
         isSavedSpot: true
@@ -7175,6 +7225,7 @@ function renderMapOverlays(stateObj = null) {
         depth: item.dp || 0,
         clipMeters: item.clipMeters || 0,
         metaSummary: item.metaSummary || item.nt || '',
+        photoDataUrl: item.photoDataUrl || item.photo || '',
         au: item.au || 'Рыболов',
         mine,
         isSavedSpot: false
@@ -7228,12 +7279,19 @@ function renderMapOverlays(stateObj = null) {
           detailLine = `<span class="klev-popup-detail">${showDepth ? `Глубина: ${pt.depth} м` : ''}${showDepth && showClip ? ' • ' : ''}${showClip ? `Клипса: ${pt.clipMeters} м` : ''}</span><br>`;
         }
         const navRouteBtn = `<button type="button" class="btn btn-sm btn-good" data-popup-nav-spot="1" data-nav-lat="${pt.lat}" data-nav-lon="${pt.lon}" data-nav-title="${escapeHtml(pt.name)}" data-nav-cat="${escapeHtml(catObj.short)}" style="margin-top:5px;margin-right:5px;min-height:28px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;">Маршрут до точки</button>`;
-        /* Убрана отрисовка кругов-изобат вокруг точек улова и клёва */
+        /* Убрана отрисовка кругов-изобат вокруг точек улова и клёва + мини-превью фото точки или улова из журнала */
+        const thumbImgHtml = pt.photoDataUrl
+          ? `<img src="${escapeHtml(pt.photoDataUrl)}" alt="${escapeHtml(pt.name)}" class="klev-map-popup-mini-thumb" style="width:58px;height:58px;object-fit:cover;border-radius:10px;border:1.5px solid ${catObj.color};flex-shrink:0;">`
+          : '';
         marker.bindPopup(
-          `<div style="font-size:12.5px;line-height:1.45;">` +
-          `<b style="color:${catObj.color};">${catObj.icon} ${escapeHtml(catObj.short)}:</b> <span class="klev-popup-title">${escapeHtml(pt.name)}</span><br>` +
+          `<div style="font-size:12.5px;line-height:1.45;display:flex;flex-direction:column;gap:6px;">` +
+          `<div style="display:flex;align-items:flex-start;gap:10px;">` +
+          thumbImgHtml +
+          `<div style="min-width:0;flex:1;">` +
+          `<b style="color:${catObj.color};">${catObj.icon} ${escapeHtml(pt.isCatchRecord ? 'Улов' : catObj.short)}:</b> <span class="klev-popup-title">${escapeHtml(pt.name)}</span><br>` +
           detailLine +
-          `<span class="klev-popup-sub" style="font-size:12px;">${pt.isSavedSpot ? 'Личная закладка' : `Общая точка (${escapeHtml(pt.au)})`}</span><br>` +
+          `<span class="klev-popup-sub" style="font-size:12px;">${pt.isCatchRecord ? 'Запись из журнала уловов' : (pt.isSavedSpot ? 'Личная закладка' : `Общая точка (${escapeHtml(pt.au)})`)}</span>` +
+          `</div></div>` +
           `<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">${navRouteBtn}${delOrHideBtn}</div></div>`
         );
         overlayLayerGroup.addLayer(marker);
@@ -11541,23 +11599,23 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
       <!-- Верхняя панель карты UX_UI (Слои, Погода, Поиск, Транспорт — векторные значки из 1000138411-413.jpg без круглого ободка) -->
       <div id="arcTopFloatingBar" style="position:absolute;top:max(10px, env(safe-area-inset-top, 10px));left:10px;right:10px;z-index:920;display:${_arcRouteBuilderMode ? 'none' : 'flex'};align-items:center;justify-content:space-between;gap:7px;pointer-events:none;">
         <div style="display:flex;align-items:center;gap:7px;pointer-events:auto;">
-          <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcActivePopover === 'layers' ? 'active' : ''}" id="arcBtnLayers" style="width:44px;height:44px;border-radius:50%;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);" aria-label="Слои карты">
+          <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcActivePopover === 'layers' ? 'active' : ''}" id="arcBtnLayers" style="width:44px;height:44px;border-radius:50%;" aria-label="Слои карты">
             <svg class="k-svg" style="width:21px;height:21px;" viewBox="0 0 24 24" fill="none"><use href="#map-layers"/></svg>
           </button>
 
-          <button type="button" class="klev-arc-glass" id="arcBtnWeather" style="height:44px;padding:0 12px;border-radius:999px;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;cursor:pointer;" aria-label="Погода">
+          <button type="button" class="klev-arc-glass" id="arcBtnWeather" style="height:44px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;cursor:pointer;" aria-label="Погода">
             <svg class="k-svg" style="width:20px;height:20px;" viewBox="0 0 24 24" fill="none"><use href="#map-weather"/></svg>
             <span>${tAirFormatted}</span>
           </button>
         </div>
 
-        <button type="button" class="klev-arc-glass ${_arcActivePopover === 'search' ? 'active' : ''}" id="arcBtnSearchToggle" style="pointer-events:auto;height:44px;padding:0 13px;border-radius:999px;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);display:inline-flex;align-items:center;gap:7px;flex:1;max-width:220px;min-width:0;cursor:pointer;font-weight:700;font-size:12.5px;">
+        <button type="button" class="klev-arc-glass ${_arcActivePopover === 'search' ? 'active' : ''}" id="arcBtnSearchToggle" style="pointer-events:auto;height:44px;padding:0 13px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;flex:1;max-width:220px;min-width:0;cursor:pointer;font-weight:700;font-size:12.5px;">
           <svg class="k-svg" style="width:17px;height:17px;flex-shrink:0;" viewBox="0 0 24 24" fill="none"><use href="#map-search"/></svg>
           <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left;">${escapeHtml(s.selectedWaterName || s.locLabel || 'Поиск точки...')}</span>
           <span class="status-dot"></span>
         </button>
 
-        <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcActivePopover === 'transport' ? 'active' : ''}" id="arcBtnTransport" style="pointer-events:auto;width:44px;height:44px;border-radius:50%;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);" aria-label="Способ передвижения">
+        <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcActivePopover === 'transport' ? 'active' : ''}" id="arcBtnTransport" style="pointer-events:auto;width:44px;height:44px;border-radius:50%;" aria-label="Способ передвижения">
           ${curTransport.svg}
         </button>
       </div>
@@ -11636,10 +11694,10 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
         <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcGpsCompassState === 'compass' ? 'active' : ''}" id="arcBtnCompassResetNorth" aria-label="Компас и ориентация карты" title="Сбросить ориентацию карты на Север" style="display:${(_arcGpsCompassState === 'compass' || _userManualRotatedMap || isMapTiltedDeg(_mapRotCur, 1.5)) ? 'flex' : 'none'};">
           <svg class="k-svg" style="width:22px;height:22px;color:${(_arcGpsCompassState === 'compass' || _userManualRotatedMap || isMapTiltedDeg(_mapRotCur, 1.5)) ? '#ef4444' : 'currentColor'};transform:rotate(${Math.round(_mapRotCur)}deg);transition:transform 0.14s linear;" viewBox="0 0 24 24" fill="none"><use href="#map-compass"/></svg>
         </button>
-        <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_isMapCenteredOnUser ? 'active' : ''}" id="arcBtnGpsCompass" style="width:44px;height:44px;border-radius:50%;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);" aria-label="Центрировать на GPS и включить компас" title="GPS / Компас">
+        <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_isMapCenteredOnUser ? 'active' : ''}" id="arcBtnGpsCompass" style="width:44px;height:44px;border-radius:50%;" aria-label="Центрировать на GPS и включить компас" title="GPS / Компас">
           ${gpsIconSvg}
         </button>
-        <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcActivePopover === 'spotGrid' ? 'active' : ''}" id="arcBtnAddSpot" style="width:44px;height:44px;border-radius:50%;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);" aria-label="Точки на карте">
+        <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcActivePopover === 'spotGrid' ? 'active' : ''}" id="arcBtnAddSpot" style="width:44px;height:44px;border-radius:50%;" aria-label="Точки на карте">
           ${multicolorSpotSvg}
         </button>
       </div>

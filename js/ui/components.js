@@ -1,4 +1,4 @@
-import { svgIcon } from './icons.js?v=2.9.2-r272';
+import { svgIcon } from './icons.js?v=2.9.2-r273';
 import {
   KLEV_ACTIVE_OVERLAY_SELECTORS,
   KLEV_SCROLLABLE_INNER_SELECTOR,
@@ -11,7 +11,7 @@ import {
   getActiveModalIds,
   bindGlobalOverlayScrollLock,
   getModalManagerDiagnostics
-} from './modal-manager.js?v=2.9.2-r272';
+} from './modal-manager.js?v=2.9.2-r273';
 
 export {
   KLEV_ACTIVE_OVERLAY_SELECTORS,
@@ -364,14 +364,8 @@ export function openModal(title, contentHtml, onMount = null, canClose = true, o
   let footerHtml = (options && options.footerHtml) ? String(options.footerHtml) : '';
   let footerColsStyle = 'grid-template-columns:1fr;';
   if (!footerHtml && canClose) {
-    const backBtnPart = onBackFn
-      ? `<button type="button" class="btn" id="modalBackToHubBtn" style="min-width:0;min-height:44px;width:100%;">← К разделам</button>`
-      : '';
-    footerColsStyle = onBackFn
-      ? 'grid-template-columns:repeat(2,minmax(0,1fr));'
-      : 'grid-template-columns:1fr;';
+    footerColsStyle = 'grid-template-columns:1fr;';
     footerHtml = `
-      ${backBtnPart}
       <button type="button" class="btn" id="modalCloseBtn" data-modal-close style="min-width:0;min-height:44px;width:100%;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Закрыть</button>
     `;
   } else if (footerHtml && canClose && !footerHtml.includes('data-modal-close') && !footerHtml.includes('modalCloseBtn')) {
@@ -386,11 +380,12 @@ export function openModal(title, contentHtml, onMount = null, canClose = true, o
   const cleanModalTitleText = String(title || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').trim();
   backdrop.innerHTML = `
     <div class="modal-box ${footerHtml ? 'modal-has-sticky-footer' : ''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(cleanModalTitleText.replace(/<[^>]+>/g, '').trim())}" style="display:flex;flex-direction:column;max-height:90dvh;overflow:hidden;">
-      <div class="section-head modal-header-grid" style="flex-shrink:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:12px;">
+      <div class="section-head modal-header-grid" style="flex-shrink:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px;">
         <div style="display:inline-flex;align-items:center;">${headerLeftHtml}</div>
         <h3 class="unified-modal-title" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(13px,3.8vw,16px);font-weight:800;line-height:1.25;margin:0;">${cleanModalTitleText}</h3>
         <div style="display:inline-flex;align-items:center;justify-content:flex-end;">${headerRightHtml}</div>
       </div>
+      <div id="modalPinnedTopTabs" class="modal-pinned-top-tabs" style="flex-shrink:0;display:none;margin-bottom:8px;"></div>
       <div id="modalDynamicBody" class="modal-dynamic-body modal-body" style="overflow-y:auto;flex:1 1 auto;min-height:0;">${contentHtml}</div>
       ${footerHtml ? `<div class="modal-sticky-footer" id="modalStickyFooter" style="flex-shrink:0;display:grid;${footerColsStyle}gap:12px;align-items:stretch;">${footerHtml}</div>` : ''}
     </div>
@@ -417,8 +412,28 @@ export function openModal(title, contentHtml, onMount = null, canClose = true, o
       fn();
     });
   }
+  const dynBodyEl = backdrop.querySelector('#modalDynamicBody');
+  const pinnedTabsSlot = backdrop.querySelector('#modalPinnedTopTabs');
+  const hoistPinnedSettingsTabs = () => {
+    if (!dynBodyEl || !pinnedTabsSlot) return;
+    const tabsEl = dynBodyEl.querySelector('.settings-zone-grid-tabs');
+    if (tabsEl) {
+      tabsEl.style.position = 'static';
+      tabsEl.style.marginBottom = '0';
+      tabsEl.style.padding = '0 0 8px 0';
+      pinnedTabsSlot.innerHTML = '';
+      pinnedTabsSlot.appendChild(tabsEl);
+      pinnedTabsSlot.style.display = 'block';
+    }
+  };
+  hoistPinnedSettingsTabs();
   if (typeof onMount === 'function') {
-    onMount(backdrop.querySelector('#modalDynamicBody'), backdrop.querySelector('#modalStickyFooter'));
+    onMount(dynBodyEl, backdrop.querySelector('#modalStickyFooter'));
+  }
+  hoistPinnedSettingsTabs();
+  if (dynBodyEl && typeof MutationObserver !== 'undefined') {
+    const mo = new MutationObserver(() => hoistPinnedSettingsTabs());
+    mo.observe(dynBodyEl, { childList: true, subtree: true });
   }
 }
 export function closeModal() {
@@ -574,11 +589,11 @@ export function getRemotePolicyFromClientEnv() {
   const fallback = {
     policyVersion: ACTIVE_POLICY_VERSION_DEFAULT,
     appVersion: ACTIVE_APP_VERSION_DEFAULT,
-    appRevision: 'r272',
+    appRevision: 'r273',
     effectiveDate: '01 декабря 2026 г.',
     privacyUrl: 'https://klevpro.ru/privacy.html',
     title: 'Политика конфиденциальности и обработки данных пользователей приложения «Клёв ПРО 2.0» (Редакция от 01 декабря 2026 года)',
-    summary: 'Редакция 2026.12.01-v2.9.2-rustore (v2.9.2 r272): соответствие 152-ФЗ и Правилам RuStore, двухэтапное разрешение фоновой геолокации для NavService, модерация UGC (кнопки «Пожаловаться» и «Заблокировать автора», реакция до 24 ч), постоянный адрес https://klevpro.ru/privacy.html.',
+    summary: 'Редакция 2026.12.01-v2.9.2-rustore (v2.9.2 r273): соответствие 152-ФЗ и Правилам RuStore, двухэтапное разрешение фоновой геолокации для NavService, модерация UGC (кнопки «Пожаловаться» и «Заблокировать автора», реакция до 24 ч), постоянный адрес https://klevpro.ru/privacy.html.',
     sections: DEFAULT_POLICY_SECTIONS,
     broadcastId: ''
   };
@@ -1225,10 +1240,11 @@ export function openCustomSelectSheet(selectEl) {
         items.push({ type: "group", label: grpLabel, options: grpOpts });
       }
     } else if (tag === "OPTION") {
+      const rawOptLbl = (child.textContent || "").replace(/\s*\[[^\]]*\]/g, "").trim();
       items.push({
         type: "option",
         value: child.value,
-        label: (child.textContent || "").trim(),
+        label: rawOptLbl,
         selected: child.value === selectEl.value || child.selected,
         disabled: child.disabled
       });
@@ -1248,8 +1264,8 @@ export function openCustomSelectSheet(selectEl) {
       countVisible++;
       const isSel = String(opt.value) === String(selectEl.value);
       return `
-        <button type="button" class="klev-select-opt ${isSel ? "selected" : ""}" data-klev-opt-val="${escapeHtml(opt.value)}" ${opt.disabled ? "disabled" : ""}>
-          <span style="min-width:0;flex:1;word-break:normal;">${escapeHtml(opt.label)}</span>
+        <button type="button" class="klev-select-opt ${isSel ? "selected" : ""}" data-klev-opt-val="${escapeHtml(opt.value)}" ${opt.disabled ? "disabled" : ""} style="height:auto;min-height:46px;padding:10px 14px;align-items:center;">
+          <span style="min-width:0;flex:1;line-height:1.35;white-space:normal;word-break:break-word;text-align:left;">${escapeHtml(opt.label)}</span>
           <span class="klev-select-check">${isSel ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""}</span>
         </button>
       `;

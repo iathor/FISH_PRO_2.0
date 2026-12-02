@@ -2,7 +2,7 @@
  * Grid-based A* off-road / water / winter router for Клёв ПРО 2.0
  * Modes: 'boat' (water bodies, rivers, fairway, island holes, dam/weir barriers)
  *        'snowmobile' (ice-gated water, winter roads, cutlines, trails, buildings/fences avoidance)
- * Интегрирован с ускоренным ядром ../../core/wasm-math.js?v=2.9.2-r272 (FlatMinHeap, fastHaversineKm)
+ * Интегрирован с ускоренным ядром ../../core/wasm-math.js?v=2.9.2-r273 (FlatMinHeap, fastHaversineKm)
  */
 
 const EARTH_R = 6371000;
@@ -96,11 +96,11 @@ function _localFastHaversineKm(lat1, lon1, lat2, lon2) {
 export let FlatMinHeap = _LocalFlatMinHeap;
 export let fastHaversineKm = _localFastHaversineKm;
 
-// Асинхронная подгрузка FlatMinHeap и fastHaversineKm из ../../core/wasm-math.js?v=2.9.2-r272
+// Асинхронная подгрузка FlatMinHeap и fastHaversineKm из ../../core/wasm-math.js?v=2.9.2-r273
 // (совместима как с браузером и Webpack, так и с data:-модулями в тестах Node.js)
 const _wasmMathLoadPromise = (async () => {
   try {
-    const mod = await import(/* webpackMode: "eager" */ '../../core/wasm-math.js?v=2.9.2-r272');
+    const mod = await import(/* webpackMode: "eager" */ '../../core/wasm-math.js?v=2.9.2-r273');
     if (mod?.FlatMinHeap) FlatMinHeap = mod.FlatMinHeap;
     if (mod?.fastHaversineKm) fastHaversineKm = mod.fastHaversineKm;
     return mod;
@@ -489,7 +489,7 @@ export function astarGrid(grid, cols, rows, startCell, goalCell, shoreDist = nul
     return hMin * (dx + dy + (Math.SQRT2 - 2) * (dx < dy ? dx : dy));
   };
 
-  // Используем FlatMinHeap из ../../core/wasm-math.js?v=2.9.2-r272 без аллокаций массивов в куче JS
+  // Используем FlatMinHeap из ../../core/wasm-math.js?v=2.9.2-r273 без аллокаций массивов в куче JS
   const heap = new FlatMinHeap(Math.min(65536, Math.max(1024, n >> 2)));
   gScore[sIdx] = 0;
   heap.push(sIdx, h(startCell[0], startCell[1]));
@@ -956,7 +956,7 @@ export async function routeOnGridAsync(G, startLL, goalLL, opts = {}) {
 
     if (elements && elements.length > 0 && !extraOpts.grid && !G.costGrid) {
       try {
-        const bridgeMod = await import(/* webpackMode: "eager" */ '../../core/compute-bridge.js?v=2.9.2-r272').catch(() => null);
+        const bridgeMod = await import(/* webpackMode: "eager" */ '../../core/compute-bridge.js?v=2.9.2-r273').catch(() => null);
         if (bridgeMod?.routeOnGridViaWorker) {
           const wRes = await bridgeMod.routeOnGridViaWorker(a, b, elements, extraOpts);
           if (wRes && Array.isArray(wRes.points)) return wRes;
@@ -984,7 +984,7 @@ export async function routeOnGridAsync(G, startLL, goalLL, opts = {}) {
   if (!a || !b) return null;
   if (Array.isArray(goalLL)) {
     try {
-      const bridgeMod = await import(/* webpackMode: "eager" */ '../../core/compute-bridge.js?v=2.9.2-r272').catch(() => null);
+      const bridgeMod = await import(/* webpackMode: "eager" */ '../../core/compute-bridge.js?v=2.9.2-r273').catch(() => null);
       if (bridgeMod?.routeOnGridViaWorker) {
         const wRes = await bridgeMod.routeOnGridViaWorker(a, b, goalLL, opts);
         if (wRes && Array.isArray(wRes.points)) return wRes;

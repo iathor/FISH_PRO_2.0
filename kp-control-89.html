@@ -72,7 +72,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob: https://klevpro.ru https://www.klevpro.ru https://xn--b1apdneg0j.xn--p1ai https://api.github.com https://klevprohbot.thorantony82.workers.dev https://*.workers.dev https://generativelanguage.googleapis.com https://text.pollinations.ai https://ia-thor.github.io https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://allorigins.hexlet.app https://*.hexlet.app https://corsproxy-seven.vercel.app https://every-origin.vercel.app https://*.vercel.app https://script.google.com https://script.googleusercontent.com https://*.yandexcloud.net https://maps.mail.ru https://overpass.kumi.systems https://overpass.private.coffee https://overpass-api.de https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co https://raw.githubusercontent.com https://github.com https://*.githubusercontent.com https://appassets.androidplatform.net;">
-    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-YketufuUfpfEzumchQNZUQ0M4U6AAXLn5tt8baBidvk=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-LH+5yoO1f7OwhOFvhZYvPE6tyi/vH76h/ePWk3q7LD0='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
+    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-9fYKIhJd6WFIlWWyGS//u/npeBZuh8fXuUEhIsIWPGo=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-m2t66L2NJ40766t6uxwiHSQB2jlA2ifxJf+ZUccH0Ao='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <meta name="mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@
     "applicationCategory": "SportsApplication",
     "operatingSystem": "Android, iOS, Windows, Web",
     "inLanguage": "ru-RU",
-    "softwareVersion": "2.9.2-r272",
+    "softwareVersion": "2.9.2-r273",
     "contentRating": "12+",
     "image": "https://klevpro.ru/icon-admin-512.png",
     "downloadUrl": "https://klevpro.ru/apk/klev-pro-v2.9.2.apk",
@@ -121,9 +121,9 @@
   }
   </script>
   <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__KLEV_ON_TG_SDK_LOAD__&&window.__KLEV_ON_TG_SDK_LOAD__()"></script>
-  <link rel="manifest" href="manifest.json?v=2.9.2-r272">
-  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-admin-192.png?v=2.9.2-r272">
-  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r272">
+  <link rel="manifest" href="manifest.json?v=2.9.2-r273">
+  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-admin-192.png?v=2.9.2-r273">
+  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r273">
   <script>
     window.__KLEV_ADMIN_CONTOUR__ = true;
     try { localStorage.setItem('klev_pro_admin_contour_unlocked_v1', '1'); } catch (_) {}
@@ -178,7 +178,7 @@
             regs.forEach(function(r) { r.unregister(); });
           }).catch(function() {});
         }
-        var MIGRATION_KEY = 'klev_pro_migrated_v292_r272_clean';
+        var MIGRATION_KEY = 'klev_pro_migrated_v292_r273_clean';
         var needCleanMigration = localStorage.getItem(MIGRATION_KEY) !== '1';
         if (localStorage.getItem(MIGRATION_KEY) !== '1') {
           try { var prevRel = localStorage.getItem('klev_pro_release_v2.0'); if (prevRel) localStorage.setItem('klev_pro_pre_migration_release_v2', prevRel); } catch (e) {}
@@ -206,7 +206,7 @@
         if ((inApkNow || localStorage.getItem(MIGRATION_KEY) !== '1') && 'caches' in window) {
           caches.keys().then(function(keys) {
             return Promise.all(
-              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r272-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
+              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r273-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
             );
           }).then(function() {
             localStorage.setItem(MIGRATION_KEY, '1');
@@ -215,10 +215,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r272">
-  <link rel="stylesheet" href="css/base.css?v=2.9.2-r272">
-  <link rel="stylesheet" href="css/components.css?v=2.9.2-r272">
-  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r272">
+  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r273">
+  <link rel="stylesheet" href="css/base.css?v=2.9.2-r273">
+  <link rel="stylesheet" href="css/components.css?v=2.9.2-r273">
+  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r273">
   <style id="klevCoreBundledCss">
 :root,
 [data-theme="dark"] {
@@ -1142,7 +1142,7 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
 }
 
 
-/* Ревизия 2.9.2 r272: 3-зонная архитектура модальных окон (шапка сверху, скролл в центре, кнопки Закрыть строго внизу) */
+/* Ревизия 2.9.2 r273: 3-зонная архитектура модальных окон (шапка сверху, скролл в центре, кнопки Закрыть строго внизу) */
 .modal-box {
   display: flex !important;
   flex-direction: column !important;
@@ -2186,8 +2186,6 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   width: 46px !important;
   height: 46px !important;
   border-radius: 50% !important;
-  background: linear-gradient(155deg, rgba(18, 30, 52, 0.96) 0%, rgba(10, 18, 34, 0.99) 100%) !important;
-  color: #f8fafc !important;
   opacity: 1 !important;
 }
 
@@ -2833,23 +2831,46 @@ html[data-liquid-glass="0"] .seg-btn.active {
   box-shadow: 0 0 12px var(--accent-glow) !important;
 }
 
-.klev-arc-map-stage .klev-arc-icon-btn,
-html[data-liquid-glass="0"] .klev-arc-map-stage .klev-arc-icon-btn,
+/* П. 8: Кнопки на карте (Слои, Способ передвижения, GPS, Точки, Компас) в стиле Жидкое стекло */
 html[data-liquid-glass="1"] .klev-arc-map-stage .klev-arc-icon-btn,
-html[data-theme="light"] .klev-arc-map-stage .klev-arc-icon-btn,
-html[data-theme="contrast"] .klev-arc-map-stage .klev-arc-icon-btn,
-#arcBtnGpsCompass,
-#arcBtnCompassResetNorth,
-#arcBtnAddSpot,
-#arcBtnLayers,
-#arcBtnTransport {
-  background: linear-gradient(155deg, rgba(18, 30, 52, 0.96) 0%, rgba(10, 18, 34, 0.99) 100%) !important;
+html[data-liquid-glass="1"] #arcBtnGpsCompass,
+html[data-liquid-glass="1"] #arcBtnCompassResetNorth,
+html[data-liquid-glass="1"] #arcBtnAddSpot,
+html[data-liquid-glass="1"] #arcBtnLayers,
+html[data-liquid-glass="1"] #arcBtnTransport {
+  background:
+    radial-gradient(120% 80% at 30% 8%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(155deg, rgba(40, 74, 118, 0.54) 0%, rgba(16, 33, 58, 0.64) 55%, rgba(8, 18, 34, 0.72) 100%) !important;
+  backdrop-filter: blur(18px) saturate(190%) brightness(1.08) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.08) !important;
+  border: 1.5px solid rgba(148, 226, 255, 0.48) !important;
+  color: #f8fafc !important;
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.54),
+    inset 1px 0 1px rgba(255, 255, 255, 0.22),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.40),
+    0 10px 26px rgba(2, 8, 20, 0.44) !important;
+}
+html[data-liquid-glass="1"][data-theme="light"] .klev-arc-map-stage .klev-arc-icon-btn,
+html[data-liquid-glass="1"][data-theme="light"] #arcBtnGpsCompass,
+html[data-liquid-glass="1"][data-theme="light"] #arcBtnCompassResetNorth,
+html[data-liquid-glass="1"][data-theme="light"] #arcBtnAddSpot,
+html[data-liquid-glass="1"][data-theme="light"] #arcBtnLayers,
+html[data-liquid-glass="1"][data-theme="light"] #arcBtnTransport {
+  background:
+    radial-gradient(120% 80% at 30% 8%, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.74) 0%, rgba(226, 242, 255, 0.64) 100%) !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.46) !important;
+  color: #0c2136 !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 3px rgba(2, 132, 199, 0.14),
+    0 8px 22px rgba(15, 38, 64, 0.16) !important;
+}
+html[data-liquid-glass="0"] .klev-arc-map-stage .klev-arc-icon-btn {
+  background: linear-gradient(155deg, rgba(18, 30, 52, 0.92) 0%, rgba(10, 18, 34, 0.96) 100%) !important;
   border: 1.5px solid rgba(148, 163, 184, 0.34) !important;
   color: #f8fafc !important;
-  opacity: 1 !important;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.22),
-    0 6px 18px rgba(2, 8, 20, 0.58) !important;
 }
 
 .klev-arc-icon-btn.active,
@@ -2869,14 +2890,18 @@ html[data-liquid-glass="1"][data-theme="contrast"] .map-single-pill.active,
 #arcBtnAddSpot.active,
 #arcBtnLayers.active,
 #arcBtnTransport.active {
-  background: linear-gradient(155deg, rgba(16, 36, 64, 0.98) 0%, rgba(9, 20, 38, 0.99) 100%) !important;
+  background:
+    radial-gradient(120% 80% at 30% 8%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(155deg, rgba(44, 88, 142, 0.62) 0%, rgba(18, 38, 68, 0.72) 100%) !important;
+  backdrop-filter: blur(18px) saturate(195%) brightness(1.1) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(195%) brightness(1.1) !important;
   border: 2px solid var(--accent, #00e5ff) !important;
   color: var(--accent, #00e5ff) !important;
   opacity: 1 !important;
   box-shadow:
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.38),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.56),
     0 0 0 2px rgba(0, 229, 255, 0.30),
-    0 8px 22px rgba(2, 8, 20, 0.72) !important;
+    0 8px 22px rgba(2, 8, 20, 0.54) !important;
 }
 
 html[data-liquid-glass="0"]:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav {
@@ -5646,7 +5671,7 @@ html[data-theme="light"] .weather-sticky-back-bar,
   border-bottom-color: var(--border) !important;
 }
 
-/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r272): Режим отладки сетки (.debug-grid) */
+/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r273): Режим отладки сетки (.debug-grid) */
 body.debug-grid::after,
 html.debug-grid::after {
   content: "";
@@ -5667,6 +5692,56 @@ html.debug-grid::after {
     linear-gradient(180deg, transparent calc(50% - 1px), rgba(56, 189, 248, 0.55) 50%, transparent calc(50% + 1px)),
     linear-gradient(180deg, transparent calc(66.67% - 1px), rgba(16, 185, 129, 0.45) 66.67%, transparent calc(66.67% + 1px)),
     linear-gradient(180deg, transparent calc(75% - 1px), rgba(245, 158, 11, 0.45) 75%, transparent calc(75% + 1px));
+}
+
+  
+/* П. 6: Визуальное построение графика почасового прогноза при смене рыбы или дня */
+@keyframes klevWaveDrawIn {
+  0% {
+    stroke-dasharray: 1000;
+    stroke-dashoffset: 1000;
+    opacity: 0.35;
+  }
+  100% {
+    stroke-dasharray: 1000;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+@keyframes klevWaveRiseIn {
+  0% {
+    opacity: 0.08;
+    transform: scaleY(0.22);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+.klev-wave-stroke-anim {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 0;
+  transform-origin: center bottom;
+  animation: klevWaveDrawIn 0.64s cubic-bezier(0.22, 1, 0.36, 1) both, klevWaveRiseIn 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.klev-wave-area-anim {
+  transform-origin: center bottom;
+  animation: klevWaveRiseIn 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* П. 10 & П. 15: Кастомные кнопки выбора файлов и защита пунктов списка водоёмов от наложения */
+.klev-select-opt {
+  height: auto !important;
+  min-height: 46px !important;
+  white-space: normal !important;
+}
+input[type="file"]::file-selector-button {
+  border-radius: 12px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft-bg);
+  color: var(--text);
+  padding: 6px 12px;
+  font-weight: 800;
+  cursor: pointer;
 }
 
   </style>
@@ -5846,8 +5921,6 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   width: 46px !important;
   height: 46px !important;
   border-radius: 50% !important;
-  background: linear-gradient(155deg, rgba(18, 30, 52, 0.96) 0%, rgba(10, 18, 34, 0.99) 100%) !important;
-  color: #f8fafc !important;
   opacity: 1 !important;
 }
 
@@ -7555,7 +7628,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
 
       // Фиксированные параметры по утверждённому ТЗ: размер щуки 85%, скорость сонара 1.8x, количество рыбок 18, время загрузки до 8 сек (6.6 сек)
       var PIKE_SCALE_PCT = 85;
-      var SONAR_SPEED_MULT = 0.52;
+      var SONAR_SPEED_MULT = 0.90;
       var SMALL_FISH_COUNT = 18;
       var TOTAL_LOAD_DURATION_MS = 6600;
 
@@ -7817,7 +7890,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
         if (pct < 50) return 'Синхронизация метеорадара, давления и ледовой обстановки...';
         if (pct < 76) return 'Загрузка ихтиобазы (115 видов рыб и 491 водоём РФ)...';
         if (pct < 96) return 'Проверка спутников GPS/ГЛОНАСС и офлайн-кэша...';
-        return 'Система Клёв ПРО 2.0 (v2.9.2 r272) готова к выходу на водоём';
+        return 'Система Клёв ПРО 2.0 (v2.9.2 r273) готова к выходу на водоём';
       }
 
       function renderFrame(now) {
@@ -7827,8 +7900,8 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
         var elapsedMs = now - startTs;
         var nowSec = now / 1000;
 
-        sweepAngle = (sweepAngle + dt * 1.45 * SONAR_SPEED_MULT) % (Math.PI * 2);
-        miniSweepAngle = (miniSweepAngle - dt * 1.45 * SONAR_SPEED_MULT) % (Math.PI * 2);
+        sweepAngle = (-Math.PI / 4 + nowSec * 1.45 * SONAR_SPEED_MULT) % (Math.PI * 2);
+        miniSweepAngle = (-Math.PI / 3 - nowSec * 1.45 * SONAR_SPEED_MULT) % (Math.PI * 2);
 
         for (var fi = 0; fi < smallFish.length; fi++) {
           smallFish[fi].angleRad = (smallFish[fi].angleRad + smallFish[fi].swimSpeed * dt * 12 + Math.PI * 2) % (Math.PI * 2);
@@ -7846,13 +7919,29 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
           ctx.save();
           ctx.scale(dpr, dpr);
 
-          var bgGrad = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, Math.max(w, h) * 0.95);
-          bgGrad.addColorStop(0, themeObj.bgGrad[0]);
-          bgGrad.addColorStop(1, themeObj.bgGrad[1]);
-          ctx.fillStyle = bgGrad;
-          ctx.fillRect(0, 0, w, h);
-
-          drawBathymetry(ctx, w, h, cx, cy, R, themeObj);
+          if (!vpState.staticBgCanvas || vpState.staticBgKey !== (w + 'x' + h + '_' + dpr + '_' + themeObj.id)) {
+            var offBg = vpState.staticBgCanvas || document.createElement('canvas');
+            offBg.width = Math.round(w * dpr);
+            offBg.height = Math.round(h * dpr);
+            var bCtx = offBg.getContext('2d');
+            if (bCtx) {
+              bCtx.save();
+              bCtx.scale(dpr, dpr);
+              var bgGrad = bCtx.createRadialGradient(cx, cy, R * 0.1, cx, cy, Math.max(w, h) * 0.95);
+              bgGrad.addColorStop(0, themeObj.bgGrad[0]);
+              bgGrad.addColorStop(1, themeObj.bgGrad[1]);
+              bCtx.fillStyle = bgGrad;
+              bCtx.fillRect(0, 0, w, h);
+              drawBathymetry(bCtx, w, h, cx, cy, R, themeObj);
+              bCtx.restore();
+            }
+            vpState.staticBgCanvas = offBg;
+            vpState.staticBgKey = w + 'x' + h + '_' + dpr + '_' + themeObj.id;
+          }
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(vpState.staticBgCanvas, 0, 0);
+          ctx.restore();
 
           if (vpState.orient === 'portrait') {
             drawMiniSonarCCW(ctx, w * 0.22, h * 0.14, R * 0.25, miniSweepAngle, themeObj);
@@ -8168,16 +8257,26 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
         </div>
       </div>
 
-      <!-- Компактный ряд переключения Темы и Режима стекла -->
+      <!-- П. 12: Компактный ряд переключения Темы и Режима стекла — только векторные SVG-иконки без обрезающихся надписей -->
       <div class="compact-menu-seg-stack">
         <div class="seg-bar" aria-label="Выбор темы">
-          <button type="button" class="seg-btn active" data-klev-menu-theme="dark">Тёмная</button>
-          <button type="button" class="seg-btn" data-klev-menu-theme="light">Светлая</button>
-          <button type="button" class="seg-btn" data-klev-menu-theme="contrast">OLED</button>
+          <button type="button" class="seg-btn active" data-klev-menu-theme="dark" title="Тёмная тема" aria-label="Тёмная тема" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 0;">
+            <svg class="k-svg" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="seg-btn" data-klev-menu-theme="light" title="Светлая тема" aria-label="Светлая тема" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 0;">
+            <svg class="k-svg" width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.9"/><path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2 12h2.2M19.8 12H22M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" class="seg-btn" data-klev-menu-theme="contrast" title="Контрастная тема OLED" aria-label="Контрастная тема OLED" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 0;">
+            <svg class="k-svg" width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.9"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17V3.5z" fill="currentColor"/></svg>
+          </button>
         </div>
         <div class="seg-bar" aria-label="Режим стекла">
-          <button type="button" class="seg-btn active" data-klev-menu-glass="1">Стекло</button>
-          <button type="button" class="seg-btn" data-klev-menu-glass="0">Обычный</button>
+          <button type="button" class="seg-btn active" data-klev-menu-glass="1" title="Режим Жидкое стекло" aria-label="Режим Жидкое стекло" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 0;">
+            <svg class="k-svg" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 14.5a3.5 3.5 0 0 0 3.5 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" class="seg-btn" data-klev-menu-glass="0" title="Обычный матовый режим" aria-label="Обычный матовый режим" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 0;">
+            <svg class="k-svg" width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.9"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="1.6"/></svg>
+          </button>
         </div>
       </div>
 
@@ -8191,6 +8290,6 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
       </div>
     </div>
   </div>
-  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r272"></script>
+  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r273"></script>
 </body>
 </html>

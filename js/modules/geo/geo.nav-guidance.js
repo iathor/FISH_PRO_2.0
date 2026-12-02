@@ -1,4 +1,4 @@
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r272';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r273';
 
 export const TRACK_START_PROXIMITY_METERS = 180;
 export const ROUTE_FINISH_ARRIVAL_METERS = 25;

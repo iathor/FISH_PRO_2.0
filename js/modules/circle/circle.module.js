@@ -9,7 +9,7 @@
  * - Выделенная вкладка « Чаты» на нижней панели навигации + отправка карточки улова прямо в чат.
  * - Закрытый режим Супер-Админа (только для Владельца + управляемая База Администраторов с синхронизацией).
  */
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r272';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r273';
 import {
   TEMP_GUEST_FISHER_ID_RE,
   PERM_FISHER_ID_RE,
@@ -19,13 +19,13 @@ import {
   isOwnerOrAdminProfile,
   buildAuthHeadersForProfile,
   sanitizePersistedSessionProfile
-} from '../../core/auth.session.js?v=2.9.2-r272';
+} from '../../core/auth.session.js?v=2.9.2-r273';
 import {
   isCircleItemMine as _ownershipIsCircleItemMine,
   isCircleItemHidden,
   canUserAccessCrewItem,
   filterCircleItemsByOwnership
-} from './circle.ownership.js?v=2.9.2-r272';
+} from './circle.ownership.js?v=2.9.2-r273';
 import {
   DB_GATEWAY_CATALOG,
   getCustomDbRelayBridgeUrl,
@@ -40,23 +40,23 @@ import {
   pullRelayPackets,
   runAdminGatewayDatabaseDiagnostics,
   syncNearbyCirclePointsFromServer
-} from './circle.api.js?v=2.9.2-r272';
+} from './circle.api.js?v=2.9.2-r273';
 import {
   formatCleanPeerTitle,
   renderChatsSubView,
   renderFullScreenChatWindowHtml,
   mountFullScreenChatOverlayPortal,
   renderChatsSection as _renderChatsSectionImpl
-} from './circle.chat.js?v=2.9.2-r272';
-import { store } from '../../core/store.js?v=2.9.2-r272';
-import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r272';
-import { router } from '../../core/router.js?v=2.9.2-r272';
-import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r272';
-import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r272';
-import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r272';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r272';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r272';
-import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r272';
+} from './circle.chat.js?v=2.9.2-r273';
+import { store } from '../../core/store.js?v=2.9.2-r273';
+import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r273';
+import { router } from '../../core/router.js?v=2.9.2-r273';
+import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r273';
+import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r273';
+import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r273';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r273';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r273';
+import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r273';
 import {
   RELAY_WORKER_URL,
   buildShareUrls,
@@ -69,7 +69,7 @@ import {
   syncToTelegramCloud,
   readFromTelegramCloud,
   triggerHaptic
-} from '../../core/telegram.js?v=2.9.2-r272';
+} from '../../core/telegram.js?v=2.9.2-r273';
 import {
   OWNER_BOUND_LOGIN,
   OWNER_BOUND_PIN_HASH,
@@ -87,9 +87,9 @@ import {
   getServerAdminSessionToken,
   setServerAdminSessionToken,
   setAdminAuthRequired
-} from '../admin/admin.auth.js?v=2.9.2-r272';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r272';
-import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r272';
+} from '../admin/admin.auth.js?v=2.9.2-r273';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r273';
+import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r273';
 export const CREW_TTL_MS = 72 * 60 * 60 * 1000;
 
 // ── Механизмы модерации UGC по п. 3.5 Правил RuStore, двусторонняя блокировка в ЛС, Экипаж и санкции ──
@@ -2573,7 +2573,7 @@ export function renderSettingsZoneTabsHtml(activeZone = 'auth') {
     }
   ];
   return `
-    <div class="settings-zone-grid-tabs" role="tablist" aria-label="Зоны настроек" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px;align-items:stretch;">
+    <div class="settings-zone-grid-tabs" role="tablist" aria-label="Зоны настроек" style="position:sticky;top:0;z-index:45;background:var(--panel);padding:4px 0 10px;margin-bottom:8px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:stretch;">
       ${zones.map(z => {
         const isAct = effZone === z.id;
         return `
@@ -2588,7 +2588,23 @@ export function renderSettingsZoneTabsHtml(activeZone = 'auth') {
 }
 export function bindSettingsZoneTabs(bodyEl) {
   if (!bodyEl) return;
-  bodyEl.querySelectorAll('[data-switch-settings-zone]').forEach(btn => {
+  const modalBox = typeof bodyEl.closest === 'function' ? bodyEl.closest('.modal-box') : null;
+  if (modalBox) {
+    const pinnedSlot = modalBox.querySelector('#modalPinnedTopTabs');
+    const inBodyTabs = bodyEl.querySelector('.settings-zone-grid-tabs');
+    if (pinnedSlot && inBodyTabs) {
+      inBodyTabs.style.position = 'static';
+      inBodyTabs.style.marginBottom = '0';
+      inBodyTabs.style.padding = '0 0 8px 0';
+      pinnedSlot.innerHTML = '';
+      pinnedSlot.appendChild(inBodyTabs);
+      pinnedSlot.style.display = 'block';
+    }
+  }
+  const scopeRoot = modalBox || bodyEl;
+  scopeRoot.querySelectorAll('[data-switch-settings-zone]').forEach(btn => {
+    if (btn.__klevZoneTabBound) return;
+    btn.__klevZoneTabBound = true;
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const targetZone = btn.getAttribute('data-switch-settings-zone');
@@ -4645,6 +4661,7 @@ export function openAddThematicMapPointModal(initialCat = 'slip', explicitCoords
   const normalizedInitCat = (initialCat === 'hole' || initialCat === 'spot') ? 'bite' : (initialCat === 'hazard' ? 'danger' : (initialCat || 'slip'));
   let chosenCat = SPOT_CATEGORIES[normalizedInitCat] ? normalizedInitCat : 'slip';
   let chosenScope = ident.isRegistered ? 'shared' : 'private';
+  let spotPhotoDataUrl = '';
 
   const getCategoryFieldsConfig = (catId) => {
     switch (catId) {
@@ -4825,6 +4842,20 @@ export function openAddThematicMapPointModal(initialCat = 'slip', explicitCoords
         ${renderDynamicStep2Fields(chosenCat)}
       </div>
       <div>
+        <label style="display:block;font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:5px;">ФОТО ТОЧКИ / ОРИЕНТИРА (НЕОБЯЗАТЕЛЬНО):</label>
+        <input type="file" id="thematicSpotPhotoInp" accept="image/*" style="display:none;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <label for="thematicSpotPhotoInp" class="btn btn-sm btn-accent klev-custom-file-btn" style="min-height:42px;padding:8px 14px;border-radius:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:800;margin:0;flex:1;">
+            <svg class="k-ico" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" stroke="currentColor" stroke-width="1.8"/></svg>
+            <span id="thematicSpotPhotoBtnLbl">Прикрепить фото точки</span>
+          </label>
+          <div id="thematicSpotPhotoPreviewWrap" style="display:none;align-items:center;gap:8px;padding:4px 8px;border-radius:12px;background:var(--card);border:1px solid var(--accent);">
+            <img id="thematicSpotPhotoThumb" src="" alt="Фото точки" style="width:42px;height:42px;object-fit:cover;border-radius:10px;border:1px solid var(--border);">
+            <button type="button" class="btn btn-sm" id="thematicSpotPhotoClearBtn" style="min-height:32px;padding:2px 8px;font-size:11.5px;color:var(--bad);">Убрать</button>
+          </div>
+        </div>
+      </div>
+      <div>
         <label style="display:block;font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:5px;">3. РЕЖИМ ДОСТУПА К ТОЧКЕ:</label>
         <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
           <button type="button" class="btn btn-sm ${chosenScope === 'private' ? 'btn-good' : ''}" data-pick-tscope="private" style="min-height:42px;flex-direction:column;gap:2px;width:100%;">
@@ -4843,6 +4874,60 @@ export function openAddThematicMapPointModal(initialCat = 'slip', explicitCoords
     </div>
   `;
   openModal('Добавить точку на карту', html, (bodyEl) => {
+    const spotPhotoInp = bodyEl.querySelector('#thematicSpotPhotoInp');
+    const spotPhotoWrap = bodyEl.querySelector('#thematicSpotPhotoPreviewWrap');
+    const spotPhotoThumb = bodyEl.querySelector('#thematicSpotPhotoThumb');
+    const spotPhotoLbl = bodyEl.querySelector('#thematicSpotPhotoBtnLbl');
+    const spotPhotoClear = bodyEl.querySelector('#thematicSpotPhotoClearBtn');
+    if (spotPhotoInp) {
+      spotPhotoInp.addEventListener('change', (ev) => {
+        const file = ev.target?.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (loadEv) => {
+          const rawUrl = String(loadEv.target?.result || '');
+          if (!rawUrl) return;
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const maxSide = 420;
+              let w = img.naturalWidth || img.width || 320;
+              let h = img.naturalHeight || img.height || 240;
+              if (w > maxSide || h > maxSide) {
+                if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+                else { w = Math.round((w * maxSide) / h); h = maxSide; }
+              }
+              const cnv = document.createElement('canvas');
+              cnv.width = Math.max(1, w);
+              cnv.height = Math.max(1, h);
+              const ctx = cnv.getContext('2d');
+              if (ctx) {
+                ctx.drawImage(img, 0, 0, cnv.width, cnv.height);
+                spotPhotoDataUrl = cnv.toDataURL('image/jpeg', 0.72);
+              } else {
+                spotPhotoDataUrl = rawUrl;
+              }
+            } catch (_e) {
+              spotPhotoDataUrl = rawUrl;
+            }
+            if (spotPhotoThumb) spotPhotoThumb.src = spotPhotoDataUrl;
+            if (spotPhotoWrap) spotPhotoWrap.style.display = 'inline-flex';
+            if (spotPhotoLbl) spotPhotoLbl.textContent = 'Заменить фото точки';
+          };
+          img.src = rawUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    if (spotPhotoClear) {
+      spotPhotoClear.addEventListener('click', () => {
+        spotPhotoDataUrl = '';
+        if (spotPhotoInp) spotPhotoInp.value = '';
+        if (spotPhotoThumb) spotPhotoThumb.src = '';
+        if (spotPhotoWrap) spotPhotoWrap.style.display = 'none';
+        if (spotPhotoLbl) spotPhotoLbl.textContent = 'Прикрепить фото точки';
+      });
+    }
     bodyEl.querySelectorAll('[data-pick-tcat]').forEach(btn => {
       btn.addEventListener('click', () => {
         const prevTitle = (bodyEl.querySelector('#thematicSpotTitleInp')?.value || '').trim();
@@ -4905,6 +4990,7 @@ export function openAddThematicMapPointModal(initialCat = 'slip', explicitCoords
         did: storage.getDeviceId ? storage.getDeviceId() : 'dev_local',
         visibility: chosenScope,
         showOnMainMap: true,
+        photoDataUrl: spotPhotoDataUrl || '',
         createdAt: now
       };
       if (chosenScope === 'shared') {
@@ -4943,6 +5029,7 @@ export function openAddThematicMapPointModal(initialCat = 'slip', explicitCoords
           did: ident.deviceId,
           ca: now,
           ea: now + CREW_TTL_MS,
+          photoDataUrl: spotPhotoDataUrl || '',
           nt: metaSummary
         };
         const existing = purgeExpiredCircleItems(store.getState().circleItems || []);
@@ -6178,6 +6265,7 @@ function renderCompactCircleRow(item, s, ident, now) {
   return `
     <div class="circle-compact-row" style="background:${rowBg};border:1px solid ${rowBorderColor};border-radius:var(--r-sm);padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;cursor:pointer;" data-toggle-compact-row="${escapeHtml(item.id)}">
+        ${item.photoDataUrl ? `<img src="${escapeHtml(item.photoDataUrl)}" alt="Фото точки" style="width:40px;height:40px;object-fit:cover;border-radius:10px;border:1px solid var(--accent);flex-shrink:0;">` : ''}
         ${catBadge}
         ${ownerPill}
         <span style="font-weight:800;font-size:var(--fs-xs);color:var(--text);">${titleText}</span>
@@ -6277,7 +6365,7 @@ export function renderCircleChatsHubBar(activeMode = 'radar') {
         <span>Назад</span>
       </button>
       <span style="font-size:15px;font-weight:800;">Круг (±5 км) и Чаты</span>
-      <span class="code-tag">E2E • D1</span>
+      <span aria-hidden="true" style="width:1px;"></span>
     </div>
     <div class="circle-chats-hub-bar" role="tablist" aria-label="Единый центр связи: Чаты, Круг и Точки">
       <button type="button" class="btn circle-chats-hub-btn ${activeMode === 'chats' ? 'btn-accent' : ''}" data-hub-switch="chats" role="tab" aria-selected="${activeMode === 'chats' ? 'true' : 'false'}">
@@ -6426,14 +6514,17 @@ export function render(container) {
                 const isSavedExpanded = expandedCompactIds.has(savedExpandKey);
                 return `
                 <div class="card circle-compact-row" style="padding:10px 12px;background:var(--card);border:1px solid ${isSavedExpanded ? 'var(--accent)' : 'var(--border)'};display:flex;flex-direction:column;gap:8px;">
-                  <div style="min-width:0;width:100%;cursor:pointer;" data-toggle-compact-row="${escapeHtml(savedExpandKey)}">
-                    <div style="font-weight:800;font-size:13px;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                      ${spCatObj.icon}
-                      <span>${escapeHtml(sp.name || "Точка на воде")}</span>
-                      <span class="pill pill-good" style="font-size:11px;padding:1px 6px;">Личная</span>
-                    </div>
-                    <div style="font-size:11px;color:var(--muted);margin-top:4px;">
-                      ${escapeHtml(cleanMeta)}${spCatKey === 'slip' && sp.clipMeters ? ` • Клипса ${sp.clipMeters} м` : ""} • ${Number(sp.lat || 0).toFixed(4)}°N, ${Number(sp.lon || 0).toFixed(4)}°E
+                  <div style="min-width:0;width:100%;cursor:pointer;display:flex;align-items:center;gap:10px;" data-toggle-compact-row="${escapeHtml(savedExpandKey)}">
+                    ${sp.photoDataUrl ? `<img src="${escapeHtml(sp.photoDataUrl)}" alt="Фото точки" style="width:44px;height:44px;object-fit:cover;border-radius:10px;border:1px solid var(--accent);flex-shrink:0;">` : ''}
+                    <div style="min-width:0;flex:1;">
+                      <div style="font-weight:800;font-size:13px;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        ${spCatObj.icon}
+                        <span>${escapeHtml(sp.name || "Точка на воде")}</span>
+                        <span class="pill pill-good" style="font-size:11px;padding:1px 6px;">Личная</span>
+                      </div>
+                      <div style="font-size:11px;color:var(--muted);margin-top:4px;">
+                        ${escapeHtml(cleanMeta)}${spCatKey === 'slip' && sp.clipMeters ? ` • Клипса ${sp.clipMeters} м` : ""} • ${Number(sp.lat || 0).toFixed(4)}°N, ${Number(sp.lon || 0).toFixed(4)}°E
+                      </div>
                     </div>
                   </div>
                   ${isSavedExpanded ? `
@@ -6478,31 +6569,6 @@ export function render(container) {
           ` : filteredList.map(item => renderCompactCircleRow(item, s, ident, now)).join("")}
         </div>
       ` : `
-        <!-- 1. Шапка статуса профиля с симметричной сеткой кнопок 2×2 -->
-        <div style="display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:${ident.isOwner ? 'rgba(16,185,129,0.10)' : (ident.isRegistered ? 'var(--accent-soft-bg)' : 'rgba(245,158,11,0.10)')};border:1.5px solid ${ident.isOwner ? 'var(--good)' : (ident.isRegistered ? 'var(--accent)' : 'var(--warn)')};border-radius:var(--r-sm);margin-bottom:12px;">
-          <div>
-            <div style="font-weight:800;font-size:var(--fs-xs);color:var(--text);">
-              ${ident.isOwner
-                ? `Супер-Админ Владелец (${escapeHtml(ident.login)})`
-                : (ident.isRegistered
-                    ? `Профиль активен: «${escapeHtml(ident.login || ident.callsign)}»`
-                    : `Гостевой режим (только просмотр)`)}
-            </div>
-
-          </div>
-          <div class="circle-profile-actions-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;">
-            ${ident.isOwner ? `
-              <button type="button" class="btn btn-sm btn-good" id="circleGoAdminTabBtn" style="min-height:34px;font-weight:800;white-space:nowrap;">Статистика и БД</button>
-            ` : ''}
-            ${!ident.isRegistered ? `
-              <button type="button" class="btn btn-sm btn-accent" id="circleAuthModalBtn" style="min-height:34px;font-weight:800;white-space:nowrap;">Вход / Профиль</button>
-            ` : `
-              <button type="button" class="btn btn-sm" id="circleAuthModalBtn" style="min-height:34px;white-space:nowrap;">Мой профиль</button>
-            `}
-            <button type="button" class="btn btn-sm" id="circleImportPackBtn" style="min-height:34px;white-space:nowrap;" title="Ввести 4-значный ключ закрытого Экипажа KP-XXXX">Ключ KP-XXXX</button>
-            <button type="button" class="btn btn-sm" id="circleRefreshRadarBtn" style="min-height:34px;white-space:nowrap;" title="Синхронизировать точки с сервером">Обновить радар</button>
-          </div>
-        </div>
         <!-- 2. Две главные карточки Круга и Экипажа (Точки слипов/коряг вынесены в 3-ю вкладку «Слипы») -->
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:12px;">
           <button type="button" class="card" data-quick-share="circle" style="text-align:left;cursor:pointer;padding:10px 12px;background:var(--card);border:1.5px solid var(--good);display:flex;flex-direction:column;gap:4px;">

@@ -1,4 +1,4 @@
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r272';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r273';
 
 export const WGS84_ECCENTRICITY = 0.08181919084262149;
 export const MAX_OFFLINE_PACK_TILE_COORDS = 16000;

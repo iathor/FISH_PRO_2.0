@@ -5,19 +5,19 @@
  * выделенная вкладка « Чаты» с отправкой улова, автопривязка и автокопирование ID рыбака FP-XXXXX,
  * закрытый Супер-Админ + управляемая База Администраторов) (Ревизия 2.1.1)
  */
-import { DEFAULT_STATE, getCompatibleMethods, getSeasonalBaitsForContext } from './config.js?v=2.9.2-r272';
-import { storage } from './storage.js?v=2.9.2-r272';
-import { detectBasinByCoords, BASIN_CONFIGS, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../data/basins.js?v=2.9.2-r272';
-import { findNearestRussianSettlement } from '../data/russia-waters.js?v=2.9.2-r272';
-import { FISH_DB } from '../data/species.js?v=2.9.2-r272';
+import { DEFAULT_STATE, getCompatibleMethods, getSeasonalBaitsForContext } from './config.js?v=2.9.2-r273';
+import { storage } from './storage.js?v=2.9.2-r273';
+import { detectBasinByCoords, BASIN_CONFIGS, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../data/basins.js?v=2.9.2-r273';
+import { findNearestRussianSettlement } from '../data/russia-waters.js?v=2.9.2-r273';
+import { FISH_DB } from '../data/species.js?v=2.9.2-r273';
 import {
   sanitizePersistedSessionProfile,
   isOwnerOrAdminProfile
-} from './auth.session.js?v=2.9.2-r272';
+} from './auth.session.js?v=2.9.2-r273';
 import {
   validateStateContract,
   validateSpotContract
-} from './contracts.js?v=2.9.2-r272';
+} from './contracts.js?v=2.9.2-r273';
 function getActiveDaySeasonContext(state, overrideDays = null, overrideDayIdx = null, overrideIceState = null) {
   const rawDays = overrideDays ?? state?.weatherDays;
   const days = Array.isArray(rawDays) ? rawDays : [];

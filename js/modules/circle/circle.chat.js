@@ -2,19 +2,19 @@
  * @file circle.chat.js
  * @description Изолированная отрисовка каналов и сообщений чата (#klevFullScreenChatOverlay) с обязательным экранированием escapeHtml().
  */
-import { store } from '../../core/store.js?v=2.9.2-r272';
-import { storage } from '../../core/storage.js?v=2.9.2-r272';
-import { router } from '../../core/router.js?v=2.9.2-r272';
-import { escapeHtml } from '../../ui/components.js?v=2.9.2-r272';
-import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r272';
-import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r272';
+import { store } from '../../core/store.js?v=2.9.2-r273';
+import { storage } from '../../core/storage.js?v=2.9.2-r273';
+import { router } from '../../core/router.js?v=2.9.2-r273';
+import { escapeHtml } from '../../ui/components.js?v=2.9.2-r273';
+import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r273';
+import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r273';
 import {
   OWNER_BOUND_FISHER_ID,
   OWNER_SECONDARY_FISHER_ID,
   isAdminContourActive,
   isOwnerFisherId
-} from '../admin/admin.auth.js?v=2.9.2-r272';
-import { canUserAccessCrewItem } from './circle.ownership.js?v=2.9.2-r272';
+} from '../admin/admin.auth.js?v=2.9.2-r273';
+import { canUserAccessCrewItem } from './circle.ownership.js?v=2.9.2-r273';
 import {
   RUSSIA_REGIONS_DIRECTORY,
   CHAT_MSG_EDIT_MAX_AGE_MS,
@@ -38,7 +38,7 @@ import {
   getReportedUgcIds,
   getCrewKickedIdsForCrew,
   bindChatViewEvents
-} from './circle.module.js?v=2.9.2-r272';
+} from './circle.module.js?v=2.9.2-r273';
 
 /**
  * Форматирует безопасный заголовок собеседника с обязательным экранированием escapeHtml().
@@ -170,25 +170,6 @@ export function renderChatsSubView(s, ident, visibleCrews) {
   const adminDashboardCache = adminSnap?.adminDashboardCache;
   return `
     <div style="display:flex;flex-direction:column;gap:8px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--card);border:1px solid ${ident.isRegistered ? 'var(--border)' : 'var(--warn)'};border-radius:var(--r-sm);">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:var(--fs-xs);color:${ident.isRegistered ? 'var(--good)' : 'var(--warn)'};font-weight:800;">
-            ${ident.isRegistered ? `Профиль: ${escapeHtml(ident.callsign)}` : 'Гостевой режим (для отправки сообщений войдите в профиль)'}
-          </span>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm btn-accent" id="chatAddThematicSpotBtn" title="Добавить слип или точку на карту">
-            <svg class="k-svg" style="width:15px;height:15px;"><use href="#point-slip"></use></svg>
-            <span>Добавить слип</span>
-          </button>
-          <button type="button" class="btn btn-sm" data-hub-switch="spots" title="Открыть список слипов и точек">
-            <span>Слипы</span>
-          </button>
-          ${!ident.isRegistered
-            ? `<button type="button" class="btn btn-sm btn-accent" id="chatOpenAuthBtn">Войти / Регистрация</button>`
-            : `<button type="button" class="btn btn-sm btn-good" id="chatShareCatchTopBtn">Поделиться уловом</button>`}
-        </div>
-      </div>
       ${(() => {
         const curRegCode = resolveRussianRegionCode(s);
         getRegionNameByCode(curRegCode);
@@ -196,12 +177,7 @@ export function renderChatsSubView(s, ident, visibleCrews) {
         return `
       <div class="bento-card" style="padding:12px;border:1.5px solid var(--accent);display:flex;flex-direction:column;gap:8px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <div>
-            <div style="font-weight:900;font-size:13.5px;color:var(--text);">Общие региональные чаты рыбаков РФ</div>
-          </div>
-          <button type="button" class="btn btn-sm btn-good" data-open-regional-chat="REG-${escapeHtml(curRegCode)}" style="min-height:36px;font-weight:900;">
-            Чат моего региона (${escapeHtml(curRegCode)})
-          </button>
+          <div style="font-weight:900;font-size:13.5px;color:var(--text);">Региональные чаты</div>
         </div>
         <div style="display:grid;grid-template-columns:1fr;gap:8px;">
           <input type="search" id="regChatFilterInput" class="input" placeholder="Фильтр по коду или названию региона (напр. 89, ЯНАО, Астрахань, Карелия)..." style="min-height:36px;width:100%;">
@@ -270,9 +246,6 @@ export function renderChatsSubView(s, ident, visibleCrews) {
                   ${escapeHtml(ch.subtitle || 'Нажмите на заголовок, чтобы открыть окно чата')}
                 </div>
               </div>
-              <button type="button" class="btn btn-sm" data-del-chat-chan="${escapeHtml(ch.channelId)}" data-del-chat-title="${escapeHtml(plainTitle)}" title="Удалить чат" style="min-height:36px;padding:4px 10px;font-size:11.5px;color:var(--bad);border-color:rgba(239,68,68,0.4);flex-shrink:0;">
-                Удалить
-              </button>
             </div>
           `;
         }).join('')}

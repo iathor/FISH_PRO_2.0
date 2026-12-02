@@ -1,12 +1,12 @@
-import { APP_VERSION, APP_REVISION } from './core/config.js?v=2.9.2-r272';
-import { storage } from './core/storage.js?v=2.9.2-r272';
-import { svgIcon } from './ui/icons.js?v=2.9.2-r272';
-import { initReleaseUpdater, checkForReleaseUpdate } from './core/updater.js?v=2.9.2-r272';
-import { RU } from './i18n/ru.js?v=2.9.2-r272';
-import { events, KLEV_EVENTS, safeModuleRun } from './core/events.js?v=2.9.2-r272';
-import { store } from './core/store.js?v=2.9.2-r272';
-import { router } from './core/router.js?v=2.9.2-r272';
-import { installShortcut, initPwa } from './core/pwa.js?v=2.9.2-r272';
+import { APP_VERSION, APP_REVISION } from './core/config.js?v=2.9.2-r273';
+import { storage } from './core/storage.js?v=2.9.2-r273';
+import { svgIcon } from './ui/icons.js?v=2.9.2-r273';
+import { initReleaseUpdater, checkForReleaseUpdate } from './core/updater.js?v=2.9.2-r273';
+import { RU } from './i18n/ru.js?v=2.9.2-r273';
+import { events, KLEV_EVENTS, safeModuleRun } from './core/events.js?v=2.9.2-r273';
+import { store } from './core/store.js?v=2.9.2-r273';
+import { router } from './core/router.js?v=2.9.2-r273';
+import { installShortcut, initPwa } from './core/pwa.js?v=2.9.2-r273';
 import {
   initTelegramMiniApp,
   extractIncomingDeepLinkParams,
@@ -16,20 +16,20 @@ import {
   syncTelegramTheme,
   syncTelegramBackButton,
   getTelegramUser
-} from './core/telegram.js?v=2.9.2-r272';
-import { FISH_DB } from './data/species.js?v=2.9.2-r272';
-import { WATER_PROFILES } from './data/waters.js?v=2.9.2-r272';
-import { showToast, openModal, closeModal } from './ui/components.js?v=2.9.2-r272';
-import { weatherModule } from './modules/weather/weather.module.js?v=2.9.2-r272';
-import { geoModule } from './modules/geo/geo.module.js?v=2.9.2-r272';
-import { fishModule } from './modules/fish/fish.module.js?v=2.9.2-r272';
-import { forecastModule } from './modules/forecast/forecast.module.js?v=2.9.2-r272';
-import { calendarModule } from './modules/calendar/calendar.module.js?v=2.9.2-r272';
-import { logModule } from './modules/log/log.module.js?v=2.9.2-r272';
-import { circleModule } from './modules/circle/circle.module.js?v=2.9.2-r272';
-import './shells/shell.desktop.js?v=2.9.2-r272';
-import './shells/shell.mobile.js?v=2.9.2-r272';
-import './shells/shell.ios-pwa.js?v=2.9.2-r272';
+} from './core/telegram.js?v=2.9.2-r273';
+import { FISH_DB } from './data/species.js?v=2.9.2-r273';
+import { WATER_PROFILES } from './data/waters.js?v=2.9.2-r273';
+import { showToast, openModal, closeModal } from './ui/components.js?v=2.9.2-r273';
+import { weatherModule } from './modules/weather/weather.module.js?v=2.9.2-r273';
+import { geoModule } from './modules/geo/geo.module.js?v=2.9.2-r273';
+import { fishModule } from './modules/fish/fish.module.js?v=2.9.2-r273';
+import { forecastModule } from './modules/forecast/forecast.module.js?v=2.9.2-r273';
+import { calendarModule } from './modules/calendar/calendar.module.js?v=2.9.2-r273';
+import { logModule } from './modules/log/log.module.js?v=2.9.2-r273';
+import { circleModule } from './modules/circle/circle.module.js?v=2.9.2-r273';
+import './shells/shell.desktop.js?v=2.9.2-r273';
+import './shells/shell.mobile.js?v=2.9.2-r273';
+import './shells/shell.ios-pwa.js?v=2.9.2-r273';
 if (typeof window !== 'undefined') {
   window.__KLEV_BOOTSTRAPPED__ = true;
   window.__KLEV_STORE__ = store;
@@ -460,7 +460,7 @@ function updateHeaderUI() {
   if (seasonMain && seasonSub) {
     if (!_adminModLoaded && (typeof window === 'undefined' || window.__KLEV_BUILD_TARGET__ !== 'user')) {
       _adminModLoaded = true;
-      import(/* webpackMode: "eager" */ './modules/admin/admin.module.js?v=2.9.2-r272')
+      import(/* webpackMode: "eager" */ './modules/admin/admin.module.js?v=2.9.2-r273')
         .then((m) => {
           if (typeof window !== 'undefined' && window.__KLEV_ADMIN_CONTOUR__ === true && m && typeof m.renderAdminSection === 'function') {
             const admSec = document.getElementById('secAdmin');
@@ -1144,13 +1144,18 @@ function bootstrapApp() {
   safeInit('router', () => { router.init(); window.__KLEV_NAVIGATE_SECTION__ = (r) => router.navigate(r); });
   safeInit('pwa', () => initPwa());
   safeInit('shellEvents', () => bindGlobalShellEvents());
+  // Неблокирующая инициализация: сначала активный экран прогноза и метеоядро, остальные модули — в микротасках без фриза радара
   safeInit('weather', () => weatherModule.init(document.getElementById('secWeather')));
-  safeInit('geo', () => geoModule.init(document.getElementById('secGeo')));
-  safeInit('fish', () => fishModule.init(document.getElementById('secFish')));
   safeInit('forecast', () => forecastModule.init(document.getElementById('secForecast')));
-  safeInit('circle', () => circleModule.init(document.getElementById('secCircle'), document.getElementById('secChats'), document.getElementById('secAdmin')));
-  safeInit('calendar', () => calendarModule.init(document.getElementById('secCalendar')));
-  safeInit('log', () => logModule.init(document.getElementById('secLog')));
+  setTimeout(() => {
+    safeInit('fish', () => fishModule.init(document.getElementById('secFish')));
+    safeInit('geo', () => geoModule.init(document.getElementById('secGeo')));
+  }, 0);
+  setTimeout(() => {
+    safeInit('circle', () => circleModule.init(document.getElementById('secCircle'), document.getElementById('secChats'), document.getElementById('secAdmin')));
+    safeInit('calendar', () => calendarModule.init(document.getElementById('secCalendar')));
+    safeInit('log', () => logModule.init(document.getElementById('secLog')));
+  }, 16);
   try {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     document.documentElement.scrollTop = 0;

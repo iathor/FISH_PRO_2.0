@@ -99,26 +99,26 @@ function downloadPhotoCrossPlatform(filename, dataUrl) {
   }
 }
 
-import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r272';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r272';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r272';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r272';
-import { events } from '../../core/events.js?v=2.9.2-r272';
-import { router } from '../../core/router.js?v=2.9.2-r272';
-import { storage } from '../../core/storage.js?v=2.9.2-r272';
-import { store } from '../../core/store.js?v=2.9.2-r272';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r272';
-import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r272';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r272';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r272';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r272';
-import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r272';
-import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r272';
+import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r273';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r273';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r273';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r273';
+import { events } from '../../core/events.js?v=2.9.2-r273';
+import { router } from '../../core/router.js?v=2.9.2-r273';
+import { storage } from '../../core/storage.js?v=2.9.2-r273';
+import { store } from '../../core/store.js?v=2.9.2-r273';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r273';
+import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r273';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r273';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r273';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r273';
+import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r273';
+import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r273';
 const escHtml = escapeHtml;
 let activeLogTab = 'active'; // 'active' | 'trash'
-import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r272';
-import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r272';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r272';
+import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r273';
+import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r273';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r273';
 
 const expandedEntryIds = new Set();
 const filterState = {
@@ -829,8 +829,8 @@ export function openCatchWizard(prefill = {}) {
         <div>
           <label for="cwWaterSelect" style="display:block;font-weight:700;font-size:var(--fs-xs);color:var(--muted);">ШАГ 4. БЛИЖАЙШИЙ ВОДОЁМ И ТОЧНОЕ НАЗВАНИЕ</label>
           <select id="cwWaterSelect" style="margin-top:3px;width:100%;">
-            ${(s.nearbyWaters || []).map(w => `<option value="${escHtml(w.name || w.label)}" ${s.selectedWaterName === w.name ? 'selected' : ''}>${escHtml(String(w.label || '').replace(/<[^>]+>/g, '').trim())}</option>`).join('')}
-            ${availWaters.map(w => `<option value="${escHtml(w.shortName)}">${escHtml(String(w.name || '').replace(/<[^>]+>/g, '').trim())}</option>`).join('')}
+            ${(s.nearbyWaters || []).map(w => `<option value="${escHtml(w.name || w.label)}" ${s.selectedWaterName === w.name ? 'selected' : ''}>${escHtml(String(w.label || '').replace(/<[^>]+>/g, '').replace(/\s*\[[^\]]*\]/g, '').trim())}</option>`).join('')}
+            ${availWaters.map(w => `<option value="${escHtml(w.shortName)}">${escHtml(String(w.shortName || w.name || '').replace(/<[^>]+>/g, '').replace(/\s*\[[^\]]*\]/g, '').trim())}</option>`).join('')}
           </select>
           <input type="text" id="cwWaterName" class="input" value="${escapeHtml(initialWaterName)}" placeholder="Точное название реки, озера или протоки..." style="margin-top:6px;width:100%;">
         </div>
@@ -863,8 +863,12 @@ export function openCatchWizard(prefill = {}) {
       </div>
 
       <div id="cwPhotoSection" style="display:${(typeof document !== 'undefined' && (document.documentElement.getAttribute('data-tg-miniapp') === '1' || document.documentElement.getAttribute('data-tg-webapp') === '1')) ? 'none' : 'block'};">
-        <label for="cwPhoto" style="display:block;font-weight:700;font-size:var(--fs-xs);color:var(--muted);">ФОТОГРАФИЯ УЛОВА (АВТО-РАСПОЗНАВАНИЕ ВИДА И ВЕСА ИИ)</label>
-        <input type="file" id="cwPhoto" accept="image/*" class="input" style="margin-top:3px;padding:5px;width:100%;">
+        <div style="font-weight:700;font-size:var(--fs-xs);color:var(--muted);margin-bottom:4px;">ФОТОГРАФИЯ УЛОВА (АВТО-РАСПОЗНАВАНИЕ ВИДА И ВЕСА ИИ)</div>
+        <input type="file" id="cwPhoto" accept="image/*" style="display:none;">
+        <label for="cwPhoto" id="cwPhotoCustomPickerBtn" class="btn btn-accent klev-custom-file-btn" style="width:100%;min-height:44px;padding:8px 14px;border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;margin:0;">
+          <svg class="k-ico" width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span id="cwPhotoCustomPickerLbl">${photoDataUrl ? 'Заменить фотографию улова' : 'Выбрать или сделать фото улова'}</span>
+        </label>
         <div id="cwPhotoPreviewRow" style="margin-top:6px;display:${photoDataUrl ? 'flex' : 'none'};align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--card);border:1px solid var(--border);border-radius:8px;">
           <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
             <img id="cwPhotoThumbImg" src="${photoDataUrl || ''}" alt="Превью" style="width:48px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--border);flex-shrink:0;cursor:pointer;">
@@ -1080,6 +1084,8 @@ export function openCatchWizard(prefill = {}) {
             prevThumb.src = photoDataUrl;
             prevRow.style.display = 'flex';
           }
+          const customPickerLbl = bodyEl.querySelector('#cwPhotoCustomPickerLbl');
+          if (customPickerLbl) customPickerLbl.textContent = 'Заменить фотографию улова';
           showToast('Фото прикреплено (EXIF скрыт). Выполняется ИИ-проверка вида...', 'good');
           try {
             const aiRes = await analyzeFishPhotoHybrid(photoDataUrl, false);

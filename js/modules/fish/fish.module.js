@@ -1,16 +1,16 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r272';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r272';
-import { events } from '../../core/events.js?v=2.9.2-r272';
-import { store } from '../../core/store.js?v=2.9.2-r272';
-import { router } from '../../core/router.js?v=2.9.2-r272';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r272';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r272';
-import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r272';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r272';
-import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r272';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r272';
-import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r272';
-import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r272';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r273';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r273';
+import { events } from '../../core/events.js?v=2.9.2-r273';
+import { store } from '../../core/store.js?v=2.9.2-r273';
+import { router } from '../../core/router.js?v=2.9.2-r273';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r273';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r273';
+import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r273';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r273';
+import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r273';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r273';
+import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r273';
+import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r273';
 import {
   openAuthAndBackupModal,
   openNotificationsModal,
@@ -22,11 +22,11 @@ import {
   syncCurrentProfileToCloudIfLoggedIn,
   renderSettingsZoneTabsHtml,
   bindSettingsZoneTabs
-} from '../circle/circle.module.js?v=2.9.2-r272';
-import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r272';
-import { checkForReleaseUpdate, isAndroidWebsiteVisitor, isRuStoreBuild, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r272';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r272';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r272';
+} from '../circle/circle.module.js?v=2.9.2-r273';
+import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r273';
+import { checkForReleaseUpdate, isAndroidWebsiteVisitor, isRuStoreBuild, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r273';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r273';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r273';
 /**
  * Региональные приоритетные виды для каждого бассейна РФ,
  * чтобы самые популярные и характерные для региона виды (например, Елец и Пелядь/Сырок в Новом Уренгое)
@@ -518,21 +518,6 @@ export function openAppParamsModal(onBackToHub = null) {
                   : 'Рыбак: почасовой прогноз, карта, атлас 115 рыб, Круг и журнал.')}
           </div>
         </div>
-        <div class="card" style="background:var(--card);padding:12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
-          <div style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">ТЕМА ОФОРМЛЕНИЯ ЭКРАНА</div>
-          <div id="onbThemeContainer" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;">
-            <button type="button" class="btn btn-sm ${curTheme === 'auto' ? 'btn-accent' : ''}" data-onb-theme="auto" style="min-height:44px;font-weight:800;">Авто</button>
-            <button type="button" class="btn btn-sm ${curTheme === 'dark' ? 'btn-accent' : ''}" data-onb-theme="dark" style="min-height:44px;font-weight:800;">Тёмная</button>
-            <button type="button" class="btn btn-sm ${curTheme === 'light' ? 'btn-accent' : ''}" data-onb-theme="light" style="min-height:44px;font-weight:800;">Светлая</button>
-            <button type="button" class="btn btn-sm ${curTheme === 'contrast' ? 'btn-accent' : ''}" data-onb-theme="contrast" style="min-height:44px;font-weight:800;">OLED (Контраст)</button>
-          </div>
-          <div style="padding-top:8px;border-top:1px dashed var(--border);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;">
-            <div style="font-weight:800;font-size:12px;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Эффект «Жидкое стекло»</div>
-            <button type="button" class="btn btn-sm ${s.liquidGlass !== false ? 'btn-good' : ''}" id="onbToggleLiquidGlassBtn" style="min-height:44px;min-width:88px;font-weight:800;">
-              ${s.liquidGlass !== false ? 'ВКЛ' : 'ВЫКЛ'}
-            </button>
-          </div>
-        </div>
         <!-- Компактный объединённый блок «Уведомления и Сигналы Круга» -->
         <div class="card" style="background:var(--card);padding:12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
           <div style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">УВЕДОМЛЕНИЯ И СИГНАЛЫ КРУГА</div>
@@ -970,7 +955,7 @@ export function openFishingPrefsModal(isEditMode = true, onBackToHub = null) {
                 <label for="onbSpecificWaterSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px;">Выбрать водоём из раскрывающегося списка (${nearW.length} в регионе):</label>
                 <select id="onbSpecificWaterSelect" class="input" style="width:100%;min-height:44px;font-weight:800;">
                   ${nearW.map((w, idx) => {
-                    const cleanLbl = String(w.label || w.name || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim();
+                    const cleanLbl = String(w.label || w.name || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').replace(/\s*\[[^\]]*\]/g, '').trim();
                     return `<option value="${w.wType}|${w.name}|${w.defDepth || 2.0}" ${idx === 0 ? 'selected' : ''}>${idx === 0 ? '' : ''}${cleanLbl}</option>`;
                   }).join('')}
                 </select>
@@ -1295,6 +1280,8 @@ export function openFishingPrefsModal(isEditMode = true, onBackToHub = null) {
  * Центральный хаб « Профиль и настройки» с разделением на 4 отдельные зоны ответственности
  */
 export function openProfileHubModal() {
+  openAuthAndBackupModal(null);
+  return;
   const s = store.getState();
   const ident = getCurrentFisherIdentity(s);
   const ownerMode = isOwnerAdmin(s);
@@ -1450,7 +1437,7 @@ export function openOnboardingModal(isEditMode = false, initialZone = '') {
     openOffGridCommModal('timer');
     return;
   }
-  openProfileHubModal();
+  openAuthAndBackupModal(null);
 }
 if (typeof window !== 'undefined') {
   window.__KLEV_OPEN_SETTINGS_ZONE__ = (zone) => {
