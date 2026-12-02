@@ -2,19 +2,19 @@
  * @file circle.chat.js
  * @description Изолированная отрисовка каналов и сообщений чата (#klevFullScreenChatOverlay) с обязательным экранированием escapeHtml().
  */
-import { store } from '../../core/store.js?v=2.9.2-r276';
-import { storage } from '../../core/storage.js?v=2.9.2-r276';
-import { router } from '../../core/router.js?v=2.9.2-r276';
-import { escapeHtml } from '../../ui/components.js?v=2.9.2-r276';
-import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r276';
-import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r276';
+import { store } from '../../core/store.js?v=2.9.2-r277';
+import { storage } from '../../core/storage.js?v=2.9.2-r277';
+import { router } from '../../core/router.js?v=2.9.2-r277';
+import { escapeHtml } from '../../ui/components.js?v=2.9.2-r277';
+import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r277';
+import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r277';
 import {
   OWNER_BOUND_FISHER_ID,
   OWNER_SECONDARY_FISHER_ID,
   isAdminContourActive,
   isOwnerFisherId
-} from '../admin/admin.auth.js?v=2.9.2-r276';
-import { canUserAccessCrewItem } from './circle.ownership.js?v=2.9.2-r276';
+} from '../admin/admin.auth.js?v=2.9.2-r277';
+import { canUserAccessCrewItem } from './circle.ownership.js?v=2.9.2-r277';
 import {
   RUSSIA_REGIONS_DIRECTORY,
   CHAT_MSG_EDIT_MAX_AGE_MS,
@@ -38,7 +38,7 @@ import {
   getReportedUgcIds,
   getCrewKickedIdsForCrew,
   bindChatViewEvents
-} from './circle.module.js?v=2.9.2-r276';
+} from './circle.module.js?v=2.9.2-r277';
 
 /**
  * Форматирует безопасный заголовок собеседника с обязательным экранированием escapeHtml().

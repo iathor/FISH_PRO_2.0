@@ -2,29 +2,29 @@
  * @file circle.api.js
  * @description Сетевое взаимодействие с Cloudflare Worker (workerFetch, E2E-шлюзы, /relay/pull с заголовками X-Auth-Token/X-Admin-Token и syncNearbyCirclePointsFromServer).
  */
-import { events, KLEV_EVENTS } from '../../core/events.js?v=2.9.2-r276';
-import { store } from '../../core/store.js?v=2.9.2-r276';
-import { buildAuthHeadersForProfile } from '../../core/auth.session.js?v=2.9.2-r276';
-import { storage, calcGeoDistanceKm } from '../../core/storage.js?v=2.9.2-r276';
-import { APP_VERSION, APP_REVISION, APP_BUILD_NUMBER } from '../../core/config.js?v=2.9.2-r276';
-import { showToast } from '../../ui/components.js?v=2.9.2-r276';
-import { RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r276';
+import { events, KLEV_EVENTS } from '../../core/events.js?v=2.9.2-r277';
+import { store } from '../../core/store.js?v=2.9.2-r277';
+import { buildAuthHeadersForProfile } from '../../core/auth.session.js?v=2.9.2-r277';
+import { storage, calcGeoDistanceKm } from '../../core/storage.js?v=2.9.2-r277';
+import { APP_VERSION, APP_REVISION, APP_BUILD_NUMBER } from '../../core/config.js?v=2.9.2-r277';
+import { showToast } from '../../ui/components.js?v=2.9.2-r277';
+import { RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r277';
 import {
   enqueueSyncTask,
   flushSyncQueue,
   registerSyncQueueExecutor,
   getSyncQueueState,
   bindAutoNetworkFlush
-} from '../../core/sync-queue.js?v=2.9.2-r276';
+} from '../../core/sync-queue.js?v=2.9.2-r277';
 import {
   isAdminContourActive,
   getActiveAdminToken,
   isOwnerAdmin,
   setAdminAuthRequired
-} from '../admin/admin.auth.js?v=2.9.2-r276';
+} from '../admin/admin.auth.js?v=2.9.2-r277';
 import {
   isCircleItemMine
-} from './circle.ownership.js?v=2.9.2-r276';
+} from './circle.ownership.js?v=2.9.2-r277';
 import {
   getCurrentFisherIdentity,
   normalizeCrewSecretKey,
@@ -44,7 +44,7 @@ import {
   patchAdminRuntimeSnapshot,
   getRelaySyncRuntimeRefs,
   persistRelaySyncState
-} from './circle.module.js?v=2.9.2-r276';
+} from './circle.module.js?v=2.9.2-r277';
 
 const PINNED_DB_GATEWAY_STORAGE_KEY = 'klev_pinned_db_gateway_kind_v2';
 const LAST_WORKING_DB_GATEWAY_SESSION_KEY = 'klev_last_working_db_gateway_v2';
