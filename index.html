@@ -71,7 +71,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob: https://klevpro.ru https://www.klevpro.ru https://xn--b1apdneg0j.xn--p1ai https://api.github.com https://klevprohbot.thorantony82.workers.dev https://*.workers.dev https://generativelanguage.googleapis.com https://text.pollinations.ai https://ia-thor.github.io https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://allorigins.hexlet.app https://*.hexlet.app https://corsproxy-seven.vercel.app https://every-origin.vercel.app https://*.vercel.app https://script.google.com https://script.googleusercontent.com https://*.yandexcloud.net https://maps.mail.ru https://overpass.kumi.systems https://overpass.private.coffee https://overpass-api.de https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co https://raw.githubusercontent.com https://github.com https://*.githubusercontent.com https://appassets.androidplatform.net;">
-    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-Uqy49LyezzTGxWb3eZq3eI6vjHaRsTHheQbNyZFCnQg=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-aLM3Yt4j1taDGWMVSOAB/XTI3/ssW0lvSuMYGbpZFDY='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
+    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-YketufuUfpfEzumchQNZUQ0M4U6AAXLn5tt8baBidvk=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-aLM3Yt4j1taDGWMVSOAB/XTI3/ssW0lvSuMYGbpZFDY=' 'sha256-e/7E61DVbp0qlWa5oXIAtEFE5WxV3dvxoZ52Xg1ryWU='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <meta name="mobile-web-app-capable" content="yes">
@@ -108,7 +108,7 @@
     "applicationCategory": "SportsApplication",
     "operatingSystem": "Android, iOS, Windows, Web",
     "inLanguage": "ru-RU",
-    "softwareVersion": "2.9.2-r271",
+    "softwareVersion": "2.9.2-r272",
     "contentRating": "12+",
     "image": "https://klevpro.ru/icon-512.png",
     "downloadUrl": "https://klevpro.ru/apk/klev-pro-v2.9.2.apk",
@@ -120,9 +120,9 @@
   }
   </script>
   <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__KLEV_ON_TG_SDK_LOAD__&&window.__KLEV_ON_TG_SDK_LOAD__()"></script>
-  <link rel="manifest" href="manifest.json?v=2.9.2-r271">
-  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.9.2-r271">
-  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r271">
+  <link rel="manifest" href="manifest.json?v=2.9.2-r272">
+  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.9.2-r272">
+  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r272">
   <script>
     window.__KLEV_ADMIN_CONTOUR__ = false;
     (function() {
@@ -176,7 +176,7 @@
             regs.forEach(function(r) { r.unregister(); });
           }).catch(function() {});
         }
-        var MIGRATION_KEY = 'klev_pro_migrated_v292_r271_clean';
+        var MIGRATION_KEY = 'klev_pro_migrated_v292_r272_clean';
         var needCleanMigration = localStorage.getItem(MIGRATION_KEY) !== '1';
         if (localStorage.getItem(MIGRATION_KEY) !== '1') {
           try { var prevRel = localStorage.getItem('klev_pro_release_v2.0'); if (prevRel) localStorage.setItem('klev_pro_pre_migration_release_v2', prevRel); } catch (e) {}
@@ -204,7 +204,7 @@
         if ((inApkNow || localStorage.getItem(MIGRATION_KEY) !== '1') && 'caches' in window) {
           caches.keys().then(function(keys) {
             return Promise.all(
-              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r271-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
+              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r272-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
             );
           }).then(function() {
             localStorage.setItem(MIGRATION_KEY, '1');
@@ -213,10 +213,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r271">
-  <link rel="stylesheet" href="css/base.css?v=2.9.2-r271">
-  <link rel="stylesheet" href="css/components.css?v=2.9.2-r271">
-  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r271">
+  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r272">
+  <link rel="stylesheet" href="css/base.css?v=2.9.2-r272">
+  <link rel="stylesheet" href="css/components.css?v=2.9.2-r272">
+  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r272">
   <style id="klevCoreBundledCss">
 :root,
 [data-theme="dark"] {
@@ -273,9 +273,13 @@
   --fs-lg: 19px;
   --touch-min: 44px;
 
-  --r-sm: 11px;
-  --r-md: 16px;
-  --r-pill: 10px;
+  --radius-sm: 14px;
+  --radius: 18px;
+  --radius-lg: 22px;
+  --r-sm: 14px;
+  --r-md: 18px;
+  --r-lg: 22px;
+  --r-pill: 999px;
 
   --shadow-card: 0 6px 20px 0 rgba(0, 0, 0, 0.40), 0 0 14px rgba(0, 229, 255, 0.05);
   --shadow-header: 0 4px 18px 0 rgba(0, 0, 0, 0.48);
@@ -444,16 +448,19 @@ html, body, .app-main, [data-route-section] {
   border: 1.5px solid var(--border);
   min-height: 42px;
   padding: 7px 10px;
-  border-radius: var(--r-sm);
+  border-radius: 14px;
   font-size: var(--fs-sm);
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.18;
   text-align: center;
   cursor: pointer;
   white-space: normal;
-  overflow-wrap: normal;
-  word-break: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
   max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: transform 0.12s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.15s ease, background-color 0.15s ease;
   text-decoration: none;
   user-select: none;
@@ -507,7 +514,7 @@ html[data-pwa-installed="1"] .btn-install-header {
   min-height: 36px;
   padding: 5px 11px;
   font-size: var(--fs-xs);
-  border-radius: 7px;
+  border-radius: 14px;
 }
 .btn-icon {
   width: 38px;
@@ -528,7 +535,7 @@ html[data-pwa-installed="1"] .btn-install-header {
   gap: 6px;
   min-height: 36px;
   padding: 6px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--card);
   border: 1px solid var(--border);
   font-size: var(--fs-xs);
@@ -954,12 +961,12 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   width: 12px;
   height: 36px;
   background: var(--input-bg);
-  border-radius: 6px;
+  border-radius: 14px;
   display: flex;
   align-items: flex-end;
   overflow: hidden;
 }
-.hour-bar { width: 100%; border-radius: 6px; }
+.hour-bar { width: 100%; border-radius: 14px; }
 
 .toast-container {
   position: fixed;
@@ -1019,7 +1026,7 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   height: 26px;
   min-width: 26px;
   min-height: 26px;
-  border-radius: 7px;
+  border-radius: 14px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
@@ -1133,7 +1140,7 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
 }
 
 
-/* Ревизия 2.9.2 r271: 3-зонная архитектура модальных окон (шапка сверху, скролл в центре, кнопки Закрыть строго внизу) */
+/* Ревизия 2.9.2 r272: 3-зонная архитектура модальных окон (шапка сверху, скролл в центре, кнопки Закрыть строго внизу) */
 .modal-box {
   display: flex !important;
   flex-direction: column !important;
@@ -1195,7 +1202,7 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   gap: 6px;
   min-height: 36px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--panel);
   border: 1.5px solid var(--border);
   color: var(--text);
@@ -2087,7 +2094,6 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
 }
 
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .quick-dock-tab-label,
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #navCircleChatsHubBtn,
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #bottomQuickSosBtn,
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .klev-nav-glider {
   display: none !important;
@@ -2096,15 +2102,54 @@ html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .klev
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav-inner {
   width: 100% !important;
   display: grid !important;
-  grid-template-columns: repeat(4, 1fr) !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   align-items: center !important;
   gap: 4px !important;
 }
 
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #navForecastMainBtn { order: 1; }
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-nav-tab="geo"] { order: 2; }
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-nav-tab="log"] { order: 3; }
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #bottomNavMenuTriggerBtn { order: 4; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #navForecastMainBtn,
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-tab="forecast"] { order: 1; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-nav-tab="geo"],
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-tab="geo"] { order: 2; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-nav-tab="log"],
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-tab="journal"] { order: 3; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #navCircleChatsHubBtn,
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .bottom-nav-chat-btn,
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-tab="circle"] { order: 4; position: relative; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #bottomNavMenuTriggerBtn,
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #btnMobileMenuToggle { order: 5; }
+
+@media (min-width: 360px) {
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav,
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav-inner {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .bottom-nav-chat-btn {
+    display: flex !important;
+  }
+  [data-compact-nav="circle"] {
+    display: none !important;
+  }
+  .menu-grid-5:has([data-compact-nav="circle"]) {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 359px) {
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav,
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav-inner {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .bottom-nav-chat-btn {
+    display: none !important;
+  }
+  [data-compact-nav="circle"] {
+    display: flex !important;
+  }
+  .menu-grid-5:has([data-compact-nav="circle"]) {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
 
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .nav-tab {
   background: transparent !important;
@@ -2197,7 +2242,7 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   padding: 2px 7px;
-  border-radius: 7px;
+  border-radius: 14px;
   background: var(--accent-soft-bg);
   color: var(--accent, #38BDF8);
   white-space: nowrap;
@@ -2225,7 +2270,7 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   justify-content: center;
   gap: 7px;
   padding: 7px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
@@ -2262,7 +2307,7 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   align-items: stretch;
   background: rgba(15, 23, 42, 0.42);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 3px;
   gap: 2px;
   width: 100%;
@@ -2282,7 +2327,7 @@ html[data-theme="light"] .seg-bar {
   font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   padding: 7px 4px;
-  border-radius: 8px;
+  border-radius: 14px;
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
   text-align: center;
@@ -2409,7 +2454,8 @@ span.klev-switch input {
 }
 
 /* 7. Компактное всплывающее Меню над нижним доком (всегда фиксировано во вьюпорте, z-index 4500) */
-.compact-menu-backdrop {
+.compact-menu-backdrop,
+#mobileCompactMenuModal {
   position: fixed !important;
   left: 0 !important;
   right: 0 !important;
@@ -2417,27 +2463,47 @@ span.klev-switch input {
   bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
   z-index: 4500 !important;
   background: rgba(4, 9, 18, 0.72);
-  display: none;
+  display: flex !important;
   align-items: flex-end;
   justify-content: center;
   padding: 10px 12px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), visibility 280ms ease;
 }
-.compact-menu-backdrop.open {
-  display: flex !important;
+.compact-menu-backdrop.open,
+.compact-menu-backdrop.is-open,
+#mobileCompactMenuModal.open,
+#mobileCompactMenuModal.is-open {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
 }
 .compact-menu-popover {
   width: 100%;
   max-width: 410px;
   padding: 13px 14px 14px;
-  border-radius: 24px;
+  border-radius: var(--radius-lg, 22px);
   background: var(--panel);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1.5px solid var(--accent);
-  box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.65), 0 0 22px var(--accent-glow);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 -10px 34px rgba(0, 0, 0, 0.65), 0 0 22px var(--accent-glow);
   display: flex;
   flex-direction: column;
   gap: 11px;
+  opacity: 0;
+  transform: translateY(22px) scale(0.96);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease;
+}
+.compact-menu-backdrop.open .compact-menu-popover,
+.compact-menu-backdrop.is-open .compact-menu-popover,
+.compact-menu-popover.is-open,
+#mobileCompactMenuModal.open .compact-menu-popover,
+#mobileCompactMenuModal.is-open .compact-menu-popover {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 .sheet-grabber {
   width: 38px;
@@ -3012,7 +3078,7 @@ body {
 .btn-theme-chip {
   width: 29px;
   height: 29px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1.5px solid rgba(148, 210, 255, 0.35);
   background: linear-gradient(180deg, rgba(38, 62, 92, 0.95) 0%, rgba(16, 30, 50, 0.98) 100%);
   box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.35), inset 0 -2px 3px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(0, 0, 0, 0.38);
@@ -3598,7 +3664,7 @@ body {
   left: 7px;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 3px 7px;
   font-size: var(--fs-2xs, 12px);
   font-weight: 800;
@@ -4288,7 +4354,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 2px 1px;
-  border-radius: 6px;
+  border-radius: 14px;
   background: rgba(15, 23, 42, 0.28);
   line-height: 1.15;
 }
@@ -4719,7 +4785,7 @@ html[data-mobile-guest="1"] .geo-full-only-inline {
   padding: 6px 8px;
   margin-bottom: 10px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 14px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
 }
 #fcStickySpeciesBar .bento-top-species-strip {
@@ -5469,7 +5535,7 @@ html:not([data-desktop-web="1"]) .klev-arc-glass .btn {
 .klev-skeleton,
 .klev-skeleton-line {
   height: 14px;
-  border-radius: 8px;
+  border-radius: 14px;
   background: linear-gradient(90deg, rgba(148, 163, 184, 0.12) 25%, rgba(56, 189, 248, 0.24) 50%, rgba(148, 163, 184, 0.12) 75%);
   background-size: 200% 100%;
   animation: klevSkeletonShimmer 1.4s ease-in-out infinite;
@@ -5580,7 +5646,7 @@ html[data-theme="light"] .weather-sticky-back-bar,
   border-bottom-color: var(--border) !important;
 }
 
-/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r271): Режим отладки сетки (.debug-grid) */
+/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r272): Режим отладки сетки (.debug-grid) */
 body.debug-grid::after,
 html.debug-grid::after {
   content: "";
@@ -5614,7 +5680,7 @@ html.debug-grid::after {
     .leaflet-control{position:relative;z-index:800;pointer-events:auto}
     .leaflet-top,.leaflet-bottom{position:absolute;z-index:800;pointer-events:none}
     .leaflet-top{top:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}
-    .leaflet-control-zoom{margin:10px;border-radius:8px;overflow:hidden;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.88);box-shadow:0 4px 12px rgba(0,0,0,0.45)}
+    .leaflet-control-zoom{margin:10px;border-radius:14px;overflow:hidden;border:1px solid rgba(148,163,184,0.35);background:rgba(15,23,42,0.88);box-shadow:0 4px 12px rgba(0,0,0,0.45)}
     .leaflet-control-zoom a{display:flex;align-items:center;justify-content:center;width:32px;height:32px;color:#f8fafc;text-decoration:none;font-weight:900;font-size:18px;border-bottom:1px solid rgba(148,163,184,0.22);cursor:pointer}
     .leaflet-control-zoom a:last-child{border-bottom:none}
     .leaflet-popup{position:absolute;text-align:center;margin-bottom:20px;z-index:700}
@@ -5690,7 +5756,6 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
 }
 
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .quick-dock-tab-label,
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #navCircleChatsHubBtn,
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #bottomQuickSosBtn,
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .klev-nav-glider {
   display: none !important;
@@ -5699,15 +5764,54 @@ html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .klev
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav-inner {
   width: 100% !important;
   display: grid !important;
-  grid-template-columns: repeat(4, 1fr) !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   align-items: center !important;
   gap: 4px !important;
 }
 
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #navForecastMainBtn { order: 1; }
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-nav-tab="geo"] { order: 2; }
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-nav-tab="log"] { order: 3; }
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #bottomNavMenuTriggerBtn { order: 4; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #navForecastMainBtn,
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-tab="forecast"] { order: 1; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-nav-tab="geo"],
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-tab="geo"] { order: 2; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-nav-tab="log"],
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-tab="journal"] { order: 3; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #navCircleChatsHubBtn,
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .bottom-nav-chat-btn,
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-tab="circle"] { order: 4; position: relative; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #bottomNavMenuTriggerBtn,
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #btnMobileMenuToggle { order: 5; }
+
+@media (min-width: 360px) {
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav,
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav-inner {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .bottom-nav-chat-btn {
+    display: flex !important;
+  }
+  [data-compact-nav="circle"] {
+    display: none !important;
+  }
+  .menu-grid-5:has([data-compact-nav="circle"]) {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 359px) {
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav,
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav-inner {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .bottom-nav-chat-btn {
+    display: none !important;
+  }
+  [data-compact-nav="circle"] {
+    display: flex !important;
+  }
+  .menu-grid-5:has([data-compact-nav="circle"]) {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
 
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .nav-tab {
   background: transparent !important;
@@ -5800,7 +5904,7 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   padding: 2px 7px;
-  border-radius: 7px;
+  border-radius: 14px;
   background: rgba(56, 189, 248, 0.14);
   color: var(--accent, #38BDF8);
   white-space: nowrap;
@@ -5828,7 +5932,7 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   justify-content: center;
   gap: 7px;
   padding: 7px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
@@ -5849,7 +5953,7 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   align-items: stretch;
   background: rgba(15, 23, 42, 0.42);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 3px;
   gap: 3px;
 }
@@ -5867,7 +5971,7 @@ html[data-theme="light"] .seg-bar {
   font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   padding: 7px 4px;
-  border-radius: 8px;
+  border-radius: 14px;
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
   text-align: center;
@@ -5991,35 +6095,56 @@ span.klev-switch input {
 }
 
 /* 7. Компактное всплывающее Меню над нижним доком (всегда фиксировано во вьюпорте, z-index 4500) */
-.compact-menu-backdrop {
+.compact-menu-backdrop,
+#mobileCompactMenuModal {
   position: fixed !important;
   left: 0 !important;
   right: 0 !important;
   top: 0 !important;
   bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
   z-index: 4500 !important;
-  background: rgba(4, 9, 18, 0.48);
-  display: none;
+  background: rgba(4, 9, 18, 0.72);
+  display: flex !important;
   align-items: flex-end;
   justify-content: center;
   padding: 10px 12px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), visibility 280ms ease;
 }
-.compact-menu-backdrop.open {
-  display: flex !important;
+.compact-menu-backdrop.open,
+.compact-menu-backdrop.is-open,
+#mobileCompactMenuModal.open,
+#mobileCompactMenuModal.is-open {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
 }
 .compact-menu-popover {
   width: 100%;
   max-width: 410px;
   padding: 13px 14px 14px;
-  border-radius: 24px;
-  background: var(--bg);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1.5px solid var(--accent);
-  box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.55), 0 0 22px rgba(56, 189, 248, 0.22);
+  border-radius: var(--radius-lg, 22px);
+  background: var(--panel);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 -10px 34px rgba(0, 0, 0, 0.65), 0 0 22px var(--accent-glow);
   display: flex;
   flex-direction: column;
   gap: 11px;
+  opacity: 0;
+  transform: translateY(22px) scale(0.96);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease;
+}
+.compact-menu-backdrop.open .compact-menu-popover,
+.compact-menu-backdrop.is-open .compact-menu-popover,
+.compact-menu-popover.is-open,
+#mobileCompactMenuModal.open .compact-menu-popover,
+#mobileCompactMenuModal.is-open .compact-menu-popover {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 .sheet-grabber {
   width: 38px;
@@ -6172,26 +6297,49 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
   -webkit-overflow-scrolling: touch;
 }
 
-/* Пункт 7: Адаптивное правило для 3-колоночных сеток кнопок (320px..430px) */
-[style*="grid-template-columns: repeat(3, 1fr)"] > .pill-btn,
-[style*="grid-template-columns: repeat(3, 1fr)"] > .btn,
-[style*="grid-template-columns:repeat(3,1fr)"] > .pill-btn,
-[style*="grid-template-columns:repeat(3,1fr)"] > .btn,
-[style*="grid-template-columns:repeat(3,minmax(0,1fr))"] > .pill-btn,
-[style*="grid-template-columns:repeat(3,minmax(0,1fr))"] > .btn,
-[style*="grid-template-columns: repeat(3, minmax(0, 1fr))"] > .pill-btn,
-[style*="grid-template-columns: repeat(3, minmax(0, 1fr))"] > .btn,
+/* Пункт 7: Адаптивное правило для 3- и 4-колоночных сеток кнопок (320px..430px) без вылезания текста */
+[style*="grid-template-columns:repeat(3"] > .pill-btn,
+[style*="grid-template-columns:repeat(3"] > .btn,
+[style*="grid-template-columns: repeat(3"] > .pill-btn,
+[style*="grid-template-columns: repeat(3"] > .btn,
+[style*="grid-template-columns:repeat(4"] > .pill-btn,
+[style*="grid-template-columns:repeat(4"] > .btn,
+[style*="grid-template-columns: repeat(4"] > .pill-btn,
+[style*="grid-template-columns: repeat(4"] > .btn,
 .circle-chats-hub-bar > .pill-btn,
 .circle-chats-hub-bar > .btn,
 .circle-spot-add-grid > .pill-btn,
 .circle-spot-add-grid > .btn {
+  border-radius: 14px;
+  max-width: 100%;
   min-width: 0;
-  padding-left: 8px;
-  padding-right: 8px;
-  font-size: clamp(11px, 2.85vw, 12.5px);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.18;
+  text-align: center;
+  white-space: normal;
+  font-size: clamp(11px, 2.8vw, 12.5px);
+  padding: 7px 6px;
+  word-break: break-word;
+  hyphens: auto;
+}
+.nav-chat-unread-badge {
+  position: absolute;
+  top: 2px;
+  right: 10%;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--bad);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
 }
 
   </style>
@@ -7976,11 +8124,11 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
   <main id="app" class="app-main">
     <div id="androidApkSiteBanner" class="bento-card" style="display:none;background:rgba(16,185,129,0.12);border:1.5px solid var(--good);padding:9px 12px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
       <div style="min-width:0;flex:1;">
-        <div id="androidApkBannerTitle" style="font-weight:800;font-size:var(--fs-xs);color:var(--good);">Приложение «Клёв ПРО 2.0» для Android (v2.9.2 r271)</div>
+        <div id="androidApkBannerTitle" style="font-weight:800;font-size:var(--fs-xs);color:var(--good);">Приложение «Клёв ПРО 2.0» для Android (v2.9.2 r272)</div>
         <div style="font-size: var(--fs-2xs, 12px);color:var(--muted);">Установите автономное приложение (.APK) на ваш смартфон</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-        <button type="button" class="btn btn-sm btn-good" id="androidApkBannerDownloadBtn" style="min-height:32px;padding:4px 10px;font-size: var(--fs-2xs, 12px);font-weight:800;">Скачать APK (v2.9.2 r271)</button>
+        <button type="button" class="btn btn-sm btn-good" id="androidApkBannerDownloadBtn" style="min-height:32px;padding:4px 10px;font-size: var(--fs-2xs, 12px);font-weight:800;">Скачать APK (v2.9.2 r272)</button>
         <button type="button" class="btn btn-sm" id="androidApkBannerCloseBtn" title="Скрыть плашку" aria-label="Закрыть плашку загрузки APK" style="min-height:32px;padding:4px 8px;font-size:12px;">Закрыть</button>
       </div>
     </div>
@@ -8012,7 +8160,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
       </article>
     </noscript>
     <div id="appLegalScannerMeta" style="display:none;" aria-hidden="true">
-      © 2025–2026 «Клёв ПРО 2.0: Круг» (версия 2.9.2 r271) • Возрастная маркировка: 12+ (ст. 6 ФЗ № 436-ФЗ).
+      © 2025–2026 «Клёв ПРО 2.0: Круг» (версия 2.9.2 r272) • Возрастная маркировка: 12+ (ст. 6 ФЗ № 436-ФЗ).
       Правообладатель программы для ЭВМ, базы данных и графических иллюстраций (ст. 1259, 1260, 1261, 1334 ГК РФ): Тхор Антон Сергеевич (Тхор А. С.) • Контакт для обращений (ст. 10 и ст. 10.2-2 ФЗ № 149-ФЗ): i@athor.ru.
       Правовой статус: бесплатный некоммерческий информационно-справочный проект (возмездные услуги и торговая деятельность не осуществляются; реквизиты ИНН / ОГРН / ОГРНИП по ст. 9 ЗоЗПП РФ не применяются).
       Политика конфиденциальности (ФЗ № 152-ФЗ ст. 3, 12, 18.1, 22): архитектура Zero-PII с вымышленными рыболовными позывными без сбора ФИО, телефонов и e-mail. При фоновом прогнозе координаты обрабатываются локально на устройстве; при публикации в «Круг» размываются гексагоном ±5..10 км; передача точных координат точки осуществляется только при добровольной публикации пользователем в «Экипаж (72 ч)», «Слипы/Точки», личный диалог или при активации вспомогательного сигнала «SOS на воде».
@@ -8020,7 +8168,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
     </div>
   </main>
 
-  <!-- Нижний стеклянный 3D-док «Быстрый доступ» (по Фото 2, с векторными SVG-значками без эмодзи) -->
+  <!-- Нижний стеклянный 3D-док «Быстрый доступ» (5 кнопок: Прогноз, Карта, Журнал, Чаты, Ещё) -->
   <nav class="bottom-nav" aria-label="Быстрый доступ">
     <div class="quick-dock-tab-label">Быстрый доступ</div>
     <div class="bottom-nav-inner">
@@ -8080,7 +8228,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
           </button>
         </div>
 
-        <div class="lens-item-wrap" data-klev-menu-route="chats" title="Чаты и Круг" aria-label="Чаты и Круг">
+        <div class="lens-item-wrap" data-compact-nav="circle" data-klev-menu-route="chats" title="Чаты и Круг" aria-label="Чаты и Круг">
           <button type="button" class="lens-btn" aria-label="Чаты и Круг">
             <svg><use href="#icon-chats"></use></svg>
           </button>
@@ -8129,6 +8277,44 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
     </div>
   </div>
 
-  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r271"></script>
+  <script id="klevBottomNavAndSmoothMenuBridge">
+    (function() {
+      function syncSmoothMenuState() {
+        var backdrop = document.getElementById('klevCompactMenuBackdrop') || document.getElementById('mobileCompactMenuModal');
+        var sheet = document.getElementById('klevCompactMenuSheet');
+        var trigger = document.getElementById('bottomNavMenuTriggerBtn') || document.getElementById('btnMobileMenuToggle');
+        if (!backdrop) return;
+        var isOpen = backdrop.classList.contains('open') || backdrop.classList.contains('is-open');
+        backdrop.classList.toggle('is-open', isOpen);
+        if (sheet) sheet.classList.toggle('is-open', isOpen);
+        if (trigger) trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        var backdrop = document.getElementById('klevCompactMenuBackdrop');
+        if (backdrop && typeof MutationObserver !== 'undefined') {
+          var obs = new MutationObserver(syncSmoothMenuState);
+          obs.observe(backdrop, { attributes: true, attributeFilter: ['class'] });
+        }
+        document.querySelectorAll('.bottom-nav [data-tab]').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            var bd = document.getElementById('klevCompactMenuBackdrop');
+            var sh = document.getElementById('klevCompactMenuSheet');
+            if (bd && (bd.classList.contains('open') || bd.classList.contains('is-open'))) {
+              bd.classList.remove('open', 'is-open');
+              if (sh) sh.classList.remove('is-open');
+            }
+            var tab = btn.getAttribute('data-tab');
+            if (tab === 'circle') {
+              document.querySelectorAll('.bottom-nav .nav-tab').forEach(function(b) {
+                b.classList.toggle('active', b === btn);
+              });
+            }
+          });
+        });
+      });
+    })();
+  </script>
+  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r272"></script>
 </body>
 </html>

@@ -2,19 +2,19 @@
  * @file admin.module.js
  * @description Изолированный админ-контур (UI консоли Супер-Админа #secAdmin, аудит 7 факторов, управление D1).
  */
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r271';
-import { store } from '../../core/store.js?v=2.9.2-r271';
-import { storage } from '../../core/storage.js?v=2.9.2-r271';
-import { router } from '../../core/router.js?v=2.9.2-r271';
-import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION } from '../../core/config.js?v=2.9.2-r271';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r272';
+import { store } from '../../core/store.js?v=2.9.2-r272';
+import { storage } from '../../core/storage.js?v=2.9.2-r272';
+import { router } from '../../core/router.js?v=2.9.2-r272';
+import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION } from '../../core/config.js?v=2.9.2-r272';
 import {
   BROADCAST_TEXT_SINCE_250,
   BROADCAST_TEXT_SINCE_280,
   RELEASE_NOTES_HISTORY,
   DEFAULT_APK_GITHUB_URL,
   getDifferentialReleaseNotes
-} from '../../data/release-notes.js?v=2.9.2-r271';
-import { openDifferentialUpdatePreviewModal } from '../../core/updater.js?v=2.9.2-r271';
+} from '../../data/release-notes.js?v=2.9.2-r272';
+import { openDifferentialUpdatePreviewModal } from '../../core/updater.js?v=2.9.2-r272';
 import {
   escapeHtml,
   showToast,
@@ -27,11 +27,11 @@ import {
   parsePolicySectionsFromEditableText,
   formatPolicySectionsToEditableText,
   DEFAULT_POLICY_SECTIONS
-} from '../../ui/components.js?v=2.9.2-r271';
-import { RELAY_WORKER_URL, getTelegramUser, openBotChatInTelegram } from '../../core/telegram.js?v=2.9.2-r271';
-import { RUSSIA_CITIES, RUSSIA_WATERS } from '../../data/russia-waters.js?v=2.9.2-r271';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r271';
-import { BASIN_CONFIGS, detectBasinByCoords } from '../../data/basins.js?v=2.9.2-r271';
+} from '../../ui/components.js?v=2.9.2-r272';
+import { RELAY_WORKER_URL, getTelegramUser, openBotChatInTelegram } from '../../core/telegram.js?v=2.9.2-r272';
+import { RUSSIA_CITIES, RUSSIA_WATERS } from '../../data/russia-waters.js?v=2.9.2-r272';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r272';
+import { BASIN_CONFIGS, detectBasinByCoords } from '../../data/basins.js?v=2.9.2-r272';
 import {
   OWNER_BOUND_FISHER_ID,
   OWNER_SECONDARY_FISHER_ID,
@@ -42,7 +42,7 @@ import {
   isOwnerAdmin,
   isOwnerFisherId,
   getServerAdminSessionToken
-} from './admin.auth.js?v=2.9.2-r271';
+} from './admin.auth.js?v=2.9.2-r272';
 import {
   DB_GATEWAY_CATALOG,
   DEFAULT_ADMIN_IDS,
@@ -86,7 +86,7 @@ import {
   syncAdminWhitelistWithCloud,
   syncCurrentProfileToCloudIfLoggedIn,
   workerFetch
-} from '../circle/circle.module.js?v=2.9.2-r271';
+} from '../circle/circle.module.js?v=2.9.2-r272';
 
 const SECURITY_AUDIT_LOCAL_KEY = 'klev_pro_security_audit_v1';
 let _adminSecurityFactorFilter = 'all';
@@ -119,24 +119,31 @@ function saveLocalSecurityAuditState(stateObj) {
 function getMergedSecurityAuditReport() {
   const local = getLocalSecurityAuditState();
   const srv = (getAdminRuntimeSnapshot().adminDashboardCache && getAdminRuntimeSnapshot().adminDashboardCache.securityAudit) ? getAdminRuntimeSnapshot().adminDashboardCache.securityAudit : null;
+  const localClearedAt = Number(local.clearedAt) || 0;
+  const srvClearedAt = Number(srv?.clearedAt) || 0;
+  const effClearedAt = Math.max(localClearedAt, srvClearedAt);
+  const srvIsStale = Boolean(localClearedAt > 0 && (!srv?.updatedAt || Number(srv.updatedAt) <= localClearedAt) && (Number(srv?.totalBlocked) > 0 || (Array.isArray(srv?.events) && srv.events.length > 0)));
   const keys = ['sqli', 'idor', 'mass_assign', 'deserialization', 'data_exposure', 'brute_force', 'xss'];
   const counters = {};
   let totalBlocked = 0;
   for (const k of keys) {
-    const v = Math.max(Number(local.counters?.[k]) || 0, Number(srv?.counters?.[k]) || 0);
+    const locV = Number(local.counters?.[k]) || 0;
+    const srvV = srvIsStale ? 0 : (Number(srv?.counters?.[k]) || 0);
+    const v = Math.max(locV, srvV);
     counters[k] = v;
     totalBlocked += v;
   }
   const seenIds = new Set();
   const mergedEvents = [];
-  for (const ev of [...(srv?.events || []), ...(local.events || [])]) {
-    if (ev && ev.id && !seenIds.has(ev.id)) {
-      seenIds.add(ev.id);
-      mergedEvents.push(ev);
-    }
+  const rawSrvEvs = srvIsStale ? [] : (srv?.events || []);
+  for (const ev of [...rawSrvEvs, ...(local.events || [])]) {
+    if (!ev || !ev.id || seenIds.has(ev.id)) continue;
+    if (effClearedAt > 0 && Number(ev.ts) > 0 && Number(ev.ts) <= effClearedAt) continue;
+    seenIds.add(ev.id);
+    mergedEvents.push(ev);
   }
   mergedEvents.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-  return { counters, totalBlocked, events: mergedEvents.slice(0, 50) };
+  return { counters, totalBlocked, events: mergedEvents.slice(0, 50), clearedAt: effClearedAt };
 }
 
 export function runLocalSevenFactorsSelfTest() {
@@ -184,6 +191,35 @@ let _adminUgcReportsCache = [];
 let _adminUgcReportsLoading = false;
 let _lastAdminUgcReportsFetchTs = 0;
 
+function deduplicateActiveUgcReports(rawList = []) {
+  if (!Array.isArray(rawList)) return [];
+  const sorted = [...rawList].sort((a, b) => (Number(b?.created_at) || 0) - (Number(a?.created_at) || 0));
+  const seenIds = new Set();
+  const seenTargets = new Set();
+  const seenAuthorMsgs = new Set();
+  const result = [];
+  for (const r of sorted) {
+    if (!r) continue;
+    const st = String(r.status || 'reported').toLowerCase();
+    if (st === 'resolved' || st === 'deleted') continue;
+    const repId = String(r.id || '').trim();
+    if (repId && seenIds.has(repId)) continue;
+    const targetType = String(r.target_type || r.targetType || 'chat').toLowerCase();
+    const targetId = String(r.target_id || r.targetId || repId).trim();
+    const targetKey = `${targetType}:${targetId}`;
+    if (targetId && seenTargets.has(targetKey)) continue;
+    const authorId = String(r.author_id || r.authorId || '').trim().toUpperCase();
+    const msgTxt = String(r.message_text || r.messageText || '').trim().toLowerCase();
+    const authorMsgKey = (authorId && msgTxt) ? `${authorId}::${msgTxt}` : '';
+    if (authorMsgKey && seenAuthorMsgs.has(authorMsgKey)) continue;
+    if (repId) seenIds.add(repId);
+    if (targetId) seenTargets.add(targetKey);
+    if (authorMsgKey) seenAuthorMsgs.add(authorMsgKey);
+    result.push(r);
+  }
+  return result;
+}
+
 export async function fetchAdminUgcReports(forceToast = false) {
   if (_adminUgcReportsLoading && !forceToast) return _adminUgcReportsCache;
   _adminUgcReportsLoading = true;
@@ -198,85 +234,93 @@ export async function fetchAdminUgcReports(forceToast = false) {
     if (res && res.ok) {
       const data = await res.json().catch(() => null);
       if (data && Array.isArray(data.reports)) {
-        _adminUgcReportsCache = data.reports;
+        const cleanReports = deduplicateActiveUgcReports(data.reports);
+        _adminUgcReportsCache = cleanReports;
         if (!getAdminRuntimeSnapshot().adminDashboardCache) patchAdminRuntimeSnapshot({ adminDashboardCache: {} });
-        getAdminRuntimeSnapshot().adminDashboardCache.ugcReports = data.reports;
+        getAdminRuntimeSnapshot().adminDashboardCache.ugcReports = cleanReports;
       }
     }
   } catch (_e) {}
   _adminUgcReportsLoading = false;
   if (forceToast) {
-    showToast(`Журнал жалоб UGC обновлён (${_adminUgcReportsCache.length})`, 'good');
+    showToast(`Жалобы обновлены (${_adminUgcReportsCache.length})`, 'good');
   }
   renderAdminSection();
   return _adminUgcReportsCache;
 }
 
-function renderAdminUgcReportsSectionHtml(db = {}) {
-  const reports = Array.isArray(db.ugcReports) && db.ugcReports.length > 0
+function renderAdminUgcReportsPanelHtml(db = {}) {
+  const rawReports = Array.isArray(db.ugcReports) && db.ugcReports.length > 0
     ? db.ugcReports
     : _adminUgcReportsCache;
+  const reports = deduplicateActiveUgcReports(rawReports);
   return `
     <div id="admUgcReportsSection" style="display:flex;flex-direction:column;gap:8px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span style="font-size:11.5px;color:var(--muted);">Все жалобы пользователей поступают только в эту панель (не в личный чат Админа).</span>
+      <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;">
         <button type="button" class="btn btn-sm btn-accent" id="admRefreshUgcReportsBtn" style="min-height:34px;padding:4px 12px;font-weight:800;">
           ${_adminUgcReportsLoading ? 'Загрузка...' : 'Обновить жалобы'}
         </button>
       </div>
       ${reports.length === 0 ? `
-        <div style="padding:12px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--border);border-radius:8px;font-size:12px;">
-          Активных жалоб пользователей сейчас нет.
+        <div style="padding:12px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--border);border-radius:12px;font-size:12px;">
+          Активных жалоб нет.
         </div>
       ` : `
-        <div style="display:flex;flex-direction:column;gap:8px;max-height:440px;overflow-y:auto;">
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto;">
           ${reports.map(r => {
             const repId = String(r.id || '');
-            const authorId = String(r.author_id || r.authorId || '');
-            const authorName = String(r.author_name || r.authorName || authorId || 'Рыболов');
-            const reporterId = String(r.reporter_id || r.reporterId || 'anon');
-            const reporterName = String(r.reporter_name || r.reporterName || reporterId);
+            const targetId = String(r.target_id || r.targetId || '');
+            const authorFid = String(r.author_id || r.authorId || '').trim();
+            const authorName = String(r.author_name || r.authorName || authorFid || 'Рыболов').trim();
+            const displayAuthor = (authorFid && authorName.toUpperCase().includes(authorFid.toUpperCase()))
+              ? authorName
+              : (authorFid ? `${authorName} (${authorFid})` : authorName);
+            const reporterId = String(r.reporter_id || r.reporterId || 'anon').trim();
+            const reporterName = String(r.reporter_name || r.reporterName || reporterId).trim();
+            const displayReporter = (reporterId && reporterName.toUpperCase().includes(reporterId.toUpperCase()))
+              ? reporterName
+              : (reporterId ? `${reporterName} (${reporterId})` : reporterName);
             const chanId = String(r.channel_id || r.channelId || r.target_type || 'circle');
             const msgTxt = String(r.message_text || r.messageText || r.reason || '');
             const st = String(r.status || 'reported');
             const tsStr = r.created_at ? new Date(Number(r.created_at)).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
             return `
-              <div style="padding:12px;background:var(--panel);border:1px solid ${st === 'reported' ? 'var(--warn)' : 'var(--border)'};border-radius:8px;display:flex;flex-direction:column;gap:8px;font-size:12px;">
+              <div style="padding:12px;background:var(--panel);border:1px solid ${st === 'reported' ? 'var(--warn)' : 'var(--border)'};border-radius:12px;display:flex;flex-direction:column;gap:8px;font-size:12px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <div>
-                    <b style="color:var(--warn);">${escapeHtml(authorName)}</b>
-                    <span style="font-family:monospace;color:var(--accent);">(${escapeHtml(authorId || '—')})</span>
-                  </div>
+                  <b style="color:var(--warn);">${escapeHtml(displayAuthor)}</b>
                   <div style="display:flex;gap:8px;align-items:center;">
                     <span class="pill ${st === 'reported' ? 'pill-warn' : 'pill-good'}" style="font-size:10px;">${escapeHtml(st)}</span>
                     <span style="font-size:11px;color:var(--muted);">${escapeHtml(tsStr)}</span>
                   </div>
                 </div>
-                <div style="padding:8px;background:var(--card);border-left:3px solid var(--accent);border-radius:4px;color:var(--text);word-break:break-word;">
+                <div style="padding:8px;background:var(--card);border-left:3px solid var(--accent);border-radius:6px;color:var(--text);word-break:break-word;">
                   ${escapeHtml(msgTxt || 'Контент без текста')}
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted);">
-                  <span>Канал / Тип: <code>${escapeHtml(chanId)}</code></span>
-                  <span>Заявитель: <b>${escapeHtml(reporterName)}</b> (${escapeHtml(reporterId)})</span>
+                  <span>Канал: <code>${escapeHtml(chanId)}</code></span>
+                  <span>Заявитель: <b>${escapeHtml(displayReporter)}</b></span>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;">
-                  <button type="button" class="btn btn-sm" data-adm-sanction="warn" data-adm-sanction-fid="${escapeHtml(authorId)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--warn);border-color:rgba(245,158,11,0.45);justify-content:center;">
+                  <button type="button" class="btn btn-sm" data-adm-sanction="warn" data-adm-ugc-sanction="warn" data-adm-sanction-fid="${escapeHtml(authorFid)}" data-fisher-id="${escapeHtml(authorFid)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" data-report-id="${escapeHtml(repId)}" data-target-id="${escapeHtml(targetId)}" data-channel-id="${escapeHtml(chanId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--warn);border-color:rgba(245,158,11,0.45);justify-content:center;">
                     Предупреждение
                   </button>
-                  <button type="button" class="btn btn-sm" data-adm-sanction="mute_8h" data-adm-sanction-fid="${escapeHtml(authorId)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--warn);border-color:rgba(245,158,11,0.45);justify-content:center;">
+                  <button type="button" class="btn btn-sm" data-adm-sanction="mute_8h" data-adm-ugc-sanction="mute_8h" data-adm-sanction-fid="${escapeHtml(authorFid)}" data-fisher-id="${escapeHtml(authorFid)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" data-report-id="${escapeHtml(repId)}" data-target-id="${escapeHtml(targetId)}" data-channel-id="${escapeHtml(chanId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--warn);border-color:rgba(245,158,11,0.45);justify-content:center;">
                     Бан чатов 8 ч
                   </button>
-                  <button type="button" class="btn btn-sm" data-adm-sanction="mute_24h" data-adm-sanction-fid="${escapeHtml(authorId)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">
+                  <button type="button" class="btn btn-sm" data-adm-sanction="mute_24h" data-adm-ugc-sanction="mute_24h" data-adm-sanction-fid="${escapeHtml(authorFid)}" data-fisher-id="${escapeHtml(authorFid)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" data-report-id="${escapeHtml(repId)}" data-target-id="${escapeHtml(targetId)}" data-channel-id="${escapeHtml(chanId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">
                     Бан чатов 24 ч
                   </button>
-                  <button type="button" class="btn btn-sm" data-adm-sanction="mute_forever" data-adm-sanction-fid="${escapeHtml(authorId)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">
+                  <button type="button" class="btn btn-sm" data-adm-sanction="mute_forever" data-adm-ugc-sanction="mute_forever" data-adm-sanction-fid="${escapeHtml(authorFid)}" data-fisher-id="${escapeHtml(authorFid)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" data-report-id="${escapeHtml(repId)}" data-target-id="${escapeHtml(targetId)}" data-channel-id="${escapeHtml(chanId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">
                     Бан чатов навсегда
                   </button>
-                  <button type="button" class="btn btn-sm" data-adm-sanction="guest_restrict" data-adm-sanction-fid="${escapeHtml(authorId)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">
+                  <button type="button" class="btn btn-sm" data-adm-sanction="guest_restrict" data-adm-ugc-sanction="guest_restrict" data-adm-sanction-fid="${escapeHtml(authorFid)}" data-fisher-id="${escapeHtml(authorFid)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" data-report-id="${escapeHtml(repId)}" data-target-id="${escapeHtml(targetId)}" data-channel-id="${escapeHtml(chanId)}" style="min-height:36px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">
                     Блок функций (Гость)
                   </button>
-                  <button type="button" class="btn btn-sm btn-good" data-adm-sanction="clear" data-adm-sanction-fid="${escapeHtml(authorId)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" style="min-height:36px;font-size:11px;font-weight:800;justify-content:center;">
+                  <button type="button" class="btn btn-sm btn-good" data-adm-sanction="clear" data-adm-ugc-sanction="clear" data-adm-sanction-fid="${escapeHtml(authorFid)}" data-fisher-id="${escapeHtml(authorFid)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" data-report-id="${escapeHtml(repId)}" data-target-id="${escapeHtml(targetId)}" data-channel-id="${escapeHtml(chanId)}" style="min-height:36px;font-size:11px;font-weight:800;justify-content:center;">
                     Снять санкции / Закрыть
+                  </button>
+                  <button type="button" class="btn btn-sm" data-adm-sanction="delete_msg" data-adm-ugc-sanction="delete_msg" data-adm-sanction-fid="${escapeHtml(authorFid)}" data-fisher-id="${escapeHtml(authorFid)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" data-report-id="${escapeHtml(repId)}" data-target-id="${escapeHtml(targetId)}" data-channel-id="${escapeHtml(chanId)}" data-message-text="${escapeHtml(msgTxt)}" style="grid-column:1 / -1;min-height:38px;font-size:11.5px;font-weight:900;color:#fff;background:rgba(239,68,68,0.22);border-color:#ef4444;justify-content:center;">
+                    Удалить запись из чата
                   </button>
                 </div>
               </div>
@@ -287,6 +331,7 @@ function renderAdminUgcReportsSectionHtml(db = {}) {
     </div>
   `;
 }
+const renderAdminUgcReportsSectionHtml = renderAdminUgcReportsPanelHtml;
 let _d1UploadProgressState = {
   running: false,
   percent: 0,
@@ -781,23 +826,20 @@ function toggleAdminBlockCollapsed(blockId) {
   } catch (e) {}
 }
 
-function renderAdminAccordionCard({ id, title, subtitle = '', badgeHtml = '', borderColor = 'var(--border)', bg = 'var(--card)', bodyHtml = '' }) {
+function renderAdminAccordionCard({ id, title, badgeHtml = '', borderColor = 'var(--border)', bg = 'var(--card)', bodyHtml = '' }) {
   const isCollapsed = getAdminCollapsedSet().has(id);
   return `
-    <div class="card" id="card_${id}" style="border:1.5px solid ${borderColor};background:${bg};padding:12px;display:flex;flex-direction:column;gap:${isCollapsed ? '0' : '10px'};">
-      <div data-adm-collapse-toggle="${id}" role="button" tabindex="0" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;user-select:none;">
-        <div style="min-width:0;flex:1;">
-          <div style="font-size:13.5px;font-weight:900;color:var(--text);line-height:1.3;">${title}</div>
-          ${subtitle ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35;">${subtitle}</div>` : ''}
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+    <div class="card" id="card_${id}" style="border-radius:18px;border:1.5px solid ${borderColor};background:${bg};padding:12px 14px;display:flex;flex-direction:column;gap:${isCollapsed ? '0' : '10px'};">
+      <div data-adm-collapse-toggle="${id}" role="button" tabindex="0" style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;user-select:none;min-height:28px;">
+        <div style="font-size:14px;font-weight:800;color:var(--text);line-height:1.25;flex:1;min-width:0;">${title}</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
           ${badgeHtml}
-          <span class="btn btn-sm" style="min-height:28px;padding:2px 8px;font-size:11px;font-weight:900;border-color:var(--accent);color:var(--accent);">
-            ${isCollapsed ? 'Развернуть ▼' : 'Свернуть ▲'}
-          </span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;color:var(--accent);transform:rotate(${isCollapsed ? '0deg' : '180deg'});transition:transform 0.2s ease;">
+            <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </div>
       </div>
-      <div id="body_${id}" style="display:${isCollapsed ? 'none' : 'flex'};flex-direction:column;gap:10px;padding-top:${isCollapsed ? '0' : '8px'};border-top:${isCollapsed ? 'none' : '1px solid var(--border)'};">
+      <div id="body_${id}" style="display:${isCollapsed ? 'none' : 'flex'};flex-direction:column;gap:10px;padding-top:${isCollapsed ? '0' : '10px'};border-top:${isCollapsed ? 'none' : '1px solid var(--border)'};">
         ${bodyHtml}
       </div>
     </div>
@@ -1030,9 +1072,6 @@ export function renderAdminSection(customContainer = null) {
     const apkPwaMobileWebCount = users.filter(u => u && !isDesktopUserRecord(u)).length;
 
     const releaseBroadcastBodyHtml = `
-      <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
-        <b>Контроль версий/ревизий и адресная рассылка информации по обновлению (v2.9.2 r267):</b> отправляет уведомление о выходе обновления в Telegram-бот и во все мобильные клиентские сессии (Android APK, iOS/Android PWA, Mobile Web, Telegram Mini App) кроме Desktop, формируя для каждого пользователя персональный дифференциальный список изменений после его установленной версии.
-      </div>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:center;">
         <div style="padding:8px 6px;background:var(--panel);border:1px solid var(--good);border-radius:8px;">
           <div style="font-size:17px;font-weight:900;color:var(--good);">${onLatestBuildCount}</div>
@@ -1202,9 +1241,6 @@ export function renderAdminSection(customContainer = null) {
       ? new Date(miStat.lastSyncAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
       : '—';
     const meteoinfoBodyHtml = `
-      <div style="font-size:11.5px;color:var(--muted);line-height:1.42;">
-        <b>Контроль каналов Гидрометцентра России (https://meteoinfo.ru) и кэша в БД Cloudflare D1 (таблица <code>meteo_hydro_cache</code>):</b> показывает статус парсинга фактической погоды станций, ледового обзора рек РФ, дорожных предупреждений и геомагнитного индекса Kp.
-      </div>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
         <div style="padding:8px 10px;background:var(--panel);border:1px solid ${miCh.pogoda?.ok !== false ? 'var(--good)' : 'var(--warn)'};border-radius:8px;font-size:11px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
@@ -1272,9 +1308,6 @@ export function renderAdminSection(customContainer = null) {
     const d1SpCnt = Number(d1Cnt.species ?? 115);
     const d1Pct = Math.max(0, Math.min(100, Number(_d1UploadProgressState.percent) || (d1SetCnt >= 2072 ? 100 : 0)));
     const d1DatabaseBodyHtml = `
-      <div style="font-size:11.5px;color:var(--muted);line-height:1.42;">
-        Транзакционная пакетная загрузка полного справочника РФ в таблицы Cloudflare D1 (<code>geo_regions</code>, <code>geo_settlements</code>, <code>geo_waters</code>, <code>fish_species</code>) с автоматической нарезкой по 200 записей и защитой от сбоев.
-      </div>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
         <div style="padding:8px 10px;background:var(--panel);border:1px solid var(--good);border-radius:8px;">
           <div style="font-size:10px;color:var(--muted);font-weight:800;">ТАБЛИЦА GEO_REGIONS</div>
@@ -1325,59 +1358,45 @@ export function renderAdminSection(customContainer = null) {
     tabContentHtml = [
       renderAdminAccordionCard({
         id: 'adm_blk_summary',
-        title: `1.1 Паспорт Супер-Админа (${escapeHtml(ident.fisherId)})`,
-        subtitle: `Владелец: Антон (${escapeHtml(ident.login)}) • Синхронизация и выгрузка базы D1`,
+        title: `1.1 Сервер и база D1 (${escapeHtml(ident.fisherId)})`,
         badgeHtml: `<span class="pill pill-good" style="font-size:10px;">${escapeHtml(APP_DISPLAY_VERSION)}</span>`,
         borderColor: 'var(--good)',
         bodyHtml: summaryBodyHtml
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_release_broadcast',
-        title: '1.1-Б. Рассылка информации по обновлению и контроль версий',
-        subtitle: `Релиз v2.9.2 r267 • Дифференциальный чейнджлог • Ссылка на APK в Git-репозитории`,
+        title: '1.2 Рассылка обновлений',
         badgeHtml: `<span class="pill pill-good" style="font-size:10px;">v2.9.2 r267</span>`,
         borderColor: 'var(--good)',
         bodyHtml: releaseBroadcastBodyHtml
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_d1_database',
-        title: '1.2 Загрузка и синхронизация полной базы РФ в Cloudflare D1',
-        subtitle: '89 регионов • 2072 НП • 1499 водоёмов • 115 видов рыб • Пакетная транзакционная загрузка',
-        badgeHtml: `<span class="pill pill-good" style="font-size:10px;">D1: ${d1RegCnt + d1SetCnt + d1WatCnt + d1SpCnt} строк</span>`,
+        title: '1.3 Справочники РФ в D1',
+        badgeHtml: `<span class="pill pill-good" style="font-size:10px;">D1: ${d1RegCnt + d1SetCnt + d1WatCnt + d1SpCnt}</span>`,
         borderColor: 'var(--good)',
         bodyHtml: d1DatabaseBodyHtml
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_gateways',
-        title: `1.2 Резервные каналы связи с БД D1`,
-        subtitle: `Активный маршрут: ${escapeHtml(activeLabel)}`,
+        title: '1.4 Шлюзы связи с D1',
         badgeHtml: `<span class="pill ${isConnectedNow ? 'pill-good' : 'pill-warn'}" style="font-size:10px;">${isConnectedNow ? 'ПОДКЛЮЧЕНА' : 'ПРОВЕРКА'}</span>`,
         borderColor: isConnectedNow ? 'var(--good)' : 'var(--accent)',
         bodyHtml: gatewaysBodyHtml
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_meteoinfo',
-        title: `1.3 Статус данных Гидрометцентра РФ (meteoinfo.ru) в БД D1`,
-        subtitle: `Таблица meteo_hydro_cache: ${miRecs.length} секторов • /pogoda • /egmb • /extrainfopage`,
-        badgeHtml: `<span class="pill pill-good" style="font-size:10px;">В БД D1: ${miRecs.length}</span>`,
+        title: '1.5 Гидрометцентр РФ (meteoinfo.ru)',
+        badgeHtml: `<span class="pill pill-good" style="font-size:10px;">D1: ${miRecs.length}</span>`,
         borderColor: 'var(--good)',
         bodyHtml: meteoinfoBodyHtml
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_gemini',
-        title: `1.4 Нейросеть Google Gemini API`,
-        subtitle: `Использовано сегодня: ${usedToday} • Свободно: ${remainingToday}`,
+        title: '1.6 Google Gemini API',
         badgeHtml: `<span class="pill pill-accent" style="font-size:10px;">Ключей: ${keyCount}/3</span>`,
         borderColor: 'var(--accent)',
         bodyHtml: geminiBodyHtml
-      }),
-      renderAdminAccordionCard({
-        id: 'adm_blk_ugc_reports',
-        title: `1.5 Жалобы и модерация чатов (UGC)`,
-        subtitle: `Рассмотрение жалоб и 5 санкций (Предупреждение, Бан 8ч/24ч/навсегда, Режим Гостя)`,
-        badgeHtml: `<span class="pill ${_adminUgcReportsCache.length > 0 ? 'pill-warn' : 'pill-good'}" style="font-size:10px;">Жалоб: ${_adminUgcReportsCache.length}</span>`,
-        borderColor: 'var(--warn)',
-        bodyHtml: renderAdminUgcReportsSectionHtml(db)
       })
     ].join('');
 
@@ -1501,33 +1520,22 @@ export function renderAdminSection(customContainer = null) {
 
     tabContentHtml = [
       renderAdminAccordionCard({
-        id: 'adm_blk_ugc_reports_users',
-        title: `2.0 Жалобы и модерация чатов (UGC)`,
-        subtitle: `Рассмотрение жалоб и 5 санкций по пользователям`,
-        badgeHtml: `<span class="pill ${_adminUgcReportsCache.length > 0 ? 'pill-warn' : 'pill-good'}" style="font-size:10px;">Жалоб: ${_adminUgcReportsCache.length}</span>`,
-        borderColor: 'var(--warn)',
-        bodyHtml: renderAdminUgcReportsSectionHtml(db)
-      }),
-      renderAdminAccordionCard({
         id: 'adm_blk_beta',
-        title: `2.1 Бета-тестеры (Фаза 2 и Фаза 3)`,
-        subtitle: `Выдача прав доступа по ID рыбака и переключение режимов`,
+        title: '2.1 Бета-тестеры (Фазы 2 и 3)',
         badgeHtml: `<span class="pill pill-good" style="font-size:10px;">Активно: ${betaList.length}</span>`,
         borderColor: 'var(--good)',
         bodyHtml: betaBodyHtml
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_users',
-        title: `2.2 Реестр пользователей БД и Удаление УЗ`,
-        subtitle: `Постоянных: ${permanentUsers.length} • Резервных: ${reserveUsers.length}`,
+        title: '2.2 Реестр рыбаков и УЗ',
         badgeHtml: `<span class="pill pill-accent" style="font-size:10px;">Всего: ${users.length}</span>`,
         borderColor: 'var(--accent)',
         bodyHtml: usersBodyHtml
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_regions',
-        title: `2.3 Статистика ID по регионам РФ`,
-        subtitle: `Счётчики выданных постоянных и резервных ID`,
+        title: '2.3 Регионы РФ (статистика ID)',
         badgeHtml: `<span class="pill" style="font-size:10px;">Регионов: ${allRegs.length}</span>`,
         borderColor: 'var(--border)',
         bodyHtml: regionsBodyHtml
@@ -1595,43 +1603,39 @@ export function renderAdminSection(customContainer = null) {
 
     const allChatMsgsCount = Array.isArray(s.chatMessages) ? s.chatMessages.length : 0;
     const unreadChatMsgsCount = Array.isArray(s.chatMessages) ? s.chatMessages.filter(m => m && m.unread).length : 0;
+    const activeUgcCount = deduplicateActiveUgcReports(Array.isArray(db.ugcReports) && db.ugcReports.length > 0 ? db.ugcReports : _adminUgcReportsCache).length;
     tabContentHtml = [
       renderAdminAccordionCard({
         id: 'adm_blk_ugc_reports_mod',
-        title: `3.0-А Жалобы и модерация чатов (UGC)`,
-        subtitle: `Выделенный интерфейс жалоб и 5 санкций (без засорения личного чата Админа)`,
-        badgeHtml: `<span class="pill ${_adminUgcReportsCache.length > 0 ? 'pill-warn' : 'pill-good'}" style="font-size:10px;">Жалоб: ${_adminUgcReportsCache.length}</span>`,
+        title: '3.0-А Жалобы и модерация чатов (UGC)',
+        badgeHtml: `<span class="pill ${activeUgcCount > 0 ? 'pill-warn' : 'pill-good'}" style="font-size:10px;">Жалоб: ${activeUgcCount}</span>`,
         borderColor: 'var(--warn)',
-        bodyHtml: renderAdminUgcReportsSectionHtml(db)
+        bodyHtml: renderAdminUgcReportsPanelHtml(db)
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_livechats',
-        title: `3.0 Чаты, Обращения рыбаков и Личные диалоги`,
-        subtitle: `Ответы рыбакам от лица Супер-Админа (${escapeHtml(ident.fisherId)}), региональные чаты и Экипажи`,
+        title: '3.0 Чаты и личные диалоги',
         badgeHtml: `<span class="pill ${unreadChatMsgsCount > 0 ? 'pill-bad' : 'pill-good'}" style="font-size:10px;">${unreadChatMsgsCount > 0 ? `Новых: +${unreadChatMsgsCount}` : `Сообщений: ${allChatMsgsCount}`}</span>`,
         borderColor: 'var(--good)',
         bodyHtml: `<div id="admEmbeddedChatsBox"></div>`
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_points',
-        title: `3.1 Точки на сервере (Круг, Слипы, SOS)`,
-        subtitle: `Просмотр и удаление опубликованных точек с карты`,
+        title: '3.1 Точки на сервере (Круг, Слипы, SOS)',
         badgeHtml: `<span class="pill pill-accent" style="font-size:10px;">Точек: ${visibleSrvPoints.length}</span>`,
         borderColor: 'var(--accent)',
         bodyHtml: pointsBodyHtml
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_regchats',
-        title: `3.2 Модерация региональных чатов РФ`,
-        subtitle: `Очистка региональных каналов (REG-89 и др.) на сервере D1`,
+        title: '3.2 Очистка региональных чатов',
         badgeHtml: `<span class="pill pill-warn" style="font-size:10px;">Каналов: ${regChatKeys.length}</span>`,
         borderColor: 'var(--warn)',
         bodyHtml: regChatsBodyHtml
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_mods',
-        title: `3.3 База модераторов Круга`,
-        subtitle: `Назначение помощников модерации точек`,
+        title: '3.3 Модераторы Круга',
         badgeHtml: `<span class="pill" style="font-size:10px;">Модераторов: ${adminList.length}</span>`,
         borderColor: 'var(--border)',
         bodyHtml: modsBodyHtml
@@ -1648,9 +1652,6 @@ export function renderAdminSection(customContainer = null) {
     const acceptedCurrCount = Object.values(consentsMap).filter(c => c && c.policyVersion === polState.policyVersion && c.chkPrivacy && c.chkTerms).length;
 
     const policyBodyHtml = `
-      <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
-        <b>Механизм прямого обновления без пересборки (Отправитель -> Получатель):</b> при нажатии кнопки «Отправить...» новая редакция, сводка и полный текст разделов передаются во все активные и будущие клиентские сессии (Сайт, PWA, Android APK, TMA), записываются в локальное окружение клиентов (<code>klev_pro_remote_policy_env_v1</code>) и автоматически открывают окно согласия с чекбоксами.
-      </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;font-size:11px;">
         <span>Активная редакция: <b style="color:var(--accent);">${escapeHtml(polState.policyVersion || '2026.11.10-v2.8.3')}</b></span>
         <span>Приняли в D1: <b style="color:var(--good);">${acceptedCurrCount} чел.</b></span>
@@ -1715,7 +1716,7 @@ export function renderAdminSection(customContainer = null) {
         <button type="button" class="btn btn-sm btn-good" id="admSyncSecurityAuditBtn" style="min-height:40px;font-weight:800;justify-content:center;">
           Синхронизировать
         </button>
-        <button type="button" class="btn btn-sm" id="admClearSecurityAuditBtn" style="grid-column:1 / -1;min-height:38px;font-weight:800;justify-content:center;" ${secRep.totalBlocked === 0 ? 'disabled' : ''}>
+        <button type="button" class="btn btn-sm" id="admClearSecurityAuditBtn" style="grid-column:1 / -1;min-height:38px;font-weight:800;justify-content:center;">
           Очистить журнал ИБ (${secRep.totalBlocked})
         </button>
       </div>
@@ -1754,24 +1755,21 @@ export function renderAdminSection(customContainer = null) {
     tabContentHtml = [
       renderAdminAccordionCard({
         id: 'adm_blk_policy',
-        title: `4.1 Редакция Политики и Согласия (152-ФЗ)`,
-        subtitle: `Управление версией Политики для сайта и приложения`,
+        title: '4.1 Политика и согласия (152-ФЗ)',
         badgeHtml: `<span class="pill pill-warn" style="font-size:10px;">${escapeHtml(polState.policyVersion || '2026.11.10-v2.8.3')}</span>`,
         borderColor: 'var(--warn)',
         bodyHtml: policyBodyHtml
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_shield',
-        title: `4.2 Щит Бэкенда (7 рубежей защиты)`,
-        subtitle: `Мониторинг SQLi, IDOR, брутфорса и XSS`,
+        title: '4.2 Щит ИБ (7 рубежей)',
         badgeHtml: `<span class="pill ${secRep.totalBlocked === 0 ? 'pill-good' : 'pill-warn'}" style="font-size:10px;">Блок: ${secRep.totalBlocked}</span>`,
         borderColor: 'var(--accent)',
         bodyHtml: shieldBodyHtml
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_errors',
-        title: `4.3 Телеметрия ошибок клиента`,
-        subtitle: `Перехват ошибок WebView/JS`,
+        title: '4.3 Журнал ошибок клиента',
         badgeHtml: `<span class="pill ${errList.length === 0 ? 'pill-good' : 'pill-warn'}" style="font-size:10px;">Сбоев: ${errList.length}</span>`,
         borderColor: 'var(--border)',
         bodyHtml: errorsBodyHtml
@@ -1812,16 +1810,6 @@ export function renderAdminSection(customContainer = null) {
           4. 152-ФЗ·ИБ
         </button>
       </div>`}
-      <!-- Быстрые кнопки сворачивания/разворачивания всех блоков текущей вкладки -->
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
-        <span style="font-size:11.5px;font-weight:900;color:var(--accent);">
-          ${getAdminRuntimeSnapshot().activeAdminSubTab === 'dashboard' ? 'Раздел 1: Сервер, D1 и ИИ' : (getAdminRuntimeSnapshot().activeAdminSubTab === 'users_beta' ? 'Раздел 2: Рыбаки и Бета-тест' : (getAdminRuntimeSnapshot().activeAdminSubTab === 'moderation' ? 'Раздел 3: Точки и Чаты' : 'Раздел 4: Щит ИБ и 152-ФЗ'))}
-        </span>
-        <div style="display:flex;gap:6px;">
-          <button type="button" class="btn btn-sm" id="admExpandAllBlocksBtn" style="min-height:28px;padding:2px 8px;font-size:11px;font-weight:800;">Развернуть все</button>
-          <button type="button" class="btn btn-sm" id="admCollapseAllBlocksBtn" style="min-height:28px;padding:2px 8px;font-size:11px;font-weight:800;">Свернуть все</button>
-        </div>
-      </div>
       ${tabContentHtml}
     </div>
   `;
@@ -2048,12 +2036,18 @@ function bindAdminSectionEvents(container, users) {
     fetchAdminUgcReports(true);
   });
 
-  container.querySelectorAll('[data-adm-sanction]').forEach(btn => {
+  container.querySelectorAll('[data-adm-sanction], [data-adm-ugc-sanction]').forEach(btn => {
     btn.addEventListener('click', async () => {
-      const sanction = btn.getAttribute('data-adm-sanction') || 'warn';
-      const targetFid = String(btn.getAttribute('data-adm-sanction-fid') || '').trim().toUpperCase();
-      const targetName = btn.getAttribute('data-adm-sanction-name') || targetFid;
-      const reportId = btn.getAttribute('data-adm-report-id') || '';
+      const sanction = btn.getAttribute('data-adm-ugc-sanction') || btn.getAttribute('data-adm-sanction') || 'warn';
+      const targetFid = String(btn.getAttribute('data-fisher-id') || btn.getAttribute('data-adm-sanction-fid') || '').trim().toUpperCase();
+      const targetName = String(btn.getAttribute('data-adm-sanction-name') || targetFid || 'Рыболов').trim();
+      const reportId = String(btn.getAttribute('data-report-id') || btn.getAttribute('data-adm-report-id') || '').trim();
+      const targetId = String(btn.getAttribute('data-target-id') || '').trim();
+      const channelId = String(btn.getAttribute('data-channel-id') || '').trim();
+      const msgTxt = String(btn.getAttribute('data-message-text') || '').trim();
+      const displayTarget = (targetFid && targetName.toUpperCase().includes(targetFid.toUpperCase()))
+        ? targetName
+        : (targetFid ? `${targetName} (${targetFid})` : targetName);
       const tok = getActiveAdminToken();
       const labelsMap = {
         warn: 'Предупреждение отправлено',
@@ -2061,8 +2055,70 @@ function bindAdminSectionEvents(container, users) {
         mute_24h: 'Бан чатов на 24 часа применён',
         mute_forever: 'Бан чатов навсегда применён',
         guest_restrict: 'Аккаунт переведён в режим Гостя',
-        clear: 'Санкции сняты, жалоба закрыта'
+        clear: 'Санкции сняты, жалоба закрыта',
+        delete_msg: 'Запись удалена из чата, жалоба закрыта'
       };
+
+      const removeReportLocally = () => {
+        const filterFn = (r) => {
+          if (!r) return false;
+          if (reportId && r.id === reportId) return false;
+          const rTargetId = String(r.target_id || r.targetId || '').trim();
+          if (targetId && rTargetId === targetId) return false;
+          const rAuthorId = String(r.author_id || r.authorId || '').trim().toUpperCase();
+          const rMsg = String(r.message_text || r.messageText || '').trim();
+          if (msgTxt && targetFid && rAuthorId === targetFid && rMsg === msgTxt) return false;
+          return true;
+        };
+        _adminUgcReportsCache = _adminUgcReportsCache.filter(filterFn);
+        if (getAdminRuntimeSnapshot().adminDashboardCache && Array.isArray(getAdminRuntimeSnapshot().adminDashboardCache.ugcReports)) {
+          getAdminRuntimeSnapshot().adminDashboardCache.ugcReports = getAdminRuntimeSnapshot().adminDashboardCache.ugcReports.filter(filterFn);
+        }
+      };
+
+      if (sanction === 'delete_msg') {
+        try {
+          const curMsgs = Array.isArray(store.getState()?.chatMessages) ? store.getState().chatMessages : [];
+          const nextMsgs = curMsgs.filter(m => {
+            if (!m) return false;
+            if (targetId && m.id === targetId) return false;
+            if (msgTxt && targetFid && String(m.senderId || '').toUpperCase() === targetFid && String(m.text || '').trim() === msgTxt) return false;
+            return true;
+          });
+          if (nextMsgs.length !== curMsgs.length) {
+            if (typeof storage !== 'undefined' && typeof storage.saveChatMessages === 'function') {
+              storage.saveChatMessages(nextMsgs);
+            }
+            store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: nextMsgs });
+          }
+          if (targetId) {
+            const curPts = Array.isArray(store.getState()?.circleItems) ? store.getState().circleItems : [];
+            const nextPts = curPts.filter(x => x && x.id !== targetId);
+            if (nextPts.length !== curPts.length) {
+              if (typeof storage !== 'undefined' && typeof storage.saveCircleItems === 'function') {
+                storage.saveCircleItems(nextPts);
+              }
+              store.dispatch({ type: 'SET_CIRCLE_ITEMS', payload: nextPts });
+            }
+          }
+        } catch (_e) {}
+        removeReportLocally();
+        renderAdminSection(container);
+        showToast(`${labelsMap.delete_msg}: ${displayTarget}`, 'good');
+        if (targetId) {
+          workerFetch('/api/relay/delete-message', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Admin-Token': tok || '' },
+            body: JSON.stringify({ viewerFid: OWNER_BOUND_FISHER_ID, adminToken: tok, token: tok, targetMsgId: targetId, channelId })
+          }, 5000, 0).catch(() => {});
+          deleteCircleItemFromServer(targetId).catch(() => {});
+        }
+      } else if (sanction === 'clear') {
+        removeReportLocally();
+        renderAdminSection(container);
+        showToast(`${labelsMap.clear}: ${displayTarget}`, 'good');
+      }
+
       try {
         const res = await workerFetch('/api/admin/ugc-sanction', {
           method: 'POST',
@@ -2073,24 +2129,35 @@ function bindAdminSectionEvents(container, users) {
             fisherId: targetFid,
             authorName: targetName,
             sanctionType: sanction,
-            reportId
+            deleteMessage: sanction === 'delete_msg',
+            reportId,
+            targetId,
+            channelId,
+            messageText: msgTxt
           })
         }, 6500, 1);
         if (res && res.ok) {
           const d = await res.json().catch(() => null);
           if (d && Array.isArray(d.reports)) {
-            _adminUgcReportsCache = d.reports;
-          } else {
-            _adminUgcReportsCache = _adminUgcReportsCache.map(r => r && r.id === reportId ? { ...r, status: sanction === 'clear' ? 'resolved' : `sanction:${sanction}` } : r);
+            const cleanList = deduplicateActiveUgcReports(d.reports);
+            _adminUgcReportsCache = cleanList;
+            if (!getAdminRuntimeSnapshot().adminDashboardCache) patchAdminRuntimeSnapshot({ adminDashboardCache: {} });
+            getAdminRuntimeSnapshot().adminDashboardCache.ugcReports = cleanList;
+          } else if (sanction !== 'clear' && sanction !== 'delete_msg') {
+            _adminUgcReportsCache = _adminUgcReportsCache.map(r => r && r.id === reportId ? { ...r, status: `sanction:${sanction}` } : r);
           }
-          showToast(`${labelsMap[sanction] || 'Санкция применена'}: ${targetName} (${targetFid})`, 'good');
+          if (sanction !== 'clear' && sanction !== 'delete_msg') {
+            showToast(`${labelsMap[sanction] || 'Санкция применена'}: ${displayTarget}`, 'good');
+          }
           renderAdminSection(container);
           return;
         }
       } catch (_e) {}
-      _adminUgcReportsCache = _adminUgcReportsCache.map(r => r && r.id === reportId ? { ...r, status: sanction === 'clear' ? 'resolved' : `sanction:${sanction}` } : r);
-      showToast(`${labelsMap[sanction] || 'Санкция применена'}: ${targetName} (${targetFid})`, 'info');
-      renderAdminSection(container);
+      if (sanction !== 'clear' && sanction !== 'delete_msg') {
+        _adminUgcReportsCache = _adminUgcReportsCache.map(r => r && r.id === reportId ? { ...r, status: `sanction:${sanction}` } : r);
+        showToast(`${labelsMap[sanction] || 'Санкция применена'}: ${displayTarget}`, 'info');
+        renderAdminSection(container);
+      }
     });
   });
 
@@ -2713,29 +2780,27 @@ function bindAdminSectionEvents(container, users) {
     await fetchSuperAdminDashboardData(true);
   });
   container.querySelector('#admClearSecurityAuditBtn')?.addEventListener('click', async () => {
-    _adminSecurityFactorFilter = 'all';
-    saveLocalSecurityAuditState({
+    const clearedTs = Date.now();
+    const emptyAudit = {
       counters: { sqli: 0, idor: 0, mass_assign: 0, deserialization: 0, data_exposure: 0, brute_force: 0, xss: 0 },
-      events: []
-    });
-    if (getAdminRuntimeSnapshot().adminDashboardCache && getAdminRuntimeSnapshot().adminDashboardCache.securityAudit) {
-      getAdminRuntimeSnapshot().adminDashboardCache.securityAudit = {
-        counters: { sqli: 0, idor: 0, mass_assign: 0, deserialization: 0, data_exposure: 0, brute_force: 0, xss: 0 },
-        totalBlocked: 0,
-        events: []
-      };
-    }
-    showToast('Журнал перехваченных атак очищен.', 'info');
+      totalBlocked: 0,
+      events: [],
+      clearedAt: clearedTs,
+      updatedAt: clearedTs
+    };
+    _adminSecurityFactorFilter = 'all';
+    saveLocalSecurityAuditState(emptyAudit);
+    if (!getAdminRuntimeSnapshot().adminDashboardCache) patchAdminRuntimeSnapshot({ adminDashboardCache: {} });
+    getAdminRuntimeSnapshot().adminDashboardCache.securityAudit = { ...emptyAudit };
     renderAdminSection(container);
+    showToast('Журнал перехваченных атак очищен.', 'good');
     const s = store.getState();
     const tok = getActiveAdminToken(s);
-    try {
-      await workerFetch('/api/admin/security-audit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'clear', token: tok })
-      }, 4000, 0);
-    } catch (_e) {}
+    workerFetch('/api/admin/security-audit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Token': tok || '' },
+      body: JSON.stringify({ action: 'clear', token: tok, adminToken: tok })
+    }, 5000, 0).catch(() => {});
   });
 
   container.querySelector('#admTestErrorCaptureBtn')?.addEventListener('click', () => {
@@ -2752,9 +2817,18 @@ function bindAdminSectionEvents(container, users) {
   container.querySelector('#admClearErrorLogBtn')?.addEventListener('click', () => {
     if (typeof window !== 'undefined' && typeof window.__KLEV_CLEAR_CLIENT_ERRORS__ === 'function') {
       window.__KLEV_CLEAR_CLIENT_ERRORS__();
-      showToast('Журнал ошибок клиента очищен.');
-      renderAdminSection(container);
     }
+    if (getAdminRuntimeSnapshot().adminDashboardCache) {
+      getAdminRuntimeSnapshot().adminDashboardCache.clientErrors = [];
+    }
+    renderAdminSection(container);
+    showToast('Журнал ошибок очищен.', 'good');
+    const tok = getActiveAdminToken(store.getState());
+    workerFetch('/api/telemetry/client-error', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Token': tok || '' },
+      body: JSON.stringify({ action: 'clear', token: tok, adminToken: tok })
+    }, 5000, 0).catch(() => {});
   });
   container.querySelector('#admToggleShowGeminiKeyBtn')?.addEventListener('click', (e) => {
     const inputs = container.querySelectorAll('[data-adm-gemini-key-slot]');

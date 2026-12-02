@@ -1,6 +1,6 @@
 /**
  * Гибридный вычислительный мост Клёв ПРО 2.0 (js/core/compute-bridge.js)
- * Управляет пулом фонового Web Worker: сначала загружает полноценный ./js/workers/klev-compute.worker.js?v=2.9.2-r271
+ * Управляет пулом фонового Web Worker: сначала загружает полноценный ./js/workers/klev-compute.worker.js?v=2.9.2-r272
  * с проверкой PING, а createInlineWorker() использует только как резервный фоллбэк при ошибке создания внешнего воркера,
  * с финальным прозрачным фоллбэком на локальный асинхронный диспетчер executeComputeTaskInline.
  */
@@ -29,8 +29,8 @@ async function _ensureInlineKernelLoaded() {
   if (_workerKernelMod && _wasmMathMod) return;
   try {
     const [wMod, mMod] = await Promise.all([
-      import(/* webpackMode: "eager" */ '../workers/klev-compute.worker.js?v=2.9.2-r271').catch(() => null),
-      import(/* webpackMode: "eager" */ './wasm-math.js?v=2.9.2-r271').catch(() => null)
+      import(/* webpackMode: "eager" */ '../workers/klev-compute.worker.js?v=2.9.2-r272').catch(() => null),
+      import(/* webpackMode: "eager" */ './wasm-math.js?v=2.9.2-r272').catch(() => null)
     ]);
     if (wMod) _workerKernelMod = wMod;
     if (mMod) {
@@ -188,9 +188,9 @@ export function ensureWorker() {
     return null;
   }
 
-  // 1. Сначала загружаем полноценный внешний Web Worker ./js/workers/klev-compute.worker.js?v=2.9.2-r271 (с проверкой PING)
+  // 1. Сначала загружаем полноценный внешний Web Worker ./js/workers/klev-compute.worker.js?v=2.9.2-r272 (с проверкой PING)
   try {
-    const w = new Worker('./js/workers/klev-compute.worker.js?v=2.9.2-r271', { type: 'module' });
+    const w = new Worker('./js/workers/klev-compute.worker.js?v=2.9.2-r272', { type: 'module' });
     _attachWorkerHandlers(w, 'script');
     try {
       w.postMessage({ id: 'klev_boot_ping', type: 'PING', payload: { echo: 'r267' } });

@@ -9,7 +9,7 @@
  * - Выделенная вкладка « Чаты» на нижней панели навигации + отправка карточки улова прямо в чат.
  * - Закрытый режим Супер-Админа (только для Владельца + управляемая База Администраторов с синхронизацией).
  */
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r271';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r272';
 import {
   TEMP_GUEST_FISHER_ID_RE,
   PERM_FISHER_ID_RE,
@@ -19,13 +19,13 @@ import {
   isOwnerOrAdminProfile,
   buildAuthHeadersForProfile,
   sanitizePersistedSessionProfile
-} from '../../core/auth.session.js?v=2.9.2-r271';
+} from '../../core/auth.session.js?v=2.9.2-r272';
 import {
   isCircleItemMine as _ownershipIsCircleItemMine,
   isCircleItemHidden,
   canUserAccessCrewItem,
   filterCircleItemsByOwnership
-} from './circle.ownership.js?v=2.9.2-r271';
+} from './circle.ownership.js?v=2.9.2-r272';
 import {
   DB_GATEWAY_CATALOG,
   getCustomDbRelayBridgeUrl,
@@ -40,23 +40,23 @@ import {
   pullRelayPackets,
   runAdminGatewayDatabaseDiagnostics,
   syncNearbyCirclePointsFromServer
-} from './circle.api.js?v=2.9.2-r271';
+} from './circle.api.js?v=2.9.2-r272';
 import {
   formatCleanPeerTitle,
   renderChatsSubView,
   renderFullScreenChatWindowHtml,
   mountFullScreenChatOverlayPortal,
   renderChatsSection as _renderChatsSectionImpl
-} from './circle.chat.js?v=2.9.2-r271';
-import { store } from '../../core/store.js?v=2.9.2-r271';
-import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r271';
-import { router } from '../../core/router.js?v=2.9.2-r271';
-import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r271';
-import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r271';
-import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r271';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r271';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r271';
-import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r271';
+} from './circle.chat.js?v=2.9.2-r272';
+import { store } from '../../core/store.js?v=2.9.2-r272';
+import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r272';
+import { router } from '../../core/router.js?v=2.9.2-r272';
+import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r272';
+import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r272';
+import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r272';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r272';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r272';
+import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r272';
 import {
   RELAY_WORKER_URL,
   buildShareUrls,
@@ -69,7 +69,7 @@ import {
   syncToTelegramCloud,
   readFromTelegramCloud,
   triggerHaptic
-} from '../../core/telegram.js?v=2.9.2-r271';
+} from '../../core/telegram.js?v=2.9.2-r272';
 import {
   OWNER_BOUND_LOGIN,
   OWNER_BOUND_PIN_HASH,
@@ -87,9 +87,9 @@ import {
   getServerAdminSessionToken,
   setServerAdminSessionToken,
   setAdminAuthRequired
-} from '../admin/admin.auth.js?v=2.9.2-r271';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r271';
-import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r271';
+} from '../admin/admin.auth.js?v=2.9.2-r272';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r272';
+import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r272';
 export const CREW_TTL_MS = 72 * 60 * 60 * 1000;
 
 // ── Механизмы модерации UGC по п. 3.5 Правил RuStore, двусторонняя блокировка в ЛС, Экипаж и санкции ──
@@ -366,22 +366,29 @@ export async function reportCircleUgcContent({ targetType = 'circle', targetId =
   if (isOwnerFisherId(cleanAuthorId)) {
     return { ok: false, ignored: true };
   }
+  const existingReportedSet = new Set(getReportedUgcIds());
+  if (cleanTargetId && existingReportedSet.has(cleanTargetId)) {
+    showToast('Жалоба на эту запись уже отправлена модератору.', 'info');
+    return { ok: false, duplicate: true };
+  }
+  const isChatMsgReport = String(targetType || '') === 'chat_message' || Boolean(channelId);
   const cleanAuthorName = String(authorName || cleanAuthorId).replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim().slice(0, 64);
   const cleanText = String(messageText || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim().slice(0, 280);
   if (cleanTargetId) {
     try {
-      const repSet = new Set(getReportedUgcIds());
-      repSet.add(cleanTargetId);
+      existingReportedSet.add(cleanTargetId);
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(REPORTED_UGC_IDS_STORAGE_KEY, JSON.stringify(Array.from(repSet)));
+        localStorage.setItem(REPORTED_UGC_IDS_STORAGE_KEY, JSON.stringify(Array.from(existingReportedSet)));
       }
-      _explicitlyDeletedLocalIds.add(cleanTargetId);
-      _persistRelaySyncState();
+      if (!isChatMsgReport) {
+        _explicitlyDeletedLocalIds.add(cleanTargetId);
+        _persistRelaySyncState();
+      }
     } catch (e) {}
   }
   try {
     const s = store.getState();
-    if (cleanTargetId) {
+    if (cleanTargetId && !isChatMsgReport) {
       store.dispatch({ type: 'HIDE_CIRCLE_ITEM', payload: cleanTargetId });
       const nextCircle = (s.circleItems || []).filter(it => it && String(it.id) !== cleanTargetId);
       commitCircleItems(nextCircle, 'ugc_report');
@@ -391,7 +398,12 @@ export async function reportCircleUgcContent({ targetType = 'circle', targetId =
     const secChats = typeof document !== 'undefined' ? document.getElementById('secChats') : null;
     if (secChats || isFullScreenChatOpen) renderChatsSection(secChats);
   } catch (e) {}
-  showToast('Жалоба отправлена в панель модерации Админа (рассмотрение до 24 ч). Контент скрыт.', 'info');
+  showToast(
+    isChatMsgReport
+      ? 'Жалоба отправлена в панель модерации Админа (рассмотрение до 24 ч).'
+      : 'Жалоба отправлена в панель модерации Админа (рассмотрение до 24 ч). Контент скрыт.',
+    'info'
+  );
   try {
     const ident = getCurrentFisherIdentity();
     await workerFetch('/api/circle/report', {
@@ -493,12 +505,17 @@ function bindGlobalUgcModerationDelegation() {
   if (typeof document === 'undefined' || window.__KLEV_UGC_MODERATION_DELEGATED__) return;
   window.__KLEV_UGC_MODERATION_DELEGATED__ = true;
   document.addEventListener('click', (e) => {
-    const repBtn = e.target && typeof e.target.closest === 'function' ? e.target.closest('.klev-ugc-report-btn, [data-ugc-report-id]') : null;
+    const repBtn = e.target && typeof e.target.closest === 'function' ? e.target.closest('.klev-ugc-report-btn, [data-ugc-report-id], [data-chat-report-ugc]') : null;
     if (repBtn) {
       e.preventDefault();
       e.stopPropagation();
-      const targetId = repBtn.getAttribute('data-ugc-report-id') || '';
-      const targetType = repBtn.getAttribute('data-ugc-report-type') || 'circle';
+      const targetId = repBtn.getAttribute('data-chat-report-ugc') || repBtn.getAttribute('data-ugc-report-id') || '';
+      const reportedUgcSet = new Set(getReportedUgcIds());
+      if (targetId && reportedUgcSet.has(String(targetId))) {
+        showToast('Жалоба на эту запись уже отправлена модератору.', 'info');
+        return;
+      }
+      const targetType = repBtn.getAttribute('data-ugc-report-type') || (repBtn.hasAttribute('data-chat-report-ugc') ? 'chat_message' : 'circle');
       const channelId = repBtn.getAttribute('data-ugc-channel-id') || '';
       const messageText = repBtn.getAttribute('data-ugc-text') || '';
       const authorId = repBtn.getAttribute('data-ugc-author-id') || '';
@@ -2730,15 +2747,137 @@ export function markCircleNotificationsRead() {
     }
   } catch (e) {}
 }
+const LAST_BG_NOTIFIED_MSG_TS_KEY = 'klev_last_bg_notified_msg_ts_v1';
+
+export function syncBackgroundChatStateWithWorkers() {
+  try {
+    if (typeof window === 'undefined') return;
+    const s = store.getState();
+    const ident = getCurrentFisherIdentity(s);
+    if (!ident || !ident.fisherId) return;
+    const regionCode = resolveRussianRegionCode(s);
+    const apiBase = String(RELAY_WORKER_URL || 'https://klevprohbot.thorantony82.workers.dev').trim().replace(/\/+$/, '');
+    let storedBgTs = 0;
+    try {
+      storedBgTs = Number(localStorage.getItem(LAST_BG_NOTIFIED_MSG_TS_KEY)) || 0;
+    } catch (_e) {}
+    const msgs = Array.isArray(s.chatMessages) ? s.chatMessages : [];
+    let maxMsgTs = storedBgTs;
+    for (const m of msgs) {
+      if (m && Number(m.ts) > maxMsgTs) maxMsgTs = Number(m.ts);
+    }
+    const lastNotifiedTs = Math.max(storedBgTs, maxMsgTs, Number(lastRelayPullTs) || 0);
+    try {
+      if (lastNotifiedTs > storedBgTs && typeof localStorage !== 'undefined') {
+        localStorage.setItem(LAST_BG_NOTIFIED_MSG_TS_KEY, String(lastNotifiedTs));
+      }
+    } catch (_e) {}
+    const channels = Array.isArray(ident.unlockedCrewKeys)
+      ? ident.unlockedCrewKeys.map(k => `crew:${String(k).toUpperCase()}`)
+      : [];
+    const payload = {
+      fisherId: ident.fisherId,
+      login: ident.callsign || s?.userProfile?.login || '',
+      regionCode,
+      apiBase,
+      lastNotifiedTs,
+      channels,
+      authTokenHash: String(s?.userProfile?.authTokenHash || ''),
+      deviceId: String(ident.deviceId || '')
+    };
+    if (typeof caches !== 'undefined') {
+      caches.open('klev-bg-notify-state-v1').then(cache => {
+        cache.put(
+          '/__klev_bg_notify_state__.json',
+          new Response(JSON.stringify(payload), { headers: { 'Content-Type': 'application/json' } })
+        ).catch(() => {});
+      }).catch(() => {});
+    }
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      if (navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: 'SYNC_BG_CHAT_STATE', payload });
+      }
+      navigator.serviceWorker.ready.then(reg => {
+        if (!reg) return;
+        if (reg.active) reg.active.postMessage({ type: 'SYNC_BG_CHAT_STATE', payload });
+        if (reg.periodicSync && typeof reg.periodicSync.register === 'function') {
+          reg.periodicSync.register('klev-chat-bg-sync', { minInterval: 60 * 1000 }).catch(() => {});
+        }
+        if (reg.sync && typeof reg.sync.register === 'function') {
+          reg.sync.register('klev-chat-bg-sync').catch(() => {});
+        }
+      }).catch(() => {});
+    }
+    try {
+      window.KlevAndroidNav?.setBackgroundChatIdentity?.(ident.fisherId, regionCode, apiBase);
+      window.AndroidBridge?.setBackgroundChatIdentity?.(ident.fisherId, regionCode, apiBase);
+    } catch (_e) {}
+  } catch (_e) {}
+}
+
+export function checkMissedBackgroundChatMessagesOnStartup() {
+  try {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+    const s = store.getState();
+    const ident = getCurrentFisherIdentity(s);
+    if (!ident || !ident.fisherId) return;
+    const prevBgTs = Number(localStorage.getItem(LAST_BG_NOTIFIED_MSG_TS_KEY)) || 0;
+    const allMsgs = Array.isArray(s.chatMessages) ? s.chatMessages : [];
+    const missedIncoming = allMsgs.filter(m => {
+      if (!m || !m.id || !m.text) return false;
+      if (String(m.id).startsWith('sys_')) return false;
+      if (m.senderId === ident.fisherId) return false;
+      const ts = Number(m.ts) || 0;
+      return m.unread && ts > prevBgTs;
+    }).sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
+
+    let maxTs = prevBgTs;
+    for (const m of allMsgs) {
+      if (m && Number(m.ts) > maxTs) maxTs = Number(m.ts);
+    }
+    if (missedIncoming.length > 0) {
+      const latest = missedIncoming[missedIncoming.length - 1];
+      const chanId = String(latest.channelId || '');
+      const isCrew = chanId.startsWith('crew:');
+      const title = missedIncoming.length > 1
+        ? `Новые сообщения в чатах (${missedIncoming.length})`
+        : (isCrew ? `Экипаж ${latest.crewKey || chanId.replace(/^crew:/i, '')}` : `Сообщение от ${latest.senderName || latest.senderId || 'Рыболов'}`);
+      const body = `${latest.senderName || 'Рыболов'}: ${String(latest.text || '').replace(/<[^>]+>/g, '').trim().slice(0, 90)}`;
+      playNotificationPing('normal');
+      triggerSystemNotificationCrossPlatform(title, body, isCrew ? 'crew' : 'dm', {
+        category: isCrew ? 'crew' : 'dm',
+        subTab: 'chats',
+        channelId: chanId
+      });
+    }
+    if (maxTs > prevBgTs) {
+      localStorage.setItem(LAST_BG_NOTIFIED_MSG_TS_KEY, String(maxTs));
+    }
+    syncBackgroundChatStateWithWorkers();
+  } catch (_e) {}
+}
+
 export function syncCircleNavBadge() {
   if (typeof document === 'undefined') return;
   try {
     const s = store.getState();
     const unreadNotifs = (s.notifications || []).filter(n => n && !n.read).length;
     const unreadChats = (s.chatMessages || []).filter(m => m && m.unread).length;
+    const totalCount = unreadNotifs + unreadChats;
+    document.querySelectorAll('.nav-chat-unread-badge').forEach(b => {
+      if (totalCount <= 0) {
+        b.style.display = 'none';
+        b.textContent = '';
+      } else {
+        b.textContent = totalCount > 99 ? '99+' : String(totalCount);
+        b.style.display = 'inline-flex';
+      }
+    });
     const applyBadgeToTab = (tabName, badgeId, count) => {
       const navBtn = document.querySelector(`[data-nav-tab="${tabName}"]`);
       if (!navBtn) return;
+      const existingStatic = navBtn.querySelector('.nav-chat-unread-badge');
+      if (existingStatic) return;
       navBtn.style.position = 'relative';
       let badge = document.getElementById(badgeId);
       if (count <= 0) {
@@ -2754,7 +2893,7 @@ export function syncCircleNavBadge() {
       badge.textContent = count > 99 ? '99+' : String(count);
       badge.style.display = 'inline-flex';
     };
-    applyBadgeToTab('circle', 'circleNavBadge', unreadNotifs + unreadChats);
+    applyBadgeToTab('circle', 'circleNavBadge', totalCount);
     applyBadgeToTab('chats', 'chatsNavBadge', unreadChats);
   } catch (e) {}
 }
@@ -4051,7 +4190,14 @@ export function appendIncomingChatMessage(msgObj, notifyIfExternal = true) {
   const updated = [...existing, record].slice(-500);
   storage.saveChatMessages(updated);
   store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: updated });
+  try {
+    if (msgTs > 0 && typeof localStorage !== 'undefined') {
+      const prevTs = Number(localStorage.getItem(LAST_BG_NOTIFIED_MSG_TS_KEY)) || 0;
+      if (msgTs > prevTs) localStorage.setItem(LAST_BG_NOTIFIED_MSG_TS_KEY, String(msgTs));
+    }
+  } catch (_e) {}
   syncCircleNavBadge();
+  syncBackgroundChatStateWithWorkers();
   if (!isMine && notifyIfExternal) {
     const isCrew = String(msgObj.channelId || '').startsWith('crew:');
     pushAppNotification({
@@ -7851,8 +7997,26 @@ export function bindChatViewEvents(container) {
     mountFullScreenChatOverlayPortal('');
     renderChatsSection(container);
   };
+  q('#btnChatFullBackToList')?.addEventListener('click', closeFullScreenChat);
   q('#chatFullScreenBackBtn')?.addEventListener('click', closeFullScreenChat);
+  q('#btnCloseFullChatModal')?.addEventListener('click', closeFullScreenChat);
   q('#chatFullScreenCloseBtn')?.addEventListener('click', closeFullScreenChat);
+  const toggleHeaderPopover = (forceState) => {
+    const pop = q('#chatHeaderActionsPopover');
+    const moreBtn = q('#btnChatHeaderMoreActions');
+    if (!pop) return;
+    const isNowOpen = typeof forceState === 'boolean' ? forceState : (pop.style.display === 'none' || !pop.style.display);
+    pop.style.display = isNowOpen ? 'flex' : 'none';
+    if (moreBtn) {
+      moreBtn.classList.toggle('btn-accent', isNowOpen);
+      moreBtn.setAttribute('aria-expanded', isNowOpen ? 'true' : 'false');
+    }
+  };
+  q('#btnChatHeaderMoreActions')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    toggleHeaderPopover();
+  });
   q('#klevFullScreenChatOverlay')?.addEventListener('click', (ev) => {
     if (ev.target && ev.target.id === 'klevFullScreenChatOverlay') {
       closeFullScreenChat();
@@ -7861,6 +8025,10 @@ export function bindChatViewEvents(container) {
   q('#klevFullScreenChatDialogCard')?.addEventListener('click', (ev) => {
     const t = ev.target;
     if (!t || typeof t.closest !== 'function') return;
+    const pop = q('#chatHeaderActionsPopover');
+    if (pop && pop.style.display === 'flex' && !t.closest('#chatHeaderActionsPopover') && !t.closest('#btnChatHeaderMoreActions')) {
+      toggleHeaderPopover(false);
+    }
     if (_isChatAttachSheetOpen && !t.closest('#chatAttachBottomSheet') && !t.closest('#chatAttachMenuToggleBtn')) {
       syncAttachSheetDom(false);
     }
@@ -8164,17 +8332,22 @@ export function bindChatViewEvents(container) {
       openOrReuseDirectChat(peerId, peerName);
     });
   }
-  q('#chatAddFisherToCrewBtn')?.addEventListener('click', (e) => {
+  const handleCreateCrewFromDm = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    toggleHeaderPopover(false);
     const btn = e.currentTarget;
     const peerId = btn.getAttribute('data-dm-peer-id') || '';
     const peerName = btn.getAttribute('data-dm-peer-name') || '';
     openCreateCrewFromDmModal(peerId, peerName, container);
-  });
-  q('#chatBlockPeerTopBtn')?.addEventListener('click', (e) => {
+  };
+  q('#chatAddFisherToCrewBtn')?.addEventListener('click', handleCreateCrewFromDm);
+  q('#chatAddFisherToCrewBtn')?.addEventListener('click', handleCreateCrewFromDm);
+
+  const handleBlockPeerFromDm = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    toggleHeaderPopover(false);
     const btn = e.currentTarget;
     const peerId = String(btn.getAttribute('data-dm-block-peer-id') || '').trim().toUpperCase();
     const peerName = btn.getAttribute('data-dm-block-peer-name') || peerId;
@@ -8186,10 +8359,25 @@ export function bindChatViewEvents(container) {
       blockFisherAuthor(peerId, peerName);
     }
     renderChatsSection(container);
+  };
+  q('#chatBlockPeerTopBtn')?.addEventListener('click', handleBlockPeerFromDm);
+  q('#chatBlockPeerTopBtn')?.addEventListener('click', handleBlockPeerFromDm);
+
+  q('#btnInviteToCrewFromHeader')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleHeaderPopover(false);
+    const cKey = e.currentTarget.getAttribute('data-invite-crew-key') || activeChatChannelId.replace(/^crew:/i, '');
+    if (cKey) {
+      copyFisherIdToClipboard(cKey, 'Ключ приглашения в экипаж');
+      showToast(`Ключ экипажа ${cKey} скопирован для приглашения участника`, 'good');
+    }
   });
+
   q('#chatOpenCrewKickModalBtn')?.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
+    toggleHeaderPopover(false);
     const cKey = e.currentTarget.getAttribute('data-crew-key') || '';
     openCrewKickManagementModal(cKey, container);
   });
@@ -8203,10 +8391,23 @@ export function bindChatViewEvents(container) {
       await executeCrewMemberKick(crewKey, targetFid, targetName, container);
     });
   });
-  q('#chatDeleteHistoryBtn')?.addEventListener('click', () => {
+  q('#btnAdminClearRegionalChatHeader')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleHeaderPopover(false);
+    const chanId = e.currentTarget.getAttribute('data-admin-clear-reg-chan') || activeChatChannelId;
+    if (!chanId) return;
+    deleteChatChannelWithConfirm(chanId, chanId, container);
+  });
+  const handleDeleteCurrentChatThread = (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (e && e.stopPropagation) e.stopPropagation();
+    toggleHeaderPopover(false);
     if (!activeChatChannelId) return;
     deleteChatChannelWithConfirm(activeChatChannelId, activeChatChannelId, container);
-  });
+  };
+  q('#chatDeleteHistoryBtn')?.addEventListener('click', handleDeleteCurrentChatThread);
+  q('#chatDeleteHistoryBtn')?.addEventListener('click', handleDeleteCurrentChatThread);
   const chatInput = q('#chatComposeInput');
   const chatSendBtn = q('#chatSendMsgBtn');
   if (chatInput && chatSendBtn) {
@@ -8659,10 +8860,26 @@ export async function init(container, chatsContainer = null, adminContainer = nu
         const navAct = params.get('notif_action');
         if (navAct) navigateToNotificationTarget(navAct);
       }
+      checkMissedBackgroundChatMessagesOnStartup();
+      pollEncryptedRelayPackets(false).then(() => {
+        syncBackgroundChatStateWithWorkers();
+      }).catch(() => {});
       if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && !window.__KLEV_SW_NOTIF_BOUND__) {
         window.__KLEV_SW_NOTIF_BOUND__ = true;
         navigator.serviceWorker.addEventListener('message', (ev) => {
-          if (ev.data && ev.data.type === 'KLEV_NOTIFICATION_CLICK' && ev.data.payload) {
+          if (!ev.data) return;
+          if (ev.data.type === 'OPEN_CHAT_FROM_NOTIFICATION') {
+            const chanId = ev.data.channelId || ev.data.payload?.channelId || '';
+            if (chanId) {
+              navigateToNotificationTarget({
+                category: chanId.startsWith('crew:') ? 'crew' : 'dm',
+                subTab: 'chats',
+                channelId: chanId
+              });
+            } else if (ev.data.payload) {
+              navigateToNotificationTarget(ev.data.payload);
+            }
+          } else if (ev.data.type === 'KLEV_NOTIFICATION_CLICK' && ev.data.payload) {
             navigateToNotificationTarget(ev.data.payload);
           }
         });

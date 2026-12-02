@@ -1,5 +1,5 @@
-import { showToast } from '../ui/components.js?v=2.9.2-r271';
-import { APP_FULL_VERSION } from './config.js?v=2.9.2-r271';
+import { showToast } from '../ui/components.js?v=2.9.2-r272';
+import { APP_FULL_VERSION } from './config.js?v=2.9.2-r272';
 export const PWA_INSTALLED_KEY = 'klev_pro_pwa_installed';
 let deferredInstallPrompt = null;
 export function generateFloatIconDataURL(size = 512) {
@@ -133,6 +133,7 @@ export function markAppInstalled(installed = true) {
     }
   } catch (e) {}
   syncInstallButtons();
+  registerBackgroundChatSyncTasks();
 }
 export function syncInstallButtons() {
   const installed = isAppInstalledOrShortcutPresent() || isApkOrTmaContainer();
@@ -262,8 +263,90 @@ export function initPwa() {
     }).catch(() => {});
   }
   syncInstallButtons();
+  registerBackgroundChatSyncTasks();
 }
+
+export const BG_NOTIFY_CACHE_NAME = 'klev-bg-notify-state-v1';
+export const BG_NOTIFY_CACHE_KEY = '/__klev_bg_notify_state__.json';
+
+export async function syncBackgroundChatStateToServiceWorker(statePayload = {}) {
+  try {
+    if (typeof window === 'undefined') return false;
+    const payload = {
+      fisherId: String(statePayload.fisherId || '').trim().toUpperCase(),
+      login: String(statePayload.login || '').trim(),
+      regionCode: String(statePayload.regionCode || '89').trim(),
+      apiBase: String(statePayload.apiBase || 'https://klevprohbot.thorantony82.workers.dev').trim().replace(/\/+$/, ''),
+      lastNotifiedTs: Number(statePayload.lastNotifiedTs) || 0,
+      channels: Array.isArray(statePayload.channels) ? statePayload.channels.slice(0, 30) : [],
+      authTokenHash: String(statePayload.authTokenHash || '').trim(),
+      deviceId: String(statePayload.deviceId || '').trim(),
+      updatedAt: Date.now()
+    };
+    if (typeof caches !== 'undefined') {
+      try {
+        const cache = await caches.open(BG_NOTIFY_CACHE_NAME);
+        await cache.put(
+          BG_NOTIFY_CACHE_KEY,
+          new Response(JSON.stringify(payload), {
+            headers: { 'Content-Type': 'application/json' }
+          })
+        );
+      } catch (_e) {}
+    }
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      try {
+        if (navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({
+            type: 'SYNC_BG_CHAT_STATE',
+            payload
+          });
+        }
+        const reg = await navigator.serviceWorker.ready.catch(() => null);
+        if (reg) {
+          if (reg.active) {
+            reg.active.postMessage({
+              type: 'SYNC_BG_CHAT_STATE',
+              payload
+            });
+          }
+          if (reg.periodicSync && typeof reg.periodicSync.register === 'function') {
+            reg.periodicSync.register('klev-chat-bg-sync', { minInterval: 60 * 1000 }).catch(() => {});
+          }
+          if (reg.sync && typeof reg.sync.register === 'function') {
+            reg.sync.register('klev-chat-bg-sync').catch(() => {});
+          }
+        }
+      } catch (_e) {}
+    }
+    try {
+      window.KlevAndroidNav?.setBackgroundChatIdentity?.(payload.fisherId, payload.regionCode, payload.apiBase);
+      window.AndroidBridge?.setBackgroundChatIdentity?.(payload.fisherId, payload.regionCode, payload.apiBase);
+    } catch (_e) {}
+    return true;
+  } catch (_e) {
+    return false;
+  }
+}
+
+export function registerBackgroundChatSyncTasks() {
+  try {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.ready.then(reg => {
+      if (!reg) return;
+      if (reg.periodicSync && typeof reg.periodicSync.register === 'function') {
+        reg.periodicSync.register('klev-chat-bg-sync', { minInterval: 60 * 1000 }).catch(() => {});
+      }
+      if (reg.sync && typeof reg.sync.register === 'function') {
+        reg.sync.register('klev-chat-bg-sync').catch(() => {});
+      }
+    }).catch(() => {});
+  } catch (_e) {}
+}
+
 export const pwaModule = {
+  syncBackgroundChatStateToServiceWorker,
+  registerBackgroundChatSyncTasks,
   generateFloatIconDataURL,
   initDynamicTouchIcon,
   isApkOrTmaContainer,

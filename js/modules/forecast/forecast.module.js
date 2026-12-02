@@ -1,19 +1,19 @@
-import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r271';
-import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r271';
-import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r271';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r271';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r271';
-import { events } from '../../core/events.js?v=2.9.2-r271';
-import { storage } from '../../core/storage.js?v=2.9.2-r271';
-import { store } from '../../core/store.js?v=2.9.2-r271';
-import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r271';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r271';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r271';
-import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r271';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r271';
-import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r271';
-import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r271';
-import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r271';
+import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r272';
+import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r272';
+import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r272';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r272';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r272';
+import { events } from '../../core/events.js?v=2.9.2-r272';
+import { storage } from '../../core/storage.js?v=2.9.2-r272';
+import { store } from '../../core/store.js?v=2.9.2-r272';
+import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r272';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r272';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r272';
+import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r272';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r272';
+import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r272';
+import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r272';
+import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r272';
 /**
  * Список морских, проходных и полупроходных видов, которые заходят в пресные реки
  * (big_river, small_river) и эстуарии (sea_gulf) при нересте, сезонных миграциях или приливах/отливах.
@@ -2213,14 +2213,14 @@ export function renderExpress(container) {
             </select>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">
-          <button type="button" class="btn" id="fcOpenRigGuideBtn" style="min-height:44px;font-weight:800;font-size:12px;padding:6px 8px;">
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
+          <button type="button" class="btn" id="fcOpenRigGuideBtn" data-action-id="btnOpenKnotsGuide" style="min-height:44px;font-weight:800;font-size:12px;padding:8px 6px;white-space:normal;line-height:1.15;border-radius:14px;">
             Монтажи и узлы
           </button>
-          <button type="button" class="btn" id="fcOpenChecklistBtn" style="min-height:44px;font-weight:800;font-size:12px;padding:6px 8px;">
+          <button type="button" class="btn" id="fcOpenChecklistBtn" data-action-id="btnOpenSmartGearDrawer" style="min-height:44px;font-weight:800;font-size:12px;padding:8px 6px;white-space:normal;line-height:1.15;border-radius:14px;">
             Чек-лист
           </button>
-          <button type="button" class="btn btn-accent" id="fcShareForecastTgBtn" style="min-height:44px;font-weight:800;font-size:12px;padding:6px 8px;">
+          <button type="button" class="btn btn-accent" id="fcShareForecastTgBtn" data-action-id="btnShareTackleCard" style="min-height:44px;font-weight:800;font-size:12px;padding:8px 6px;white-space:normal;line-height:1.15;border-radius:14px;">
             Поделиться
           </button>
         </div>
@@ -3166,7 +3166,7 @@ function buildMobileSelectedHourDetailCardInnerHtml(fish, s, activeDayForTackle,
       </summary>
       <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
         ${fish.legal === 'redbook' ? `
-          <div style="padding:8px 10px;border-radius:10px;background:var(--pill-bad-bg);border:1px solid var(--bad);color:var(--pill-bad-text);font-weight:700;font-size:12px;">
+          <div style="padding:8px 10px;border-radius:14px;background:var(--pill-bad-bg);border:1px solid var(--bad);color:var(--pill-bad-text);font-weight:700;font-size:12px;">
             <b>${fish.name} — Красная книга (изъятие запрещено).</b> При поимке бережно отпустите рыбу.
           </div>
         ` : ''}
@@ -3358,7 +3358,7 @@ function renderMobileRedesignForecast(container) {
             Воздух ${tDayS} • Вода ${tWatS} • ${d.pressAvg} мм (${fmtDeltaPress(d.dP)}) • ${d.windDir} ${d.windMax} м/с
           </div>
         </div>
-        <span style="padding:5px 10px;border-radius:10px;background:var(--accent-soft-bg);border:1px solid ${scColor};color:${scColor};font-size:13px;font-weight:900;flex-shrink:0;">${sc}%</span>
+        <span style="padding:5px 10px;border-radius:14px;background:var(--accent-soft-bg);border:1px solid ${scColor};color:${scColor};font-size:13px;font-weight:900;flex-shrink:0;">${sc}%</span>
       </div>
     `;
   }).join('');
@@ -3400,7 +3400,7 @@ function renderMobileRedesignForecast(container) {
     <div id="fcRedesignMobileRoot" class="klev-v291-forecast-shell" style="display:flex;flex-direction:column;gap:10px;">
       <!-- 1. Компактная верхняя капсула выбора водоёма и даты (1 строка) -->
       <div style="display:flex;align-items:center;justify-content:center;padding-top:2px;">
-        <button type="button" class="pill-btn" id="fcOpenLocationSheetBtn" style="padding:7px 15px;border-radius:10px;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:8px;">
+        <button type="button" class="pill-btn" id="fcOpenLocationSheetBtn" style="padding:7px 15px;border-radius:14px;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:8px;">
           <span class="status-dot"></span>
           <span>${nearWaterTitle} • ${activeDayForTackle.label || 'Сегодня'}</span>
         </button>
@@ -3505,7 +3505,7 @@ function renderMobileRedesignForecast(container) {
                 <span data-scrub-hour="20" style="cursor:pointer;">20:00</span>
                 <span data-scrub-hour="23" style="cursor:pointer;">24:00</span>
               </div>
-              <div id="bentoChartScrubLiveRow" style="display:none;justify-content:space-between;align-items:center;padding:5px 8px;margin-top:5px;border-radius:8px;background:var(--accent-soft-bg);border:1px solid var(--accent);font-size:12px;font-weight:800;color:var(--text);flex-wrap:wrap;gap:6px;"></div>
+              <div id="bentoChartScrubLiveRow" style="display:none;justify-content:space-between;align-items:center;padding:5px 8px;margin-top:5px;border-radius:14px;background:var(--accent-soft-bg);border:1px solid var(--accent);font-size:12px;font-weight:800;color:var(--text);flex-wrap:wrap;gap:6px;"></div>
             </div>
 
             <!-- Карточка: Тактика и 8 факторов (свёрнута по умолчанию!) -->
@@ -3564,17 +3564,17 @@ function renderMobileRedesignForecast(container) {
                 `Рабочая насадка: ${activeBaitTop}`,
                 `Глубомер / клипса под горизонт ${s.depth.toFixed(1)} м`
               ].map((lbl, idx) => `
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:10px;background:var(--card);border:1px solid var(--border);font-size:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:14px;background:var(--card);border:1px solid var(--border);font-size:12px;">
                   <span style="flex:1;min-width:0;font-weight:700;">${escapeHtml(lbl)}</span>
                   <label class="klev-switch"><input type="checkbox" data-tackle-check="${idx}" checked><span class="klev-switch-slider"></span></label>
                 </div>
               `).join('')}
             </div>
 
-            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
-              <button type="button" class="pill-btn" id="fcOpenRigGuideBtn" style="min-height:44px;font-weight:800;white-space:nowrap;font-size:12px;padding:7px 6px;">Монтажи и узлы</button>
-              <button type="button" class="pill-btn" id="fcOpenChecklistBtn" style="min-height:44px;font-weight:800;white-space:nowrap;font-size:12px;padding:7px 6px;">Чек-лист</button>
-              <button type="button" class="pill-btn" id="fcShareForecastTgBtn" style="min-height:44px;font-weight:800;white-space:nowrap;font-size:12px;padding:7px 6px;">Поделиться</button>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
+              <button type="button" class="btn pill-btn" id="fcOpenRigGuideBtn" data-action-id="btnOpenKnotsGuide" style="min-height:44px;font-weight:800;font-size:12px;padding:8px 6px;white-space:normal;line-height:1.15;border-radius:14px;">Монтажи и узлы</button>
+              <button type="button" class="btn pill-btn" id="fcOpenChecklistBtn" data-action-id="btnOpenSmartGearDrawer" style="min-height:44px;font-weight:800;font-size:12px;padding:8px 6px;white-space:normal;line-height:1.15;border-radius:14px;">Чек-лист</button>
+              <button type="button" class="btn pill-btn" id="fcShareForecastTgBtn" data-action-id="btnShareTackleCard" style="min-height:44px;font-weight:800;font-size:12px;padding:8px 6px;white-space:normal;line-height:1.15;border-radius:14px;">Поделиться</button>
             </div>
           </div>
 
@@ -3635,7 +3635,7 @@ function renderMobileRedesignForecast(container) {
                         const wSlot = haz.waveSeries[hIdx] || haz.waveSeries[0] || { hour: hIdx, waveM: 0.2, dir: activeDayForTackle.windDir || 'З', windMs: 3 };
                         const wCol = wSlot.waveM >= 0.8 ? 'var(--bad)' : (wSlot.waveM >= 0.45 ? 'var(--warn)' : 'var(--good)');
                         return `
-                          <div class="glass-panel" style="padding:6px 4px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;">
+                          <div class="glass-panel" style="padding:6px 4px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:2px;">
                             <span style="font-size:12px;font-weight:800;color:var(--muted);">${String(hIdx).padStart(2, '0')}:00</span>
                             <span style="font-size:13.5px;font-weight:900;color:${wCol};white-space:nowrap;">${wSlot.waveM.toFixed(1)} м</span>
                             <span style="font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap;">${escapeHtml(wSlot.dir)} • ${Math.round(wSlot.windMs)} м/с</span>

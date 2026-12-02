@@ -8,16 +8,19 @@
   border: 1.5px solid var(--border);
   min-height: 42px;
   padding: 7px 10px;
-  border-radius: var(--r-sm);
+  border-radius: 14px;
   font-size: var(--fs-sm);
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.18;
   text-align: center;
   cursor: pointer;
   white-space: normal;
-  overflow-wrap: normal;
-  word-break: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
   max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: transform 0.12s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.15s ease, background-color 0.15s ease;
   text-decoration: none;
   user-select: none;
@@ -71,7 +74,7 @@ html[data-pwa-installed="1"] .btn-install-header {
   min-height: 36px;
   padding: 5px 11px;
   font-size: var(--fs-xs);
-  border-radius: 7px;
+  border-radius: 14px;
 }
 .btn-icon {
   width: 38px;
@@ -92,7 +95,7 @@ html[data-pwa-installed="1"] .btn-install-header {
   gap: 6px;
   min-height: 36px;
   padding: 6px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--card);
   border: 1px solid var(--border);
   font-size: var(--fs-xs);
@@ -518,12 +521,12 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   width: 12px;
   height: 36px;
   background: var(--input-bg);
-  border-radius: 6px;
+  border-radius: 14px;
   display: flex;
   align-items: flex-end;
   overflow: hidden;
 }
-.hour-bar { width: 100%; border-radius: 6px; }
+.hour-bar { width: 100%; border-radius: 14px; }
 
 .toast-container {
   position: fixed;
@@ -583,7 +586,7 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   height: 26px;
   min-width: 26px;
   min-height: 26px;
-  border-radius: 7px;
+  border-radius: 14px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
@@ -759,7 +762,7 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   gap: 6px;
   min-height: 36px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--panel);
   border: 1.5px solid var(--border);
   color: var(--text);
@@ -1651,7 +1654,6 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
 }
 
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .quick-dock-tab-label,
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #navCircleChatsHubBtn,
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #bottomQuickSosBtn,
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .klev-nav-glider {
   display: none !important;
@@ -1660,15 +1662,54 @@ html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .klev
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav-inner {
   width: 100% !important;
   display: grid !important;
-  grid-template-columns: repeat(4, 1fr) !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   align-items: center !important;
   gap: 4px !important;
 }
 
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #navForecastMainBtn { order: 1; }
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-nav-tab="geo"] { order: 2; }
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-nav-tab="log"] { order: 3; }
-html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #bottomNavMenuTriggerBtn { order: 4; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #navForecastMainBtn,
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-tab="forecast"] { order: 1; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-nav-tab="geo"],
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-tab="geo"] { order: 2; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-nav-tab="log"],
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-tab="journal"] { order: 3; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #navCircleChatsHubBtn,
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .bottom-nav-chat-btn,
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav [data-tab="circle"] { order: 4; position: relative; }
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #bottomNavMenuTriggerBtn,
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav #btnMobileMenuToggle { order: 5; }
+
+@media (min-width: 360px) {
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav,
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav-inner {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .bottom-nav-chat-btn {
+    display: flex !important;
+  }
+  [data-compact-nav="circle"] {
+    display: none !important;
+  }
+  .menu-grid-5:has([data-compact-nav="circle"]) {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 359px) {
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav,
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav-inner {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .bottom-nav-chat-btn {
+    display: none !important;
+  }
+  [data-compact-nav="circle"] {
+    display: flex !important;
+  }
+  .menu-grid-5:has([data-compact-nav="circle"]) {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
 
 html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav .nav-tab {
   background: transparent !important;
@@ -1761,7 +1802,7 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   font-size: var(--fs-2xs, 12px);
   font-weight: 700;
   padding: 2px 7px;
-  border-radius: 7px;
+  border-radius: 14px;
   background: var(--accent-soft-bg);
   color: var(--accent, #38BDF8);
   white-space: nowrap;
@@ -1789,7 +1830,7 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   justify-content: center;
   gap: 7px;
   padding: 7px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
@@ -1826,7 +1867,7 @@ html[data-theme="contrast"]:not([data-desktop-web="1"]):not([data-admin-contour=
   align-items: stretch;
   background: rgba(15, 23, 42, 0.42);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 3px;
   gap: 2px;
   width: 100%;
@@ -1846,7 +1887,7 @@ html[data-theme="light"] .seg-bar {
   font-size: var(--fs-2xs, 12px);
   font-weight: 800;
   padding: 7px 4px;
-  border-radius: 8px;
+  border-radius: 14px;
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
   text-align: center;
@@ -1973,7 +2014,8 @@ span.klev-switch input {
 }
 
 /* 7. Компактное всплывающее Меню над нижним доком (всегда фиксировано во вьюпорте, z-index 4500) */
-.compact-menu-backdrop {
+.compact-menu-backdrop,
+#mobileCompactMenuModal {
   position: fixed !important;
   left: 0 !important;
   right: 0 !important;
@@ -1981,27 +2023,47 @@ span.klev-switch input {
   bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
   z-index: 4500 !important;
   background: rgba(4, 9, 18, 0.72);
-  display: none;
+  display: flex !important;
   align-items: flex-end;
   justify-content: center;
   padding: 10px 12px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), visibility 280ms ease;
 }
-.compact-menu-backdrop.open {
-  display: flex !important;
+.compact-menu-backdrop.open,
+.compact-menu-backdrop.is-open,
+#mobileCompactMenuModal.open,
+#mobileCompactMenuModal.is-open {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
 }
 .compact-menu-popover {
   width: 100%;
   max-width: 410px;
   padding: 13px 14px 14px;
-  border-radius: 24px;
+  border-radius: var(--radius-lg, 22px);
   background: var(--panel);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1.5px solid var(--accent);
-  box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.65), 0 0 22px var(--accent-glow);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 -10px 34px rgba(0, 0, 0, 0.65), 0 0 22px var(--accent-glow);
   display: flex;
   flex-direction: column;
   gap: 11px;
+  opacity: 0;
+  transform: translateY(22px) scale(0.96);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease;
+}
+.compact-menu-backdrop.open .compact-menu-popover,
+.compact-menu-backdrop.is-open .compact-menu-popover,
+.compact-menu-popover.is-open,
+#mobileCompactMenuModal.open .compact-menu-popover,
+#mobileCompactMenuModal.is-open .compact-menu-popover {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 .sheet-grabber {
   width: 38px;
@@ -2405,26 +2467,31 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
   -webkit-overflow-scrolling: touch;
 }
 
-/* Пункт 7: Адаптивное правило для 3-колоночных сеток кнопок (320px..430px) */
-[style*="grid-template-columns: repeat(3, 1fr)"] > .pill-btn,
-[style*="grid-template-columns: repeat(3, 1fr)"] > .btn,
-[style*="grid-template-columns:repeat(3,1fr)"] > .pill-btn,
-[style*="grid-template-columns:repeat(3,1fr)"] > .btn,
-[style*="grid-template-columns:repeat(3,minmax(0,1fr))"] > .pill-btn,
-[style*="grid-template-columns:repeat(3,minmax(0,1fr))"] > .btn,
-[style*="grid-template-columns: repeat(3, minmax(0, 1fr))"] > .pill-btn,
-[style*="grid-template-columns: repeat(3, minmax(0, 1fr))"] > .btn,
+/* Пункт 7: Адаптивное правило для 3- и 4-колоночных сеток кнопок (320px..430px) без вылезания текста */
+[style*="grid-template-columns:repeat(3"] > .pill-btn,
+[style*="grid-template-columns:repeat(3"] > .btn,
+[style*="grid-template-columns: repeat(3"] > .pill-btn,
+[style*="grid-template-columns: repeat(3"] > .btn,
+[style*="grid-template-columns:repeat(4"] > .pill-btn,
+[style*="grid-template-columns:repeat(4"] > .btn,
+[style*="grid-template-columns: repeat(4"] > .pill-btn,
+[style*="grid-template-columns: repeat(4"] > .btn,
 .circle-chats-hub-bar > .pill-btn,
 .circle-chats-hub-bar > .btn,
 .circle-spot-add-grid > .pill-btn,
 .circle-spot-add-grid > .btn {
+  border-radius: 14px;
+  max-width: 100%;
   min-width: 0;
-  padding-left: 8px;
-  padding-right: 8px;
-  font-size: clamp(11px, 2.85vw, 12.5px);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.18;
+  text-align: center;
+  white-space: normal;
+  font-size: clamp(11px, 2.8vw, 12.5px);
+  padding: 7px 6px;
+  word-break: break-word;
+  hyphens: auto;
 }
 
 /* ==========================================================================
@@ -2530,7 +2597,7 @@ html:not([data-desktop-web="1"]) .klev-arc-glass .btn {
 .klev-skeleton,
 .klev-skeleton-line {
   height: 14px;
-  border-radius: 8px;
+  border-radius: 14px;
   background: linear-gradient(90deg, rgba(148, 163, 184, 0.12) 25%, rgba(56, 189, 248, 0.24) 50%, rgba(148, 163, 184, 0.12) 75%);
   background-size: 200% 100%;
   animation: klevSkeletonShimmer 1.4s ease-in-out infinite;
@@ -2663,3 +2730,87 @@ html[data-theme="light"] .weather-sticky-back-bar,
   color: var(--text) !important;
   border-bottom-color: var(--border) !important;
 }
+
+
+/* ==========================================================================
+   ЕДИНЫЙ ОКРУГЛЫЙ СТЕКЛЯННЫЙ СТИЛЬ LIQUID GLASS ДЛЯ ВСЕХ ЭЛЕМЕНТОВ
+   ========================================================================== */
+.card,
+.bento-card,
+.glass-panel,
+details.klev-calm-details {
+  border-radius: var(--radius, 18px);
+}
+.btn,
+.btn-sm,
+.pill-btn,
+.w-chip,
+.input,
+.select,
+select,
+.seg-bar,
+.seg-btn {
+  border-radius: var(--radius-sm, 14px);
+}
+.modal,
+.modal-box,
+.bottom-nav,
+.compact-menu-popover {
+  border-radius: var(--radius-lg, 22px);
+}
+.pill,
+.klev-switch-slider {
+  border-radius: 999px;
+}
+.nav-chat-unread-badge {
+  position: absolute;
+  top: 2px;
+  right: 10%;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--bad);
+  color: #fff;
+  font-size:12px;
+  font-weight: 900;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+html[data-glass="on"] .card,
+html[data-glass="on"] .bento-card,
+html[data-glass="on"] .btn,
+html[data-glass="on"] .pill-btn,
+html[data-glass="on"] .input,
+html[data-glass="on"] .select,
+html[data-glass="on"] select,
+html[data-glass="on"] .app-header,
+html[data-glass="on"] .bottom-nav,
+html[data-glass="on"] .modal,
+html[data-glass="on"] .modal-box,
+html[data-glass="on"] .compact-menu-popover,
+html:not([data-liquid-glass="0"]) .card,
+html:not([data-liquid-glass="0"]) .bento-card,
+html:not([data-liquid-glass="0"]) .btn:not(.btn-accent):not(.btn-good),
+html:not([data-liquid-glass="0"]) .pill-btn,
+html:not([data-liquid-glass="0"]) .input,
+html:not([data-liquid-glass="0"]) .select,
+html:not([data-liquid-glass="0"]) select,
+html:not([data-liquid-glass="0"]) .app-header,
+html:not([data-liquid-glass="0"]) .bottom-nav,
+html:not([data-liquid-glass="0"]) .modal,
+html:not([data-liquid-glass="0"]) .modal-box,
+html:not([data-liquid-glass="0"]) .compact-menu-popover {
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--shadow-card);
+}
+
+.klev-custom-select-wrap { overflow: visible !important; }
+
+.modal-dynamic-body { padding-bottom: 24px; }

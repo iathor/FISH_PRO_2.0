@@ -3,7 +3,7 @@
  * @description Service Worker для PWA «Клёв ПРО 2.0: Круг» (Ревизия 2.9.2 r268).
  */
 
-const CACHE_VERSION = 'klev-pro-v2.9.2-r271';
+const CACHE_VERSION = 'klev-pro-v2.9.2-r272';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const CORE_ASSETS = [
@@ -12,14 +12,14 @@ const CORE_ASSETS = [
   './manifest.json',
   './version.json',
   './policy-version.json',
-  './manifest.json?v=2.9.2-r271',
-  './icon-192.png?v=2.9.2-r271',
-  './apple-touch-icon.png?v=2.9.2-r271',
-  './css/tokens.css?v=2.9.2-r271',
-  './css/base.css?v=2.9.2-r271',
-  './css/components.css?v=2.9.2-r271',
-  './css/layout.css?v=2.9.2-r271',
-  './app-runtime.js?v=2.9.2-r271'
+  './manifest.json?v=2.9.2-r272',
+  './icon-192.png?v=2.9.2-r272',
+  './apple-touch-icon.png?v=2.9.2-r272',
+  './css/tokens.css?v=2.9.2-r272',
+  './css/base.css?v=2.9.2-r272',
+  './css/components.css?v=2.9.2-r272',
+  './css/layout.css?v=2.9.2-r272',
+  './app-runtime.js?v=2.9.2-r272'
 ];
 
 function isMapTileHostname(hostname = '') {
@@ -49,11 +49,254 @@ self.addEventListener('activate', event => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(key => key !== STATIC_CACHE)
+          .filter(key => key !== STATIC_CACHE && key !== 'klev-bg-notify-state-v1')
           .map(key => caches.delete(key))
       )
     ).then(() => self.clients.claim())
   );
+});
+
+
+const BG_NOTIFY_CACHE_NAME = 'klev-bg-notify-state-v1';
+const BG_NOTIFY_CACHE_KEY = '/__klev_bg_notify_state__.json';
+const BG_CIPHER_SALT = 'KlevProCircle_v2.1_Salt_RU';
+const BG_E2E_PREFIX = 'KPE2E_';
+let _lastBgPollExecTs = 0;
+let _bgPollInFlight = false;
+
+function bgFnv1a32(str = '') {
+  let h = 0x811c9dc5;
+  const s = String(str || '');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+function bgDecryptChatPayload(cipherStr, channelKey = 'default') {
+  if (!cipherStr || typeof cipherStr !== 'string') return null;
+  const clean = cipherStr.trim();
+  const rawB64 = clean.startsWith(BG_E2E_PREFIX) ? clean.slice(BG_E2E_PREFIX.length) : clean;
+  try {
+    let b64 = rawB64.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4 !== 0) b64 += '=';
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const keyBytes = new TextEncoder().encode(`${BG_CIPHER_SALT}::${String(channelKey).toUpperCase()}`);
+    const plain = new Uint8Array(bytes.length);
+    let rolling = bgFnv1a32(channelKey) & 0xff;
+    for (let i = 0; i < bytes.length; i++) {
+      const k = keyBytes[i % keyBytes.length] ^ ((i * 53 + rolling) & 0xff);
+      plain[i] = bytes[i] ^ k;
+      rolling = (rolling + bytes[i] + 17) & 0xff;
+    }
+    const text = new TextDecoder().decode(plain);
+    return JSON.parse(text);
+  } catch (_e) {
+    return null;
+  }
+}
+
+async function readBgChatStateFromCache() {
+  try {
+    const cache = await caches.open(BG_NOTIFY_CACHE_NAME);
+    const res = await cache.match(BG_NOTIFY_CACHE_KEY);
+    if (!res) return null;
+    return await res.json();
+  } catch (_e) {
+    return null;
+  }
+}
+
+async function saveBgChatStateToCache(stateObj) {
+  try {
+    const cache = await caches.open(BG_NOTIFY_CACHE_NAME);
+    await cache.put(
+      BG_NOTIFY_CACHE_KEY,
+      new Response(JSON.stringify(stateObj || {}), {
+        headers: { 'Content-Type': 'application/json' }
+      })
+    );
+  } catch (_e) {}
+}
+
+async function hasFocusedWindowClient() {
+  try {
+    const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    return clientList.some(c => c && (c.focused === true || c.visibilityState === 'visible'));
+  } catch (_e) {
+    return false;
+  }
+}
+
+async function pollBackgroundChatNotifications(forceEvenIfFocused = false) {
+  if (_bgPollInFlight) return;
+  const now = Date.now();
+  if (!forceEvenIfFocused && now - _lastBgPollExecTs < 45000) return;
+  _bgPollInFlight = true;
+  _lastBgPollExecTs = now;
+  try {
+    if (!forceEvenIfFocused) {
+      const isFocused = await hasFocusedWindowClient();
+      if (isFocused) {
+        _bgPollInFlight = false;
+        return;
+      }
+    }
+    const st = await readBgChatStateFromCache();
+    if (!st || !st.fisherId || /^FP_\d{2}RZ\d{4}$/i.test(String(st.fisherId))) {
+      _bgPollInFlight = false;
+      return;
+    }
+    const fisherId = String(st.fisherId || '').trim().toUpperCase();
+    const regionCode = String(st.regionCode || '89').trim();
+    const apiBase = String(st.apiBase || 'https://klevprohbot.thorantony82.workers.dev').trim().replace(/\/+$/, '');
+    let lastNotifiedTs = Number(st.lastNotifiedTs) || 0;
+    const extraChannels = Array.isArray(st.channels) ? st.channels : [];
+    const boxesSet = new Set([`DM_${fisherId}`, `CREW_REG-${regionCode}`]);
+    for (const ch of extraChannels) {
+      const cStr = String(ch || '').trim().toUpperCase();
+      if (!cStr) continue;
+      if (cStr.startsWith('CREW:')) boxesSet.add(`CREW_${cStr.slice(5)}`);
+      else if (cStr.startsWith('CREW_')) boxesSet.add(cStr);
+      else if (cStr.startsWith('KP-') || cStr.startsWith('REG-')) boxesSet.add(`CREW_${cStr}`);
+    }
+    const boxesParam = Array.from(boxesSet).slice(0, 20).join(',');
+    const pollUrl = `${apiBase}/api/chat/poll?fid=${encodeURIComponent(fisherId)}&viewer=${encodeURIComponent(fisherId)}&region=${encodeURIComponent(regionCode)}&boxes=${encodeURIComponent(boxesParam)}&since=${encodeURIComponent(String(lastNotifiedTs))}&deviceId=${encodeURIComponent(st.deviceId || '')}&authTokenHash=${encodeURIComponent(st.authTokenHash || '')}`;
+    let res = await fetch(pollUrl, {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+      cache: 'no-store'
+    }).catch(() => null);
+    if (!res || !res.ok) {
+      res = await fetch(`${apiBase}/api/chat/poll`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fid: fisherId,
+          viewer: fisherId,
+          region: regionCode,
+          boxes: Array.from(boxesSet).slice(0, 20),
+          since: lastNotifiedTs,
+          deviceId: st.deviceId || '',
+          authTokenHash: st.authTokenHash || ''
+        })
+      }).catch(() => null);
+    }
+    if (!res || !res.ok) {
+      _bgPollInFlight = false;
+      return;
+    }
+    const data = await res.json().catch(() => null);
+    const packets = Array.isArray(data?.packets) ? data.packets : (Array.isArray(data?.messages) ? data.messages : []);
+    let maxTs = lastNotifiedTs;
+    for (const pkt of packets) {
+      if (!pkt) continue;
+      const pktTs = Number(pkt.ts) || 0;
+      if (pktTs > maxTs) maxTs = pktTs;
+      const pktSender = String(pkt.senderId || '').trim().toUpperCase();
+      if (pktSender && pktSender === fisherId) continue;
+      let msg = null;
+      if (pkt.text && pkt.id) {
+        msg = pkt;
+      } else if (pkt.cipherPayload && (pkt.kind === 'dm_chat' || pkt.kind === 'crew_chat')) {
+        const candidates = [];
+        if (pkt.crewKey) candidates.push(pkt.crewKey);
+        if (pkt.channelId && String(pkt.channelId).startsWith('CREW_')) candidates.push(String(pkt.channelId).slice(5));
+        if (pkt.senderId) candidates.push([fisherId, String(pkt.senderId).toUpperCase()].sort().join(':'));
+        if (pkt.peerId) candidates.push([fisherId, String(pkt.peerId).toUpperCase()].sort().join(':'));
+        for (const k of candidates) {
+          if (!k) continue;
+          const dec = bgDecryptChatPayload(pkt.cipherPayload, k);
+          if (dec && dec.id && dec.text) {
+            msg = dec;
+            break;
+          }
+        }
+      }
+      if (!msg || !msg.id || !msg.text) continue;
+      if (msg.kind && msg.kind.startsWith('chat_')) continue;
+      const msgSender = String(msg.senderId || pktSender || '').trim().toUpperCase();
+      if (msgSender === fisherId) continue;
+      const msgTs = Number(msg.ts || pktTs || Date.now());
+      if (msgTs <= lastNotifiedTs) continue;
+      if (msgTs > maxTs) maxTs = msgTs;
+      const chanId = String(msg.channelId || (pkt.kind === 'crew_chat' ? `crew:${pkt.crewKey || ''}` : `dm:${[fisherId, msgSender].sort().join(':')}`));
+      const isCrew = chanId.startsWith('crew:');
+      const senderLabel = String(msg.senderName || msgSender || 'Рыболов').replace(/<[^>]+>/g, '').trim();
+      const title = isCrew
+        ? `Экипаж ${msg.crewKey || chanId.replace(/^crew:/i, '')} • Клёв ПРО`
+        : `Сообщение от ${senderLabel}`;
+      const body = `${senderLabel}: ${String(msg.text || '').replace(/<[^>]+>/g, '').trim().slice(0, 120)}`;
+      if (self.registration && typeof self.registration.showNotification === 'function') {
+        await self.registration.showNotification(title, {
+          body,
+          icon: './assets/icons/icon-192.png',
+          badge: './assets/icons/icon-192.png',
+          tag: 'klev-chat-' + msg.id,
+          renotify: true,
+          data: {
+            url: './#circle',
+            category: isCrew ? 'crew' : 'dm',
+            subTab: 'chats',
+            channelId: chanId
+          }
+        }).catch(() => {});
+      }
+    }
+    if (maxTs > lastNotifiedTs) {
+      st.lastNotifiedTs = maxTs;
+      await saveBgChatStateToCache(st);
+    }
+  } catch (_e) {}
+  _bgPollInFlight = false;
+}
+
+self.addEventListener('periodicsync', event => {
+  if (event && event.tag === 'klev-chat-bg-sync') {
+    event.waitUntil(pollBackgroundChatNotifications(false));
+  }
+});
+
+self.addEventListener('sync', event => {
+  if (event && event.tag === 'klev-chat-bg-sync') {
+    event.waitUntil(pollBackgroundChatNotifications(false));
+  }
+});
+
+self.addEventListener('push', event => {
+  event.waitUntil((async () => {
+    let pushedObj = null;
+    if (event && event.data) {
+      try {
+        pushedObj = event.data.json();
+      } catch (_e) {
+        try {
+          const txt = event.data.text();
+          if (txt) pushedObj = { title: 'Клёв ПРО 2.0 • Чаты', body: txt };
+        } catch (_e2) {}
+      }
+    }
+    if (pushedObj && (pushedObj.title || pushedObj.body) && self.registration && typeof self.registration.showNotification === 'function') {
+      const chanId = String(pushedObj.channelId || '');
+      await self.registration.showNotification(pushedObj.title || 'Клёв ПРО 2.0 • Новое сообщение', {
+        body: pushedObj.body || 'Откройте чат, чтобы прочитать сообщение',
+        icon: './assets/icons/icon-192.png',
+        badge: './assets/icons/icon-192.png',
+        tag: 'klev-chat-' + (pushedObj.id || Date.now()),
+        renotify: true,
+        data: {
+          url: './#circle',
+          category: chanId.startsWith('crew:') ? 'crew' : 'dm',
+          subTab: 'chats',
+          channelId: chanId
+        }
+      }).catch(() => {});
+    }
+    await pollBackgroundChatNotifications(true);
+  })());
 });
 
 self.addEventListener('message', event => {
@@ -67,10 +310,25 @@ self.addEventListener('message', event => {
       });
     }).catch(() => {});
   }
+  if (event.data && event.data.type === 'SYNC_BG_CHAT_STATE') {
+    const incoming = (event.data.payload && typeof event.data.payload === 'object') ? event.data.payload : event.data;
+    event.waitUntil((async () => {
+      const prev = (await readBgChatStateFromCache()) || {};
+      const merged = {
+        ...prev,
+        ...incoming,
+        lastNotifiedTs: Math.max(Number(prev.lastNotifiedTs) || 0, Number(incoming.lastNotifiedTs) || 0)
+      };
+      await saveBgChatStateToCache(merged);
+    })());
+  }
 });
 
 self.addEventListener('fetch', event => {
   const req = event.request;
+  if (Date.now() - _lastBgPollExecTs >= 45000 && !_bgPollInFlight) {
+    pollBackgroundChatNotifications(false).catch(() => {});
+  }
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
@@ -162,21 +420,24 @@ self.addEventListener('fetch', event => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const payload = event.notification.data || null;
+  const payload = event.notification.data || {};
+  const channelId = payload.channelId || '';
+  const targetUrl = payload.url || './#circle';
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if ("focus" in client) {
           client.focus();
-          if (payload) {
-            client.postMessage({ type: "KLEV_NOTIFICATION_CLICK", payload });
-          }
+          client.postMessage({ type: "OPEN_CHAT_FROM_NOTIFICATION", channelId, payload });
+          client.postMessage({ type: "KLEV_NOTIFICATION_CLICK", payload });
           return;
         }
       }
       if (self.clients.openWindow) {
-        const q = payload ? `?notif_action=${encodeURIComponent(JSON.stringify(payload))}` : "";
-        return self.clients.openWindow("./" + q);
+        const q = channelId
+          ? `?notif_action=${encodeURIComponent(JSON.stringify({ category: channelId.startsWith('crew:') ? 'crew' : 'dm', subTab: 'chats', channelId }))}#circle`
+          : targetUrl;
+        return self.clients.openWindow(q.startsWith('./') ? q : ('./' + q));
       }
     })
   );

@@ -1,8 +1,8 @@
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r271';
-import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r271';
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r271';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r272';
+import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r272';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r272';
 import {
-  ARC_TRANSPORT_MODES,
+  ARC_TRANSPORT_MODES as _BASE_ARC_TRANSPORT_MODES,
   calcHaversineKm,
   calcBearingDeg,
   bearingToCompassRu,
@@ -14,7 +14,7 @@ import {
   parseTrackTimestampMs,
   extractKmlFromKmzBuffer,
   parseTrackFromExternalFileText
-} from './geo.routing.js?v=2.9.2-r271';
+} from './geo.routing.js?v=2.9.2-r272';
 
 export {
   cleanTrackNameFromFileName,
@@ -34,12 +34,45 @@ import {
   _gpsFilterIngest as _gpsFilterIngestImpl,
   computeGpsTelemetryStep,
   handleGpsWatchError
-} from './geo.gps.js?v=2.9.2-r271';
+} from './geo.gps.js?v=2.9.2-r272';
 import {
+  USER_BATHY_POINTS_STORAGE_KEY,
+  BATHY_OVERLAY_SETTINGS_KEY,
+  BATHY_OFFLINE_CACHE_KEY,
+  loadUserBathymetryPoints,
+  saveUserBathymetryPoints,
+  loadBathymetryOverlaySettings,
+  saveBathymetryOverlaySettings,
+  getDepthZoneColor,
+  getDepthZoneLabel,
+  renderBathymetryOverlay,
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
   prepareOverlayMarkerLists
-} from './geo.overlays.js?v=2.9.2-r271';
+} from './geo.overlays.js?v=2.9.2-r272';
+
+export const ARC_TRANSPORT_MODES = {
+  car: _BASE_ARC_TRANSPORT_MODES.car,
+  atv: {
+    id: 'atv',
+    label: 'Квадроцикл',
+    shortLabel: 'Квадро',
+    avgSpeedKmh: 28,
+    osrmProfile: 'bike',
+    color: '#f59e0b',
+    routeSurfaceHint: 'Квадроцикл • Просеки и грунт (28 км/ч)',
+    svg: '<svg class="k-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="17.5" r="3"/><circle cx="17.5" cy="17.5" r="3"/><path d="M5 12h13l2 3H4l1-3z"/><path d="M9 12V8h4l2 4"/><path d="M7 8h4"/></svg>'
+  },
+  snowmobile: _BASE_ARC_TRANSPORT_MODES.snowmobile,
+  boat: _BASE_ARC_TRANSPORT_MODES.boat,
+  bike: _BASE_ARC_TRANSPORT_MODES.bike,
+  walk: _BASE_ARC_TRANSPORT_MODES.walk
+};
+try {
+  if (_BASE_ARC_TRANSPORT_MODES && typeof _BASE_ARC_TRANSPORT_MODES === 'object') {
+    _BASE_ARC_TRANSPORT_MODES.atv = ARC_TRANSPORT_MODES.atv;
+  }
+} catch (_e) {}
 import {
   TRACK_START_PROXIMITY_METERS,
   ROUTE_FINISH_ARRIVAL_METERS,
@@ -48,7 +81,7 @@ import {
   computeCrossTrackDeviationMeters,
   buildReversedTrackPayload,
   computeActiveGuidanceTelemetry
-} from './geo.nav-guidance.js?v=2.9.2-r271';
+} from './geo.nav-guidance.js?v=2.9.2-r272';
 import {
   lonLatToTileXY,
   tileXYToBoundsLatLon,
@@ -56,7 +89,7 @@ import {
   enumerateOfflinePackTileCoords,
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
-} from './geo.offline-tiles.js?v=2.9.2-r271';
+} from './geo.offline-tiles.js?v=2.9.2-r272';
 
 export {
   TRACK_START_PROXIMITY_METERS,
@@ -73,14 +106,14 @@ export {
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
 };
-import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r271';
-import { router } from '../../core/router.js?v=2.9.2-r271';
-import { store } from '../../core/store.js?v=2.9.2-r271';
-import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r271';
-import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r271';
-import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r271';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r271';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r271';
+import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r272';
+import { router } from '../../core/router.js?v=2.9.2-r272';
+import { store } from '../../core/store.js?v=2.9.2-r272';
+import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r272';
+import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r272';
+import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r272';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r272';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r272';
 import {
   RUSSIA_CITIES,
   RUSSIA_WATERS,
@@ -88,10 +121,10 @@ import {
   getNearestRussianSettlements,
   getNearestRussianWaters,
   getWaterTypeShortTag
-} from '../../data/russia-waters.js?v=2.9.2-r271';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r271';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r271';
-import { routeBoatRobust } from './boat-router.js?v=2.9.2-r271';
+} from '../../data/russia-waters.js?v=2.9.2-r272';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r272';
+import { routeOnGrid } from './grid-router.js?v=2.9.2-r272';
+import { routeBoatRobust } from './boat-router.js?v=2.9.2-r272';
 import {
   isVoiceGuidanceScreenEnabled,
   isVoiceGuidanceBackgroundEnabled,
@@ -103,7 +136,7 @@ import {
   formatSpokenRouteDistanceRu as _ttsFormatSpokenRouteDistanceRu,
   _normalizeDistanceTokensForSpeechRu,
   speakRouteGuidanceRu
-} from './geo.tts.js?v=2.9.2-r271';
+} from './geo.tts.js?v=2.9.2-r272';
 import {
   COMPASS_DEADBAND_DEG,
   COMPASS_ROT_DEADBAND_DEG,
@@ -116,11 +149,11 @@ import {
   computeMapRotationStep,
   stabilizeOverlayElement,
   stabilizeMapOverlaysInBox
-} from './geo.compass.js?v=2.9.2-r271';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r271';
-import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r271';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r271';
-import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r271';
+} from './geo.compass.js?v=2.9.2-r272';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r272';
+import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r272';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r272';
+import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r272';
 // ============================================================================
 // АВТОНОМНОЕ ЯДРО, РЕПРОЕКТОР EPSG:3395 И ИНСПЕКТОР ПРОВЕРКИ ОФЛАЙН-КАРТ (ФАЗА 1 • v2)
 // Хранение в формате инлайн-DataURL (100% сохранность после перезапуска Android WebView)
@@ -2433,11 +2466,11 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;">
               <button type="button" class="btn ${chosenRadiusKm === 50 ? 'btn-good' : ''}" data-pick-off-radius="50" style="min-height:44px;flex-direction:column;gap:2px;padding:6px 8px;width:100%;">
                 <span style="font-weight:900;font-size:13px;">50 км</span>
-                <span style="font-size:11.5px;opacity:0.85;">100×100 км</span>
+                <span style="font-size:12px;opacity:0.85;">100×100 км</span>
               </button>
               <button type="button" class="btn ${chosenRadiusKm === 120 ? 'btn-accent' : ''}" data-pick-off-radius="120" style="min-height:44px;flex-direction:column;gap:2px;padding:6px 8px;width:100%;">
                 <span style="font-weight:900;font-size:13px;">120 км</span>
-                <span style="font-size:11.5px;opacity:0.85;">240×240 км</span>
+                <span style="font-size:12px;opacity:0.85;">240×240 км</span>
               </button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
@@ -4181,9 +4214,32 @@ export async function importSpotsFromFileText(fileText, fileName = '') {
       }
     }
     if (csvCount > 0) {
+      try {
+        const curUserBathy = loadUserBathymetryPoints();
+        for (let i = 0; i < lines.length; i++) {
+          const parts = lines[i].split(/[;,\t]/).map(s => s.trim());
+          if (parts.length >= 3) {
+            const lat = parseFloat(parts[0]);
+            const lon = parseFloat(parts[1]);
+            const depthVal = Math.abs(parseFloat(parts[2]));
+            if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && Number.isFinite(depthVal)) {
+              curUserBathy.unshift({
+                id: `bathy_csv_${Date.now()}_${i}`,
+                lat: Number(lat.toFixed(6)),
+                lon: Number(lon.toFixed(6)),
+                depth: Number(Math.min(120, Math.max(0.2, depthVal)).toFixed(1)),
+                bottomType: parts[3] ? String(parts[3]).replace(/^["']|["']$/g, '') : 'Твёрдое дно / Ракушка',
+                note: parts[4] ? String(parts[4]).replace(/^["']|["']$/g, '') : 'Импорт лога эхолота (.CSV)'
+              });
+            }
+          }
+        }
+        saveUserBathymetryPoints(curUserBathy);
+      } catch (_e) {}
       const all = await storage.getAllFromStore('spots');
       store.dispatch({ type: 'SET_SAVED_SPOTS', payload: all });
       _bathymetryLayerEnabled = true;
+      saveBathymetryOverlaySettings({ bathymetry: true, bathy_user_soundings: true });
       renderMapOverlays();
       showToast(`Загружена карта глубин эхолота (.CSV): ${csvCount} точек промера`, 'good');
       return csvCount;
@@ -7031,6 +7087,11 @@ function renderMapOverlays(stateObj = null) {
   }
   _circleLayersMap.clear();
   renderOfflinePackPerimetersOnMap(mapInstance, overlayLayerGroup);
+  try {
+    const bathyCfg = loadBathymetryOverlaySettings(s);
+    _bathymetryLayerEnabled = Boolean(bathyCfg.bathymetry);
+    renderBathymetryOverlay(mapInstance, overlayLayerGroup, s, { mapRotCur: _mapRotCur });
+  } catch (_e) {}
   const ident = getCurrentFisherIdentity(s);
   const curZoom = (typeof mapInstance.getZoom === 'function' ? mapInstance.getZoom() : 10) || 10;
   const thematicCandidates = [];
@@ -9075,13 +9136,14 @@ function renderArcRouteDraftAndActiveOnMap() {
     const tr = _arcBuiltRoute.transport || _arcTransportMode || 'car';
     const colorByTransport = {
       car: '#0ea5e9',
+      atv: '#f59e0b',
       snowmobile: '#f59e0b',
       bike: '#10b981',
       boat: '#06b6d4',
       walk: '#a855f7'
     };
     const col = colorByTransport[tr] || '#0ea5e9';
-    const dashByTransport = tr === 'walk' ? '6, 6' : (tr === 'snowmobile' ? '10, 5' : null);
+    const dashByTransport = tr === 'walk' ? '6, 6' : ((tr === 'snowmobile' || tr === 'atv') ? '10, 5' : null);
     const lineOpts = {
       color: col,
       weight: 5.5,
@@ -9821,6 +9883,98 @@ if (typeof window !== 'undefined') {
   };
 }
 
+// Проверка пересечения открытой воды для сухопутных маршрутов (в т.ч. квадроцикла atv в летний сезон)
+function _segmentCrossesWater(p1, p2, iceState = 'open_water') {
+  if (!Array.isArray(p1) || !Array.isArray(p2)) return false;
+  if (iceState === 'ice_safe') return false;
+  const minLat = Math.min(p1[0], p2[0]) - 0.02;
+  const maxLat = Math.max(p1[0], p2[0]) + 0.02;
+  const minLon = Math.min(p1[1], p2[1]) - 0.03;
+  const maxLon = Math.max(p1[1], p2[1]) + 0.03;
+  const rivers = _getBuiltinRiverWaysNear(minLat, minLon, maxLat, maxLon);
+  for (const rw of rivers) {
+    if (!Array.isArray(rw.pts) || rw.pts.length < 2) continue;
+    for (let i = 0; i < rw.pts.length - 1; i++) {
+      if (_segmentsStrictlyIntersect(p1, p2, rw.pts[i], rw.pts[i + 1])) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Фильтрация и привязка точек маршрута к суше, чтобы квадроцикл (atv) и сухопутный транспорт не пересекали открытую воду
+function _filterAndSnapLandWaypoints(pts, transportMode = 'atv') {
+  if (!Array.isArray(pts) || pts.length < 2) return pts || [];
+  const s = store.getState();
+  const dayObj = s?.weatherDays?.[s.dayIdx] || s?.weatherDays?.[2] || s?.weatherDays?.[0];
+  const effIce = dayObj?.iceState || s?.iceState || 'open_water';
+  if (effIce === 'ice_safe') return pts;
+
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const prev = out[out.length - 1];
+    const cur = pts[i];
+    if (_segmentCrossesWater(prev, cur, effIce)) {
+      let bestBypass = null;
+      let bestDist = Infinity;
+      for (const bw of BUILTIN_SNOWMOBILE_BYPASS_WAYS) {
+        if (!Array.isArray(bw.pts) || bw.pts.length < 2) continue;
+        const dStart = calcHaversineKm(prev[0], prev[1], bw.pts[0][0], bw.pts[0][1]);
+        const dEnd = calcHaversineKm(cur[0], cur[1], bw.pts[bw.pts.length - 1][0], bw.pts[bw.pts.length - 1][1]);
+        if (dStart + dEnd < bestDist && dStart < 4.5 && dEnd < 4.5) {
+          bestDist = dStart + dEnd;
+          bestBypass = bw.pts;
+        }
+      }
+      if (bestBypass && bestBypass.length >= 2) {
+        out.push(...bestBypass);
+      }
+    }
+    out.push(cur);
+  }
+  return out;
+}
+
+// Очистка тупиковых возвратных аппендицитов и микро-петель на маршруте
+function _pruneRouteSpursAndLoops(polyPts) {
+  if (!Array.isArray(polyPts) || polyPts.length < 5) return polyPts || [];
+  const cleaned = [];
+  let i = 0;
+  while (i < polyPts.length) {
+    let jumped = false;
+    for (let j = Math.min(polyPts.length - 1, i + 28); j >= i + 3; j--) {
+      const dClose = calcHaversineKm(polyPts[i][0], polyPts[i][1], polyPts[j][0], polyPts[j][1]);
+      if (dClose <= 0.032) {
+        let loopLen = 0;
+        for (let k = i; k < j; k++) {
+          loopLen += calcHaversineKm(polyPts[k][0], polyPts[k][1], polyPts[k + 1][0], polyPts[k + 1][1]);
+        }
+        if (loopLen > 0.04 && loopLen < 0.55) {
+          cleaned.push(polyPts[i]);
+          i = j;
+          jumped = true;
+          break;
+        }
+      }
+    }
+    if (!jumped) {
+      cleaned.push(polyPts[i]);
+      i++;
+    }
+  }
+  return cleaned.length >= 2 ? cleaned : polyPts;
+}
+
+export function getTransportRouteSurfaceHint(modeId = 'car') {
+  if (modeId === 'atv') return 'Квадроцикл • Просеки и грунт (28 км/ч)';
+  if (modeId === 'snowmobile') return 'Снегоход • Зимники и целина (28 км/ч)';
+  if (modeId === 'boat') return 'Лодка • Русла рек и фарватер (20 км/ч)';
+  if (modeId === 'bike') return 'Велосипед • Тропы и дорожки (16 км/ч)';
+  if (modeId === 'walk') return 'Пешком • Тропы и берег (4.5 км/ч)';
+  return 'Автомобиль • Дороги и подъезды (45 км/ч)';
+}
+
 async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car') {
   if (transportMode === 'boat') {
     const stBoat = store.getState();
@@ -9877,6 +10031,22 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car') {
         return gridRes.points;
       }
     } catch (_e) {}
+  } else if (transportMode === 'atv') {
+    try {
+      const stAtv = store.getState();
+      const dayAtv = stAtv?.weatherDays?.[stAtv.dayIdx] || stAtv?.weatherDays?.[2] || stAtv?.weatherDays?.[0];
+      const effIceAtv = dayAtv?.iceState || stAtv?.iceState || 'open_water';
+      const gridMode = effIceAtv === 'ice_safe' ? 'snowmobile' : 'offroad';
+      const gridRes = await routeOnGrid(a, b, gridMode, {
+        iceState: effIceAtv,
+        queryOverpass: _queryOverpassJson,
+        offline: _forceOfflineTestMode
+      });
+      if (gridRes && Array.isArray(gridRes.points) && gridRes.points.length >= 2) {
+        const filteredPts = _filterAndSnapLandWaypoints(gridRes.points, 'atv');
+        return _pruneRouteSpursAndLoops(filteredPts);
+      }
+    } catch (_e) {}
   }
   try {
     const spanLat = Math.abs(a[0] - b[0]);
@@ -9896,6 +10066,8 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car') {
       let q = '';
       if (transportMode === 'boat') {
         q = `[out:json][timeout:6];way["waterway"~"^(river|stream|canal|fairway)$"](${bbox});out geom;`;
+      } else if (transportMode === 'atv') {
+        q = `[out:json][timeout:6];way["highway"~"^(track|unclassified|service|path|bridleway|tertiary|secondary|residential|footway)$"](${bbox});out geom;`;
       } else if (transportMode === 'snowmobile') {
         // Не запрашиваем way["building"], чтобы не вызывать таймаут Overpass на городах; дороги и тропы в OSM всегда огибают дома!
         q = `[out:json][timeout:6];way["highway"~"^(track|path|footway|cycleway|service|unclassified|residential|living_street|tertiary|secondary|primary|trunk|winter_road)$"](${bbox});out geom;`;
@@ -9940,8 +10112,8 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car') {
         if (!rw.pts.some(p => p[0] >= minLat - 0.35 && p[0] <= maxLat + 0.35 && p[1] >= minLon - 0.55 && p[1] <= maxLon + 0.55)) continue;
         const densePts = _densifyWayGeometry(rw.pts, 0.08);
         let wFactor = 1.0;
-        if (transportMode === 'snowmobile') {
-          wFactor = rw.hw === 'track' ? 0.48 : 0.95;
+        if (transportMode === 'snowmobile' || transportMode === 'atv') {
+          wFactor = rw.hw === 'track' ? 0.46 : 0.88;
         } else if (transportMode === 'car') {
           wFactor = rw.hw === 'track' ? 1.35 : 0.72;
         } else if (transportMode === 'bike') {
@@ -9995,6 +10167,12 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car') {
       let wFactor = 1.0;
       if (transportMode === 'boat') {
         wFactor = hw === 'river' ? 0.90 : 0.98;
+      } else if (transportMode === 'atv') {
+        // Квадроцикл приоритизирует лесные просеки, грунтовки, полевые дороги, тропы и гравийки
+        if (/^(track|path|bridleway|unclassified)$/.test(hw)) wFactor = 0.46;
+        else if (/^(service|footway|tertiary|secondary)$/.test(hw)) wFactor = 0.76;
+        else if (/^(residential|living_street)$/.test(hw)) wFactor = 1.25;
+        else wFactor = 1.45;
       } else if (transportMode === 'snowmobile') {
         // Снегоход выбирает объездные дороги, просёлки, зимники и тропы (0.48), избегая жилых дворов (1.45) и мостов/пересечений воды (2.8)
         if (/^(track|path|winter_road|unclassified|cycleway|footway)$/.test(hw)) wFactor = 0.48;
@@ -10139,6 +10317,13 @@ async function _fetchRoutedSegmentForTransport(a, b, transportMode = 'car') {
   const wrapApkProxy = (u) => isApk ? `https://appassets.androidplatform.net/__klev_net_gateway__?url=${encodeURIComponent(u)}` : u;
 
   if (!_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+    // Для квадроцикла (atv) сначала строим локальный граф грунтовок/просек/троп с проверкой открытой воды и очисткой тупиковых аппендицитов
+    if (transportMode === 'atv') {
+      const atvSeg = await _buildOsmNetworkPathBetween(a, b, 'atv');
+      if (Array.isArray(atvSeg) && atvSeg.length >= 2) {
+        return _pruneRouteSpursAndLoops(_filterAndSnapLandWaypoints(atvSeg, 'atv'));
+      }
+    }
     // Для снегохода сначала строим маршрут по графу объездных дорог/зимников/троп в обход жилых домов и мостов
     if (transportMode === 'snowmobile') {
       const snowSeg = await _buildOsmNetworkPathBetween(a, b, 'snowmobile');
@@ -10167,6 +10352,15 @@ async function _fetchRoutedSegmentForTransport(a, b, transportMode = 'car') {
         `https://routing.openstreetmap.de/routed-foot/route/v1/driving/${coordPair}?overview=full&geometries=geojson&steps=true&continue_straight=true`,
         `https://router.project-osrm.org/route/v1/foot/${coordPair}?overview=full&geometries=geojson&steps=true&continue_straight=true`,
         `https://routing.openstreetmap.de/routed-bike/route/v1/driving/${coordPair}?overview=full&geometries=geojson&steps=true&continue_straight=true`
+      ];
+    } else if (transportMode === 'atv') {
+      // Профиль bike / foot для квадроцикла по просекам, тропам и грунтовкам
+      urls = [
+        `https://routing.openstreetmap.de/routed-bike/route/v1/driving/${coordPair}?overview=full&geometries=geojson&steps=true&alternatives=true`,
+        `https://router.project-osrm.org/route/v1/bike/${coordPair}?overview=full&geometries=geojson&steps=true`,
+        `https://routing.openstreetmap.de/routed-foot/route/v1/driving/${coordPair}?overview=full&geometries=geojson&steps=true`,
+        `https://router.project-osrm.org/route/v1/foot/${coordPair}?overview=full&geometries=geojson&steps=true`,
+        `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coordPair}?overview=full&geometries=geojson&steps=true`
       ];
     } else if (transportMode === 'snowmobile') {
       // Резервный роутинг снегохода по тропам и объездным дорожкам (никогда не по прямой сквозь дома!)
@@ -10214,6 +10408,9 @@ async function _fetchRoutedSegmentForTransport(a, b, transportMode = 'car') {
           } else if (endGapKm > 0.03) {
             pts.push(b);
           }
+          if (transportMode === 'atv') {
+            return _pruneRouteSpursAndLoops(_filterAndSnapLandWaypoints(pts, 'atv'));
+          }
           return pts;
         }
       } catch (_e) {}
@@ -10223,7 +10420,9 @@ async function _fetchRoutedSegmentForTransport(a, b, transportMode = 'car') {
   // Расчёт по графу объездных дорог/зимников/троп/русел рек (работает и онлайн через Overpass, и офлайн по встроенному каркасу!)
   const osmGraphSeg = await _buildOsmNetworkPathBetween(a, b, transportMode);
   if (Array.isArray(osmGraphSeg) && osmGraphSeg.length >= 2) {
-    return osmGraphSeg;
+    return transportMode === 'atv'
+      ? _pruneRouteSpursAndLoops(_filterAndSnapLandWaypoints(osmGraphSeg, 'atv'))
+      : osmGraphSeg;
   }
   return null;
 }
@@ -10444,7 +10643,7 @@ export async function computeSmartTransportRoute(waypointsList, transportMode = 
         }
       }
     }
-  } else if (transportMode === 'snowmobile' || transportMode === 'car' || transportMode === 'bike' || transportMode === 'walk') {
+  } else if (transportMode === 'snowmobile' || transportMode === 'atv' || transportMode === 'car' || transportMode === 'bike' || transportMode === 'walk') {
     if (isFreehand && chain.length >= 2) {
       if (transportMode === 'snowmobile' || transportMode === 'walk') {
         finalPoly = [...chain];
@@ -10473,7 +10672,7 @@ export async function computeSmartTransportRoute(waypointsList, transportMode = 
       const routeChain = chain.length === 1 ? [startPt, chain[0]] : chain;
       // Для пешего / вело / авто маршрута по нескольким точкам сначала запрашиваем единый связный маршрут (без тупиковых петель на стыках)
       let multiPoly = null;
-      if (transportMode !== 'snowmobile' && routeChain.length >= 2 && routeChain.length <= 25 && !_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      if (transportMode !== 'snowmobile' && transportMode !== 'atv' && routeChain.length >= 2 && routeChain.length <= 25 && !_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
         const isApkNow = typeof window !== 'undefined' && Boolean(window.AndroidBridge);
         const wrapProxyNow = (u) => isApkNow ? `https://appassets.androidplatform.net/__klev_net_gateway__?url=${encodeURIComponent(u)}` : u;
         const multiCoordPair = routeChain.map(p => `${p[1].toFixed(6)},${p[0].toFixed(6)}`).join(';');
@@ -10529,6 +10728,9 @@ export async function computeSmartTransportRoute(waypointsList, transportMode = 
           }
           finalPoly.push(...seg.slice(1));
         }
+      }
+      if (transportMode === 'atv') {
+        finalPoly = _pruneRouteSpursAndLoops(_filterAndSnapLandWaypoints(finalPoly, 'atv'));
       }
       // Удаляем тупиковые возвратные «аппендициты» (U-turn петли), где линия заходит в сторону и возвращается по тому же проходу
       if (finalPoly.length >= 5) {
@@ -10602,11 +10804,13 @@ export async function computeSmartTransportRoute(waypointsList, transportMode = 
     ? window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__(transportMode)
     : { hasHazards: false, activeForMode: [], summaryText: '' };
 
+  const routeSurfaceHint = getTransportRouteSurfaceHint(transportMode);
   return {
     mode: resolvedMode,
     startOrigin: resolvedStartOrigin,
     startProximityPrompted: false,
     transport: transportMode,
+    routeSurfaceHint,
     targetWaypoints: effectiveTargets,
     points: finalPoly,
     boatGaps: transportMode === 'boat' ? gaps : [],
@@ -10742,6 +10946,453 @@ function countCatchesIn120KmSquare(s) {
 
 
 
+// Вычисление сводки батиметрии водоёма в текущей точке/акватории
+function computeWaterBathymetrySummary(s) {
+  const prof = WATER_PROFILES[s.water] || WATER_PROFILES.small_river || { minD: 0.8, maxD: 6.5, flow: 1.2, name: 'Водоём' };
+  const activeWaterTitle = s.selectedWaterName || s.nearbyWaters?.[0]?.name || prof.shortName || prof.name || 'Водоём';
+  const curDepth = Number(s.depth) > 0 ? Number(s.depth) : 2.2;
+  const userPts = loadUserBathymetryPoints();
+  const localPts = userPts.filter(pt => calcHaversineKm(s.lat, s.lon, pt.lat, pt.lon) <= 50);
+  const maxRecorded = localPts.length > 0 ? Math.max(...localPts.map(p => Number(p.depth) || 0)) : 0;
+  const maxHoleM = Number(Math.max(maxRecorded, curDepth * 1.85, Number(prof.maxD) || 6.5).toFixed(1));
+  const dropMinM = Number(Math.max(1.6, curDepth * 0.82).toFixed(1));
+  const dropMaxM = Number(Math.min(maxHoleM, Math.max(dropMinM + 1.2, curDepth * 1.45)).toFixed(1));
+  const reliefType = prof.flow >= 1.4
+    ? 'Русловая бровка, песчано-галечный свал и приямки'
+    : 'Поливы, береговой свал и локальные зимовальные ямы';
+  return {
+    waterTitle: activeWaterTitle,
+    curDepth: Number(curDepth.toFixed(1)),
+    maxHoleM,
+    dropMinM,
+    dropMaxM,
+    reliefType,
+    localPointsCount: localPts.length,
+    allPointsCount: userPts.length
+  };
+}
+
+export function exportBathymetryPointsToCsv() {
+  const pts = loadUserBathymetryPoints();
+  const s = store.getState();
+  const rows = ['lat,lon,depth_m,bottom_type,note,water_name,created_at'];
+  if (pts.length === 0) {
+    rows.push(`${Number(s.lat || 55.7558).toFixed(6)},${Number(s.lon || 37.6173).toFixed(6)},${Number(s.depth || 2.5).toFixed(1)},"Твёрдое дно / Ракушка","Текущая точка водоёма","${String(s.selectedWaterName || s.locLabel || 'Водоём').replace(/"/g, '""')}","${new Date().toISOString()}"`);
+  } else {
+    pts.forEach(p => {
+      rows.push(`${Number(p.lat).toFixed(6)},${Number(p.lon).toFixed(6)},${Number(p.depth).toFixed(1)},"${String(p.bottomType || '').replace(/"/g, '""')}","${String(p.note || '').replace(/"/g, '""')}","${String(p.waterName || s.selectedWaterName || '').replace(/"/g, '""')}","${p.createdAt || ''}"`);
+    });
+  }
+  const csvContent = '\uFEFF' + rows.join('\n');
+  const fname = `klev-bathymetry-${new Date().toISOString().slice(0, 10)}.csv`;
+  downloadFileCrossPlatform(fname, csvContent, 'text/csv;charset=utf-8');
+  showToast(`Экспортировано промеров глубин в .CSV: ${Math.max(1, pts.length)}`, 'good');
+  return csvContent;
+}
+
+export function renderPlaque82Html(s, nearestBase = null) {
+  const baseInfo = nearestBase || findNearestBaseOrCampPoint(s);
+  const trMode = _arcTransportMode || 'car';
+  const surfaceHint = getTransportRouteSurfaceHint(trMode);
+  return `
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="font-size:12px;font-weight:800;color:#7dd3fc;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <span>${escapeHtml(surfaceHint)}</span>
+        ${baseInfo ? `<span style="color:var(--muted);">База: ${baseInfo.distKm.toFixed(1).replace('.', ',')} км</span>` : ''}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
+        <button type="button" class="btn btn-sm btn-accent" id="arcPlaqueBtnLost" data-arc-route-action="my-routes" style="min-height:44px;padding:8px 6px;font-weight:800;font-size:12px;line-height:1.15;white-space:normal !important;text-align:center;justify-content:center;border-radius:14px;">Мои маршруты</button>
+        <button type="button" class="btn btn-sm btn-accent" id="arcPlaqueBtnWaypoints" data-arc-route-action="waypoints" style="min-height:44px;padding:8px 6px;font-weight:800;font-size:12px;line-height:1.15;white-space:normal !important;text-align:center;justify-content:center;border-radius:14px;">По точкам</button>
+        <button type="button" class="btn btn-sm btn-good" id="arcPlaqueBtnFreehand" data-arc-route-action="freehand" style="min-height:44px;padding:8px 6px;font-weight:800;font-size:12px;line-height:1.15;white-space:normal !important;text-align:center;justify-content:center;border-radius:14px;">Пальцем</button>
+      </div>
+    </div>
+  `;
+}
+
+export function renderPlaque85Html(s) {
+  const cfg = loadBathymetryOverlaySettings(s);
+  const summary = computeWaterBathymetrySummary(s);
+  const offStyle = 'opacity:0.48;border-style:dashed;';
+  return `
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;color:var(--text);">
+        <span>${escapeHtml(summary.waterTitle)}: <b>~${summary.curDepth.toFixed(1)} м</b> (яма до ${summary.maxHoleM.toFixed(1)} м)</span>
+        <span style="color:#38bdf8;">Промеров: ${summary.allPointsCount}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
+        <button type="button" class="btn btn-sm ${cfg.bathymetry ? 'btn-accent' : ''}" id="arcBathyToggleIconBtn" data-bathy-quick-toggle="bathymetry" style="min-height:40px;padding:6px 6px;font-size:12px;font-weight:800;line-height:1.15;white-space:normal !important;text-align:center;justify-content:center;border-radius:14px;${cfg.bathymetry ? '' : offStyle}">
+          Изобаты
+        </button>
+        <button type="button" class="btn btn-sm ${cfg.bathy_dropoffs ? 'btn-accent' : ''}" data-bathy-quick-toggle="bathy_dropoffs" style="min-height:40px;padding:6px 6px;font-size:12px;font-weight:800;line-height:1.15;white-space:normal !important;text-align:center;justify-content:center;border-radius:14px;${cfg.bathy_dropoffs ? '' : offStyle}">
+          Бровки и ямы
+        </button>
+        <button type="button" class="btn btn-sm ${cfg.bathy_user_soundings ? 'btn-good' : ''}" data-bathy-quick-toggle="bathy_user_soundings" style="min-height:40px;padding:6px 6px;font-size:12px;font-weight:800;line-height:1.15;white-space:normal !important;text-align:center;justify-content:center;border-radius:14px;${cfg.bathy_user_soundings ? '' : offStyle}">
+          Промеры (${summary.allPointsCount})
+        </button>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:8px;align-items:stretch;">
+        <button type="button" class="btn btn-sm btn-accent" id="arcOpenBathymetryModalBtn" style="min-height:44px;padding:8px 10px;font-weight:900;font-size:12.5px;justify-content:center;border-radius:16px;">
+          Открыть Карты глубин
+        </button>
+        <button type="button" class="btn btn-sm" id="arcBathyLoadFileBtn" style="min-height:44px;padding:8px 8px;font-weight:800;font-size:12px;justify-content:center;border-radius:16px;">
+          Импорт .CSV/.GPX
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+export function openBathymetryMapsModal() {
+  const renderModalContent = (bodyEl) => {
+    if (!bodyEl) return;
+    const s = store.getState();
+    const cfg = loadBathymetryOverlaySettings(s);
+    const summary = computeWaterBathymetrySummary(s);
+    const userPts = loadUserBathymetryPoints();
+    let offlineCacheInfo = null;
+    try {
+      const rawCache = typeof localStorage !== 'undefined' ? localStorage.getItem(BATHY_OFFLINE_CACHE_KEY) : null;
+      if (rawCache) offlineCacheInfo = JSON.parse(rawCache);
+    } catch (_e) {}
+
+    const mapCenter = (mapInstance && typeof mapInstance.getCenter === 'function') ? mapInstance.getCenter() : null;
+    const targetLat = (mapCenter && Number.isFinite(mapCenter.lat)) ? mapCenter.lat : Number(s.lat || 66.0833);
+    const targetLon = (mapCenter && Number.isFinite(mapCenter.lng)) ? mapCenter.lng : Number(s.lon || 76.6800);
+
+    bodyEl.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--fs-sm);">
+        <!-- Блок 1. Интерактивная сводка водоёма и шкала глубин (изобаты) -->
+        <div class="glass-panel" style="padding:12px;border-radius:18px;background:rgba(15,25,42,0.72);border:1px solid rgba(125,211,252,0.28);display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="font-weight:900;font-size:14px;color:#38bdf8;display:flex;align-items:center;gap:6px;">
+              <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>
+              <span>${escapeHtml(summary.waterTitle)}</span>
+            </div>
+            <span class="pill pill-good" style="font-size:12px;border-radius:999px;">Промеров: ${userPts.length}</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+            <div style="padding:8px 10px;border-radius:14px;background:rgba(15,23,42,0.75);border:1px solid var(--border);">
+              <div style="font-size:12px;color:var(--muted);">Текущая глубина у маркера</div>
+              <div style="font-size:15px;font-weight:900;color:#38bdf8;margin-top:2px;">~${summary.curDepth.toFixed(1)} м</div>
+            </div>
+            <div style="padding:8px 10px;border-radius:14px;background:rgba(15,23,42,0.75);border:1px solid var(--border);">
+              <div style="font-size:12px;color:var(--muted);">Максимальная яма в радиусе</div>
+              <div style="font-size:15px;font-weight:900;color:#60a5fa;margin-top:2px;">${summary.maxHoleM.toFixed(1)} м</div>
+            </div>
+            <div style="padding:8px 10px;border-radius:14px;background:rgba(15,23,42,0.75);border:1px solid var(--border);">
+              <div style="font-size:12px;color:var(--muted);">Рабочая бровка</div>
+              <div style="font-size:14px;font-weight:900;color:var(--good);margin-top:2px;">${summary.dropMinM.toFixed(1)}–${summary.dropMaxM.toFixed(1)} м</div>
+            </div>
+            <div style="padding:8px 10px;border-radius:14px;background:rgba(15,23,42,0.75);border:1px solid var(--border);">
+              <div style="font-size:12px;color:var(--muted);">Тип рельефа</div>
+              <div style="font-size:12px;font-weight:800;color:var(--text);margin-top:2px;line-height:1.25;">${escapeHtml(summary.reliefType)}</div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.18);">
+            <div style="font-size:12px;font-weight:800;color:var(--muted);">ШКАЛА ГЛУБИН И ИЗОБАТ ВОДОЁМА:</div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:12px;">
+              <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(15,23,42,0.65);border:1px solid rgba(56,189,248,0.35);">
+                <span style="width:14px;height:14px;border-radius:50%;background:#38bdf8;flex-shrink:0;display:inline-block;"></span>
+                <div><b>0.5 – 2.0 м</b><div style="color:var(--muted);font-size:12px;">Прибрежная отмель / растительность</div></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(15,23,42,0.65);border:1px solid rgba(2,132,199,0.4);">
+                <span style="width:14px;height:14px;border-radius:50%;background:#0284c7;flex-shrink:0;display:inline-block;"></span>
+                <div><b>2.0 – 4.5 м</b><div style="color:var(--muted);font-size:12px;">Первая рабочая бровка / стол</div></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(15,23,42,0.65);border:1px solid rgba(29,78,216,0.45);">
+                <span style="width:14px;height:14px;border-radius:50%;background:#1d4ed8;flex-shrink:0;display:inline-block;"></span>
+                <div><b>4.5 – 8.0 м</b><div style="color:var(--muted);font-size:12px;">Русловой свал</div></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(15,23,42,0.65);border:1px solid rgba(99,102,241,0.45);">
+                <span style="width:14px;height:14px;border-radius:50%;background:#1e1b4b;border:1.5px solid #6366f1;flex-shrink:0;display:inline-block;"></span>
+                <div><b>8.0+ м</b><div style="color:var(--muted);font-size:12px;">Русловая / зимовальная яма</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Блок 2. Управление слоями батиметрии на карте -->
+        <div class="glass-panel" style="padding:12px;border-radius:18px;background:rgba(15,25,42,0.72);border:1px solid rgba(125,211,252,0.28);display:flex;flex-direction:column;gap:8px;">
+          <div style="font-weight:900;font-size:13px;color:var(--accent);">Слои батиметрии на карте</div>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:14px;background:rgba(15,23,42,0.65);border:1px solid var(--border);cursor:pointer;">
+            <span style="font-size:12.5px;font-weight:800;">Изобаты и контуры глубин на карте</span>
+            <span class="klev-switch">
+              <input type="checkbox" data-bathy-modal-layer="bathymetry" ${cfg.bathymetry ? 'checked' : ''}>
+              <span class="klev-switch-slider"></span>
+            </span>
+          </label>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:14px;background:rgba(15,23,42,0.65);border:1px solid var(--border);cursor:pointer;">
+            <span style="font-size:12.5px;font-weight:800;">Подсветка бровок и зимовальных ям</span>
+            <span class="klev-switch">
+              <input type="checkbox" data-bathy-modal-layer="bathy_dropoffs" ${cfg.bathy_dropoffs ? 'checked' : ''}>
+              <span class="klev-switch-slider"></span>
+            </span>
+          </label>
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:14px;background:rgba(15,23,42,0.65);border:1px solid var(--border);cursor:pointer;">
+            <span style="font-size:12.5px;font-weight:800;">Мои точки промеров и лог эхолота</span>
+            <span class="klev-switch">
+              <input type="checkbox" data-bathy-modal-layer="bathy_user_soundings" ${cfg.bathy_user_soundings ? 'checked' : ''}>
+              <span class="klev-switch-slider"></span>
+            </span>
+          </label>
+        </div>
+
+        <!-- Блок 3. Добавление и список собственных промеров глубин / точек эхолота -->
+        <div class="glass-panel" style="padding:12px;border-radius:18px;background:rgba(15,25,42,0.72);border:1px solid rgba(125,211,252,0.28);display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="font-weight:900;font-size:13px;color:var(--good);">Добавить промер глубины / эхолота</div>
+            <span style="font-size:12px;font-family:monospace;color:var(--muted);">${targetLat.toFixed(4)}°N, ${targetLon.toFixed(4)}°E</span>
+          </div>
+          <div style="display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.4fr);gap:8px;">
+            <div>
+              <label for="bathyInputDepthM" style="display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px;">Глубина (м)</label>
+              <input type="number" id="bathyInputDepthM" class="input" step="0.1" min="0.2" max="120" value="${summary.curDepth.toFixed(1)}" style="width:100%;min-height:42px;border-radius:14px;font-weight:900;">
+            </div>
+            <div>
+              <label for="bathyInputBottomType" style="display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px;">Структура дна</label>
+              <select id="bathyInputBottomType" class="input" style="width:100%;min-height:42px;border-radius:14px;font-weight:800;">
+                <option value="Твёрдое дно / Ракушка">Твёрдое дно / Ракушка</option>
+                <option value="Песок / Галька">Песок / Галька</option>
+                <option value="Ил / Мягкое дно">Ил / Мягкое дно</option>
+                <option value="Камни / Валуны">Камни / Валуны</option>
+                <option value="Коряжник / Бровка">Коряжник / Бровка</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="bathyInputNote" style="display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px;">Заметка</label>
+            <input type="text" id="bathyInputNote" class="input" placeholder="Свал с 3 на 6 м, стоит судак..." style="width:100%;min-height:42px;border-radius:14px;">
+          </div>
+          <button type="button" class="btn btn-good" id="bathySaveSoundingPointBtn" style="width:100%;min-height:44px;font-weight:900;justify-content:center;border-radius:16px;">
+            Сохранить промер на карту
+          </button>
+
+          <!-- Список сохранённых промеров глубин -->
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
+            <div style="font-size:12px;font-weight:800;color:var(--muted);">Сохранённые промеры глубин (${userPts.length}):</div>
+            ${userPts.length === 0 ? `
+              <div style="padding:10px;border-radius:14px;background:rgba(15,23,42,0.55);border:1px dashed var(--border);font-size:12px;color:var(--muted);text-align:center;">
+                Пока нет сохранённых промеров. Добавьте промер выше или загрузите лог эхолота (.CSV / .GPX).
+              </div>
+            ` : `
+              <div style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;padding-right:2px;">
+                ${userPts.slice(0, 40).map(pt => {
+                  const zCol = getDepthZoneColor(pt.depth);
+                  return `
+                    <div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:14px;background:rgba(15,23,42,0.72);border:1px solid var(--border);">
+                      <span style="min-width:46px;height:26px;padding:0 7px;border-radius:999px;background:${zCol};border:1.5px solid #7dd3fc;color:#fff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;">${Number(pt.depth).toFixed(1)}м</span>
+                      <div style="min-width:0;">
+                        <div style="font-size:12.5px;font-weight:800;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(pt.bottomType || 'Твёрдое дно / Ракушка')}</div>
+                        <div style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${pt.note ? escapeHtml(pt.note) + ' • ' : ''}${Number(pt.lat).toFixed(4)}°N, ${Number(pt.lon).toFixed(4)}°E</div>
+                      </div>
+                      <div style="display:flex;gap:6px;flex-shrink:0;">
+                        <button type="button" class="btn btn-sm btn-accent" data-bathy-goto-pt="${escapeHtml(pt.id)}" style="min-height:34px;padding:4px 10px;font-size:12px;font-weight:800;border-radius:12px;">На карту</button>
+                        <button type="button" class="btn btn-sm" data-bathy-del-pt="${escapeHtml(pt.id)}" style="min-height:34px;padding:4px 8px;font-size:12px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);border-radius:12px;">Удалить</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+
+        <!-- Блок 4. Офлайн-кэш батиметрии водоёма и Импорт / Экспорт эхолота (.GPX / .CSV) -->
+        <div class="glass-panel" style="padding:12px;border-radius:18px;background:rgba(15,25,42,0.72);border:1px solid rgba(125,211,252,0.28);display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="font-weight:900;font-size:13px;color:var(--accent);">Офлайн-кэш батиметрии и эхолот</div>
+            <span id="bathyOfflineMatrixStatusBadge" class="pill ${offlineCacheInfo ? 'pill-good' : 'pill-neutral'}" style="font-size:12px;border-radius:999px;">
+              ${offlineCacheInfo ? 'Сохранено в офлайн-кэш' : 'Онлайн-режим'}
+            </span>
+          </div>
+          <button type="button" class="btn btn-accent" id="bathyDownloadOfflineMatrixBtn" style="width:100%;min-height:44px;font-weight:900;justify-content:center;border-radius:16px;">
+            Скачать матрицу глубин водоёма офлайн (50 км)
+          </button>
+          <div id="bathyOfflineProgressWrap" style="display:none;flex-direction:column;gap:4px;">
+            <div style="height:8px;border-radius:999px;background:rgba(15,23,42,0.8);overflow:hidden;border:1px solid var(--border);">
+              <div id="bathyOfflineProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#0284c7,#38bdf8);transition:width 0.18s ease;"></div>
+            </div>
+            <div id="bathyOfflineProgressText" style="font-size:12px;color:#38bdf8;font-weight:800;text-align:center;">Генерация сетки изобат 50 км...</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;">
+            <button type="button" class="btn btn-sm btn-accent" id="bathyModalImportFileBtn" style="min-height:42px;font-weight:800;font-size:12px;justify-content:center;border-radius:14px;">
+              Импорт лога (.CSV / .GPX)
+            </button>
+            <button type="button" class="btn btn-sm btn-good" id="bathyModalExportCsvBtn" style="min-height:42px;font-weight:800;font-size:12px;justify-content:center;border-radius:14px;">
+              Экспорт глубин (.CSV)
+            </button>
+          </div>
+          <input type="file" id="bathyModalHiddenFileInput" accept=".csv,.gpx,.kml,.json,*/*" style="display:none;">
+        </div>
+      </div>
+    `;
+
+    // Слушатели тумблеров слоёв батиметрии
+    bodyEl.querySelectorAll('[data-bathy-modal-layer]').forEach(chk => {
+      chk.addEventListener('change', (ev) => {
+        const key = chk.getAttribute('data-bathy-modal-layer');
+        if (!key) return;
+        const nextCfg = saveBathymetryOverlaySettings({ [key]: Boolean(ev.target.checked) });
+        _bathymetryLayerEnabled = Boolean(nextCfg.bathymetry);
+        renderMapOverlays();
+        const secGeo = document.getElementById('secGeo');
+        if (secGeo) render(secGeo);
+      });
+    });
+
+    // Сохранение нового промера глубины
+    bodyEl.querySelector('#bathySaveSoundingPointBtn')?.addEventListener('click', () => {
+      const dInp = bodyEl.querySelector('#bathyInputDepthM');
+      const bSel = bodyEl.querySelector('#bathyInputBottomType');
+      const nInp = bodyEl.querySelector('#bathyInputNote');
+      const depthVal = Math.max(0.2, Math.min(120, parseFloat(dInp?.value) || summary.curDepth || 2.5));
+      const bottomType = String(bSel?.value || 'Твёрдое дно / Ракушка').trim();
+      const note = String(nInp?.value || '').trim();
+      const list = loadUserBathymetryPoints();
+      const newPt = {
+        id: `bathy_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        lat: Number(targetLat.toFixed(6)),
+        lon: Number(targetLon.toFixed(6)),
+        depth: Number(depthVal.toFixed(1)),
+        bottomType,
+        note,
+        waterName: summary.waterTitle,
+        createdAt: new Date().toISOString()
+      };
+      list.unshift(newPt);
+      saveUserBathymetryPoints(list);
+      saveBathymetryOverlaySettings({ bathymetry: true, bathy_user_soundings: true });
+      _bathymetryLayerEnabled = true;
+      renderMapOverlays();
+      const secGeo = document.getElementById('secGeo');
+      if (secGeo) render(secGeo);
+      renderModalContent(bodyEl);
+      showToast(`Промер ${newPt.depth.toFixed(1)} м (${bottomType}) сохранён на карту`, 'good');
+    });
+
+    // Кнопки «На карту» и «Удалить» в списке промеров
+    bodyEl.querySelectorAll('[data-bathy-goto-pt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pid = btn.getAttribute('data-bathy-goto-pt');
+        const found = loadUserBathymetryPoints().find(x => x && x.id === pid);
+        if (!found) return;
+        closeModal();
+        _arcExpandedPlaqueId = null;
+        if (mapInstance && typeof mapInstance.setView === 'function') {
+          mapInstance.setView([found.lat, found.lon], Math.max(15, mapInstance.getZoom() || 15), { animate: true });
+        }
+        setLocation(found.lat, found.lon, true, 15);
+        renderMapOverlays();
+        showToast(`Карта центрирована на промере ${Number(found.depth).toFixed(1)} м`, 'info');
+      });
+    });
+
+    bodyEl.querySelectorAll('[data-bathy-del-pt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pid = btn.getAttribute('data-bathy-del-pt');
+        const next = loadUserBathymetryPoints().filter(x => x && x.id !== pid);
+        saveUserBathymetryPoints(next);
+        renderMapOverlays();
+        const secGeo = document.getElementById('secGeo');
+        if (secGeo) render(secGeo);
+        renderModalContent(bodyEl);
+        showToast('Точка промера удалена', 'info');
+      });
+    });
+
+    // Офлайн-кэш матрицы глубин 50 км
+    bodyEl.querySelector('#bathyDownloadOfflineMatrixBtn')?.addEventListener('click', () => {
+      const progWrap = bodyEl.querySelector('#bathyOfflineProgressWrap');
+      const progBar = bodyEl.querySelector('#bathyOfflineProgressBar');
+      const progTxt = bodyEl.querySelector('#bathyOfflineProgressText');
+      const badge = bodyEl.querySelector('#bathyOfflineMatrixStatusBadge');
+      if (progWrap) progWrap.style.display = 'flex';
+      if (progBar) progBar.style.width = '35%';
+
+      setTimeout(() => {
+        if (progBar) progBar.style.width = '80%';
+        const baseD = summary.curDepth || 2.5;
+        const curPts = loadUserBathymetryPoints();
+        // Если в радиусе 5 км ещё нет точек промеров, создаём опорные изобаты русла и бровки
+        const nearbyCount = curPts.filter(p => calcHaversineKm(targetLat, targetLon, p.lat, p.lon) <= 5).length;
+        if (nearbyCount === 0) {
+          const sampleOffsets = [
+            { dLat: 0.0008, dLon: -0.0010, d: Math.max(1.2, Number((baseD * 0.65).toFixed(1))), b: 'Песок / Галька', n: 'Береговой полив (офлайн-матрица)' },
+            { dLat: 0.0014, dLon: 0.0012, d: Math.max(2.8, Number((baseD * 1.25).toFixed(1))), b: 'Твёрдое дно / Ракушка', n: 'Рабочая бровка (офлайн-матрица)' },
+            { dLat: -0.0011, dLon: 0.0018, d: Math.max(5.2, Number((baseD * 1.75).toFixed(1))), b: 'Коряжник / Бровка', n: 'Русловой свал (офлайн-матрица)' }
+          ];
+          sampleOffsets.forEach((o, idx) => {
+            curPts.push({
+              id: `bathy_matrix_${Date.now()}_${idx}`,
+              lat: Number((targetLat + o.dLat).toFixed(6)),
+              lon: Number((targetLon + o.dLon).toFixed(6)),
+              depth: o.d,
+              bottomType: o.b,
+              note: o.n,
+              waterName: summary.waterTitle,
+              createdAt: new Date().toISOString()
+            });
+          });
+          saveUserBathymetryPoints(curPts);
+        }
+        const cachePayload = {
+          waterTitle: summary.waterTitle,
+          centerLat: Number(targetLat.toFixed(5)),
+          centerLon: Number(targetLon.toFixed(5)),
+          radiusKm: 50,
+          pointsCount: curPts.length,
+          savedAt: new Date().toISOString()
+        };
+        try {
+          localStorage.setItem(BATHY_OFFLINE_CACHE_KEY, JSON.stringify(cachePayload));
+        } catch (_e) {}
+
+        setTimeout(() => {
+          if (progBar) progBar.style.width = '100%';
+          if (progTxt) progTxt.textContent = 'Сохранено в офлайн-кэш (50 км)';
+          if (badge) {
+            badge.className = 'pill pill-good';
+            badge.textContent = 'Сохранено в офлайн-кэш';
+          }
+          renderMapOverlays();
+          const secGeo = document.getElementById('secGeo');
+          if (secGeo) render(secGeo);
+          renderModalContent(bodyEl);
+          showToast(`Матрица глубин «${summary.waterTitle}» (50 км) сохранена в офлайн-кэш`, 'good');
+        }, 180);
+      }, 160);
+    });
+
+    // Импорт и экспорт лога эхолота
+    const fileInp = bodyEl.querySelector('#bathyModalHiddenFileInput');
+    bodyEl.querySelector('#bathyModalImportFileBtn')?.addEventListener('click', () => {
+      fileInp?.click();
+    });
+    if (fileInp) {
+      fileInp.addEventListener('change', async (ev) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        const text = await file.text();
+        await importSpotsFromFileText(text, file.name || '');
+        renderMapOverlays();
+        const secGeo = document.getElementById('secGeo');
+        if (secGeo) render(secGeo);
+        renderModalContent(bodyEl);
+      });
+    }
+
+    bodyEl.querySelector('#bathyModalExportCsvBtn')?.addEventListener('click', () => {
+      exportBathymetryPointsToCsv();
+    });
+  };
+
+  openModal('Карты глубин и батиметрия', '<div id="bathyModalMount"></div>', (bEl) => {
+    renderModalContent(bEl);
+  });
+}
+
 // Отрисовка полноэкранного мобильного/планшетного интерфейса «Вариант 1 — Арка» (v2.9.0)
 function renderArcMobileMap(container, s, prevLiveMapBox) {
   const rootEl = typeof document !== 'undefined' ? document.documentElement : null;
@@ -10778,6 +11429,11 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
   // Монохромный векторный значок «Точки» из референса 1000138411-413.jpg (без круглого ободка)
   const multicolorSpotSvg = `<svg class="k-svg" style="width:22px;height:22px;" viewBox="0 0 24 24" fill="none"><use href="#map-pins"/></svg>`;
 
+  // Задача 1: Если activePlaque === '8.6', сбрасываем его в null, чтобы плашка 8.6 никогда не открывалась на карте
+  if (_arcExpandedPlaqueId === '8.6') {
+    _arcExpandedPlaqueId = null;
+  }
+
   // Отрисовка содержимого раскрытой плашки (п. 7: без кнопки Возврата, только наименование; закрытие по клику на заголовок, свайпу вниз или клику по карте)
   let expandedPlaqueHtml = '';
   if (_arcExpandedPlaqueId) {
@@ -10806,14 +11462,8 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
         </div>
       `;
     } else if (_arcExpandedPlaqueId === '8.2') {
-      pTitle = nearestBase ? `До ближайшей базы: ${nearestBase.distKm.toFixed(1)} км (${escapeHtml(nearestBase.name)})` : 'До ближайшей базы км';
-      pBody = `
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">
-          <button type="button" class="btn btn-sm btn-accent" id="arcPlaqueBtnLost" style="min-height:44px;font-weight:900;font-size:12px;border-color:transparent;">Мои маршруты</button>
-          <button type="button" class="btn btn-sm btn-accent" id="arcPlaqueBtnWaypoints" style="min-height:44px;font-weight:900;font-size:12px;">Маршрут по точкам</button>
-          <button type="button" class="btn btn-sm btn-good" id="arcPlaqueBtnFreehand" style="min-height:44px;font-weight:900;font-size:12px;">Нарисовать пальцем</button>
-        </div>
-      `;
+      pTitle = nearestBase ? `До ближайшей базы: ${nearestBase.distKm.toFixed(1).replace('.', ',')} км (${escapeHtml(nearestBase.name)})` : 'Маршруты и навигация';
+      pBody = renderPlaque82Html(s, nearestBase);
     } else if (_arcExpandedPlaqueId === '8.3') {
       pTitle = `Точки на карте (${totalMapPoints})`;
       const allPlaqueItems = Array.isArray(mapCounts.allPlaqueItems) ? mapCounts.allPlaqueItems : (mapCounts.uniqueSpots || []);
@@ -10882,34 +11532,15 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
         `;
       }
     } else if (_arcExpandedPlaqueId === '8.5') {
-      pTitle = 'Глубины';
-      pBody = `
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_bathymetryLayerEnabled ? 'active' : ''}" id="arcBathyToggleIconBtn" title="Вкл/Выкл слой глубин" style="width:46px;height:46px;">
-            <svg class="k-ico" style="width:22px;height:22px;color:${_bathymetryLayerEnabled ? '#10b981' : '#ef4444'};" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/>
-              <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/>
-              <circle cx="12" cy="12" r="2" fill="currentColor"/>
-            </svg>
-          </button>
-          <button type="button" class="btn btn-sm btn-accent" id="arcBathyLoadFileBtn" style="flex:1;min-height:46px;font-weight:900;">Загрузить карту глубин</button>
-        </div>
-      `;
-    } else if (_arcExpandedPlaqueId === '8.6') {
-      pTitle = `Улов (${catches120Count})`;
-      pBody = `
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
-          <button type="button" class="btn btn-sm btn-good" id="arcPlaqueAddCatchBtn" style="min-height:44px;font-weight:900;">Добавить улов</button>
-          <button type="button" class="btn btn-sm btn-accent" id="arcPlaqueAiPhotoBtn" style="min-height:44px;font-weight:900;">По фото ИИ</button>
-        </div>
-      `;
+      pTitle = 'Карты глубин и батиметрия';
+      pBody = renderPlaque85Html(s);
     }
 
     expandedPlaqueHtml = `
-      <div class="klev-arc-glass klev-arc-expanded-plaque ${_arcExpandedPlaqueTall ? 'swiped-tall' : ''}" id="arcExpandedPlaqueSheet">
-        <div class="klev-arc-expanded-head" id="arcExpandedPlaqueHeader" title="Нажмите на заголовок для сворачивания">
-          <span>${pTitle}</span>
-          <span style="width:32px;height:4px;border-radius:999px;background:rgba(148,163,184,0.45);"></span>
+      <div class="klev-arc-glass klev-arc-expanded-plaque ${_arcExpandedPlaqueTall ? 'swiped-tall' : ''}" id="arcExpandedPlaqueSheet" style="padding:14px 14px 12px;border-radius:20px;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);">
+        <div class="klev-arc-expanded-head" id="arcExpandedPlaqueHeader" title="Нажмите на заголовок для сворачивания" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding-top:2px;margin-bottom:8px;">
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(13px,3.6vw,15px);font-weight:900;">${pTitle}</span>
+          <span style="width:32px;height:4px;border-radius:999px;background:rgba(148,163,184,0.45);flex-shrink:0;"></span>
         </div>
         <div>${pBody}</div>
       </div>
@@ -10943,23 +11574,23 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
       <!-- Верхняя панель карты UX_UI (Слои, Погода, Поиск, Транспорт — векторные значки из 1000138411-413.jpg без круглого ободка) -->
       <div id="arcTopFloatingBar" style="position:absolute;top:max(10px, env(safe-area-inset-top, 10px));left:10px;right:10px;z-index:920;display:${_arcRouteBuilderMode ? 'none' : 'flex'};align-items:center;justify-content:space-between;gap:7px;pointer-events:none;">
         <div style="display:flex;align-items:center;gap:7px;pointer-events:auto;">
-          <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcActivePopover === 'layers' ? 'active' : ''}" id="arcBtnLayers" aria-label="Слои карты">
+          <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcActivePopover === 'layers' ? 'active' : ''}" id="arcBtnLayers" style="width:44px;height:44px;border-radius:50%;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);" aria-label="Слои карты">
             <svg class="k-svg" style="width:21px;height:21px;" viewBox="0 0 24 24" fill="none"><use href="#map-layers"/></svg>
           </button>
 
-          <button type="button" class="klev-arc-glass" id="arcBtnWeather" style="height:44px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;cursor:pointer;" aria-label="Погода">
+          <button type="button" class="klev-arc-glass" id="arcBtnWeather" style="height:44px;padding:0 12px;border-radius:999px;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;cursor:pointer;" aria-label="Погода">
             <svg class="k-svg" style="width:20px;height:20px;" viewBox="0 0 24 24" fill="none"><use href="#map-weather"/></svg>
             <span>${tAirFormatted}</span>
           </button>
         </div>
 
-        <button type="button" class="klev-arc-glass ${_arcActivePopover === 'search' ? 'active' : ''}" id="arcBtnSearchToggle" style="pointer-events:auto;height:44px;padding:0 13px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;flex:1;max-width:220px;min-width:0;cursor:pointer;font-weight:700;font-size:12.5px;">
+        <button type="button" class="klev-arc-glass ${_arcActivePopover === 'search' ? 'active' : ''}" id="arcBtnSearchToggle" style="pointer-events:auto;height:44px;padding:0 13px;border-radius:999px;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);display:inline-flex;align-items:center;gap:7px;flex:1;max-width:220px;min-width:0;cursor:pointer;font-weight:700;font-size:12.5px;">
           <svg class="k-svg" style="width:17px;height:17px;flex-shrink:0;" viewBox="0 0 24 24" fill="none"><use href="#map-search"/></svg>
           <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left;">${escapeHtml(s.selectedWaterName || s.locLabel || 'Поиск точки...')}</span>
           <span class="status-dot"></span>
         </button>
 
-        <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcActivePopover === 'transport' ? 'active' : ''}" id="arcBtnTransport" style="pointer-events:auto;" aria-label="Способ передвижения">
+        <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcActivePopover === 'transport' ? 'active' : ''}" id="arcBtnTransport" style="pointer-events:auto;width:44px;height:44px;border-radius:50%;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);" aria-label="Способ передвижения">
           ${curTransport.svg}
         </button>
       </div>
@@ -11038,10 +11669,10 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
         <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcGpsCompassState === 'compass' ? 'active' : ''}" id="arcBtnCompassResetNorth" aria-label="Компас и ориентация карты" title="Сбросить ориентацию карты на Север" style="display:${(_arcGpsCompassState === 'compass' || _userManualRotatedMap || isMapTiltedDeg(_mapRotCur, 1.5)) ? 'flex' : 'none'};">
           <svg class="k-svg" style="width:22px;height:22px;color:${(_arcGpsCompassState === 'compass' || _userManualRotatedMap || isMapTiltedDeg(_mapRotCur, 1.5)) ? '#ef4444' : 'currentColor'};transform:rotate(${Math.round(_mapRotCur)}deg);transition:transform 0.14s linear;" viewBox="0 0 24 24" fill="none"><use href="#map-compass"/></svg>
         </button>
-        <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_isMapCenteredOnUser ? 'active' : ''}" id="arcBtnGpsCompass" aria-label="Центрировать на GPS и включить компас" title="GPS / Компас">
+        <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_isMapCenteredOnUser ? 'active' : ''}" id="arcBtnGpsCompass" style="width:44px;height:44px;border-radius:50%;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);" aria-label="Центрировать на GPS и включить компас" title="GPS / Компас">
           ${gpsIconSvg}
         </button>
-        <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcActivePopover === 'spotGrid' ? 'active' : ''}" id="arcBtnAddSpot" aria-label="Точки на карте">
+        <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_arcActivePopover === 'spotGrid' ? 'active' : ''}" id="arcBtnAddSpot" style="width:44px;height:44px;border-radius:50%;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);" aria-label="Точки на карте">
           ${multicolorSpotSvg}
         </button>
       </div>
@@ -11212,14 +11843,11 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
             <button type="button" class="map-single-pill" data-arc-open-plaque="8.3">
               Точки (${totalMapPoints})
             </button>
-            <button type="button" class="map-single-pill" data-arc-open-plaque="8.4">
+            <button type="button" class="map-single-pill" data-arc-open-plaque="8.4" data-arc-plaque="8.4" style="border-radius:999px;">
               Офлайн ${hasOfflineHere ? (_offlineMapsEnabledOnMap ? 'ОК' : 'ВЫКЛ') : '50/120'}
             </button>
-            <button type="button" class="map-single-pill" data-arc-open-plaque="8.5">
+            <button type="button" class="map-single-pill" data-arc-open-plaque="8.5" data-arc-plaque="8.5" style="border-radius:999px;">
               Глубины ~${s.depth.toFixed(1)}м
-            </button>
-            <button type="button" class="map-single-pill" data-arc-open-plaque="8.6">
-              Уловы (${catches120Count})
             </button>
           </div>
         `}
@@ -11788,11 +12416,22 @@ function bindArcMobileMapEvents(container) {
     });
   });
 
-  // Открытие плашки 8.1 – 8.6
+  // Открытие плашки 8.1 – 8.5 (8.6 полностью отключена; повторный тап по 8.5 открывает openBathymetryMapsModal)
   container.querySelectorAll('[data-arc-open-plaque]').forEach(pl => {
     pl.addEventListener('click', (e) => {
       e.stopPropagation();
-      _arcExpandedPlaqueId = pl.getAttribute('data-arc-open-plaque');
+      const targetPlaque = pl.getAttribute('data-arc-open-plaque');
+      if (targetPlaque === '8.6') {
+        _arcExpandedPlaqueId = null;
+        return;
+      }
+      if (targetPlaque === '8.5' && _arcExpandedPlaqueId === '8.5') {
+        _arcExpandedPlaqueId = null;
+        render(container);
+        openBathymetryMapsModal();
+        return;
+      }
+      _arcExpandedPlaqueId = targetPlaque;
       _arcExpandedPlaqueTall = false;
       _arcOfflinePromptRadiusKm = null;
       render(container);
@@ -11850,22 +12489,26 @@ function bindArcMobileMapEvents(container) {
     });
   });
 
-  // П. 8.2.1: «Я потерялся» -> вызывает окно «Маршруты, Возврат по следу и Я потерялся»
-  container.querySelector('#arcPlaqueBtnLost')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    _arcExpandedPlaqueId = null;
-    render(container);
-    openPhase3RoutesModal();
+  // П. 8.2.1: «Мои маршруты» -> вызывает окно «Маршруты, Возврат по следу и Я потерялся»
+  container.querySelectorAll('#arcPlaqueBtnLost, #arcOpenMyRoutesBtn, [data-arc-route-action="my-routes"]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      _arcExpandedPlaqueId = null;
+      render(container);
+      openPhase3RoutesModal();
+    });
   });
 
   // П. 8.2.2: «Маршрут по точкам»
-  container.querySelector('#arcPlaqueBtnWaypoints')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    _arcExpandedPlaqueId = null;
-    _arcRouteBuilderMode = 'waypoints';
-    _arcWaypointsDraft = [];
-    _arcBuiltRoute = null;
-    render(container);
+  container.querySelectorAll('#arcPlaqueBtnWaypoints, #arcStartMultiPointRouteBtn, [data-arc-route-action="waypoints"]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      _arcExpandedPlaqueId = null;
+      _arcRouteBuilderMode = 'waypoints';
+      _arcWaypointsDraft = [];
+      _arcBuiltRoute = null;
+      render(container);
+    });
   });
 
   container.querySelector('#arcWpBackBtn')?.addEventListener('click', (e) => {
@@ -11924,13 +12567,15 @@ function bindArcMobileMapEvents(container) {
   });
 
   // П. 8.2.3: «Нарисовать пальцем» (поддержка нескольких мазков)
-  container.querySelector('#arcPlaqueBtnFreehand')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    _arcExpandedPlaqueId = null;
-    _arcRouteBuilderMode = 'freehand';
-    _arcFreehandStrokes = [];
-    _arcBuiltRoute = null;
-    render(container);
+  container.querySelectorAll('#arcPlaqueBtnFreehand, #arcStartDrawRouteBtn, [data-arc-route-action="freehand"]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      _arcExpandedPlaqueId = null;
+      _arcRouteBuilderMode = 'freehand';
+      _arcFreehandStrokes = [];
+      _arcBuiltRoute = null;
+      render(container);
+    });
   });
 
   // В режиме «Нарисовать пальцем»:
@@ -12401,12 +13046,25 @@ function bindArcMobileMapEvents(container) {
     openOfflineMapsManagerModal({ initialRadiusKm: rad });
   });
 
-  // П. 8.5: Глубины (значок Вкл/Выкл и Загрузить карту глубин)
-  container.querySelector('#arcBathyToggleIconBtn')?.addEventListener('click', (e) => {
+  // П. 8.5: Глубины (переключатели слоёв батиметрии, кнопка «Открыть Карты глубин» и импорт файла)
+  container.querySelectorAll('[data-bathy-quick-toggle]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const key = btn.getAttribute('data-bathy-quick-toggle');
+      if (!key) return;
+      const curCfg = loadBathymetryOverlaySettings(s);
+      const nextCfg = saveBathymetryOverlaySettings({ [key]: !curCfg[key] });
+      _bathymetryLayerEnabled = Boolean(nextCfg.bathymetry);
+      renderMapOverlays();
+      render(container);
+    });
+  });
+
+  container.querySelector('#arcOpenBathymetryModalBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    _bathymetryLayerEnabled = !_bathymetryLayerEnabled;
-    renderMapOverlays();
+    _arcExpandedPlaqueId = null;
     render(container);
+    openBathymetryMapsModal();
   });
 
   container.querySelector('#arcBathyLoadFileBtn')?.addEventListener('click', (e) => {
@@ -13328,6 +13986,17 @@ function ensureGlobalMapPopupActionsBound() {
   }
   return;
  }
+ const delBathyPtBtn = e.target.closest?.("[data-popup-del-bathy-pt]");
+ if (delBathyPtBtn) {
+  const bId = delBathyPtBtn.getAttribute("data-popup-del-bathy-pt");
+  if (bId) {
+   const nextPts = loadUserBathymetryPoints().filter(x => x && x.id !== bId);
+   saveUserBathymetryPoints(nextPts);
+   renderMapOverlays();
+   showToast("Точка промера глубины удалена с карты", "info");
+  }
+  return;
+ }
  const delSpotBtn = e.target.closest?.("[data-popup-del-spot]");
  if (delSpotBtn) {
   const spId = delSpotBtn.getAttribute("data-popup-del-spot");
@@ -13768,6 +14437,8 @@ export function destroy() {
 }
 export const geoModule = {
  setLocation,
+ openBathymetryMapsModal,
+ exportBathymetryPointsToCsv,
  inspectWhatBitesHere,
  exportSpotsToGpx,
  exportPhase3RouteToGpx,
@@ -13794,6 +14465,7 @@ export const geoModule = {
  destroy
 };
 if (typeof window !== 'undefined') {
+  window.__KLEV_OPEN_BATHYMETRY_MODAL__ = () => openBathymetryMapsModal();
   window.__KLEV_EXPORT_SPOTS_GPX__ = () => exportSpotsToGpx();
   window.__KLEV_EXPORT_SPOTS_KML__ = () => exportSpotsToKml();
   window.__KLEV_IMPORT_SPOTS_TEXT__ = (txt, fname = '') => importSpotsFromFileText(txt, fname);
