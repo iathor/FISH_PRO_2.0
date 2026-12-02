@@ -39,7 +39,7 @@ const TARGET_REVISION = 'r274';
 const TARGET_BUILD_NUMBER = 274;
 const TARGET_VERSION_CODE = 293274;
 const MIGRATION_KEY = 'klev_pro_migrated_v292_r274_clean';
-const TARGET_APK_URL = 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk';
+const TARGET_APK_URL = 'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk';
 const TARGET_APK_FALLBACK_URLS = [
   'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
   'https://klevpro.ru/apk/klev-pro-v2.9.2.apk'
@@ -102,7 +102,7 @@ if (fs.existsSync(releaseNotesRelPath)) {
     const rnDataUrl = 'data:text/javascript;base64,' + Buffer.from(rnSrc, 'utf8').toString('base64');
     const rnMod = await import(rnDataUrl);
     if (rnMod) {
-      RELEASE_NOTES_DATA.apkUrl = TARGET_APK_URL;
+      if (rnMod.DEFAULT_APK_GITHUB_URL) RELEASE_NOTES_DATA.apkUrl = rnMod.DEFAULT_APK_GITHUB_URL;
       if (Array.isArray(rnMod.FALLBACK_APK_URLS)) RELEASE_NOTES_DATA.apkFallbackUrls = rnMod.FALLBACK_APK_URLS;
       if (rnMod.BROADCAST_TEXT_SINCE_250) RELEASE_NOTES_DATA.cumulativeSince250 = rnMod.BROADCAST_TEXT_SINCE_250;
       if (rnMod.BROADCAST_TEXT_SINCE_280) RELEASE_NOTES_DATA.cumulativeSince280 = rnMod.BROADCAST_TEXT_SINCE_280;

@@ -42,44 +42,14 @@ let _overlayLockBound = false;
 /**
  * Проверяет, открыта ли в данный момент хотя бы одна модалка, шторка или лайтбокс.
  */
-function isOverlayNodeActuallyVisible(el) {
-  if (!el) return false;
-  if (el.style && (el.style.display === 'none' || el.style.visibility === 'hidden')) {
-    if (el.classList && (el.classList.contains('active') || el.classList.contains('open'))) {
-      el.classList.remove('active', 'open');
-    }
-    return false;
-  }
-  if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
-    try {
-      const cs = window.getComputedStyle(el);
-      if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.pointerEvents === 'none')) {
-        return false;
-      }
-    } catch (_e) {}
-  }
-  return true;
-}
-
 export function isAnyOverlayCurrentlyOpen() {
   if (_modalStack.length > 0 && typeof document === 'undefined') {
     return true;
   }
   if (typeof document === 'undefined') return false;
   try {
-    const selStr = KLEV_ACTIVE_OVERLAY_SELECTORS.join(', ');
-    if (typeof document.querySelectorAll === 'function') {
-      const nodes = document.querySelectorAll(selStr);
-      for (let i = 0; i < nodes.length; i += 1) {
-        if (isOverlayNodeActuallyVisible(nodes[i])) {
-          return true;
-        }
-      }
-    } else if (typeof document.querySelector === 'function') {
-      const single = document.querySelector(selStr);
-      if (single && isOverlayNodeActuallyVisible(single)) {
-        return true;
-      }
+    if (document.querySelector && document.querySelector(KLEV_ACTIVE_OVERLAY_SELECTORS.join(', '))) {
+      return true;
     }
     const inlineOverlays = [
       document.getElementById ? document.getElementById('klevConfirmDeleteBackdrop') : null,
@@ -88,7 +58,7 @@ export function isAnyOverlayCurrentlyOpen() {
     ];
     for (let i = 0; i < inlineOverlays.length; i += 1) {
       const el = inlineOverlays[i];
-      if (el && el.style && el.style.display && el.style.display !== 'none' && isOverlayNodeActuallyVisible(el)) {
+      if (el && el.style && el.style.display && el.style.display !== 'none') {
         return true;
       }
     }
@@ -106,12 +76,6 @@ export function syncGlobalOverlayScrollLock() {
   const body = document.body;
   if (root && root.classList) root.classList.toggle('klev-overlay-scroll-locked', locked);
   if (body && body.classList) body.classList.toggle('klev-overlay-scroll-locked', locked);
-  if (!locked) {
-    try {
-      if (root && root.style && root.style.overflow === 'hidden') root.style.overflow = '';
-      if (body && body.style && body.style.overflow === 'hidden') body.style.overflow = '';
-    } catch (_e) {}
-  }
   return locked;
 }
 

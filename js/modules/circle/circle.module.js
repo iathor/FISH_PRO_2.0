@@ -5515,9 +5515,6 @@ let _policySyncTimerBound = false;
 export function receiveRemotePolicyBroadcastOnClient(incomingPol, { triggerModal = true } = {}) {
   if (!incomingPol || typeof incomingPol !== 'object' || !incomingPol.policyVersion) return false;
   const prevEnv = getRemotePolicyFromClientEnv();
-  if (prevEnv && comparePolicyRevisions(incomingPol, prevEnv) < 0) {
-    return false;
-  }
   const prevKey = `${prevEnv.policyVersion || ''}::${prevEnv.broadcastId || ''}`;
   const savedEnv = saveRemotePolicyToClientEnv(incomingPol);
   const nextKey = `${savedEnv.policyVersion || ''}::${savedEnv.broadcastId || ''}`;

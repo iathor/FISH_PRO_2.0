@@ -673,15 +673,6 @@ export function isPolicyVersionAccepted(expectedPolicyVer = null, expectedAppVer
   const targetBcId = expectedBroadcastId !== null
     ? expectedBroadcastId
     : ((typeof window !== 'undefined' && window.__KLEV_ACTIVE_POLICY_BROADCAST_ID__) || envPol.broadcastId || '');
-  if (Array.isArray(meta.acceptedVersions) && meta.acceptedVersions.includes(targetVer)) {
-    return true;
-  }
-  if (meta.policyVersion === targetVer || meta.policyVersion === ACTIVE_POLICY_VERSION_DEFAULT) {
-    return true;
-  }
-  if ((targetVer === '2026.11.10-v2.8.3' || targetBcId === 'POL_BC_INIT_283') && meta.policyVersion) {
-    return true;
-  }
   if (meta.policyVersion !== targetVer) return false;
   if (targetBcId && meta.broadcastId !== targetBcId) return false;
   return true;
@@ -841,10 +832,9 @@ export function openUserAgreementModal({
   let scrolledToBottom = !requireVerification;
   const cleanupAndClose = () => {
     if (timerInterval) clearInterval(timerInterval);
-    overlay.classList.remove('active', 'open');
+    overlay.classList.remove('active');
     overlay.style.display = 'none';
     overlay.innerHTML = '';
-    popModalStack('user-agreement-modal');
     syncGlobalOverlayScrollLock();
     if (typeof onClose === 'function') onClose();
   };
@@ -1007,7 +997,6 @@ export function openUserAgreementModal({
       const curBcId = latestPol.broadcastId || '';
       localStorage.setItem(POLICY_CONSENT_META_KEY, JSON.stringify({
         policyVersion: curPolVer,
-        acceptedVersions: Array.from(new Set([curPolVer, ACTIVE_POLICY_VERSION_DEFAULT, '2026.11.10-v2.8.3'].filter(Boolean))),
         appVersion: curAppVer,
         broadcastId: curBcId,
         chkPrivacy: true,
@@ -1019,11 +1008,8 @@ export function openUserAgreementModal({
       }
     } catch (e) {}
     if (timerInterval) clearInterval(timerInterval);
-    overlay.classList.remove('active', 'open');
     overlay.style.display = 'none';
     overlay.innerHTML = '';
-    popModalStack('user-agreement-modal');
-    syncGlobalOverlayScrollLock();
     if (typeof onAccepted === 'function') {
       onAccepted();
     }

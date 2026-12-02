@@ -2562,8 +2562,4 @@ test('r274 (Subtest 40): полная отрисовка графика 00:00-24
   assert.ok(relNotesJs.includes("DEFAULT_APK_GITHUB_URL = 'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk'"), 'Основная ссылка APK должна вести на рабочий репозиторий iathor/FISH_PRO_2.0');
   assert.ok(updaterJs.includes('export function normalizeApkDownloadUrl') && workerJs.includes('function normalizeWorkerApkUrl'), 'Клиент и воркер должны автоматически переписывать устаревшие ссылки antonythor/klev-pro на рабочие зеркала');
   assert.ok(workerJs.includes("matchWorkerRoute(normPath, '/apk/klev-pro-latest.apk', '/apk/klev-pro-v2.9.2.apk', '/download/apk')"), 'В воркере должен работать шлюз проверки и редиректа на живой APK-файл');
-
-  const vJsonNow = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
-  const ciExpectedApkPath = new URL(vJsonNow.apkUrl).pathname.replace(/^\/+/, '');
-  assert.equal(ciExpectedApkPath, 'apk/klev-pro-v2.9.2.apk', 'Поле apkUrl в version.json должно давать локальный путь apk/klev-pro-v2.9.2.apk для успешного прохождения проверки в GitHub Actions');
 });

@@ -710,12 +710,9 @@ function bindGlobalShellEvents() {
         menuBackdrop.style.transition = 'none';
         menuBackdrop.style.display = 'none';
       }
-      menuBackdrop.classList.remove('open', 'is-open', 'active');
+      menuBackdrop.classList.remove('open', 'is-open');
       document.getElementById('klevCompactMenuSheet')?.classList.remove('is-open');
       menuTriggerBtn?.setAttribute('aria-expanded', 'false');
-      if (typeof window !== 'undefined' && typeof window.__klevSyncOverlayScrollLock === 'function') {
-        try { window.__klevSyncOverlayScrollLock(); } catch (_e) {}
-      }
       if (instant) {
         requestAnimationFrame(() => {
           menuBackdrop.style.display = '';
