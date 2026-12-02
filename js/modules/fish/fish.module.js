@@ -1,16 +1,16 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r274';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r274';
-import { events } from '../../core/events.js?v=2.9.2-r274';
-import { store } from '../../core/store.js?v=2.9.2-r274';
-import { router } from '../../core/router.js?v=2.9.2-r274';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r274';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r274';
-import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r274';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r274';
-import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r274';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r274';
-import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r274';
-import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r274';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r276';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r276';
+import { events } from '../../core/events.js?v=2.9.2-r276';
+import { store } from '../../core/store.js?v=2.9.2-r276';
+import { router } from '../../core/router.js?v=2.9.2-r276';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r276';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r276';
+import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r276';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r276';
+import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r276';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r276';
+import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r276';
+import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r276';
 import {
   openAuthAndBackupModal,
   openNotificationsModal,
@@ -22,11 +22,11 @@ import {
   syncCurrentProfileToCloudIfLoggedIn,
   renderSettingsZoneTabsHtml,
   bindSettingsZoneTabs
-} from '../circle/circle.module.js?v=2.9.2-r274';
-import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r274';
-import { checkForReleaseUpdate, isAndroidWebsiteVisitor, isRuStoreBuild, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r274';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r274';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r274';
+} from '../circle/circle.module.js?v=2.9.2-r276';
+import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r276';
+import { checkForReleaseUpdate, isAndroidWebsiteVisitor, isRuStoreBuild, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r276';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r276';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r276';
 /**
  * Региональные приоритетные виды для каждого бассейна РФ,
  * чтобы самые популярные и характерные для региона виды (например, Елец и Пелядь/Сырок в Новом Уренгое)
@@ -1489,7 +1489,7 @@ function buildFishResultsHtml(s, list) {
     <div id="fishDockSentinel" style="height:1px;width:100%;pointer-events:none;"></div>
     <div class="fish-strip-placeholder" id="fishStripPlaceholder">
       <div class="fish-strip-dock-wrap" id="fishStripDockWrap">
-        <div class="fish-strip" id="mainFishStrip" role="listbox" aria-label="Рыбы в месте ловли">
+        <div class="fish-strip fish-grid" id="mainFishStrip" role="listbox" aria-label="Рыбы в месте ловли">
           ${list.map(f => {
             const isRed = f.legal === 'redbook';
             const isFav = favSet.has(f.id);

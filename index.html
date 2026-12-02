@@ -71,7 +71,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob: https://klevpro.ru https://www.klevpro.ru https://xn--b1apdneg0j.xn--p1ai https://api.github.com https://klevprohbot.thorantony82.workers.dev https://*.workers.dev https://generativelanguage.googleapis.com https://text.pollinations.ai https://ia-thor.github.io https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://allorigins.hexlet.app https://*.hexlet.app https://corsproxy-seven.vercel.app https://every-origin.vercel.app https://*.vercel.app https://script.google.com https://script.googleusercontent.com https://*.yandexcloud.net https://maps.mail.ru https://overpass.kumi.systems https://overpass.private.coffee https://overpass-api.de https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co https://raw.githubusercontent.com https://github.com https://*.githubusercontent.com https://appassets.androidplatform.net;">
-    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-KkJjLTCINjw/5Cpn3cTsRqrzcHe1lRQIP65wIUX9qW4=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-CD0a49KFXpgPQ2YpKCUzhO5H7FbZYJEvoCKDFHGo6g0='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
+    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-+rwy/0ru6n9K045dp6N9SpGRy2Ry8Uw1j3RqQbzbe4o=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-1gq01sGARTP5a7Eno8Cnhtkw26z4FYGZHwWIxrTjivo='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <meta name="mobile-web-app-capable" content="yes">
@@ -108,7 +108,7 @@
     "applicationCategory": "SportsApplication",
     "operatingSystem": "Android, iOS, Windows, Web",
     "inLanguage": "ru-RU",
-    "softwareVersion": "2.9.2-r274",
+    "softwareVersion": "2.9.2-r276",
     "contentRating": "12+",
     "image": "https://klevpro.ru/icon-512.png",
     "downloadUrl": "https://klevpro.ru/apk/klev-pro-v2.9.2.apk",
@@ -120,9 +120,9 @@
   }
   </script>
   <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__KLEV_ON_TG_SDK_LOAD__&&window.__KLEV_ON_TG_SDK_LOAD__()"></script>
-  <link rel="manifest" href="manifest.json?v=2.9.2-r274">
-  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.9.2-r274">
-  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r274">
+  <link rel="manifest" href="manifest.json?v=2.9.2-r276">
+  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.9.2-r276">
+  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.2-r276">
   <script>
     window.__KLEV_ADMIN_CONTOUR__ = false;
     (function() {
@@ -201,14 +201,7 @@
         window.__KLEV_SYNC_DESKTOP_WEB_ATTR__ = function() {
           var isDesk = window.__KLEV_COMPUTE_DESKTOP_WEB_MODE__();
           document.documentElement.setAttribute('data-desktop-web', isDesk ? '1' : '0');
-          if (isDesk) {
-            var vpMeta = document.querySelector('meta[name="viewport"]');
-            var isTouchHw = Boolean((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1));
-            var rawW = window.innerWidth || document.documentElement.clientWidth || 1024;
-            if (vpMeta && isTouchHw && rawW < 1024) {
-              vpMeta.setAttribute('content', 'width=1200, initial-scale=0.8, minimum-scale=0.25, maximum-scale=5.0, user-scalable=yes');
-            }
-          }
+          /* Нативный viewport сохраняется без принудительного initial-scale=0.8 для свободного скролла и свайпов */
           return isDesk;
         };
         window.__KLEV_SYNC_DESKTOP_WEB_ATTR__();
@@ -223,7 +216,7 @@
             regs.forEach(function(r) { r.unregister(); });
           }).catch(function() {});
         }
-        var MIGRATION_KEY = 'klev_pro_migrated_v292_r274_clean';
+        var MIGRATION_KEY = 'klev_pro_migrated_v292_r276_clean';
         var needCleanMigration = localStorage.getItem(MIGRATION_KEY) !== '1';
         if (localStorage.getItem(MIGRATION_KEY) !== '1') {
           try { var prevRel = localStorage.getItem('klev_pro_release_v2.0'); if (prevRel) localStorage.setItem('klev_pro_pre_migration_release_v2', prevRel); } catch (e) {}
@@ -251,7 +244,7 @@
         if ((inApkNow || localStorage.getItem(MIGRATION_KEY) !== '1') && 'caches' in window) {
           caches.keys().then(function(keys) {
             return Promise.all(
-              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r274-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
+              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.2-r276-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
             );
           }).then(function() {
             localStorage.setItem(MIGRATION_KEY, '1');
@@ -260,10 +253,10 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r274">
-  <link rel="stylesheet" href="css/base.css?v=2.9.2-r274">
-  <link rel="stylesheet" href="css/components.css?v=2.9.2-r274">
-  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r274">
+  <link rel="stylesheet" href="css/tokens.css?v=2.9.2-r276">
+  <link rel="stylesheet" href="css/base.css?v=2.9.2-r276">
+  <link rel="stylesheet" href="css/components.css?v=2.9.2-r276">
+  <link rel="stylesheet" href="css/layout.css?v=2.9.2-r276">
   <style id="klevCoreBundledCss">
 :root,
 [data-theme="dark"] {
@@ -1187,7 +1180,7 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
 }
 
 
-/* Ревизия 2.9.2 r274: 3-зонная архитектура модальных окон (шапка сверху, скролл в центре, кнопки Закрыть строго внизу) */
+/* Ревизия 2.9.2 r276: 3-зонная архитектура модальных окон (шапка сверху, скролл в центре, кнопки Закрыть строго внизу) */
 .modal-box {
   display: flex !important;
   flex-direction: column !important;
@@ -3543,7 +3536,7 @@ body {
 .bento-top3-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 
 .bento-top3-item {
@@ -3551,11 +3544,13 @@ body {
   background: linear-gradient(180deg, rgba(34, 56, 84, 0.90) 0%, rgba(15, 28, 48, 0.95) 100%);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 3px 8px rgba(0, 0, 0, 0.3);
   border-radius: 12px;
-  padding: 5px 4px;
+  padding: 6px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
   cursor: pointer;
   transition: transform 0.12s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.15s ease;
 }
@@ -3580,13 +3575,18 @@ body {
 }
 
 .bento-top3-name {
-  font-size: var(--fs-2xs, 12px);
+  font-size: 12px;
+  line-height: 1.2;
   font-weight: 800;
   color: var(--text);
-  white-space: nowrap;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: center;
   max-width: 100%;
+  word-break: break-word;
 }
 
 .bento-top3-pct {
@@ -4667,10 +4667,12 @@ body {
   }
 
   /* Вкладка «Рыбы»: многоколоночная сетка карточек вместо растянутой полосы прокрутки */
-  #secFish .fish-strip-dock-wrap:not(.docked-mini) .fish-strip {
+  #secFish .fish-strip-dock-wrap:not(.docked-mini) .fish-strip,
+  #secFish #fishGrid,
+  #secFish .fish-grid {
     display: grid !important;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)) !important;
-    gap: 10px !important;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
+    gap: 12px !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     max-height: 430px !important;
@@ -5728,7 +5730,7 @@ html[data-theme="light"] .weather-sticky-back-bar,
   border-bottom-color: var(--border) !important;
 }
 
-/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r274): Режим отладки сетки (.debug-grid) */
+/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r276): Режим отладки сетки (.debug-grid) */
 body.debug-grid::after,
 html.debug-grid::after {
   content: "";
@@ -5797,6 +5799,21 @@ input[type="file"]::file-selector-button {
   padding: 6px 12px;
   font-weight: 800;
   cursor: pointer;
+}
+
+  
+html[data-desktop-web="1"] #secFish .fish-strip-dock-wrap:not(.docked-mini) .fish-strip,
+html[data-desktop-web="1"] #secFish #fishGrid,
+html[data-desktop-web="1"] #secFish .fish-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)) !important;
+  gap: 12px !important;
+  overflow-x: hidden !important;
+}
+html[data-desktop-web="1"] #secFish .fish-strip-dock-wrap:not(.docked-mini) .fish-card {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
 }
 
   </style>
@@ -6429,9 +6446,7 @@ span.klev-switch input {
 
 /* Пункт 5: Полная блокировка прокрутки основного экрана под открытыми модалками, шторками и всплывашками */
 html.klev-overlay-scroll-locked,
-body.klev-overlay-scroll-locked,
-html:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsentModalContainer.active, #userAgreementModalContainer.active, #fishLightboxContainer.active, #klevCustomSelectBackdrop.active, #klevCompactMenuBackdrop.active, #circleLightbox.active, .klev-modal-overlay.active, #appModalBackdrop.open, #appModalBackdrop.active, #klevConfirmDeleteBackdrop.active, #klevGeoConsentBackdrop.active, #klevUserAgreementBackdrop.active, #fishImageLightbox.open, #fishImageLightbox.active, #klevCustomSelectBackdrop.open, #klevCompactMenuBackdrop.open),
-body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsentModalContainer.active, #userAgreementModalContainer.active, #fishLightboxContainer.active, #klevCustomSelectBackdrop.active, #klevCompactMenuBackdrop.active, #circleLightbox.active, .klev-modal-overlay.active, #appModalBackdrop.open, #appModalBackdrop.active, #klevConfirmDeleteBackdrop.active, #klevGeoConsentBackdrop.active, #klevUserAgreementBackdrop.active, #fishImageLightbox.open, #fishImageLightbox.active, #klevCustomSelectBackdrop.open, #klevCompactMenuBackdrop.open) {
+body.klev-overlay-scroll-locked {
   overflow: hidden !important;
   overscroll-behavior: none !important;
 }
@@ -7968,7 +7983,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
         if (pct < 50) return 'Синхронизация метеорадара, давления и ледовой обстановки...';
         if (pct < 76) return 'Загрузка ихтиобазы (115 видов рыб и 491 водоём РФ)...';
         if (pct < 96) return 'Проверка спутников GPS/ГЛОНАСС и офлайн-кэша...';
-        return 'Система Клёв ПРО 2.0 (v2.9.2 r274) готова к выходу на водоём';
+        return 'Система Клёв ПРО 2.0 (v2.9.2 r276) готова к выходу на водоём';
       }
 
       function renderFrame(now) {
@@ -8201,6 +8216,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
         if (elapsedMs >= 6900) {
           splashStopped = true;
           splashEl.classList.add('splash-hide');
+          setTimeout(function() { if (splashEl) splashEl.style.display = 'none'; }, 480);
           try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch (_e) {}
           return;
         }
@@ -8218,7 +8234,10 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
 
       setTimeout(function() {
         splashStopped = true;
-        if (splashEl) splashEl.classList.add('splash-hide');
+        if (splashEl) {
+          splashEl.classList.add('splash-hide');
+          setTimeout(function() { if (splashEl) splashEl.style.display = 'none'; }, 480);
+        }
         try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch (_e) {}
       }, 7000);
     })();
@@ -8292,11 +8311,11 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
   <main id="app" class="app-main">
     <div id="androidApkSiteBanner" class="bento-card" style="display:none;background:rgba(16,185,129,0.12);border:1.5px solid var(--good);padding:9px 12px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
       <div style="min-width:0;flex:1;">
-        <div id="androidApkBannerTitle" style="font-weight:800;font-size:var(--fs-xs);color:var(--good);">Приложение «Клёв ПРО 2.0» для Android (v2.9.2 r274)</div>
+        <div id="androidApkBannerTitle" style="font-weight:800;font-size:var(--fs-xs);color:var(--good);">Приложение «Клёв ПРО 2.0» для Android (v2.9.2 r276)</div>
         <div style="font-size: var(--fs-2xs, 12px);color:var(--muted);">Установите автономное приложение (.APK) на ваш смартфон</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-        <button type="button" class="btn btn-sm btn-good" id="androidApkBannerDownloadBtn" style="min-height:32px;padding:4px 10px;font-size: var(--fs-2xs, 12px);font-weight:800;">Скачать APK (v2.9.2 r274)</button>
+        <button type="button" class="btn btn-sm btn-good" id="androidApkBannerDownloadBtn" style="min-height:32px;padding:4px 10px;font-size: var(--fs-2xs, 12px);font-weight:800;">Скачать APK (v2.9.2 r276)</button>
         <button type="button" class="btn btn-sm" id="androidApkBannerCloseBtn" title="Скрыть плашку" aria-label="Закрыть плашку загрузки APK" style="min-height:32px;padding:4px 8px;font-size:12px;">Закрыть</button>
       </div>
     </div>
@@ -8328,7 +8347,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
       </article>
     </noscript>
     <div id="appLegalScannerMeta" style="display:none;" aria-hidden="true">
-      © 2025–2026 «Клёв ПРО 2.0: Круг» (версия 2.9.2 r274) • Возрастная маркировка: 12+ (ст. 6 ФЗ № 436-ФЗ).
+      © 2025–2026 «Клёв ПРО 2.0: Круг» (версия 2.9.2 r276) • Возрастная маркировка: 12+ (ст. 6 ФЗ № 436-ФЗ).
       Правообладатель программы для ЭВМ, базы данных и графических иллюстраций (ст. 1259, 1260, 1261, 1334 ГК РФ): Тхор Антон Сергеевич (Тхор А. С.) • Контакт для обращений (ст. 10 и ст. 10.2-2 ФЗ № 149-ФЗ): i@athor.ru.
       Правовой статус: бесплатный некоммерческий информационно-справочный проект (возмездные услуги и торговая деятельность не осуществляются; реквизиты ИНН / ОГРН / ОГРНИП по ст. 9 ЗоЗПП РФ не применяются).
       Политика конфиденциальности (ФЗ № 152-ФЗ ст. 3, 12, 18.1, 22): архитектура Zero-PII с вымышленными рыболовными позывными без сбора ФИО, телефонов и e-mail. При фоновом прогнозе координаты обрабатываются локально на устройстве; при публикации в «Круг» размываются гексагоном ±5..10 км; передача точных координат точки осуществляется только при добровольной публикации пользователем в «Экипаж (72 ч)», «Слипы/Точки», личный диалог или при активации вспомогательного сигнала «SOS на воде».
@@ -8455,6 +8474,6 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
       </div>
     </div>
   </div>
-  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r274"></script>
+  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r276"></script>
 </body>
 </html>

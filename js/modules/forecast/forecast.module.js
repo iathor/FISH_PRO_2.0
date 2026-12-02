@@ -1,19 +1,19 @@
-import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r274';
-import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r274';
-import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r274';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r274';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r274';
-import { events } from '../../core/events.js?v=2.9.2-r274';
-import { storage } from '../../core/storage.js?v=2.9.2-r274';
-import { store } from '../../core/store.js?v=2.9.2-r274';
-import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r274';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r274';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r274';
-import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r274';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r274';
-import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r274';
-import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r274';
-import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r274';
+import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r276';
+import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r276';
+import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r276';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r276';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r276';
+import { events } from '../../core/events.js?v=2.9.2-r276';
+import { storage } from '../../core/storage.js?v=2.9.2-r276';
+import { store } from '../../core/store.js?v=2.9.2-r276';
+import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r276';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r276';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r276';
+import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r276';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r276';
+import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r276';
+import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r276';
+import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r276';
 /**
  * Список морских, проходных и полупроходных видов, которые заходят в пресные реки
  * (big_river, small_river) и эстуарии (sea_gulf) при нересте, сезонных миграциях или приливах/отливах.
@@ -1952,8 +1952,8 @@ export function renderExpress(container) {
   const rawMinSc = Math.min(...hrScores);
   const rawMaxSc = Math.max(...hrScores);
   const spanSc = Math.max(12, rawMaxSc - rawMinSc);
-  const floorSc = Math.max(0, rawMinSc - Math.max(3, spanSc * 0.18));
-  const ceilSc = Math.min(100, rawMaxSc + Math.max(4, spanSc * 0.15));
+  const floorSc = 0;
+  const ceilSc = Math.max(68, Math.min(100, rawMaxSc + Math.max(4, spanSc * 0.15)));
   const effRange = Math.max(10, ceilSc - floorSc);
   const pts = hrScores.map((sc, idx) => {
     const x = Math.round((padL + (idx / 23) * plotW) * 10) / 10;
@@ -2057,7 +2057,7 @@ export function renderExpress(container) {
               ${top3Bento.map((item, rankIdx) => `
                 <button type="button" class="bento-top3-item ${item.fish.id === fish.id ? 'active' : ''}" data-novice-pick-fish="${item.fish.id}" title="Выбрать рыбу «${item.fish.name}» (${rankIdx + 1}-е место сегодня)">
                   <span style="width:54px;height:26px;display:inline-flex;align-items:center;justify-content:center;">${renderFishVisual(item.fish)}</span>
-                  <span class="bento-top3-name">${rankIdx + 1}-е место • ${item.fish.name}</span>
+                  <span class="bento-top3-name">#${rankIdx + 1} ${item.fish.name}</span>
                   <span class="bento-top3-pct">${item.scDay}%</span>
                 </button>
               `).join('')}
@@ -2728,6 +2728,8 @@ function _scrollForecastToTopAndHighlight() {
   flashHighlightElement(['#bentoSwipeHeroCard', '.bento-top-species-strip'], { scroll: false, delayMs: 80 });
 }
 let _heroSonarAnimId = null;
+let _heroSonarBoundCanvas = null;
+let _heroSonarClearTimerId = null;
 let _heroSonarSweepAngle = 0;
 let _heroSonarTargetScore = 75;
 let _heroSonarBlips = [];
@@ -2782,23 +2784,62 @@ export function triggerHeroSonarReloadAnimation(targetScore) {
   _rebuildHeroSonarBlips(sc);
 }
 
-export function setHeroSonarScrubScore(hourScore) {
+export function setHeroSonarScrubScore(hourScore, hourNum = null) {
   const sc = Math.max(0, Math.min(100, Math.round(Number(hourScore) || 0)));
+  if (_heroSonarClearTimerId) {
+    clearTimeout(_heroSonarClearTimerId);
+    _heroSonarClearTimerId = null;
+  }
   _heroSonarScrubOverrideScore = sc;
   _rebuildHeroSonarBlips(sc);
   const pctEl = typeof document !== 'undefined' ? document.getElementById('bentoHeroSonarPctText') : null;
   if (pctEl) {
     pctEl.textContent = `${sc}%`;
   }
+  const subEl = typeof document !== 'undefined' ? document.getElementById('bentoHeroSonarModeSub') : null;
+  if (subEl) {
+    subEl.textContent = hourNum !== null && Number.isFinite(Number(hourNum)) ? 'Час ' + String(hourNum).padStart(2, '0') + ':00' : 'По часам';
+    subEl.style.color = 'var(--accent)';
+  }
+  if (!_heroSonarAnimId && typeof document !== 'undefined' && document.getElementById('bentoHeroSonarCanvas')) {
+    initOrUpdateHeroSonarCanvas(_heroSonarTargetScore, false);
+  }
 }
 
 export function clearHeroSonarScrubScore() {
-  if (_heroSonarScrubOverrideScore === null) return;
-  const fromSc = _heroSonarScrubOverrideScore;
+  const subEl = typeof document !== 'undefined' ? document.getElementById('bentoHeroSonarModeSub') : null;
+  if (subEl) {
+    subEl.textContent = 'Средний пик';
+    subEl.style.color = 'var(--muted)';
+  }
+  const wasScrubbing = _heroSonarScrubOverrideScore !== null;
+  const fromSc = wasScrubbing ? _heroSonarScrubOverrideScore : _heroSonarDisplayScore;
   _heroSonarScrubOverrideScore = null;
-  _heroSonarReloadFromScore = fromSc;
-  _heroSonarReloadStartMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  _rebuildHeroSonarBlips(_heroSonarTargetScore);
+  if (wasScrubbing || Math.round(_heroSonarDisplayScore) !== Math.round(_heroSonarTargetScore)) {
+    _heroSonarReloadFromScore = fromSc;
+    _heroSonarReloadStartMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    _rebuildHeroSonarBlips(_heroSonarTargetScore);
+  }
+  if (!_heroSonarAnimId) {
+    initOrUpdateHeroSonarCanvas(_heroSonarTargetScore, false);
+  }
+  if (_heroSonarClearTimerId) clearTimeout(_heroSonarClearTimerId);
+  _heroSonarClearTimerId = setTimeout(() => {
+    _heroSonarClearTimerId = null;
+    if (_heroSonarScrubOverrideScore === null) {
+      _heroSonarDisplayScore = _heroSonarTargetScore;
+      _heroSonarReloadStartMs = 0;
+      const pctNode = typeof document !== 'undefined' ? document.getElementById('bentoHeroSonarPctText') : null;
+      if (pctNode) {
+        pctNode.textContent = `${Math.round(_heroSonarTargetScore)}%`;
+      }
+      const modeSubNode = typeof document !== 'undefined' ? document.getElementById('bentoHeroSonarModeSub') : null;
+      if (modeSubNode) {
+        modeSubNode.textContent = 'Средний пик';
+        modeSubNode.style.color = 'var(--muted)';
+      }
+    }
+  }, 620);
 }
 
 function _ensureHeroSonarStaticDial(w, h, theme) {
@@ -2899,14 +2940,26 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
       _heroSonarDisplayScore = sc;
     }
   }
+  const curCanvas = document.getElementById('bentoHeroSonarCanvas');
+  if (_heroSonarAnimId !== null && curCanvas !== _heroSonarBoundCanvas) {
+    cancelAnimationFrame(_heroSonarAnimId);
+    _heroSonarAnimId = null;
+    _heroSonarBoundCanvas = null;
+  }
   const pctEl = document.getElementById('bentoHeroSonarPctText');
   if (pctEl && !forceReloadAnim && _heroSonarScrubOverrideScore === null) {
     pctEl.textContent = `${sc}%`;
     const theme = document.documentElement.getAttribute('data-theme') || 'dark';
     pctEl.style.color = theme === 'light' ? '#0F172A' : (theme === 'contrast' ? '#FBBF24' : '#F8FAFC');
   }
+  const subEl = document.getElementById('bentoHeroSonarModeSub');
+  if (subEl && _heroSonarScrubOverrideScore === null) {
+    subEl.textContent = 'Средний пик';
+    subEl.style.color = 'var(--muted)';
+  }
   if (_heroSonarAnimId) return;
 
+  _heroSonarBoundCanvas = curCanvas;
   _heroSonarPrevTickMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
   const drawFrame = (nowMs) => {
@@ -3395,8 +3448,8 @@ function renderMobileRedesignForecast(container) {
   const rawMinSc = Math.min(...hrScores);
   const rawMaxSc = Math.max(...hrScores);
   const spanSc = Math.max(12, rawMaxSc - rawMinSc);
-  const floorSc = Math.max(0, rawMinSc - Math.max(3, spanSc * 0.18));
-  const ceilSc = Math.min(100, rawMaxSc + Math.max(4, spanSc * 0.15));
+  const floorSc = 0;
+  const ceilSc = Math.max(68, Math.min(100, rawMaxSc + Math.max(4, spanSc * 0.15)));
   const effRange = Math.max(10, ceilSc - floorSc);
   const pts = hrScores.map((sc, idx) => {
     const x = Math.round((padL + (idx / 23) * plotW) * 10) / 10;
@@ -3537,14 +3590,15 @@ function renderMobileRedesignForecast(container) {
       <div class="klev-fc-mobile-bento-grid">
         <!-- ЛЕВАЯ КОЛОНКА: Центрированная Hero-карточка с Живым Радаром-Сонаром -->
         <div class="klev-fc-bento-hero-col" style="display:flex;flex-direction:column;gap:10px;min-width:0;">
-          <div class="bento-card fc-hero-box" id="bentoSwipeHeroCard" style="padding:12px 14px 13px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;height:100%;">
+          <div class="bento-card fc-hero-box" id="bentoSwipeHeroCard" style="padding:12px 14px 13px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;text-align:center;height:auto;">
             <div style="font-size:16.5px;font-weight:900;letter-spacing:-0.2px;width:100%;margin-bottom:4px;">Прогноз клёва • ${fish.name}</div>
 
             <!-- Живой сонарный радар 236x236px (без ссылки над сонаром; в центре только процент клёва и мягкая полупрозрачная градиентная шкала) -->
             <div class="bento-hero-sonar-stage" id="bentoHeroSonarStage" style="position:relative;width:236px;height:236px;display:flex;align-items:center;justify-content:center;margin:2px auto 10px;">
               <canvas id="bentoHeroSonarCanvas" width="472" height="472" style="width:236px;height:236px;display:block;border-radius:50%;"></canvas>
-              <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;">
-                <span id="bentoHeroSonarPctText" style="font-size:38px;font-weight:900;letter-spacing:-1.2px;line-height:1;font-variant-numeric:tabular-nums;">${activeHeroScore}%</span>
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none;">
+                <span id="bentoHeroSonarPctText" style="font-size:34px;font-weight:900;letter-spacing:-1.2px;line-height:1;font-variant-numeric:tabular-nums;">${activeHeroScore}%</span>
+                <span id="bentoHeroSonarModeSub" style="font-size:12px;font-weight:800;letter-spacing:0.2px;color:var(--muted);line-height:1.1;white-space:nowrap;">Средний пик</span>
               </div>
             </div>
 
@@ -4330,13 +4384,14 @@ function bindForecastEvents(container) {
 
   const parseWavePoints = (waveCard) => {
     if (!waveCard) return null;
-    if (waveCard._cachedPts) return waveCard._cachedPts;
+    const raw = waveCard.getAttribute('data-hourly-points');
+    if (!raw) return null;
+    if (waveCard._cachedPts && waveCard._cachedPtsRaw === raw) return waveCard._cachedPts;
     try {
-      const raw = waveCard.getAttribute('data-hourly-points');
-      if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
         waveCard._cachedPts = parsed;
+        waveCard._cachedPtsRaw = raw;
         return parsed;
       }
     } catch (_e) {}
@@ -4398,7 +4453,30 @@ function bindForecastEvents(container) {
       const th = parseInt(cell.getAttribute('data-tick-hour'), 10);
       cell.classList.toggle('scrub-active-tick', th === nearestTick);
     });
-    setHeroSonarScrubScore(pt.sc);
+    setHeroSonarScrubScore(pt.sc, pt.hr);
+    const heroCard = container.querySelector('#bentoSwipeHeroCard');
+    if (heroCard) {
+      const gaugePct = heroCard.querySelector('.bento-gauge-pct');
+      const gaugeSub = heroCard.querySelector('.bento-gauge-sub');
+      const gaugeLvl = heroCard.querySelector('.bento-gauge-lvl');
+      const gaugeArc = heroCard.querySelector('.bento-gauge-svg-box path[stroke-dasharray]');
+      if (gaugePct) {
+        if (!heroCard.dataset.origPct) heroCard.dataset.origPct = gaugePct.textContent;
+        gaugePct.textContent = `${pt.sc}%`;
+      }
+      if (gaugeSub) {
+        if (!heroCard.dataset.origSub) heroCard.dataset.origSub = gaugeSub.textContent;
+        gaugeSub.textContent = `Час ${hrStr}:`;
+      }
+      if (gaugeLvl) {
+        if (!heroCard.dataset.origLvl) heroCard.dataset.origLvl = gaugeLvl.textContent;
+        gaugeLvl.textContent = pt.sc >= 65 ? 'Отличный' : (pt.sc >= 42 ? 'Умеренный' : (pt.sc >= 15 ? 'Слабый' : 'Нет клёва'));
+      }
+      if (gaugeArc) {
+        if (!heroCard.dataset.origDash) heroCard.dataset.origDash = gaugeArc.getAttribute('stroke-dasharray') || '';
+        gaugeArc.setAttribute('stroke-dasharray', `${Math.round((pt.sc / 100) * 195)} 200`);
+      }
+    }
   };
 
   const resetWaveScrubState = (waveCard) => {
@@ -4434,6 +4512,29 @@ function bindForecastEvents(container) {
       waveCard.querySelectorAll('.bento-chart-tick-cell.scrub-active-tick').forEach(cell => {
         cell.classList.remove('scrub-active-tick');
       });
+    }
+    const heroCard = container.querySelector('#bentoSwipeHeroCard');
+    if (heroCard) {
+      const gaugePct = heroCard.querySelector('.bento-gauge-pct');
+      const gaugeSub = heroCard.querySelector('.bento-gauge-sub');
+      const gaugeLvl = heroCard.querySelector('.bento-gauge-lvl');
+      const gaugeArc = heroCard.querySelector('.bento-gauge-svg-box path[stroke-dasharray]');
+      if (gaugePct && heroCard.dataset.origPct) {
+        gaugePct.textContent = heroCard.dataset.origPct;
+        delete heroCard.dataset.origPct;
+      }
+      if (gaugeSub && heroCard.dataset.origSub) {
+        gaugeSub.textContent = heroCard.dataset.origSub;
+        delete heroCard.dataset.origSub;
+      }
+      if (gaugeLvl && heroCard.dataset.origLvl) {
+        gaugeLvl.textContent = heroCard.dataset.origLvl;
+        delete heroCard.dataset.origLvl;
+      }
+      if (gaugeArc && heroCard.dataset.origDash) {
+        gaugeArc.setAttribute('stroke-dasharray', heroCard.dataset.origDash);
+        delete heroCard.dataset.origDash;
+      }
     }
     _wavePtrDown = false;
     _waveScrubActive = false;

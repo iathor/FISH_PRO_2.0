@@ -2473,9 +2473,7 @@ html[data-liquid-glass="0"]:not([data-desktop-web="1"]):not([data-admin-contour=
 
 /* Пункт 5: Полная блокировка прокрутки основного экрана под открытыми модалками, шторками и всплывашками */
 html.klev-overlay-scroll-locked,
-body.klev-overlay-scroll-locked,
-html:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsentModalContainer.active, #userAgreementModalContainer.active, #fishLightboxContainer.active, #klevCustomSelectBackdrop.active, #klevCompactMenuBackdrop.active, #circleLightbox.active, .klev-modal-overlay.active, #appModalBackdrop.open, #appModalBackdrop.active, #klevConfirmDeleteBackdrop.active, #klevGeoConsentBackdrop.active, #klevUserAgreementBackdrop.active, #fishImageLightbox.open, #fishImageLightbox.active, #klevCustomSelectBackdrop.open, #klevCompactMenuBackdrop.open),
-body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsentModalContainer.active, #userAgreementModalContainer.active, #fishLightboxContainer.active, #klevCustomSelectBackdrop.active, #klevCompactMenuBackdrop.active, #circleLightbox.active, .klev-modal-overlay.active, #appModalBackdrop.open, #appModalBackdrop.active, #klevConfirmDeleteBackdrop.active, #klevGeoConsentBackdrop.active, #klevUserAgreementBackdrop.active, #fishImageLightbox.open, #fishImageLightbox.active, #klevCustomSelectBackdrop.open, #klevCompactMenuBackdrop.open) {
+body.klev-overlay-scroll-locked {
   overflow: hidden !important;
   overscroll-behavior: none !important;
 }
@@ -2886,4 +2884,63 @@ input[type="file"]::file-selector-button {
   padding: 6px 12px;
   font-weight: 800;
   cursor: pointer;
+}
+
+/* Десктопный блок ТОП-3 активные рыбы и сетка карточек рыб во вкладке «Рыбы» */
+.bento-top3-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.bento-top3-item {
+  padding: 6px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+.bento-top3-name {
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 800;
+  color: var(--text);
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-align: center;
+  max-width: 100%;
+  word-break: break-word;
+}
+@media (min-width: 900px) and (min-height: 541px) {
+  #secFish .fish-strip-dock-wrap:not(.docked-mini) .fish-strip,
+  #secFish #fishGrid,
+  #secFish .fish-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
+    gap: 12px !important;
+  }
+  #secFish .fish-strip-dock-wrap:not(.docked-mini) .fish-card {
+    min-width: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+}
+
+
+html[data-desktop-web="1"] #secFish .fish-strip-dock-wrap:not(.docked-mini) .fish-strip,
+html[data-desktop-web="1"] #secFish #fishGrid,
+html[data-desktop-web="1"] #secFish .fish-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)) !important;
+  gap: 12px !important;
+  overflow-x: hidden !important;
+}
+html[data-desktop-web="1"] #secFish .fish-strip-dock-wrap:not(.docked-mini) .fish-card {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
 }

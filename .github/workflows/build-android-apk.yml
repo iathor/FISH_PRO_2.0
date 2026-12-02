@@ -10,10 +10,6 @@ on:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
-concurrency:
-  group: build-android-apk-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: write
   pages: write
@@ -46,11 +42,6 @@ jobs:
             unzip -q -o "$ZFILE" -d .
             rm -f "$ZFILE"
           done < <(find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip" -printf '%T@ %p\0' | sort -z -n | cut -z -d' ' -f2-)
-          while IFS= read -r -d '' ZFILE; do
-            echo "Detected uploaded release archive $ZFILE — unpacking into repository root..."
-            unzip -q -o "$ZFILE" -d .
-            rm -f "$ZFILE"
-          done < <(find . -maxdepth 1 -type f -iname "FISH_PRO*.zip" -printf '%T@ %p\0' | sort -z -n | cut -z -d' ' -f2-)
           rm -rf klev-pro-2 standalone android/app/release-key.jks
           if [ -f "app-runtime.js" ]; then node --check app-runtime.js; fi
           if [ -f "js/dist/app-user.bundle.js" ]; then node --check js/dist/app-user.bundle.js; fi
@@ -210,7 +201,7 @@ jobs:
           ls -lh /tmp/klev-apk-dist/klev-pro-v2.5.6.apk
 
           # Сборка отдельного пакета для RuStore (IS_RUSTORE_BUILD=true, без стороннего самообновления .APK)
-          /tmp/gradle-8.7/bin/gradle assembleRelease -PrustoreBuild=true --no-daemon --console=plain
+          /tmp/gradle-8.7/bin/gradle assembleRelease -PrustoreBuild=true --no-daemon --console=plain || ./gradlew assembleRelease -PrustoreBuild=true --no-daemon
           RUSTORE_SRC_APK=$(ls -t "$REL_DIR"/*.apk | head -n 1)
           cp -f "$RUSTORE_SRC_APK" /tmp/klev-apk-dist/klev-pro-rustore.apk
           ls -lh /tmp/klev-apk-dist/klev-pro-rustore.apk
@@ -295,12 +286,11 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin "${GITHUB_REF_NAME:-main}" || true
-          git reset --soft "origin/${GITHUB_REF_NAME:-main}" || true
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "chore(release): publish v2.9.2-r274 web & signed apks"
-            git push origin HEAD:"${GITHUB_REF_NAME:-main}" || (git fetch origin "${GITHUB_REF_NAME:-main}" && git reset --soft "origin/${GITHUB_REF_NAME:-main}" && git add -A && git commit -m "chore(release): publish v2.9.2-r274 web & signed apks" && git push --force-with-lease origin HEAD:"${GITHUB_REF_NAME:-main}") || true
+            git commit -m "chore(release): publish v2.9.2-r276 web & signed apks"
+            git pull --rebase origin "${GITHUB_REF_NAME:-main}" || true
+            git push origin HEAD:"${GITHUB_REF_NAME:-main}"
           fi
           # Cancel any stuck in_progress/queued pages-build-deployment runs before triggering a clean Pages build
           STUCK_IDS=$(curl -sSL -H "Accept: application/vnd.github+json" -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs?per_page=20" | python3 -c "import sys,json; data=json.load(sys.stdin); print(' '.join(str(r['id']) for r in data.get('workflow_runs',[]) if r.get('name')=='pages build and deployment' and r.get('status') in ('in_progress','queued','waiting','pending')))" 2>/dev/null || true)

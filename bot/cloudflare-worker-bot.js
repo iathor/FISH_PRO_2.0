@@ -1,10 +1,10 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
-const WORKER_VERSION = '2.9.2-r274';
+const WORKER_VERSION = '2.9.2-r276';
 const WORKER_BASE_VERSION = '2.9.2';
-const WORKER_REVISION = 'r274';
-const WORKER_BUILD_NUMBER = 274;
-const WORKER_VERSION_CODE = 293274;
+const WORKER_REVISION = 'r276';
+const WORKER_BUILD_NUMBER = 276;
+const WORKER_VERSION_CODE = 293276;
 const WORKER_DEFAULT_APK_URL = 'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk';
 const WORKER_APK_FALLBACK_URLS = [
  'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-latest.apk',
@@ -17,7 +17,7 @@ function normalizeWorkerApkUrl(rawUrl = '') {
  return s;
 }
 const WORKER_BROADCAST_TEXT_SINCE_250 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r274).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r276).',
  '',
  'Главные дополнения и новые функции начиная с версии 2.5.0:',
  '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -32,7 +32,7 @@ const WORKER_BROADCAST_TEXT_SINCE_250 = [
  'Скачать актуальный установочный файл APK (v2.9.2 r273): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_BROADCAST_TEXT_SINCE_280 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r274).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r276).',
  '',
  'Новые функции и дополнения начиная с версии 2.8.0:',
  '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -8039,13 +8039,13 @@ const DEFAULT_WORKER_POLICY_SECTIONS = [
  }
 ];
 const policyStateStore = {
- policyVersion: '2026.11.10-v2.8.3',
- appVersion: '2.8.3',
- appRevision: 'r239',
- effectiveDate: '10 ноября 2026 г.',
- title: 'Политика конфиденциальности, Пользовательское соглашение и Правила обработки геоданных «Клёв ПРО 2.0»',
- updatedAt: '2026-11-10T03:35:00Z',
- broadcastId: 'POL_BC_INIT_283',
+ policyVersion: '2026.12.01-v2.9.2-rustore',
+ appVersion: '2.9.2',
+ appRevision: 'r276',
+ effectiveDate: '01 декабря 2026 г.',
+ title: 'Политика конфиденциальности и обработки данных пользователей приложения «Клёв ПРО 2.0» (Редакция от 01 декабря 2026 года)',
+ updatedAt: '2026-12-01T12:00:00Z',
+ broadcastId: '',
  summary: 'Редакция v2.8.3 (r235): защита пользовательских данных в разделе «Данные приложения» Android APK (Context.getFilesDir), единая привязка постоянного ID к логину и паролю на всех устройствах, калибровка гидрологии по сводкам Росгидромета (meteoinfo.ru) и динамическая рассылка политики без пересборки.',
  sections: DEFAULT_WORKER_POLICY_SECTIONS
 };

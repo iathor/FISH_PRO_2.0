@@ -9,7 +9,7 @@
  * - Выделенная вкладка « Чаты» на нижней панели навигации + отправка карточки улова прямо в чат.
  * - Закрытый режим Супер-Админа (только для Владельца + управляемая База Администраторов с синхронизацией).
  */
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r274';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r276';
 import {
   TEMP_GUEST_FISHER_ID_RE,
   PERM_FISHER_ID_RE,
@@ -19,13 +19,13 @@ import {
   isOwnerOrAdminProfile,
   buildAuthHeadersForProfile,
   sanitizePersistedSessionProfile
-} from '../../core/auth.session.js?v=2.9.2-r274';
+} from '../../core/auth.session.js?v=2.9.2-r276';
 import {
   isCircleItemMine as _ownershipIsCircleItemMine,
   isCircleItemHidden,
   canUserAccessCrewItem,
   filterCircleItemsByOwnership
-} from './circle.ownership.js?v=2.9.2-r274';
+} from './circle.ownership.js?v=2.9.2-r276';
 import {
   DB_GATEWAY_CATALOG,
   getCustomDbRelayBridgeUrl,
@@ -40,23 +40,23 @@ import {
   pullRelayPackets,
   runAdminGatewayDatabaseDiagnostics,
   syncNearbyCirclePointsFromServer
-} from './circle.api.js?v=2.9.2-r274';
+} from './circle.api.js?v=2.9.2-r276';
 import {
   formatCleanPeerTitle,
   renderChatsSubView,
   renderFullScreenChatWindowHtml,
   mountFullScreenChatOverlayPortal,
   renderChatsSection as _renderChatsSectionImpl
-} from './circle.chat.js?v=2.9.2-r274';
-import { store } from '../../core/store.js?v=2.9.2-r274';
-import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r274';
-import { router } from '../../core/router.js?v=2.9.2-r274';
-import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r274';
-import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r274';
-import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r274';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r274';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r274';
-import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r274';
+} from './circle.chat.js?v=2.9.2-r276';
+import { store } from '../../core/store.js?v=2.9.2-r276';
+import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r276';
+import { router } from '../../core/router.js?v=2.9.2-r276';
+import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r276';
+import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r276';
+import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r276';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r276';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r276';
+import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r276';
 import {
   RELAY_WORKER_URL,
   buildShareUrls,
@@ -69,7 +69,7 @@ import {
   syncToTelegramCloud,
   readFromTelegramCloud,
   triggerHaptic
-} from '../../core/telegram.js?v=2.9.2-r274';
+} from '../../core/telegram.js?v=2.9.2-r276';
 import {
   OWNER_BOUND_LOGIN,
   OWNER_BOUND_PIN_HASH,
@@ -87,9 +87,9 @@ import {
   getServerAdminSessionToken,
   setServerAdminSessionToken,
   setAdminAuthRequired
-} from '../admin/admin.auth.js?v=2.9.2-r274';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r274';
-import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r274';
+} from '../admin/admin.auth.js?v=2.9.2-r276';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r276';
+import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r276';
 export const CREW_TTL_MS = 72 * 60 * 60 * 1000;
 
 // ── Механизмы модерации UGC по п. 3.5 Правил RuStore, двусторонняя блокировка в ЛС, Экипаж и санкции ──
@@ -5515,6 +5515,9 @@ let _policySyncTimerBound = false;
 export function receiveRemotePolicyBroadcastOnClient(incomingPol, { triggerModal = true } = {}) {
   if (!incomingPol || typeof incomingPol !== 'object' || !incomingPol.policyVersion) return false;
   const prevEnv = getRemotePolicyFromClientEnv();
+  if (prevEnv && comparePolicyRevisions(incomingPol, prevEnv) < 0) {
+    return false;
+  }
   const prevKey = `${prevEnv.policyVersion || ''}::${prevEnv.broadcastId || ''}`;
   const savedEnv = saveRemotePolicyToClientEnv(incomingPol);
   const nextKey = `${savedEnv.policyVersion || ''}::${savedEnv.broadcastId || ''}`;
@@ -6625,6 +6628,23 @@ export function render(container) {
  * Загружает с сервера полную статистику и реестр пользователей для вкладки Супер-Админа (« Админ»)
  */
 let _lastAdminDashboardFetchTs = 0;
+let _lastAdminDashboardSignature = '';
+let _adminDashboardDeferredRenderTimer = null;
+const _persistedWcModalScrollMap = new Map();
+let _wcModalSearchFilterValue = '';
+
+function computeAdminDashboardDataSignature(data) {
+  if (!data || typeof data !== 'object') return '';
+  const users = Array.isArray(data.users) ? data.users : [];
+  const points = Array.isArray(data.points) ? data.points : [];
+  const beta = Array.isArray(data.betaTesters) ? data.betaTesters : [];
+  const uSig = users.map(u => `${u?.fisherId || ''}:${u?.lastSeen || 0}:${u?.isBetaTester ? 1 : 0}:${u?.sessionsCount || 0}:${u?.circlePostsCount || 0}`).join('|');
+  const pSig = points.map(p => `${p?.id || ''}:${p?.fid || ''}:${p?.ts || 0}`).join('|');
+  const bSig = beta.map(b => `${b?.id || ''}`).join('|');
+  const d1Sig = `${data.d1Status || ''}:${data.authRequired ? 1 : 0}:${data.aiQuota?.usedToday || 0}`;
+  return `${users.length}#${uSig}##${points.length}#${pSig}##${bSig}##${d1Sig}`;
+}
+
 /**
  * Открывает полную серверную Веб-консоль Супер-Админа напрямую через многоканальный шлюз workerFetch
  * (Стабильно работает в мобильных сетях, в Android APK и в Telegram Mini App в рамках политики безопасности CSP)
@@ -6636,8 +6656,92 @@ export async function openFullServerWebConsoleModal() {
     showToast('Доступ разрешён только Владельцу (iAthor / FP_89VIP089)', 'bad');
     return;
   }
-  const renderConsoleModalContent = (bodyEl, dbData) => {
-    if (!bodyEl) return;
+  const bindWcScrollTracking = (rootEl) => {
+    if (!rootEl || rootEl._klevWcScrollBound) return;
+    rootEl._klevWcScrollBound = true;
+    const onInteract = () => {
+      if (typeof window !== 'undefined') {
+        window.__KLEV_LAST_ADMIN_INTERACT_TS__ = Date.now();
+      }
+    };
+    const onScrollCapture = (ev) => {
+      onInteract();
+      const t = ev && ev.target;
+      if (t && typeof t.getAttribute === 'function') {
+        const key = t.getAttribute('data-wc-scroll-box');
+        if (key) {
+          _persistedWcModalScrollMap.set(key, {
+            top: Number(t.scrollTop) || 0,
+            left: Number(t.scrollLeft) || 0
+          });
+        }
+      }
+    };
+    try {
+      rootEl.addEventListener('touchstart', onInteract, { capture: true, passive: true });
+      rootEl.addEventListener('touchmove', onInteract, { capture: true, passive: true });
+      rootEl.addEventListener('wheel', onInteract, { capture: true, passive: true });
+      rootEl.addEventListener('scroll', onScrollCapture, { capture: true, passive: true });
+    } catch (_e) {
+      rootEl.addEventListener('touchstart', onInteract, true);
+      rootEl.addEventListener('touchmove', onInteract, true);
+      rootEl.addEventListener('wheel', onInteract, true);
+      rootEl.addEventListener('scroll', onScrollCapture, true);
+    }
+  };
+  const captureWcScrollSnapshot = (rootEl) => {
+    const savedBoxes = new Map();
+    if (!rootEl) return { savedBoxes, modalBodyTop: 0, modalBodyLeft: 0 };
+    const modalBody = typeof rootEl.closest === 'function' ? rootEl.closest('.modal-body') : null;
+    const modalBodyTop = modalBody ? (Number(modalBody.scrollTop) || 0) : (Number(rootEl.scrollTop) || 0);
+    const modalBodyLeft = modalBody ? (Number(modalBody.scrollLeft) || 0) : (Number(rootEl.scrollLeft) || 0);
+    rootEl.querySelectorAll('[data-wc-scroll-box]').forEach(el => {
+      const key = el.getAttribute('data-wc-scroll-box');
+      if (!key) return;
+      const pos = {
+        top: Number(el.scrollTop) || 0,
+        left: Number(el.scrollLeft) || 0
+      };
+      savedBoxes.set(key, pos);
+      _persistedWcModalScrollMap.set(key, pos);
+    });
+    return { savedBoxes, modalBodyTop, modalBodyLeft };
+  };
+  const restoreWcScrollSnapshot = (rootEl, snapshot) => {
+    if (!rootEl || !snapshot) return;
+    const { savedBoxes, modalBodyTop, modalBodyLeft } = snapshot;
+    const apply = () => {
+      rootEl.querySelectorAll('[data-wc-scroll-box]').forEach(el => {
+        const key = el.getAttribute('data-wc-scroll-box');
+        if (!key) return;
+        const pos = (savedBoxes && savedBoxes.get(key)) || _persistedWcModalScrollMap.get(key);
+        if (pos) {
+          if (Number.isFinite(pos.top)) el.scrollTop = pos.top;
+          if (Number.isFinite(pos.left)) el.scrollLeft = pos.left;
+        }
+      });
+      const modalBody = typeof rootEl.closest === 'function' ? rootEl.closest('.modal-body') : null;
+      if (modalBody) {
+        if (Number.isFinite(modalBodyTop)) modalBody.scrollTop = modalBodyTop;
+        if (Number.isFinite(modalBodyLeft)) modalBody.scrollLeft = modalBodyLeft;
+      } else {
+        if (Number.isFinite(modalBodyTop)) rootEl.scrollTop = modalBodyTop;
+        if (Number.isFinite(modalBodyLeft)) rootEl.scrollLeft = modalBodyLeft;
+      }
+    };
+    apply();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => apply());
+    }
+  };
+  const renderConsoleModalContent = (rootEl, dbData) => {
+    if (!rootEl) return;
+    bindWcScrollTracking(rootEl);
+    const wcScrollSnap = captureWcScrollSnapshot(rootEl);
+    const prevSearchInp = rootEl.querySelector('#wcModalSearchInput, #wcUserSearchInp');
+    if (prevSearchInp && typeof prevSearchInp.value === 'string') {
+      _wcModalSearchFilterValue = prevSearchInp.value;
+    }
     const db = dbData || _adminDashboardCache || {};
     const users = Array.isArray(db.users) ? db.users : [];
     const points = Array.isArray(db.points) ? db.points : (store.getState().circleItems || []);
@@ -6656,7 +6760,8 @@ export async function openFullServerWebConsoleModal() {
       .sort((a, b) => b[1] - a[1])
       .map(([rc, cnt]) => `<span class="pill pill-neutral" style="font-size:11px;">Регион <b>${escapeHtml(rc)}</b>: ${cnt} чел. (след. #${(counters[rc] || 0) + 1} / RZ${(reserveCounters[rc] || 0) + 1})</span>`)
       .join(' ');
-    bodyEl.innerHTML = `
+    const activeQueryNorm = (_wcModalSearchFilterValue || '').trim().toLowerCase();
+    rootEl.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
         <div class="card" style="padding:10px 12px;border:1.5px solid ${d1Connected ? 'var(--good)' : 'var(--warn)'};background:${d1Connected ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)'};">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -6691,14 +6796,14 @@ export async function openFullServerWebConsoleModal() {
         </div>
         <div class="card" style="padding:8px 10px;background:var(--card);">
           <div style="font-weight:800;font-size:11px;color:var(--accent);margin-bottom:6px;">РАСПРЕДЕЛЕНИЕ ID ПО РЕГИОНАМ РФ:</div>
-          <div style="display:flex;flex-wrap:wrap;gap:5px;">${regBadgesHtml || '<span style="color:var(--muted);">Данные загружаются...</span>'}</div>
+          <div id="wcScrollBoxRegionsList" data-wc-scroll-box="wc_regions_list" style="display:flex;flex-wrap:wrap;gap:5px;max-height:110px;overflow-y:auto;">${regBadgesHtml || '<span style="color:var(--muted);">Данные загружаются...</span>'}</div>
         </div>
         <div class="card" style="padding:10px;background:var(--card);">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
             <span style="font-weight:900;color:var(--text);">РЕЕСТР ПОЛЬЗОВАТЕЛЕЙ D1 (${users.length}):</span>
-            <input type="search" id="wcModalSearchInput" class="input" placeholder="Фильтр по ID, логину, @tg, городу..." style="max-width:240px;min-height:32px;font-size:12px;">
+            <input type="search" id="wcModalSearchInput" data-wc-user-search-inp="1" class="input" value="${escapeHtml(_wcModalSearchFilterValue)}" placeholder="Фильтр по ID, логину, @tg, городу..." style="max-width:240px;min-height:32px;font-size:12px;">
           </div>
-          <div style="max-height:240px;overflow-y:auto;overflow-x:auto;border:1px solid var(--border);border-radius:8px;">
+          <div id="wcScrollBoxUsersTable" data-wc-scroll-box="wc_users_table" style="max-height:220px;overflow-y:auto;overflow-x:auto;border:1px solid var(--border);border-radius:8px;">
             <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
               <thead>
                 <tr style="background:var(--panel);color:var(--muted);text-align:left;">
@@ -6712,9 +6817,11 @@ export async function openFullServerWebConsoleModal() {
               <tbody id="wcModalUsersTbody">
                 ${users.length === 0 ? '<tr><td colspan="5" style="padding:12px;text-align:center;color:var(--muted);">Нажмите «Обновить с сервера» для получения реестра D1</td></tr>' : users.map(u => {
                   const isOwn = isOwnerFisherId(u.fisherId);
-                  const rowSearch = escapeHtml(`${u.fisherId || ''} ${u.login || ''} ${u.callsign || ''} ${u.tgUsername || ''} ${u.locLabel || ''} ${u.regionCode || ''}`.toLowerCase());
+                  const rawSearchStr = `${u.fisherId || ''} ${u.login || ''} ${u.callsign || ''} ${u.tgUsername || ''} ${u.locLabel || ''} ${u.regionCode || ''}`.toLowerCase();
+                  const rowSearch = escapeHtml(rawSearchStr);
+                  const hiddenByFilter = activeQueryNorm && !rawSearchStr.includes(activeQueryNorm);
                   return `
-                    <tr data-wc-search="${rowSearch}" style="border-bottom:1px solid var(--border);">
+                    <tr data-wc-search="${rowSearch}" style="border-bottom:1px solid var(--border);${hiddenByFilter ? 'display:none;' : ''}">
                       <td style="padding:6px;font-family:var(--font-mono);font-weight:800;color:${isOwn ? 'var(--good)' : 'var(--accent)'};" data-copy-fisher-id="${escapeHtml(u.fisherId)}">${escapeHtml(u.fisherId)}</td>
                       <td style="padding:6px;"><b>${escapeHtml(u.login || u.callsign || 'Гость')}</b> ${u.tgUsername ? `<span style="color:var(--accent);">@${escapeHtml(u.tgUsername)}</span>` : ''}</td>
                       <td style="padding:6px;">[${escapeHtml(u.regionCode || 'РФ')}] ${escapeHtml(u.locLabel || 'РФ')}</td>
@@ -6731,7 +6838,7 @@ export async function openFullServerWebConsoleModal() {
         </div>
         <div class="card" style="padding:10px;background:var(--card);">
           <div style="font-weight:900;color:var(--text);margin-bottom:6px;">АКТИВНЫЕ ТОЧКИ И ГЕКСАГОНЫ НА СЕРВЕРЕ (${points.length}):</div>
-          <div style="max-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;">
+          <div id="wcScrollBoxPointsList" data-wc-scroll-box="wc_points_list" style="max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;">
             ${points.length === 0 ? '<div style="padding:10px;text-align:center;color:var(--muted);">Активных точек сейчас нет</div>' : points.map(pt => {
               const decay = getCircleHexDecayState(pt, now);
               return `
@@ -6749,18 +6856,19 @@ export async function openFullServerWebConsoleModal() {
         </div>
       </div>
     `;
-    bodyEl.querySelector('#wcModalSyncBtn')?.addEventListener('click', async (ev) => {
+    restoreWcScrollSnapshot(rootEl, wcScrollSnap);
+    rootEl.querySelector('#wcModalSyncBtn')?.addEventListener('click', async (ev) => {
       const btn = ev.currentTarget;
       btn.textContent = 'Синхронизация...';
       const fresh = await fetchSuperAdminDashboardData(true);
-      renderConsoleModalContent(bodyEl, fresh);
+      renderConsoleModalContent(rootEl, fresh);
     });
-    bodyEl.querySelector('#wcModalExportJsonBtn')?.addEventListener('click', () => {
+    rootEl.querySelector('#wcModalExportJsonBtn')?.addEventListener('click', () => {
       const fname = `klev-pro-users-db-${new Date().toISOString().slice(0, 10)}.json`;
       downloadFileCrossPlatform(fname, JSON.stringify({ exportedAt: new Date().toISOString(), version: APP_VERSION, total: users.length, users, points }, null, 2), 'application/json;charset=utf-8');
       showToast(`База сохранена: ${fname}`, 'good');
     });
-    bodyEl.querySelector('#wcModalExportCsvBtn')?.addEventListener('click', () => {
+    rootEl.querySelector('#wcModalExportCsvBtn')?.addEventListener('click', () => {
       const header = ['fisherId', 'isTemporaryReserve', 'login', 'callsign', 'tgUsername', 'regionCode', 'locLabel', 'platform', 'sessionsCount', 'circlePostsCount', 'lastSeen'];
       const rows = users.map(u => header.map(k => `"${String(u[k] ?? '').replace(/"/g, '""')}"`).join(','));
       const csv = "\uFEFF" + header.join(",") + "\n" + rows.join("\n");
@@ -6768,14 +6876,17 @@ export async function openFullServerWebConsoleModal() {
       downloadFileCrossPlatform(fname, csv, 'text/csv;charset=utf-8');
       showToast(`Таблица сохранена: ${fname}`, 'good');
     });
-    bodyEl.querySelector('#wcModalSearchInput')?.addEventListener('input', (ev) => {
-      const q = (ev.target.value || '').trim().toLowerCase();
-      bodyEl.querySelectorAll('#wcModalUsersTbody tr[data-wc-search]').forEach(tr => {
+    rootEl.querySelector('#wcModalSearchInput, #wcUserSearchInp')?.addEventListener('input', (ev) => {
+      const filterSnap = captureWcScrollSnapshot(rootEl);
+      _wcModalSearchFilterValue = ev.target.value || '';
+      const q = _wcModalSearchFilterValue.trim().toLowerCase();
+      rootEl.querySelectorAll('#wcModalUsersTbody tr[data-wc-search]').forEach(tr => {
         const hay = tr.getAttribute('data-wc-search') || '';
         tr.style.display = (!q || hay.includes(q)) ? '' : 'none';
       });
+      restoreWcScrollSnapshot(rootEl, filterSnap);
     });
-    bodyEl.querySelectorAll('[data-wc-del-user]').forEach(btn => {
+    rootEl.querySelectorAll('[data-wc-del-user]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const targetFid = btn.getAttribute('data-wc-del-user');
         if (!targetFid) return;
@@ -6788,21 +6899,21 @@ export async function openFullServerWebConsoleModal() {
           if (res.ok) {
             showToast(`Пользователь ${targetFid} удалён из базы D1`, 'info');
             const fresh = await fetchSuperAdminDashboardData(false);
-            renderConsoleModalContent(bodyEl, fresh);
+            renderConsoleModalContent(rootEl, fresh);
           }
         } catch (err) {
           showToast('Ошибка связи при удалении пользователя', 'bad');
         }
       });
     });
-    bodyEl.querySelectorAll('[data-wc-del-point]').forEach(btn => {
+    rootEl.querySelectorAll('[data-wc-del-point]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const pid = btn.getAttribute('data-wc-del-point');
         if (!pid) return;
         await deleteCircleItemFromServer(pid);
         showToast(`Точка ${pid} удалена с сервера`, 'info');
         const fresh = await fetchSuperAdminDashboardData(false);
-        renderConsoleModalContent(bodyEl, fresh);
+        renderConsoleModalContent(rootEl, fresh);
       });
     });
   };
@@ -6812,8 +6923,20 @@ export async function openFullServerWebConsoleModal() {
     async (bodyEl) => {
       const root = bodyEl?.querySelector('#wcModalRoot') || bodyEl;
       renderConsoleModalContent(root, _adminDashboardCache);
+      const prevSig = computeAdminDashboardDataSignature(_adminDashboardCache);
       const fresh = await fetchSuperAdminDashboardData(false);
-      if (fresh) renderConsoleModalContent(root, fresh);
+      if (fresh) {
+        const nextSig = computeAdminDashboardDataSignature(fresh);
+        const interactTs = (typeof window !== 'undefined' && Number(window.__KLEV_LAST_ADMIN_INTERACT_TS__)) || 0;
+        const isInteracting = interactTs > 0 && (Date.now() - interactTs) < 3000;
+        if (nextSig !== prevSig || !prevSig) {
+          if (isInteracting) {
+            setTimeout(() => renderConsoleModalContent(root, fresh), 3100);
+          } else {
+            renderConsoleModalContent(root, fresh);
+          }
+        }
+      }
     },
     true
   );
@@ -6922,8 +7045,25 @@ export async function fetchSuperAdminDashboardData(forceToast = false) {
             } catch (e) {}
           }
           _adminDashboardLoading = false;
+          const nextSig = computeAdminDashboardDataSignature(_adminDashboardCache);
+          const dataChanged = nextSig !== _lastAdminDashboardSignature;
+          _lastAdminDashboardSignature = nextSig;
           if (forceToast) {
             showToast(`База D1 синхронизирована (${getLastActiveDbGatewayLabel()}): ${data.totalUsers || data.users.length} польз., ${(data.points || []).length} точек`, 'good');
+            renderAdminSection();
+            return _adminDashboardCache;
+          }
+          if (!dataChanged) {
+            return _adminDashboardCache;
+          }
+          const lastInteractTs = (typeof window !== 'undefined' && Number(window.__KLEV_LAST_ADMIN_INTERACT_TS__)) || 0;
+          if (lastInteractTs > 0 && (Date.now() - lastInteractTs) < 3000) {
+            if (_adminDashboardDeferredRenderTimer) clearTimeout(_adminDashboardDeferredRenderTimer);
+            _adminDashboardDeferredRenderTimer = setTimeout(() => {
+              _adminDashboardDeferredRenderTimer = null;
+              renderAdminSection();
+            }, 3100);
+            return _adminDashboardCache;
           }
           renderAdminSection();
           return _adminDashboardCache;
@@ -6961,8 +7101,10 @@ export async function fetchSuperAdminDashboardData(forceToast = false) {
     return _adminDashboardCache;
   }
 
-  if (forceToast) showToast('Не удалось связаться с D1. Нажмите «Проверить все 8 шлюзов» для выбора рабочего канала.', 'warn');
-  renderAdminSection();
+  if (forceToast) {
+    showToast('Не удалось связаться с D1. Нажмите «Проверить все 8 шлюзов» для выбора рабочего канала.', 'warn');
+    renderAdminSection();
+  }
   return _adminDashboardCache;
 }
 /**

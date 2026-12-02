@@ -1,30 +1,30 @@
 /**
  * @file config.js
- * @description Конфигурация приложения (Релиз 2.9.2 r274), картографические слои и адаптивные справочники снастей и сезонных наживок
+ * @description Конфигурация приложения (Релиз 2.9.2 r276), картографические слои и адаптивные справочники снастей и сезонных наживок
  */
 export const APP_VERSION = '2.9.2';
-export const APP_BUILD_NUMBER = 274;
-export const APP_REVISION = 'r274';
-export const APP_FULL_VERSION = '2.9.2-r274';
-export const APP_DISPLAY_VERSION = 'v2.9.2 r274';
+export const APP_BUILD_NUMBER = 276;
+export const APP_REVISION = 'r276';
+export const APP_FULL_VERSION = '2.9.2-r276';
+export const APP_DISPLAY_VERSION = 'v2.9.2 r276';
 export const APP_RELEASE_LABEL = 'v2.9.2 (r271)';
-export const APP_VERSION_CODE = 293274;
+export const APP_VERSION_CODE = 293276;
 export const STATE_CACHE_KEY = 'klev_pro_state_v2.0';
 export const WEATHER_CACHE_KEY = 'klev_pro_weather_v2.0';
 export const RELEASE_CACHE_KEY = 'klev_pro_release_v2.0';
 export const WEATHER_TTL_MS = 2 * 60 * 60 * 1000;
 export const CURRENT_RELEASE_INFO = {
   "version": "2.9.2",
-  "versionCode": 293274,
-  "buildNumber": 274,
-  "revision": "r274",
-  "displayVersion": "v2.9.2 r274",
+  "versionCode": 293276,
+  "buildNumber": 276,
+  "revision": "r276",
+  "displayVersion": "v2.9.2 r276",
   "releaseLabel": "v2.9.2 (r271)",
   "date": "22 ноября 2026",
   "releasedAt": "2026-11-22T12:00:00Z",
   "apkUrl": "https://klevpro.ru/apk/klev-pro-v2.9.2.apk",
   "fileSize": "38.8 МБ",
-  "title": "Обновление «Клёв ПРО 2.0» (v2.9.2 r274)",
+  "title": "Обновление «Клёв ПРО 2.0» (v2.9.2 r276)",
   "subtitle": "Водный движок NavMesh (обход островов, приоритет фарватера и учёт течения), управление офлайн-картами с плашки и фильтрация точек.",
   "summary": "Внедрён 2D-движок водной маршрутизации NavMesh с обходом островов, приоритетом фарватера и учётом вектора течения, в плашку офлайн-карт добавлены тумблер Вкл/Выкл и управление загруженными картами, синхронизированы фильтры точек.",
   "highlights": [

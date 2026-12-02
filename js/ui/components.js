@@ -1,4 +1,4 @@
-import { svgIcon } from './icons.js?v=2.9.2-r274';
+import { svgIcon } from './icons.js?v=2.9.2-r276';
 import {
   KLEV_ACTIVE_OVERLAY_SELECTORS,
   KLEV_SCROLLABLE_INNER_SELECTOR,
@@ -11,7 +11,7 @@ import {
   getActiveModalIds,
   bindGlobalOverlayScrollLock,
   getModalManagerDiagnostics
-} from './modal-manager.js?v=2.9.2-r274';
+} from './modal-manager.js?v=2.9.2-r276';
 
 export {
   KLEV_ACTIVE_OVERLAY_SELECTORS,
@@ -589,11 +589,11 @@ export function getRemotePolicyFromClientEnv() {
   const fallback = {
     policyVersion: ACTIVE_POLICY_VERSION_DEFAULT,
     appVersion: ACTIVE_APP_VERSION_DEFAULT,
-    appRevision: 'r274',
+    appRevision: 'r276',
     effectiveDate: '01 декабря 2026 г.',
     privacyUrl: 'https://klevpro.ru/privacy.html',
     title: 'Политика конфиденциальности и обработки данных пользователей приложения «Клёв ПРО 2.0» (Редакция от 01 декабря 2026 года)',
-    summary: 'Редакция 2026.12.01-v2.9.2-rustore (v2.9.2 r274): соответствие 152-ФЗ и Правилам RuStore, двухэтапное разрешение фоновой геолокации для NavService, модерация UGC (кнопки «Пожаловаться» и «Заблокировать автора», реакция до 24 ч), постоянный адрес https://klevpro.ru/privacy.html.',
+    summary: 'Редакция 2026.12.01-v2.9.2-rustore (v2.9.2 r276): соответствие 152-ФЗ и Правилам RuStore, двухэтапное разрешение фоновой геолокации для NavService, модерация UGC (кнопки «Пожаловаться» и «Заблокировать автора», реакция до 24 ч), постоянный адрес https://klevpro.ru/privacy.html.',
     sections: DEFAULT_POLICY_SECTIONS,
     broadcastId: ''
   };
@@ -673,6 +673,15 @@ export function isPolicyVersionAccepted(expectedPolicyVer = null, expectedAppVer
   const targetBcId = expectedBroadcastId !== null
     ? expectedBroadcastId
     : ((typeof window !== 'undefined' && window.__KLEV_ACTIVE_POLICY_BROADCAST_ID__) || envPol.broadcastId || '');
+  if (Array.isArray(meta.acceptedVersions) && meta.acceptedVersions.includes(targetVer)) {
+    return true;
+  }
+  if (meta.policyVersion === targetVer || meta.policyVersion === ACTIVE_POLICY_VERSION_DEFAULT) {
+    return true;
+  }
+  if ((targetVer === '2026.11.10-v2.8.3' || targetBcId === 'POL_BC_INIT_283') && meta.policyVersion) {
+    return true;
+  }
   if (meta.policyVersion !== targetVer) return false;
   if (targetBcId && meta.broadcastId !== targetBcId) return false;
   return true;
@@ -832,9 +841,10 @@ export function openUserAgreementModal({
   let scrolledToBottom = !requireVerification;
   const cleanupAndClose = () => {
     if (timerInterval) clearInterval(timerInterval);
-    overlay.classList.remove('active');
+    overlay.classList.remove('active', 'open');
     overlay.style.display = 'none';
     overlay.innerHTML = '';
+    popModalStack('user-agreement-modal');
     syncGlobalOverlayScrollLock();
     if (typeof onClose === 'function') onClose();
   };
@@ -997,6 +1007,7 @@ export function openUserAgreementModal({
       const curBcId = latestPol.broadcastId || '';
       localStorage.setItem(POLICY_CONSENT_META_KEY, JSON.stringify({
         policyVersion: curPolVer,
+        acceptedVersions: Array.from(new Set([curPolVer, ACTIVE_POLICY_VERSION_DEFAULT, '2026.11.10-v2.8.3'].filter(Boolean))),
         appVersion: curAppVer,
         broadcastId: curBcId,
         chkPrivacy: true,
@@ -1008,8 +1019,11 @@ export function openUserAgreementModal({
       }
     } catch (e) {}
     if (timerInterval) clearInterval(timerInterval);
+    overlay.classList.remove('active', 'open');
     overlay.style.display = 'none';
     overlay.innerHTML = '';
+    popModalStack('user-agreement-modal');
+    syncGlobalOverlayScrollLock();
     if (typeof onAccepted === 'function') {
       onAccepted();
     }

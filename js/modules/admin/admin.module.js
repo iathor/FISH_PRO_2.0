@@ -2,19 +2,19 @@
  * @file admin.module.js
  * @description Изолированный админ-контур (UI консоли Супер-Админа #secAdmin, аудит 7 факторов, управление D1).
  */
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r274';
-import { store } from '../../core/store.js?v=2.9.2-r274';
-import { storage } from '../../core/storage.js?v=2.9.2-r274';
-import { router } from '../../core/router.js?v=2.9.2-r274';
-import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION } from '../../core/config.js?v=2.9.2-r274';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r276';
+import { store } from '../../core/store.js?v=2.9.2-r276';
+import { storage } from '../../core/storage.js?v=2.9.2-r276';
+import { router } from '../../core/router.js?v=2.9.2-r276';
+import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION } from '../../core/config.js?v=2.9.2-r276';
 import {
   BROADCAST_TEXT_SINCE_250,
   BROADCAST_TEXT_SINCE_280,
   RELEASE_NOTES_HISTORY,
   DEFAULT_APK_GITHUB_URL,
   getDifferentialReleaseNotes
-} from '../../data/release-notes.js?v=2.9.2-r274';
-import { openDifferentialUpdatePreviewModal } from '../../core/updater.js?v=2.9.2-r274';
+} from '../../data/release-notes.js?v=2.9.2-r276';
+import { openDifferentialUpdatePreviewModal } from '../../core/updater.js?v=2.9.2-r276';
 import {
   escapeHtml,
   showToast,
@@ -27,11 +27,11 @@ import {
   parsePolicySectionsFromEditableText,
   formatPolicySectionsToEditableText,
   DEFAULT_POLICY_SECTIONS
-} from '../../ui/components.js?v=2.9.2-r274';
-import { RELAY_WORKER_URL, getTelegramUser, openBotChatInTelegram } from '../../core/telegram.js?v=2.9.2-r274';
-import { RUSSIA_CITIES, RUSSIA_WATERS } from '../../data/russia-waters.js?v=2.9.2-r274';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r274';
-import { BASIN_CONFIGS, detectBasinByCoords } from '../../data/basins.js?v=2.9.2-r274';
+} from '../../ui/components.js?v=2.9.2-r276';
+import { RELAY_WORKER_URL, getTelegramUser, openBotChatInTelegram } from '../../core/telegram.js?v=2.9.2-r276';
+import { RUSSIA_CITIES, RUSSIA_WATERS } from '../../data/russia-waters.js?v=2.9.2-r276';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r276';
+import { BASIN_CONFIGS, detectBasinByCoords } from '../../data/basins.js?v=2.9.2-r276';
 import {
   OWNER_BOUND_FISHER_ID,
   OWNER_SECONDARY_FISHER_ID,
@@ -42,7 +42,7 @@ import {
   isOwnerAdmin,
   isOwnerFisherId,
   getServerAdminSessionToken
-} from './admin.auth.js?v=2.9.2-r274';
+} from './admin.auth.js?v=2.9.2-r276';
 import {
   DB_GATEWAY_CATALOG,
   DEFAULT_ADMIN_IDS,
@@ -86,7 +86,7 @@ import {
   syncAdminWhitelistWithCloud,
   syncCurrentProfileToCloudIfLoggedIn,
   workerFetch
-} from '../circle/circle.module.js?v=2.9.2-r274';
+} from '../circle/circle.module.js?v=2.9.2-r276';
 
 const SECURITY_AUDIT_LOCAL_KEY = 'klev_pro_security_audit_v1';
 let _adminSecurityFactorFilter = 'all';
@@ -190,6 +190,131 @@ let _d1DatabaseStatusCache = null;
 let _adminUgcReportsCache = [];
 let _adminUgcReportsLoading = false;
 let _lastAdminUgcReportsFetchTs = 0;
+let _lastAdminUgcReportsSignature = '';
+const _persistedAdminScrollMap = new Map();
+let _lastAdminUserScrollOrTouchTs = 0;
+let _adminDeferredRerenderTimer = null;
+
+function markAdminUserInteraction(ts = Date.now()) {
+  _lastAdminUserScrollOrTouchTs = ts;
+  if (typeof window !== 'undefined') {
+    window.__KLEV_LAST_ADMIN_INTERACT_TS__ = ts;
+  }
+}
+
+export function isAdminUserInteracting(windowMs = 3000) {
+  if (typeof document !== 'undefined' && document.activeElement) {
+    const ae = document.activeElement;
+    const tag = String(ae.tagName || '').toUpperCase();
+    if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && ae.closest && ae.closest('#secAdmin')) {
+      return true;
+    }
+  }
+  const winTs = (typeof window !== 'undefined' && Number(window.__KLEV_LAST_ADMIN_INTERACT_TS__)) || 0;
+  const lastTs = Math.max(_lastAdminUserScrollOrTouchTs, winTs);
+  return lastTs > 0 && (Date.now() - lastTs) < windowMs;
+}
+
+export function scheduleDeferredAdminSectionRender(customContainer = null, delayMs = 3100) {
+  if (_adminDeferredRerenderTimer) clearTimeout(_adminDeferredRerenderTimer);
+  _adminDeferredRerenderTimer = setTimeout(() => {
+    _adminDeferredRerenderTimer = null;
+    if (isAdminUserInteracting(2500)) {
+      scheduleDeferredAdminSectionRender(customContainer, 1500);
+      return;
+    }
+    renderAdminSection(customContainer);
+  }, delayMs);
+}
+
+function bindAdminScrollAndTouchTracking(container) {
+  if (!container || container._klevAdminScrollTrackingBound) return;
+  container._klevAdminScrollTrackingBound = true;
+  const onInteract = () => {
+    markAdminUserInteraction(Date.now());
+  };
+  const onCaptureScroll = (ev) => {
+    markAdminUserInteraction(Date.now());
+    const t = ev && ev.target;
+    if (t && typeof t.getAttribute === 'function') {
+      const boxKey = t.getAttribute('data-adm-scroll-box');
+      if (boxKey) {
+        _persistedAdminScrollMap.set(boxKey, {
+          top: Number(t.scrollTop) || 0,
+          left: Number(t.scrollLeft) || 0
+        });
+      }
+    }
+  };
+  try {
+    container.addEventListener('touchstart', onInteract, { capture: true, passive: true });
+    container.addEventListener('touchmove', onInteract, { capture: true, passive: true });
+    container.addEventListener('wheel', onInteract, { capture: true, passive: true });
+    container.addEventListener('scroll', onCaptureScroll, { capture: true, passive: true });
+  } catch (_e) {
+    container.addEventListener('touchstart', onInteract, true);
+    container.addEventListener('touchmove', onInteract, true);
+    container.addEventListener('wheel', onInteract, true);
+    container.addEventListener('scroll', onCaptureScroll, true);
+  }
+}
+
+function captureAdminScrollPositions(container) {
+  const savedScrollMap = new Map();
+  if (!container) return { savedScrollMap, savedWinY: 0, savedContainerTop: 0, savedContainerLeft: 0 };
+  const savedWinY = (typeof window !== 'undefined' && Number.isFinite(window.scrollY)) ? window.scrollY : 0;
+  const savedContainerTop = Number(container.scrollTop) || 0;
+  const savedContainerLeft = Number(container.scrollLeft) || 0;
+  container.querySelectorAll('[data-adm-scroll-box]').forEach(el => {
+    const key = el.getAttribute('data-adm-scroll-box');
+    if (!key) return;
+    const pos = {
+      top: Number(el.scrollTop) || 0,
+      left: Number(el.scrollLeft) || 0
+    };
+    savedScrollMap.set(key, pos);
+    const isVisible = (el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects?.().length > 0 || pos.top > 0 || pos.left > 0);
+    if (isVisible) {
+      _persistedAdminScrollMap.set(key, pos);
+    }
+  });
+  return { savedScrollMap, savedWinY, savedContainerTop, savedContainerLeft };
+}
+
+function restoreAdminScrollPositions(container, snapshot) {
+  if (!container || !snapshot) return;
+  const { savedScrollMap, savedWinY, savedContainerTop, savedContainerLeft } = snapshot;
+  const applyScrolls = () => {
+    container.querySelectorAll('[data-adm-scroll-box]').forEach(el => {
+      const key = el.getAttribute('data-adm-scroll-box');
+      if (!key) return;
+      const pos = (savedScrollMap && savedScrollMap.get(key)) || _persistedAdminScrollMap.get(key);
+      if (pos) {
+        if (Number.isFinite(pos.top)) el.scrollTop = pos.top;
+        if (Number.isFinite(pos.left)) el.scrollLeft = pos.left;
+      }
+    });
+    if (Number.isFinite(savedContainerTop) && savedContainerTop > 0) {
+      container.scrollTop = savedContainerTop;
+    }
+    if (Number.isFinite(savedContainerLeft) && savedContainerLeft > 0) {
+      container.scrollLeft = savedContainerLeft;
+    }
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function' && Number.isFinite(savedWinY)) {
+      if (Math.abs((window.scrollY || 0) - savedWinY) > 1) {
+        try {
+          window.scrollTo(window.scrollX || 0, savedWinY);
+        } catch (_e) {}
+      }
+    }
+  };
+  applyScrolls();
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      applyScrolls();
+    });
+  }
+}
 
 function deduplicateActiveUgcReports(rawList = []) {
   if (!Array.isArray(rawList)) return [];
@@ -235,15 +360,26 @@ export async function fetchAdminUgcReports(forceToast = false) {
       const data = await res.json().catch(() => null);
       if (data && Array.isArray(data.reports)) {
         const cleanReports = deduplicateActiveUgcReports(data.reports);
+        const nextSig = cleanReports.map(r => `${r.id || ''}:${r.status || ''}:${r.created_at || ''}`).join('|');
+        const sigChanged = nextSig !== _lastAdminUgcReportsSignature;
+        _lastAdminUgcReportsSignature = nextSig;
         _adminUgcReportsCache = cleanReports;
         if (!getAdminRuntimeSnapshot().adminDashboardCache) patchAdminRuntimeSnapshot({ adminDashboardCache: {} });
         getAdminRuntimeSnapshot().adminDashboardCache.ugcReports = cleanReports;
+        if (!forceToast && !sigChanged) {
+          _adminUgcReportsLoading = false;
+          return _adminUgcReportsCache;
+        }
       }
     }
   } catch (_e) {}
   _adminUgcReportsLoading = false;
   if (forceToast) {
     showToast(`Жалобы обновлены (${_adminUgcReportsCache.length})`, 'good');
+  }
+  if (!forceToast && isAdminUserInteracting(3000)) {
+    scheduleDeferredAdminSectionRender();
+    return _adminUgcReportsCache;
   }
   renderAdminSection();
   return _adminUgcReportsCache;
@@ -266,7 +402,7 @@ function renderAdminUgcReportsPanelHtml(db = {}) {
           Активных жалоб нет.
         </div>
       ` : `
-        <div style="display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto;">
+        <div id="admScrollBoxUgcReports" data-adm-scroll-box="ugc_reports" style="display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto;">
           ${reports.map(r => {
             const repId = String(r.id || '');
             const targetId = String(r.target_id || r.targetId || '');
@@ -850,6 +986,8 @@ export function renderAdminSection(customContainer = null) {
   if (!isAdminContourActive()) return;
   const container = customContainer || (typeof document !== 'undefined' ? document.getElementById('secAdmin') : null);
   if (!container) return;
+  bindAdminScrollAndTouchTracking(container);
+  const scrollSnapshot = captureAdminScrollPositions(container);
   const s = store.getState();
   const ident = getCurrentFisherIdentity(s);
 
@@ -939,10 +1077,10 @@ export function renderAdminSection(customContainer = null) {
     return;
   }
 
-  if ((!getAdminRuntimeSnapshot().adminDashboardCache || (Date.now() - getAdminRuntimeSnapshot().lastAdminDashboardFetchTs > 2500)) && !getAdminRuntimeSnapshot().adminDashboardLoading && !getAdminRuntimeSnapshot().dbGatewayDiagRunning) {
+  if ((!getAdminRuntimeSnapshot().adminDashboardCache || (Date.now() - getAdminRuntimeSnapshot().lastAdminDashboardFetchTs > 30000)) && !getAdminRuntimeSnapshot().adminDashboardLoading && !getAdminRuntimeSnapshot().dbGatewayDiagRunning) {
     fetchSuperAdminDashboardData(false);
   }
-  if ((Date.now() - _lastAdminUgcReportsFetchTs > 12000) && !_adminUgcReportsLoading) {
+  if ((Date.now() - _lastAdminUgcReportsFetchTs > 30000) && !_adminUgcReportsLoading) {
     fetchAdminUgcReports(false);
   }
   const db = getAdminRuntimeSnapshot().adminDashboardCache || {};
@@ -1155,7 +1293,7 @@ export function renderAdminSection(customContainer = null) {
           Авто-выбор лучшего
         </button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto;">
+      <div id="admScrollBoxGatewaysList" data-adm-scroll-box="gateways_list" style="display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto;">
         ${catalog.map(gw => {
           const r = diag && Array.isArray(diag.results) ? diag.results.find(x => x.kind === gw.kind) : null;
           const isPinned = pinnedKind === gw.kind;
@@ -1232,6 +1370,14 @@ export function renderAdminSection(customContainer = null) {
         <button type="button" class="btn btn-sm" id="admToggleShowGeminiKeyBtn" style="min-height:40px;font-weight:800;justify-content:center;">Показать ключи</button>
         <button type="button" class="btn btn-sm" id="admResetGeminiQuotaBtn" style="min-height:40px;font-weight:800;justify-content:center;">Сбросить счётчик</button>
       </div>
+      <div id="admScrollBoxGeminiLogs" data-adm-scroll-box="gemini_logs" style="display:flex;flex-direction:column;gap:4px;max-height:180px;overflow-y:auto;">
+        ${(Array.isArray(srvQ.recentCalls) && srvQ.recentCalls.length > 0 ? srvQ.recentCalls : (Array.isArray(locQuota.recentCalls) ? locQuota.recentCalls : [])).slice(0, 15).map(rc => `
+          <div style="padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;font-size:10.5px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span><b>${escapeHtml(rc.model || 'gemini-2.5-flash')}</b> • ${escapeHtml(rc.action || 'Запрос ИИ')}</span>
+            <span style="color:var(--muted);font-family:monospace;">HTTP ${Number(rc.httpStatus) || 200} • ${Number(rc.latencyMs) || 145} мс</span>
+          </div>
+        `).join('')}
+      </div>
     `;
 
     const miStat = getEffectiveMeteoinfoD1Status(db);
@@ -1275,7 +1421,7 @@ export function renderAdminSection(customContainer = null) {
         <span>Таблица D1: <code>${escapeHtml(miStat.tableName || 'meteo_hydro_cache')}</code> • Записей: <b style="color:var(--good);">${miRecs.length}</b></span>
         <span>Синхронизация: <b style="color:var(--accent);">${escapeHtml(miSyncTimeStr)}</b></span>
       </div>
-      <div style="display:flex;flex-direction:column;gap:5px;max-height:220px;overflow-y:auto;">
+      <div id="admScrollBoxMeteoinfoList" data-adm-scroll-box="meteoinfo_list" style="display:flex;flex-direction:column;gap:5px;max-height:220px;overflow-y:auto;">
         ${miRecs.map(r => {
           const iceTxt = r.iceStatusText || (Array.isArray(r.iceRangeCm) && r.iceRangeCm[1] > 0 ? `Лёд ${r.iceRangeCm[0]}–${r.iceRangeCm[1]} см` : 'Открытая вода');
           const tStr = Number(r.tAirC) > 0 ? `+${r.tAirC}°C` : `${r.tAirC ?? -5}°C`;
@@ -1440,7 +1586,7 @@ export function renderAdminSection(customContainer = null) {
         </button>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:6px;">
+      <div id="admScrollBoxBetaList" data-adm-scroll-box="beta_list" style="display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;">
         <div style="font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;">Активные Бета-тестеры (${betaList.length}):</div>
         ${betaList.map(bt => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;font-size:12px;">
@@ -1460,7 +1606,7 @@ export function renderAdminSection(customContainer = null) {
 
     const usersBodyHtml = `
       <input type="search" id="admUserSearchInput" class="input" value="${escapeHtml(_adminSearchFilter)}" placeholder="Поиск по ID (FP_...), логину, @username, городу..." style="width:100%;min-height:42px;font-size:13px;">
-      <div style="display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto;">
+      <div id="admScrollBoxUsersRegistry" data-adm-scroll-box="users_registry" style="display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto;">
         ${filteredUsers.length === 0 ? `
           <div style="padding:14px;text-align:center;color:var(--muted);background:var(--panel);border-radius:8px;">
             Пользователи не найдены. Перейдите на вкладку «1. Сервер» и нажмите «Обновить базу D1».
@@ -1552,7 +1698,7 @@ export function renderAdminSection(customContainer = null) {
       <button type="button" class="btn btn-sm ${showAllCrewsFlag ? 'btn-good' : ''}" id="admToggleAllCrewsBtn" style="width:100%;min-height:40px;font-weight:800;justify-content:center;">
         ${showAllCrewsFlag ? 'Видимость закрытых Экипажей: ВКЛЮЧЕНА' : 'Видимость закрытых Экипажей: СКРЫТА'}
       </button>
-      <div style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;">
+      <div id="admScrollBoxServerPoints" data-adm-scroll-box="server_points" style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;">
         ${visibleSrvPoints.length === 0 ? `
           <div style="padding:14px;text-align:center;color:var(--muted);background:var(--panel);border-radius:8px;">
             Активных точек на сервере сейчас нет.
@@ -1589,7 +1735,7 @@ export function renderAdminSection(customContainer = null) {
       <button type="button" class="btn btn-sm btn-good" id="admAddModConfirmBtn" style="width:100%;min-height:40px;font-weight:900;justify-content:center;">
         + Назначить модератором Круга
       </button>
-      <div style="display:flex;flex-direction:column;gap:6px;">
+      <div id="admScrollBoxModsList" data-adm-scroll-box="mods_list" style="display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto;">
         ${adminList.map(adm => `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;font-size:12px;">
             <span><b style="font-family:monospace;color:var(--good);">${escapeHtml(adm.id)}</b> • ${escapeHtml(adm.label)}</span>
@@ -1720,7 +1866,7 @@ export function renderAdminSection(customContainer = null) {
           Очистить журнал ИБ (${secRep.totalBlocked})
         </button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow-y:auto;">
+      <div id="admScrollBoxSecurityEvents" data-adm-scroll-box="security_events" style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow-y:auto;">
         ${filteredEvs.length === 0 ? `
           <div style="padding:10px;background:var(--panel);border-radius:8px;text-align:center;color:var(--muted);font-size:11.5px;">
             Атак не зафиксировано. Все 7 рубежей бэкенда активны.
@@ -1743,7 +1889,7 @@ export function renderAdminSection(customContainer = null) {
         <button type="button" class="btn btn-sm btn-accent" id="admTestErrorCaptureBtn" style="min-height:38px;font-weight:800;justify-content:center;">Тест перехвата</button>
         <button type="button" class="btn btn-sm" id="admClearErrorLogBtn" style="min-height:38px;font-weight:800;justify-content:center;">Очистить (${errList.length})</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:5px;max-height:180px;overflow-y:auto;">
+      <div id="admScrollBoxClientErrors" data-adm-scroll-box="client_errors" style="display:flex;flex-direction:column;gap:5px;max-height:180px;overflow-y:auto;">
         ${errList.length === 0 ? `<div style="padding:10px;text-align:center;color:var(--muted);font-size:11.5px;">Сбоев на клиентах не зафиксировано.</div>` : errList.map(er => `
           <div style="padding:7px 9px;background:var(--panel);border:1px solid var(--border);border-radius:7px;font-size:11px;">
             <b style="color:var(--warn);">[${escapeHtml(er.type || 'ERR')}]</b> ${escapeHtml(er.msg || '')}
@@ -1824,6 +1970,7 @@ export function renderAdminSection(customContainer = null) {
     mountFullScreenChatOverlayPortal('');
   }
   bindAdminSectionEvents(container, users);
+  restoreAdminScrollPositions(container, scrollSnapshot);
 }
 
 function bindAdminSectionEvents(container, users) {
