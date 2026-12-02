@@ -7228,19 +7228,7 @@ function renderMapOverlays(stateObj = null) {
           detailLine = `<span class="klev-popup-detail">${showDepth ? `Глубина: ${pt.depth} м` : ''}${showDepth && showClip ? ' • ' : ''}${showClip ? `Клипса: ${pt.clipMeters} м` : ''}</span><br>`;
         }
         const navRouteBtn = `<button type="button" class="btn btn-sm btn-good" data-popup-nav-spot="1" data-nav-lat="${pt.lat}" data-nav-lon="${pt.lon}" data-nav-title="${escapeHtml(pt.name)}" data-nav-cat="${escapeHtml(catObj.short)}" style="margin-top:5px;margin-right:5px;min-height:28px;padding:3px 10px;font-size:12px;font-weight:800;cursor:pointer;">Маршрут до точки</button>`;
-        if (_bathymetryLayerEnabled && Number(pt.depth) > 0 && (pt.catKey === 'bite' || pt.catKey === 'snag' || pt.isBathymetryPoint)) {
-          const dVal = Number(pt.depth);
-          const bathyCol = dVal >= 8 ? '#1d4ed8' : (dVal >= 4 ? '#0284c7' : '#38bdf8');
-          const isoCircle = L.circle([pt.lat, pt.lon], {
-            radius: Math.max(35, Math.min(180, dVal * 16)),
-            color: bathyCol,
-            fillColor: bathyCol,
-            fillOpacity: 0.22,
-            weight: 1.5,
-            dashArray: '3, 4'
-          });
-          overlayLayerGroup.addLayer(isoCircle);
-        }
+        /* Убрана отрисовка кругов-изобат вокруг точек улова и клёва */
         marker.bindPopup(
           `<div style="font-size:12.5px;line-height:1.45;">` +
           `<b style="color:${catObj.color};">${catObj.icon} ${escapeHtml(catObj.short)}:</b> <span class="klev-popup-title">${escapeHtml(pt.name)}</span><br>` +
@@ -11021,7 +11009,7 @@ export function renderPlaque85Html(s) {
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
         <button type="button" class="btn btn-sm ${cfg.bathymetry ? 'btn-accent' : ''}" id="arcBathyToggleIconBtn" data-bathy-quick-toggle="bathymetry" style="min-height:40px;padding:6px 6px;font-size:12px;font-weight:800;line-height:1.15;white-space:normal !important;text-align:center;justify-content:center;border-radius:14px;${cfg.bathymetry ? '' : offStyle}">
-          Изобаты
+          Слой глубин
         </button>
         <button type="button" class="btn btn-sm ${cfg.bathy_dropoffs ? 'btn-accent' : ''}" data-bathy-quick-toggle="bathy_dropoffs" style="min-height:40px;padding:6px 6px;font-size:12px;font-weight:800;line-height:1.15;white-space:normal !important;text-align:center;justify-content:center;border-radius:14px;${cfg.bathy_dropoffs ? '' : offStyle}">
           Бровки и ямы
@@ -11091,7 +11079,7 @@ export function openBathymetryMapsModal() {
           </div>
 
           <div style="display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.18);">
-            <div style="font-size:12px;font-weight:800;color:var(--muted);">ШКАЛА ГЛУБИН И ИЗОБАТ ВОДОЁМА:</div>
+            <div style="font-size:12px;font-weight:800;color:var(--muted);">ШКАЛА ГЛУБИН ВОДОЁМА:</div>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:12px;">
               <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(15,23,42,0.65);border:1px solid rgba(56,189,248,0.35);">
                 <span style="width:14px;height:14px;border-radius:50%;background:#38bdf8;flex-shrink:0;display:inline-block;"></span>
@@ -11117,7 +11105,7 @@ export function openBathymetryMapsModal() {
         <div class="glass-panel" style="padding:12px;border-radius:18px;background:rgba(15,25,42,0.72);border:1px solid rgba(125,211,252,0.28);display:flex;flex-direction:column;gap:8px;">
           <div style="font-weight:900;font-size:13px;color:var(--accent);">Слои батиметрии на карте</div>
           <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:14px;background:rgba(15,23,42,0.65);border:1px solid var(--border);cursor:pointer;">
-            <span style="font-size:12.5px;font-weight:800;">Изобаты и контуры глубин на карте</span>
+            <span style="font-size:12.5px;font-weight:800;">Слой и линии глубин по промерам эхолота</span>
             <span class="klev-switch">
               <input type="checkbox" data-bathy-modal-layer="bathymetry" ${cfg.bathymetry ? 'checked' : ''}>
               <span class="klev-switch-slider"></span>
@@ -11214,7 +11202,7 @@ export function openBathymetryMapsModal() {
             <div style="height:8px;border-radius:999px;background:rgba(15,23,42,0.8);overflow:hidden;border:1px solid var(--border);">
               <div id="bathyOfflineProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#0284c7,#38bdf8);transition:width 0.18s ease;"></div>
             </div>
-            <div id="bathyOfflineProgressText" style="font-size:12px;color:#38bdf8;font-weight:800;text-align:center;">Генерация сетки изобат 50 км...</div>
+            <div id="bathyOfflineProgressText" style="font-size:12px;color:#38bdf8;font-weight:800;text-align:center;">Сохранение матрицы глубин водоёма (50 км)...</div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;">
             <button type="button" class="btn btn-sm btn-accent" id="bathyModalImportFileBtn" style="min-height:42px;font-weight:800;font-size:12px;justify-content:center;border-radius:14px;">
@@ -11315,28 +11303,7 @@ export function openBathymetryMapsModal() {
         if (progBar) progBar.style.width = '80%';
         const baseD = summary.curDepth || 2.5;
         const curPts = loadUserBathymetryPoints();
-        // Если в радиусе 5 км ещё нет точек промеров, создаём опорные изобаты русла и бровки
-        const nearbyCount = curPts.filter(p => calcHaversineKm(targetLat, targetLon, p.lat, p.lon) <= 5).length;
-        if (nearbyCount === 0) {
-          const sampleOffsets = [
-            { dLat: 0.0008, dLon: -0.0010, d: Math.max(1.2, Number((baseD * 0.65).toFixed(1))), b: 'Песок / Галька', n: 'Береговой полив (офлайн-матрица)' },
-            { dLat: 0.0014, dLon: 0.0012, d: Math.max(2.8, Number((baseD * 1.25).toFixed(1))), b: 'Твёрдое дно / Ракушка', n: 'Рабочая бровка (офлайн-матрица)' },
-            { dLat: -0.0011, dLon: 0.0018, d: Math.max(5.2, Number((baseD * 1.75).toFixed(1))), b: 'Коряжник / Бровка', n: 'Русловой свал (офлайн-матрица)' }
-          ];
-          sampleOffsets.forEach((o, idx) => {
-            curPts.push({
-              id: `bathy_matrix_${Date.now()}_${idx}`,
-              lat: Number((targetLat + o.dLat).toFixed(6)),
-              lon: Number((targetLon + o.dLon).toFixed(6)),
-              depth: o.d,
-              bottomType: o.b,
-              note: o.n,
-              waterName: summary.waterTitle,
-              createdAt: new Date().toISOString()
-            });
-          });
-          saveUserBathymetryPoints(curPts);
-        }
+        /* Без генерации фейковых точек промеров вокруг центра карты */
         const cachePayload = {
           waterTitle: summary.waterTitle,
           centerLat: Number(targetLat.toFixed(5)),

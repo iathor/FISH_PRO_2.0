@@ -23,7 +23,7 @@ export function loadUserBathymetryPoints() {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(pt => pt && Number.isFinite(Number(pt.lat)) && Number.isFinite(Number(pt.lon)) && Number.isFinite(Number(pt.depth)));
+    return parsed.filter(pt => pt && !String(pt.id || '').startsWith('bathy_matrix_') && !pt.isCalculatedDropoff && !String(pt.note || '').includes('офлайн-матрица') && Number.isFinite(Number(pt.lat)) && Number.isFinite(Number(pt.lon)) && Number.isFinite(Number(pt.depth)));
   }, []);
 }
 
@@ -131,97 +131,39 @@ export function renderBathymetryOverlay(mapInstance, overlayLayerGroup, stateObj
     const hasSpotsPane = Boolean(mapInstance.getPane && mapInstance.getPane('spotsAndSosPane'));
     const hasHexPane = Boolean(mapInstance.getPane && mapInstance.getPane('hexagonsPane'));
 
-    // 1. Отрисовка изобат и контуров глубин (bathymetry)
-    if (cfg.bathymetry) {
-      userPoints.forEach(pt => {
-        const dVal = Number(pt.depth) || 1.5;
-        const zoneCol = getDepthZoneColor(dVal);
-        const outerRad = Math.max(28, Math.min(190, dVal * 18));
-        const isoOuter = L.circle([pt.lat, pt.lon], {
-          pane: hasHexPane ? 'hexagonsPane' : 'overlayPane',
-          radius: outerRad,
-          color: zoneCol === '#1e1b4b' ? '#3b82f6' : zoneCol,
-          fillColor: zoneCol,
-          fillOpacity: dVal >= 8.0 ? 0.34 : 0.22,
-          weight: 1.5,
-          dashArray: '4, 4'
-        });
-        overlayLayerGroup.addLayer(isoOuter);
-        if (dVal >= 3.5) {
-          const isoInner = L.circle([pt.lat, pt.lon], {
+    // 1. Линии промеров эхолота между реальными соседними точками промеров (без фейковых кругов на суше и вокруг точек улова!)
+    if (cfg.bathymetry && userPoints.length >= 2 && typeof L.polyline === 'function') {
+      for (let i = 0; i < userPoints.length - 1; i++) {
+        const p1 = userPoints[i];
+        const p2 = userPoints[i + 1];
+        const dLat = (p1.lat - p2.lat) * 111.32;
+        const dLon = (p1.lon - p2.lon) * 111.32 * Math.cos((p1.lat * Math.PI) / 180);
+        const distKm = Math.sqrt(dLat * dLat + dLon * dLon);
+        if (distKm <= 0.45) {
+          const avgD = ((Number(p1.depth) || 1.5) + (Number(p2.depth) || 1.5)) * 0.5;
+          const lineCol = getDepthZoneColor(avgD);
+          const trackLine = L.polyline([[p1.lat, p1.lon], [p2.lat, p2.lon]], {
             pane: hasHexPane ? 'hexagonsPane' : 'overlayPane',
-            radius: Math.max(14, outerRad * 0.52),
-            color: '#38bdf8',
-            fillColor: zoneCol,
-            fillOpacity: 0.25,
-            weight: 1.1
+            color: lineCol === '#1e1b4b' ? '#6366f1' : lineCol,
+            weight: 2.5,
+            opacity: 0.78,
+            dashArray: '5, 5'
           });
-          overlayLayerGroup.addLayer(isoInner);
+          overlayLayerGroup.addLayer(trackLine);
+          renderedCount++;
         }
-        renderedCount++;
-      });
+      }
     }
 
-    // 2. Подсветка русловых бровок и зимовальных ям (bathy_dropoffs)
-    if (cfg.bathy_dropoffs) {
-      const deepOrDropoffPoints = userPoints.filter(pt => {
-        const d = Number(pt.depth) || 0;
-        const bType = String(pt.bottomType || '').toLowerCase();
-        const nt = String(pt.note || '').toLowerCase();
-        return d >= 4.0 || bType.includes('бровка') || bType.includes('коряжник') || nt.includes('бровка') || nt.includes('свал') || nt.includes('яма');
-      });
-
-      // Если у пользователя пока нет глубоких точек в этом районе, подсвечиваем расчётную русловую бровку/яму у активной точки водоёма
-      const baseLat = Number(s?.lat);
-      const baseLon = Number(s?.lon);
-      const baseDepth = Number(s?.depth) || 2.5;
-      const dropoffTargets = deepOrDropoffPoints.length > 0
-        ? deepOrDropoffPoints
-        : (Number.isFinite(baseLat) && Number.isFinite(baseLon)
-            ? [{
-                id: 'calc_dropoff_spot',
-                lat: baseLat + 0.0011,
-                lon: baseLon + 0.0014,
-                depth: Number(Math.max(4.6, baseDepth * 1.65).toFixed(1)),
-                bottomType: 'Русловая бровка / Свал',
-                note: 'Расчётная зона перепада глубин и стоянки хищника',
-                isCalculatedDropoff: true
-              }]
-            : []);
-
-      dropoffTargets.forEach(pt => {
-        const dVal = Number(pt.depth) || 4.5;
-        const isDeepHole = dVal >= 8.0;
-        const ringColor = isDeepHole ? '#6366f1' : '#0ea5e9';
-        const dropRing = L.circle([pt.lat, pt.lon], {
-          pane: hasHexPane ? 'hexagonsPane' : 'overlayPane',
-          radius: Math.max(45, Math.min(220, dVal * 22)),
-          color: ringColor,
-          fillColor: isDeepHole ? '#1e1b4b' : '#1d4ed8',
-          fillOpacity: 0.24,
-          weight: 2.2,
-          dashArray: '6, 4'
-        });
-        dropRing.bindPopup(
-          `<div style="font-size:12.5px;line-height:1.45;">` +
-          `<b style="color:#38bdf8;">${isDeepHole ? 'Зимовальная / русловая яма' : 'Русловая бровка и свал'}: ${dVal.toFixed(1)} м</b><br>` +
-          `<span>Структура дна: <b>${_escHtml(pt.bottomType || 'Русловой свал')}</b></span><br>` +
-          (pt.note ? `<span>Заметка: ${_escHtml(pt.note)}</span><br>` : '') +
-          `<span style="font-size:11.5px;color:#94a3b8;">Координаты: ${Number(pt.lat).toFixed(5)}°N, ${Number(pt.lon).toFixed(5)}°E</span>` +
-          `</div>`
-        );
-        overlayLayerGroup.addLayer(dropRing);
-        renderedCount++;
-      });
-    }
-
-    // 3. Пользовательские точки промеров и лог эхолота (bathy_user_soundings)
+    // 2. Пользовательские точки промеров и лог эхолота (с подсветкой глубоких ям/бровок при cfg.bathy_dropoffs)
     if (cfg.bathy_user_soundings && userPoints.length > 0) {
       userPoints.forEach(pt => {
         const dVal = Number(pt.depth) || 1.0;
+        const isDropoffOrHole = cfg.bathy_dropoffs && (dVal >= 4.0 || /бровка|свал|яма|коряжник/i.test(`${pt.bottomType || ''} ${pt.note || ''}`));
         const dLabel = `${dVal.toFixed(1)}м`;
         const bgCol = getDepthZoneColor(dVal);
-        const borderCol = dVal >= 4.5 ? '#7dd3fc' : '#e0f2fe';
+        const borderCol = isDropoffOrHole ? '#fbbf24' : (dVal >= 4.5 ? '#7dd3fc' : '#e0f2fe');
+        const glowShadow = isDropoffOrHole ? '0 0 10px rgba(251,191,36,0.75), 0 2px 8px rgba(0,0,0,0.65)' : '0 2px 8px rgba(0,0,0,0.65)';
         let marker;
         if (typeof L.divIcon === 'function' && typeof L.marker === 'function') {
           marker = L.marker([pt.lat, pt.lon], {
@@ -231,7 +173,7 @@ export function renderBathymetryOverlay(mapInstance, overlayLayerGroup, stateObj
               className: 'klev-bathy-sounding-icon',
               iconSize: [44, 24],
               iconAnchor: [22, 12],
-              html: `<div class="klev-map-pin-rot-inner" style="transform:rotate(${(-mapRotDeg).toFixed(2)}deg);min-width:38px;height:22px;padding:0 6px;border-radius:999px;background:${bgCol};border:1.8px solid ${borderCol};color:#ffffff;font-size:11.5px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.65);white-space:nowrap;">${_escHtml(dLabel)}</div>`
+              html: `<div class="klev-map-pin-rot-inner" style="transform:rotate(${(-mapRotDeg).toFixed(2)}deg);min-width:38px;height:22px;padding:0 6px;border-radius:999px;background:${bgCol};border:1.8px solid ${borderCol};color:#ffffff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;box-shadow:${glowShadow};white-space:nowrap;">${_escHtml(dLabel)}</div>`
             })
           });
         } else {
@@ -250,10 +192,10 @@ export function renderBathymetryOverlay(mapInstance, overlayLayerGroup, stateObj
           `<div><b>Зона:</b> ${_escHtml(getDepthZoneLabel(dVal))}</div>` +
           `<div><b>Дно:</b> ${_escHtml(pt.bottomType || 'Твёрдое дно / Ракушка')}</div>` +
           (pt.note ? `<div><b>Заметка:</b> ${_escHtml(pt.note)}</div>` : '') +
-          `<div style="font-size:11.5px;color:#94a3b8;margin-top:3px;">${Number(pt.lat).toFixed(5)}°N, ${Number(pt.lon).toFixed(5)}°E</div>` +
+          `<div style="font-size:12px;color:#94a3b8;margin-top:3px;">${Number(pt.lat).toFixed(5)}°N, ${Number(pt.lon).toFixed(5)}°E</div>` +
           `<div style="display:flex;gap:6px;margin-top:6px;">` +
-          `<button type="button" class="btn btn-sm btn-good" data-popup-nav-spot="1" data-nav-lat="${pt.lat}" data-nav-lon="${pt.lon}" data-nav-title="${_escHtml(`Промер ${dVal.toFixed(1)} м (${pt.bottomType || 'точка'})`)}" data-nav-cat="Промер глубин" style="min-height:28px;padding:3px 10px;font-size:11.5px;font-weight:800;border-radius:999px;cursor:pointer;">Маршрут</button>` +
-          `<button type="button" class="btn btn-sm" data-popup-del-bathy-pt="${_escHtml(pt.id)}" style="min-height:28px;padding:3px 10px;font-size:11.5px;font-weight:800;border-radius:999px;border-color:#ef4444;color:#fca5a5;cursor:pointer;">Удалить</button>` +
+          `<button type="button" class="btn btn-sm btn-good" data-popup-nav-spot="1" data-nav-lat="${pt.lat}" data-nav-lon="${pt.lon}" data-nav-title="${_escHtml(`Промер ${dVal.toFixed(1)} м (${pt.bottomType || 'точка'})`)}" data-nav-cat="Промер глубин" style="min-height:28px;padding:3px 10px;font-size:12px;font-weight:800;border-radius:999px;cursor:pointer;">Маршрут</button>` +
+          `<button type="button" class="btn btn-sm" data-popup-del-bathy-pt="${_escHtml(pt.id)}" style="min-height:28px;padding:3px 10px;font-size:12px;font-weight:800;border-radius:999px;border-color:#ef4444;color:#fca5a5;cursor:pointer;">Удалить</button>` +
           `</div>` +
           `</div>`;
 

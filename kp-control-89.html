@@ -72,7 +72,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob: https://klevpro.ru https://www.klevpro.ru https://xn--b1apdneg0j.xn--p1ai https://api.github.com https://klevprohbot.thorantony82.workers.dev https://*.workers.dev https://generativelanguage.googleapis.com https://text.pollinations.ai https://ia-thor.github.io https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://allorigins.hexlet.app https://*.hexlet.app https://corsproxy-seven.vercel.app https://every-origin.vercel.app https://*.vercel.app https://script.google.com https://script.googleusercontent.com https://*.yandexcloud.net https://maps.mail.ru https://overpass.kumi.systems https://overpass.private.coffee https://overpass-api.de https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co https://raw.githubusercontent.com https://github.com https://*.githubusercontent.com https://appassets.androidplatform.net;">
-    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-YketufuUfpfEzumchQNZUQ0M4U6AAXLn5tt8baBidvk=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-aLM3Yt4j1taDGWMVSOAB/XTI3/ssW0lvSuMYGbpZFDY=' 'sha256-e/7E61DVbp0qlWa5oXIAtEFE5WxV3dvxoZ52Xg1ryWU='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
+    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-YketufuUfpfEzumchQNZUQ0M4U6AAXLn5tt8baBidvk=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-LH+5yoO1f7OwhOFvhZYvPE6tyi/vH76h/ePWk3q7LD0='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <meta name="mobile-web-app-capable" content="yes">
@@ -4623,9 +4623,7 @@ body {
 html[data-mobile-guest="1"] .top-section-nav [data-nav-tab="weather"],
 html[data-mobile-guest="1"] .top-section-nav [data-nav-tab="fish"],
 html[data-mobile-guest="1"] .top-section-nav [data-nav-tab="calendar"],
-html[data-mobile-guest="1"] .bottom-nav #navCircleChatsHubBtn,
 html[data-mobile-guest="1"] .bottom-nav #bottomQuickSosBtn,
-html[data-mobile-guest="1"] .bottom-nav [data-nav-tab="log"],
 html[data-mobile-guest="1"] [data-onb-mode],
 html[data-mobile-guest="1"] #appParamsFactorCalibCard,
 html[data-mobile-guest="1"] [data-switch-settings-zone="fishing"],
@@ -7085,6 +7083,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
     <circle cx="12" cy="12" r="3"/>
     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
   </symbol>
+  <symbol id="icon-more-vert" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></symbol>
   <symbol id="icon-menu-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
     <rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/>
     <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" transform="rotate(15 16.75 7.25)"/>
@@ -7818,7 +7817,7 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
         if (pct < 50) return 'Синхронизация метеорадара, давления и ледовой обстановки...';
         if (pct < 76) return 'Загрузка ихтиобазы (115 видов рыб и 491 водоём РФ)...';
         if (pct < 96) return 'Проверка спутников GPS/ГЛОНАСС и офлайн-кэша...';
-        return 'Система Клёв ПРО 2.0 (v2.9.0) готова к выходу на водоём';
+        return 'Система Клёв ПРО 2.0 (v2.9.2 r272) готова к выходу на водоём';
       }
 
       function renderFrame(now) {
@@ -8192,45 +8191,6 @@ body:has(#modalContainer.active, #confirmDeleteModalContainer.active, #geoConsen
       </div>
     </div>
   </div>
-
-  <script id="klevBottomNavAndSmoothMenuBridge">
-    (function() {
-      function syncSmoothMenuState() {
-        var backdrop = document.getElementById('klevCompactMenuBackdrop') || document.getElementById('mobileCompactMenuModal');
-        var sheet = document.getElementById('klevCompactMenuSheet');
-        var trigger = document.getElementById('bottomNavMenuTriggerBtn') || document.getElementById('btnMobileMenuToggle');
-        if (!backdrop) return;
-        var isOpen = backdrop.classList.contains('open') || backdrop.classList.contains('is-open');
-        backdrop.classList.toggle('is-open', isOpen);
-        if (sheet) sheet.classList.toggle('is-open', isOpen);
-        if (trigger) trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      }
-
-      document.addEventListener('DOMContentLoaded', function() {
-        var backdrop = document.getElementById('klevCompactMenuBackdrop');
-        if (backdrop && typeof MutationObserver !== 'undefined') {
-          var obs = new MutationObserver(syncSmoothMenuState);
-          obs.observe(backdrop, { attributes: true, attributeFilter: ['class'] });
-        }
-        document.querySelectorAll('.bottom-nav [data-tab]').forEach(function(btn) {
-          btn.addEventListener('click', function() {
-            var bd = document.getElementById('klevCompactMenuBackdrop');
-            var sh = document.getElementById('klevCompactMenuSheet');
-            if (bd && (bd.classList.contains('open') || bd.classList.contains('is-open'))) {
-              bd.classList.remove('open', 'is-open');
-              if (sh) sh.classList.remove('is-open');
-            }
-            var tab = btn.getAttribute('data-tab');
-            if (tab === 'circle') {
-              document.querySelectorAll('.bottom-nav .nav-tab').forEach(function(b) {
-                b.classList.toggle('active', b === btn);
-              });
-            }
-          });
-        });
-      });
-    })();
-  </script>
   <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.2-r272"></script>
 </body>
 </html>

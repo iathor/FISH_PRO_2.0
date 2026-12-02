@@ -629,6 +629,12 @@ function bindGlobalShellEvents() {
   }
   document.querySelectorAll('[data-nav-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
+      const bd = document.getElementById('klevCompactMenuBackdrop');
+      if (bd) {
+        bd.classList.remove('open', 'is-open');
+        document.getElementById('klevCompactMenuSheet')?.classList.remove('is-open');
+        document.getElementById('bottomNavMenuTriggerBtn')?.classList.remove('active');
+      }
       const tab = btn.getAttribute('data-nav-tab');
       triggerHaptic('selection');
       if (circleModule && typeof circleModule.isMobileGuestRestricted === 'function' && circleModule.isMobileGuestRestricted()) {
@@ -640,16 +646,8 @@ function bindGlobalShellEvents() {
       if (tab === 'profile') {
         fishModule.openOnboardingModal(true, '');
       } else if (btn.id === 'navCircleChatsHubBtn') {
-        const cur = store.getState().route;
-        if (cur === 'circle') {
-          _lastCommSubRoute = 'chats';
-          router.navigate('chats');
-        } else if (cur === 'chats') {
-          _lastCommSubRoute = 'circle';
-          router.navigate('circle');
-        } else {
-          router.navigate(_lastCommSubRoute || 'chats');
-        }
+        _lastCommSubRoute = 'chats';
+        router.navigate('chats');
       } else {
         if (tab === 'circle' || tab === 'chats') _lastCommSubRoute = tab;
         router.navigate(tab);
@@ -707,7 +705,11 @@ function bindGlobalShellEvents() {
   };
 
   const closeCompactMenu = () => {
-    if (menuBackdrop) menuBackdrop.classList.remove('open');
+    if (menuBackdrop) {
+      menuBackdrop.classList.remove('open', 'is-open');
+      document.getElementById('klevCompactMenuSheet')?.classList.remove('is-open');
+      menuTriggerBtn?.setAttribute('aria-expanded', 'false');
+    }
   };
 
   if (menuTriggerBtn && menuBackdrop) {
@@ -733,7 +735,7 @@ function bindGlobalShellEvents() {
       }
     });
     menuBackdrop.addEventListener('click', (e) => {
-      if (e.target === menuBackdrop) {
+      if (e.target === menuBackdrop || !e.target.closest('.compact-menu-popover')) {
         closeCompactMenu();
       }
     });

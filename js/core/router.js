@@ -20,7 +20,7 @@ export function handleAppBackAction(source = 'popstate') {
   if (typeof document === 'undefined') return false;
   const menuBackdrop = document.getElementById('klevCompactMenuBackdrop');
   if (menuBackdrop && menuBackdrop.classList.contains('open')) {
-    menuBackdrop.classList.remove('open');
+    menuBackdrop.classList.remove('open', 'is-open'); document.getElementById('klevCompactMenuSheet')?.classList.remove('is-open');
     document.getElementById('bottomNavMenuTriggerBtn')?.classList.remove('active');
     return true;
   }
@@ -188,7 +188,7 @@ export const router = {
       } catch (e) {}
     }
     const menuBackdrop = document.getElementById('klevCompactMenuBackdrop');
-    if (menuBackdrop) menuBackdrop.classList.remove('open');
+    if (menuBackdrop) menuBackdrop.classList.remove('open', 'is-open'); document.getElementById('klevCompactMenuSheet')?.classList.remove('is-open');
     const modalCloseBtn = document.querySelector('#appModalBackdrop.open [data-modal-close], #appModalBackdrop.open .modal-close');
     if (modalCloseBtn && typeof modalCloseBtn.click === 'function') {
       try { modalCloseBtn.click(); } catch (_e) {}
@@ -318,7 +318,7 @@ export const router = {
     });
 
     const menuBackdrop = document.getElementById('klevCompactMenuBackdrop');
-    if (menuBackdrop) menuBackdrop.classList.remove('open');
+    if (menuBackdrop) menuBackdrop.classList.remove('open', 'is-open'); document.getElementById('klevCompactMenuSheet')?.classList.remove('is-open');
     document.querySelectorAll('[data-nav-tab]').forEach(btn => {
       const tabAttr = btn.getAttribute('data-nav-tab');
       if (btn.id === 'navCircleChatsHubBtn') {
@@ -329,7 +329,8 @@ export const router = {
     });
     const menuTriggerBtn = document.getElementById('bottomNavMenuTriggerBtn');
     if (menuTriggerBtn) {
-      menuTriggerBtn.classList.toggle('active', ['weather', 'fish', 'calendar', 'circle', 'chats'].includes(route));
+      const isNarrowOverflow = typeof window !== 'undefined' && window.innerWidth < 360;
+      menuTriggerBtn.classList.toggle('active', ['weather', 'fish', 'calendar'].includes(route) || (isNarrowOverflow && (route === 'circle' || route === 'chats')));
     }
     this.syncNavGliders(route, false);
     if (typeof document !== 'undefined' && document.documentElement) {
