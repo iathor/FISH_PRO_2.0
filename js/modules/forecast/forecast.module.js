@@ -2515,6 +2515,9 @@ export function renderExpress(container) {
     setHeroSonarScrubScore(displayRadarScore, _pinnedHourIdx, true);
   }
   drawDesktopHourlyWaveCanvas(pts, _pinnedHourIdx);
+  if (typeof window !== 'undefined' && typeof window.__KLEV_APPLY_SAVED_BENTO_ORDER__ === 'function') {
+    window.__KLEV_APPLY_SAVED_BENTO_ORDER__(container);
+  }
 }
 export function renderWeek(container) {
   if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-desktop-web') !== '1') {
@@ -2974,8 +2977,8 @@ function _setHeroSonarPctNodesText(text, color = null) {
   if (pctTextEl) {
     pctTextEl.textContent = text;
     if (color) pctTextEl.style.color = color;
-  }
-  if (pctValEl && pctValEl !== pctTextEl) {
+    if (pctValEl && color) pctValEl.style.color = color;
+  } else if (pctValEl) {
     pctValEl.textContent = text;
     if (color) pctValEl.style.color = color;
   }
@@ -4571,7 +4574,7 @@ function bindForecastEvents(container) {
             const ratio = Math.max(0, Math.min(1, ((e.clientX || rect.left) - rect.left) / width));
             clickedHrIdx = Math.max(0, Math.min(ptsData.length - 1, Math.round(ratio * (ptsData.length - 1))));
           }
-          if (_pinnedHourIdx !== null && (_pinnedHourIdx === clickedHrIdx || !pinCell)) {
+          if (_pinnedHourIdx !== null && _pinnedHourIdx === clickedHrIdx) {
             setPinnedHourIdx(null);
             resetWaveScrubState(waveCardClick);
             if (isDesktopWeb) renderExpress(container.querySelector('#fcExpressBox') || container);

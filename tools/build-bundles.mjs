@@ -111,6 +111,17 @@ function syncAndroidAssetsWww() {
     fs.cpSync(srcPath, dstPath, { recursive: true, force: true });
   }
 
+  // В Android APK (assets/www/) записываем строго мобильный пользовательский бандл (без shell.desktop.js и без админки)
+  const userBundlePath = path.join(ROOT, 'js/dist/app-user.bundle.js');
+  if (fs.existsSync(userBundlePath)) {
+    const userBundleCode = fs.readFileSync(userBundlePath, 'utf8');
+    fs.writeFileSync(path.join(wwwDir, 'app-runtime.js'), userBundleCode, 'utf8');
+    const wwwJsBundle = path.join(wwwDir, 'js/app.bundle.js');
+    fs.mkdirSync(path.dirname(wwwJsBundle), { recursive: true });
+    fs.writeFileSync(wwwJsBundle, userBundleCode, 'utf8');
+    console.log('[build-bundles] app-user.bundle.js -> android/app/src/main/assets/www/app-runtime.js (noDesktopShell=1)');
+  }
+
   const distInWww = path.join(wwwDir, 'js/dist');
   if (fs.existsSync(distInWww)) {
     fs.rmSync(distInWww, { recursive: true, force: true });
