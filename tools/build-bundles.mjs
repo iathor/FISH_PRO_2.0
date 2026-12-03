@@ -48,7 +48,11 @@ function buildTarget(target) {
   try {
     execFileSync(
       WEBPACK_BIN,
-      (target.name === 'app-user' ? ['--config', path.resolve(ROOT, 'tools/webpack.target.cjs'), '--env', `entry=${entryAbs}`, '--env', `outDir=${tmpDir}`, '--env', 'outFile=main.js', '--env', 'noAdmin=1'] : ['--entry', entryAbs, '--mode', 'production', '--output-path', tmpDir]),
+      (target.name === 'app-user'
+        ? ['--config', path.resolve(ROOT, 'tools/webpack.target.cjs'), '--env', `entry=${entryAbs}`, '--env', `outDir=${tmpDir}`, '--env', 'outFile=main.js', '--env', 'noAdmin=1', '--env', 'noDesktopShell=1']
+        : (target.name === 'web-mobile' || target.name === 'app-admin'
+          ? ['--config', path.resolve(ROOT, 'tools/webpack.target.cjs'), '--env', `entry=${entryAbs}`, '--env', `outDir=${tmpDir}`, '--env', 'outFile=main.js', '--env', 'noDesktopShell=1']
+          : ['--entry', entryAbs, '--mode', 'production', '--output-path', tmpDir])),
       {
         cwd: ROOT,
         stdio: ['ignore', 'pipe', 'pipe'],

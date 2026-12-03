@@ -1,10 +1,10 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
-const WORKER_VERSION = '2.9.2-r277';
+const WORKER_VERSION = '2.9.2-r278';
 const WORKER_BASE_VERSION = '2.9.2';
-const WORKER_REVISION = 'r277';
-const WORKER_BUILD_NUMBER = 277;
-const WORKER_VERSION_CODE = 293277;
+const WORKER_REVISION = 'r278';
+const WORKER_BUILD_NUMBER = 278;
+const WORKER_VERSION_CODE = 293278;
 const WORKER_DEFAULT_APK_URL = 'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk';
 const WORKER_APK_FALLBACK_URLS = [
  'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-latest.apk',
@@ -17,7 +17,7 @@ function normalizeWorkerApkUrl(rawUrl = '') {
  return s;
 }
 const WORKER_BROADCAST_TEXT_SINCE_250 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r277).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r278).',
  '',
  'Главные дополнения и новые функции начиная с версии 2.5.0:',
  '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -32,7 +32,7 @@ const WORKER_BROADCAST_TEXT_SINCE_250 = [
  'Скачать актуальный установочный файл APK (v2.9.2 r273): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_BROADCAST_TEXT_SINCE_280 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r277).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r278).',
  '',
  'Новые функции и дополнения начиная с версии 2.8.0:',
  '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -8041,7 +8041,7 @@ const DEFAULT_WORKER_POLICY_SECTIONS = [
 const policyStateStore = {
  policyVersion: '2026.12.01-v2.9.2-rustore',
  appVersion: '2.9.2',
- appRevision: 'r277',
+ appRevision: 'r278',
  effectiveDate: '01 декабря 2026 г.',
  title: 'Политика конфиденциальности и обработки данных пользователей приложения «Клёв ПРО 2.0» (Редакция от 01 декабря 2026 года)',
  updatedAt: '2026-12-01T12:00:00Z',

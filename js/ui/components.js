@@ -1,4 +1,4 @@
-import { svgIcon } from './icons.js?v=2.9.2-r277';
+import { svgIcon } from './icons.js?v=2.9.2-r278';
 import {
   KLEV_ACTIVE_OVERLAY_SELECTORS,
   KLEV_SCROLLABLE_INNER_SELECTOR,
@@ -11,7 +11,7 @@ import {
   getActiveModalIds,
   bindGlobalOverlayScrollLock,
   getModalManagerDiagnostics
-} from './modal-manager.js?v=2.9.2-r277';
+} from './modal-manager.js?v=2.9.2-r278';
 
 export {
   KLEV_ACTIVE_OVERLAY_SELECTORS,
@@ -589,11 +589,11 @@ export function getRemotePolicyFromClientEnv() {
   const fallback = {
     policyVersion: ACTIVE_POLICY_VERSION_DEFAULT,
     appVersion: ACTIVE_APP_VERSION_DEFAULT,
-    appRevision: 'r277',
+    appRevision: 'r278',
     effectiveDate: '01 декабря 2026 г.',
     privacyUrl: 'https://klevpro.ru/privacy.html',
     title: 'Политика конфиденциальности и обработки данных пользователей приложения «Клёв ПРО 2.0» (Редакция от 01 декабря 2026 года)',
-    summary: 'Редакция 2026.12.01-v2.9.2-rustore (v2.9.2 r277): соответствие 152-ФЗ и Правилам RuStore, двухэтапное разрешение фоновой геолокации для NavService, модерация UGC (кнопки «Пожаловаться» и «Заблокировать автора», реакция до 24 ч), постоянный адрес https://klevpro.ru/privacy.html.',
+    summary: 'Редакция 2026.12.01-v2.9.2-rustore (v2.9.2 r278): соответствие 152-ФЗ и Правилам RuStore, двухэтапное разрешение фоновой геолокации для NavService, модерация UGC (кнопки «Пожаловаться» и «Заблокировать автора», реакция до 24 ч), постоянный адрес https://klevpro.ru/privacy.html.',
     sections: DEFAULT_POLICY_SECTIONS,
     broadcastId: ''
   };

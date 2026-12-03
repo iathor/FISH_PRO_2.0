@@ -99,26 +99,26 @@ function downloadPhotoCrossPlatform(filename, dataUrl) {
   }
 }
 
-import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r277';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r277';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r277';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r277';
-import { events } from '../../core/events.js?v=2.9.2-r277';
-import { router } from '../../core/router.js?v=2.9.2-r277';
-import { storage } from '../../core/storage.js?v=2.9.2-r277';
-import { store } from '../../core/store.js?v=2.9.2-r277';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r277';
-import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r277';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r277';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r277';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r277';
-import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r277';
-import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r277';
+import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r278';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r278';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r278';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r278';
+import { events } from '../../core/events.js?v=2.9.2-r278';
+import { router } from '../../core/router.js?v=2.9.2-r278';
+import { storage } from '../../core/storage.js?v=2.9.2-r278';
+import { store } from '../../core/store.js?v=2.9.2-r278';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r278';
+import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r278';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r278';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r278';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r278';
+import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r278';
+import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r278';
 const escHtml = escapeHtml;
 let activeLogTab = 'active'; // 'active' | 'trash'
-import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r277';
-import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r277';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r277';
+import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r278';
+import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r278';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r278';
 
 const expandedEntryIds = new Set();
 const filterState = {

@@ -1,19 +1,19 @@
-import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r277';
-import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r277';
-import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r277';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r277';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r277';
-import { events } from '../../core/events.js?v=2.9.2-r277';
-import { storage } from '../../core/storage.js?v=2.9.2-r277';
-import { store } from '../../core/store.js?v=2.9.2-r277';
-import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r277';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r277';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r277';
-import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r277';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r277';
-import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r277';
-import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r277';
-import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r277';
+import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r278';
+import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r278';
+import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r278';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r278';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r278';
+import { events } from '../../core/events.js?v=2.9.2-r278';
+import { storage } from '../../core/storage.js?v=2.9.2-r278';
+import { store } from '../../core/store.js?v=2.9.2-r278';
+import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r278';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r278';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r278';
+import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r278';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r278';
+import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r278';
+import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r278';
+import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r278';
 /**
  * Список морских, проходных и полупроходных видов, которые заходят в пресные реки
  * (big_river, small_river) и эстуарии (sea_gulf) при нересте, сезонных миграциях или приливах/отливах.
@@ -1421,7 +1421,7 @@ export function openChecklistCompleteMapPromptModal() {
       if (typeof window !== 'undefined' && typeof window.__KLEV_OPEN_MAP_10KM_SQUARE__ === 'function') {
         window.__KLEV_OPEN_MAP_10KM_SQUARE__();
       } else {
-        router.navigate('geo');
+        if (typeof window.__KLEV_NAVIGATE_SECTION__ === 'function') window.__KLEV_NAVIGATE_SECTION__('geo');
       }
     });
   });
@@ -1774,6 +1774,123 @@ function buildSpecializedTacticalHtml(fish, s, day, waterTemp, iceState) {
     </div>
   `;
 }
+let _desktopOpenWaterSeasonOverride = null;
+const _desktopCardWidthOverrides = new Map();
+
+const _WIDTH_CYCLE_SVG = `<svg class="k-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M8 8l-4 4 4 4"/><path d="M16 8l4 4-4 4"/></svg>`;
+
+function _getDesktopCardSpanClass(cardId, defaultSpanClass) {
+  return _desktopCardWidthOverrides.get(cardId) || defaultSpanClass;
+}
+
+export function buildLiebigFlasks8Data(fish, day, hrObj, selBreakdown, s) {
+  const wt = Number(day?.waterTemp ?? 8);
+  const wtStr = `${wt > 0 ? '+' + wt : wt}°C`;
+  const pressVal = Math.round(Number(hrObj?.press ?? day?.pressAvg ?? 754));
+  const dpVal = Number(day?.dP ?? 0);
+  const swing5d = Number(selBreakdown?.archiveEval?.swing5d ?? Math.abs(dpVal));
+  const windMs = Number(hrObj?.wind ?? day?.windMax ?? 3);
+  const windDir = String(hrObj?.windDir || day?.windDir || 'З');
+  const effIce = day?.iceState || s?.iceState || 'open_water';
+  const iceCm = effIce === 'open_water' ? 0 : Number(day?.iceThickness ?? s?.iceThickness ?? 0);
+  const o2MgL = Math.max(5.4, Math.min(14.2, Math.round((13.8 - Math.max(0, wt) * 0.24 - (iceCm > 35 ? 1.3 : 0)) * 10) / 10));
+  const o2IcePhys = effIce === 'open_water'
+    ? `${o2MgL} мг/л O2`
+    : `${o2MgL} мг/л O2 • лёд ${iceCm || 12} см`;
+  const astro = computeDayKpAndDaylight(day);
+  const moonName = String(day?.moon?.phaseName || 'Фаза Луны');
+  const moonDay = Number(day?.moon?.moonDay || 10);
+  const circleCount = (s?.circleItems || []).filter(x => x && x.t !== 'workshop').length;
+
+  const findFactorVal = (id) => {
+    const found = (selBreakdown?.factors || []).find(f => f.id === id);
+    return found ? Number(found.val || 0) : 0;
+  };
+
+  const fTemp = findFactorVal('temp');
+  const fPress = findFactorVal('press');
+  const fShock = findFactorVal('archive_shock');
+  const fWind = findFactorVal('wind');
+  const fSeason = findFactorVal('season');
+  const fGear = findFactorVal('gear');
+  const fMoon = findFactorVal('moon');
+  const fCircle = findFactorVal('circle_field');
+
+  const rawList = [
+    { id: 'temp', title: '1. Термика воды', val: fTemp, phys: `${wtStr}` },
+    { id: 'press', title: '2. Барометр сутки', val: fPress, phys: `${pressVal} мм рт. ст. (${fmtDeltaPress(dpVal)})` },
+    { id: 'archive_shock', title: '3. Шок 5 дней', val: fShock, phys: `Размах ${swing5d} мм рт. ст.` },
+    { id: 'wind', title: '4. Ветер и течение', val: fWind, phys: `${windDir} ${windMs} м/с` },
+    { id: 'season_o2', title: '5. Кислород и лёд', val: fSeason, phys: o2IcePhys },
+    { id: 'photoperiod', title: '6. Фотопериод', val: fGear, phys: `День ${astro.daylightStr}` },
+    { id: 'moon', title: '7. Солунар Луны', val: fMoon, phys: `${moonName} (${moonDay} л.д.)` },
+    { id: 'circle_field', title: '8. Круг 35 км', val: fCircle, phys: circleCount > 0 ? `${circleCount} сигн. (35 км)` : 'Штатный фон (35 км)' }
+  ];
+
+  const [tOptMin, tOptMax] = fish?.tWaterOpt || [8, 16];
+  const optMid = ((Number(tOptMin) || 8) + (Number(tOptMax) || 16)) * 0.5;
+  const optSpan = Math.max(2.5, ((Number(tOptMax) || 16) - (Number(tOptMin) || 8)) * 0.5);
+  const thermalFit = Math.max(0, 1 - Math.abs(wt - optMid) / (optSpan * 2.2));
+  const dtMonthIdx = (parseInt(String(day?.date || '2026-06').slice(5, 7), 10) - 1) || 0;
+  const mAct = (fish?.monthActivity && fish.monthActivity[dtMonthIdx]) ?? 2;
+  const bioCeiling = Math.round(88 + (mAct / 3) * 6 + thermalFit * 4);
+
+  const basePct = 52;
+  const deltaPct = (selBreakdown?.factors || []).reduce((acc, f) => acc + (Number(f.val) || 0), 0);
+  const deltaSign = deltaPct >= 0 ? '+' : '';
+  const finalPct = Number(selBreakdown?.total ?? 52);
+
+  const minVal = Math.min(...rawList.map(x => x.val));
+  const flasks = rawList.map((item, i) => {
+    const pct = Math.max(12, Math.min(98, Math.round(64 + item.val * 2.1)));
+    const contribStr = item.val >= 0 ? `+${item.val}%` : `${item.val}%`;
+    const toneCol = item.val > 0 ? 'var(--good)' : (item.val < -3 ? 'var(--bad)' : 'var(--accent)');
+    const toneClass = item.val > 0 ? 'tone-good' : (item.val < -3 ? 'tone-bad' : 'tone-warn');
+    const isLimiting = minVal < 0 && item.val === minVal;
+    return {
+      ...item,
+      idx: i,
+      pct,
+      contribStr,
+      toneCol,
+      toneClass,
+      isLimiting
+    };
+  });
+
+  const formulaText = `База ${basePct}% • Факторы ${deltaSign}${deltaPct}% • Био-потолок ${bioCeiling}% = Итог ${finalPct}%`;
+  return { flasks, basePct, deltaSign, deltaPct, bioCeiling, finalPct, formulaText };
+}
+
+export function drawDesktopHourlyWaveCanvas(pts = [], activeHrIdx = null) {
+  if (typeof document === 'undefined') return;
+  const canvas = document.getElementById('bentoHourlyWaveCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const w = canvas.width || 720;
+  const h = canvas.height || 236;
+  ctx.clearRect(0, 0, w, h);
+  if (!Array.isArray(pts) || pts.length === 0) return;
+
+  const scaleX = w / 360;
+  const scaleY = h / 118;
+  const baseLineY = (118 - 6) * scaleY;
+
+  pts.forEach((p, idx) => {
+    const x = p.x * scaleX;
+    const y = p.y * scaleY;
+    const bh = Math.max(6, baseLineY - y);
+    const isPinnedOrActive = activeHrIdx !== null && Number(activeHrIdx) === idx;
+    ctx.fillStyle = isPinnedOrActive
+      ? 'rgba(251, 191, 36, 0.55)'
+      : (p.sc >= 60 ? 'rgba(16, 185, 129, 0.25)' : (p.sc >= 38 ? 'rgba(56, 189, 248, 0.22)' : 'rgba(148, 163, 184, 0.16)'));
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x - 5, y, 10, bh, 4) : ctx.rect(x - 5, y, 10, bh);
+    ctx.fill();
+  });
+}
+
 export function renderExpress(container) {
   if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-desktop-web') !== '1') {
     const rootSec = document.getElementById('secForecast') || container;
@@ -1785,116 +1902,19 @@ export function renderExpress(container) {
   if (!container) return;
   const s = store.getState();
   const fish = FISH_DB.find(f => f.id === s.fishId) || FISH_DB[0];
-  const expressIndices = [2, 3, 4]; // Сегодня, Завтра, Послезавтра
-  const curTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-  const cardsHtml = expressIndices.map((dayIdx, pos) => {
-    const d = s.weatherDays[dayIdx];
-    if (!d) return '';
-    const dayName = pos === 0 ? 'Сегодня' : (pos === 1 ? 'Завтра' : 'Послезавтра');
-    const score = calcDayBest(fish, d, s.method, s.water, s.depth, s.normPress, s.iceState);
-    const dayIce = d.iceState || s.iceState;
-    const bd = getFactorBreakdown(fish, d, s.method, s.water, s.depth, s.normPress, s.iceState);
-    const wtOk = d.waterTemp >= fish.tWaterOpt[0] && d.waterTemp <= fish.tWaterOpt[1];
-    const wtTone = d.waterTemp < fish.tMinStop ? 'bad' : (wtOk ? 'good' : 'warn');
-    const pTone = Math.abs(d.dP) <= 2 && !bd.archiveEval?.isShock ? 'good' : (Math.abs(d.dP) <= 4 && !bd.archiveEval?.isShock ? 'warn' : 'bad');
-    const wTone = d.windMax <= 5 ? 'good' : (d.windMax <= 8 ? 'warn' : 'bad');
-    const iceTone = dayIce === 'ice_danger' ? 'bad' : (dayIce === 'ice_safe' ? 'ice' : (dayIce === 'ice_slush' ? 'warn' : 'good'));
-    const iceText = dayIce === 'ice_danger'
-      ? (d.iceSubState === 'spring_rotten_ice' ? `Рыхлый лёд ~${d.iceThickness} см` : `Опасный лёд ~${d.iceThickness} см`)
-      : (dayIce === 'ice_safe' ? `Лёд ~${d.iceThickness} см` : (dayIce === 'ice_slush' ? 'Шуга и забереги' : 'Открытая вода'));
-    const isPressJump = Math.abs(d.dP) >= 5;
-    const isArchiveShock = Boolean(bd.archiveEval?.isShock);
-    const isGale = d.windMax >= 8.5;
-    const isIceDanger = dayIce === 'ice_danger';
-    let verdict = RU.verdictGo;
-    let verdictTone = 'good';
-    let customRatingWord = null;
-    if (fish.legal === 'redbook') {
-      verdict = `Кр. книга (прилов ~${score}%)`;
-      verdictTone = 'bad';
-      customRatingWord = `Активность ${score}% • Отпусти`;
-    } else if (isIceDanger) {
-      verdict = d.iceSubState === 'spring_rotten_ice'
-        ? `Рыхлый лёд и промоины`
-        : `Опасный лёд (~${d.iceThickness} см)`;
-      verdictTone = 'bad';
-      customRatingWord = 'Выход на лёд опасен';
-    } else if (isPressJump) {
-      verdict = `Скачок давления (${d.dP > 0 ? '+' : ''}${d.dP} мм)`;
-      verdictTone = Math.abs(d.dP) >= 8 ? 'bad' : 'warn';
-      customRatingWord = score < 35 ? 'Клёва нет' : (score < 50 ? 'Слабый клёв' : 'Умеренный клёв • Нестабильно');
-    } else if (isArchiveShock && score < 62) {
-      verdict = `Барический «шок» (архив)`;
-      verdictTone = 'warn';
-      customRatingWord = score < 40 ? 'Слабый клёв • В «шоке»' : 'Осторожный клёв';
-    } else if (isGale) {
-      verdict = `Штормовой ветер (${d.windMax} м/с)`;
-      verdictTone = 'bad';
-      customRatingWord = score < 35 ? 'Клёва нет' : 'Слабый клёв • Шторм';
-    } else if (score < 38) {
-      verdict = RU.verdictStay;
-      verdictTone = 'bad';
-    } else if (score < 60) {
-      verdict = RU.verdictCareful;
-      verdictTone = 'warn';
-      customRatingWord = 'Умеренный клёв';
-    }
-    const topNotes = bd.factors.slice(0, 3).map(f => `${f.note} (${f.val >= 0 ? '+' + f.val : f.val}%)`).join('; ');
-    return `
-      <div class="card express-card ${s.dayIdx === dayIdx ? 'active' : ''}" data-express-day="${dayIdx}">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-          <div>
-            <div style="font-size:var(--fs-md);font-weight:800;">${dayName} • ${d.label}</div>
-            <div style="font-size:var(--fs-xs);color:var(--muted);">Объект лова: <b>${fish.name}</b></div>
-          </div>
-          ${createPill({ text: verdict, tone: verdictTone })}
-        </div>
-        <div class="express-chips">
-          ${createPill({ icon: '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 3c0 0-6 7.1-6 11.5a6 6 0 0 0 12 0C18 10.1 12 3 12 3z" fill="rgba(56,189,248,0.32)" stroke="#38bdf8" stroke-width="1.8"/><path d="M9.5 15.5c.5 1.2 1.7 2 3 2" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>', text: `Вода ${d.waterTemp}°C`, tone: wtTone })}
-          ${createPill({ icon: '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><polygon points="16,8 13.5,13.5 8,16 10.5,10.5" fill="#38bdf8" stroke="currentColor" stroke-width="1.3"/></svg>', text: `${d.pressAvg} мм (${fmtDeltaPress(d.dP)})`, tone: pTone })}
-          ${createPill({ icon: '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>', text: `${d.windDir} ${d.windMax} м/с`, tone: wTone })}
-          ${createPill({ icon: d.moon.phaseIcon, text: `${d.moon.moonDay} л.д.`, tone: 'neutral' })}
-          ${createPill({ icon: dayIce === 'open_water' ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#38bdf8"/></svg>', text: iceText, tone: iceTone })}
-        </div>
-        <p style="font-size:var(--fs-xs);color:var(--muted);line-height:1.42;">
-          ${fish.legal === 'redbook'
-            ? `Поймал — отпусти! Биоактивность вида: ${topNotes}.`
-            : (dayIce === 'ice_danger'
-                ? (d.iceNote || 'Выход на тонкий или весенний рыхлый лёд смертельно опасен! Допустима только береговая ловля.')
-                : `${topNotes}.`)}
-        </p>
-        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);gap:8px;">
-          <div>
-            ${renderFiveFish(score, 17, curTheme, true, customRatingWord)}
-          </div>
-          <span style="font-size:var(--fs-xs);color:var(--muted);font-weight:700;">${fish.legal === 'redbook' ? 'Красная книга' : '8 факторов модели'}</span>
-        </div>
-      </div>
-    `;
-  }).join('');
-  const appMode = s.appMode || "angler";
-  const todayObj = s.weatherDays[2] || s.weatherDays[0];
-  const tomorrowObj = s.weatherDays[3] || todayObj;
-  const nearWaterTitle = s.selectedWaterName || s.nearbyWaters?.[0]?.name || WATER_PROFILES[s.water]?.shortName || "Ближайший водоём";
-  let modeBannerHtml = '';
-  const activeDayForTackle = s.weatherDays[s.dayIdx] || todayObj || {};
-  const effIceForTackle = activeDayForTackle.iceState || s.iceState || 'open_water';
+  const curTheme = typeof document !== 'undefined' ? (document.documentElement.getAttribute('data-theme') || 'dark') : 'dark';
+  const appMode = s.appMode || 'angler';
+  const todayObj = s.weatherDays?.[2] || s.weatherDays?.[0] || {};
+  const activeDayForTackle = s.weatherDays?.[s.dayIdx] || todayObj || {};
+  const effIceForTackle = _normalizeWarmDayIce(activeDayForTackle, s.iceState);
   const effWaterTempForTackle = activeDayForTackle.waterTemp ?? 10;
   const compatibleMethodsTop = getCompatibleMethods(fish, effIceForTackle, s.water, effWaterTempForTackle);
   const seasonalBaitsTop = getSeasonalBaitsForContext(fish, s.method, effWaterTempForTackle, effIceForTackle);
   const activeBaitTop = s.selectedBait && seasonalBaitsTop.includes(s.selectedBait) ? s.selectedBait : (seasonalBaitsTop[0] || '');
   const rigTop = calcDynamicRig(s.method, s.water, s.depth, activeDayForTackle.windMax || 3, fish, effWaterTempForTackle, effIceForTackle);
-  const activeHeroScore = calcDayBest(fish, activeDayForTackle, s.method, s.water, s.depth, s.normPress, s.iceState);
-  const activeHeroWin = getBestBiteWindowText(fish, activeDayForTackle, s.method, s.water, s.depth, s.normPress, s.iceState);
-  const heroTone = activeHeroScore >= 70 ? '#10b981' : (activeHeroScore >= 50 ? '#38bdf8' : (activeHeroScore >= 25 ? '#f59e0b' : '#ef4444'));
-  const gaugeGradStart = activeHeroScore >= 70 ? '#0ea5e9' : (activeHeroScore >= 50 ? '#0284c7' : (activeHeroScore >= 25 ? '#ea580c' : '#991b1b'));
-  const gaugeGradEnd = activeHeroScore >= 70 ? '#10b981' : (activeHeroScore >= 50 ? '#38bdf8' : (activeHeroScore >= 25 ? '#f59e0b' : '#ef4444'));
-  const heroStatusShort = fish.legal === 'redbook'
-    ? 'КРАСНАЯ КНИГА'
-    : (effIceForTackle === 'ice_danger'
-        ? 'ОПАСНЫЙ ЛЁД!'
-        : (activeHeroScore >= 70 ? 'АКТИВНЫЙ<br>КЛЁВ' : (activeHeroScore >= 50 ? 'УМЕРЕННЫЙ<br>КЛЁВ' : (activeHeroScore >= 25 ? 'СЛАБЫЙ<br>КЛЁВ' : 'КЛЁВА<br>ПОЧТИ НЕТ'))));
-  const gaugeLevelWord = activeHeroScore >= 70 ? 'Высокий' : (activeHeroScore >= 50 ? 'Средний' : (activeHeroScore >= 25 ? 'Слабый' : 'Бесклёвье'));
+  const activeHeroScore = calcDayBest(fish, activeDayForTackle, s.method, s.water, s.depth, s.normPress, effIceForTackle);
+  const activeHeroWin = getBestBiteWindowText(fish, activeDayForTackle, s.method, s.water, s.depth, s.normPress, effIceForTackle);
+
   const ecoregBento = getSpotEcoregion(s.lat, s.lon, s.basinCode, s.water, s.selectedWaterName);
   const sigOrderBento = ecoregBento.signatureSpecies || [];
   const sigMapBento = new Map(sigOrderBento.map((id, idx) => [id, idx]));
@@ -1904,8 +1924,8 @@ export function renderExpress(container) {
     f.legal !== 'redbook' &&
     isSpeciesInGeoRange(f, s.lat, s.lon, s.basinCode, s.water, s.waterRadiusKm || 50, radiusTypesBento, s.isCoastal, hasCoolingBento, s.selectedWaterName)
   );
-  const top6Species = rankSpeciesWithUserPriority(
-    (regionalPool.length ? regionalPool : FISH_DB.slice(0, 8)).map(f => {
+  const rankedSpecies = rankSpeciesWithUserPriority(
+    (regionalPool.length ? regionalPool : FISH_DB.slice(0, 12)).map(f => {
       const fMethod = f.id === fish.id ? s.method : (getCompatibleMethods(f, effIceForTackle, s.water, effWaterTempForTackle)[0]?.val || s.method);
       const scDay = calcDayBest(f, activeDayForTackle, fMethod, s.water, s.depth, s.normPress, effIceForTackle);
       const sigIdx = sigMapBento.has(f.id) ? sigMapBento.get(f.id) : -1;
@@ -1914,8 +1934,13 @@ export function renderExpress(container) {
     }),
     s.userProfile?.targetSpecies || [],
     s.favorites || []
-  ).slice(0, 6);
-  const top3Bento = top6Species.slice(0, 3);
+  );
+  const stripSpeciesList = rankedSpecies.slice(0, 14);
+  if (!stripSpeciesList.some(item => item.fish.id === fish.id)) {
+    stripSpeciesList.unshift({ fish, scDay: activeHeroScore, rankSc: 999 });
+  }
+  const top3Bento = rankedSpecies.slice(0, 3);
+
   const methodLabelsShort = {
     spin_micro: 'Микроджиг / Мормышинг',
     spin_jig: 'Спиннинг (Джиг)',
@@ -1934,18 +1959,23 @@ export function renderExpress(container) {
   };
   const shortMethodName = methodLabelsShort[s.method] || 'Спиннинг';
   const shortBaitClean = String(activeBaitTop || 'по сезону').split('(')[0].trim();
-  const arcLenTotal = 188.5;
-  const arcFillLen = Math.round((Math.max(5, Math.min(100, activeHeroScore)) / 100) * arcLenTotal * 10) / 10;
+
   const hrsArr = Array.isArray(activeDayForTackle.hours) && activeDayForTackle.hours.length === 24
     ? activeDayForTackle.hours
     : Array.from({ length: 24 }, (_, h) => ({ hour: h, tAir: 3, press: 754, wind: 3, windDir: 'З' }));
-  const hrScores = hrsArr.map(hr => calcHourly(fish, activeDayForTackle, hr, s.method, s.water, s.depth, s.normPress, s.iceState));
+  const hrScores = hrsArr.map(hr => calcHourly(fish, activeDayForTackle, hr, s.method, s.water, s.depth, s.normPress, effIceForTackle));
+
   let morningPeakHr = 7, morningPeakSc = -1;
   let eveningPeakHr = 17, eveningPeakSc = -1;
   hrScores.forEach((sc, h) => {
     if (h >= 4 && h <= 12 && sc > morningPeakSc) { morningPeakSc = sc; morningPeakHr = h; }
     if (h >= 13 && h <= 22 && sc > eveningPeakSc) { eveningPeakSc = sc; eveningPeakHr = h; }
   });
+  const mWinStart = `${String(Math.max(4, morningPeakHr - 1)).padStart(2, '0')}:00`;
+  const mWinEnd = `${String(Math.min(12, morningPeakHr + 2)).padStart(2, '0')}:00`;
+  const eWinStart = `${String(Math.max(13, eveningPeakHr - 1)).padStart(2, '0')}:00`;
+  const eWinEnd = `${String(Math.min(23, eveningPeakHr + 2)).padStart(2, '0')}:00`;
+
   const svgW = 360, svgH = 118, padL = 14, padR = 14, padT = 26, padB = 18;
   const plotW = svgW - padL - padR;
   const plotH = svgH - padT - padB;
@@ -1972,337 +2002,172 @@ export function renderExpress(container) {
   const waveAreaD = wavePathD + ' L ' + pts[pts.length - 1].x + ' ' + baseLineY + ' L ' + pts[0].x + ' ' + baseLineY + ' Z';
   const hourlyBarsSvg = pts.map(p => {
     const bh = Math.max(4, Math.round((baseLineY - p.y) * 10) / 10);
-    const col = p.sc >= 60 ? 'rgba(16,185,129,0.22)' : (p.sc >= 38 ? 'rgba(56,189,248,0.20)' : 'rgba(148,163,184,0.15)');
-    return '<rect x="' + (p.x - 3.2).toFixed(1) + '" y="' + p.y + '" width="6.4" height="' + bh + '" rx="2.5" fill="' + col + '"/>';
+    const isPin = _pinnedHourIdx !== null && p.hr === _pinnedHourIdx;
+    const col = isPin
+      ? 'rgba(251,191,36,0.52)'
+      : (p.sc >= 60 ? 'rgba(16,185,129,0.22)' : (p.sc >= 38 ? 'rgba(56,189,248,0.20)' : 'rgba(148,163,184,0.15)'));
+    return '<rect data-bar-hour="' + p.hr + '" x="' + (p.x - 3.2).toFixed(1) + '" y="' + p.y + '" width="6.4" height="' + bh + '" rx="2.5" fill="' + col + '"/>';
   }).join('');
   const mPt = pts[morningPeakHr] || pts[7];
   const ePt = pts[eveningPeakHr] || pts[17];
-  const mLabelX = Math.max(46, Math.min(svgW - 46, mPt.x));
-  const eLabelX = Math.max(46, Math.min(svgW - 46, ePt.x));
-  const curHrFc = new Date().getHours();
-  const tAirVal = Math.round(Number((activeDayForTackle.relOffset === 0 || (s.dayIdx ?? 2) === 2) ? (activeDayForTackle.tCurrent ?? activeDayForTackle.hours?.[s.selectedHour ?? curHrFc]?.tAir ?? activeDayForTackle.hours?.[curHrFc]?.tAir ?? activeDayForTackle.tDay ?? -21) : (activeDayForTackle.tDay ?? 3)));
-  const tAirStr = `${tAirVal > 0 ? '+' + tAirVal : tAirVal}°C`;
-  const tWatStr = `${effWaterTempForTackle > 0 ? '+' + effWaterTempForTackle : effWaterTempForTackle}°C`;
-  const iceThickVal = activeDayForTackle.iceThickness ?? s.iceThickness ?? 0;
-  const iceMainTitle = effIceForTackle === 'ice_safe'
-    ? `Лёд: ${iceThickVal || 12} см`
-    : (effIceForTackle === 'ice_danger'
-        ? `Опасный лёд: ${iceThickVal} см`
-        : (effIceForTackle === 'ice_slush' ? 'Шуга и забереги' : 'Открытая вода'));
-  const iceSubTitle = effIceForTackle === 'ice_safe'
-    ? '(Пешком разрешено)'
-    : (effIceForTackle === 'ice_danger'
-        ? '(Выход на лёд запрещён!)'
-        : (effIceForTackle === 'ice_slush' ? '(Ледостава нет • с берега)' : '(Льда нет • лодка и берег)'));
-  const activeCircleCount = (s.circleItems || []).filter(x => x && x.t !== 'workshop').length;
-  const stickySpeciesHtml = `
-    <div class="chip-scroll-row bento-top-species-strip" style="padding-bottom:2px;">
-      ${top6Species.map(item => `
-        <button type="button" class="w-chip ${item.fish.id === fish.id ? 'active' : ''}" data-novice-pick-fish="${item.fish.id}" style="padding:4px 10px;min-height:44px;display:inline-flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap;">
-          <span style="width:28px;height:15px;display:inline-flex;align-items:center;justify-content:center;">${renderFishVisual(item.fish)}</span>
-          <span>${item.fish.name}</span>
-          <span style="font-size:12px;opacity:0.85;">${item.scDay}%</span>
-        </button>
-      `).join('')}
-      <button type="button" class="w-chip" id="bentoOpenAllFishBtn" style="padding:4px 10px;min-height:44px;color:var(--accent);border-color:var(--accent);flex-shrink:0;white-space:nowrap;">
-        Все 115 рыб →
+
+  const effectiveHourIdx = _pinnedHourIdx !== null ? _pinnedHourIdx : clampHour(s.selectedHour ?? new Date().getHours());
+  if (_pinnedHourIdx !== null) {
+    _pinnedHourScore = hrScores[_pinnedHourIdx] ?? activeHeroScore;
+  }
+  const displayRadarScore = _pinnedHourIdx !== null ? (_pinnedHourScore ?? activeHeroScore) : activeHeroScore;
+  const displayRadarSubText = _pinnedHourIdx !== null
+    ? `Час ${String(_pinnedHourIdx).padStart(2, '0')}:00 • Зафиксирован`
+    : 'Средний пик';
+  const displayRadarSubColor = _pinnedHourIdx !== null ? '#fbbf24' : 'var(--muted)';
+
+  const heroTone = displayRadarScore >= 70 ? '#10b981' : (displayRadarScore >= 50 ? '#38bdf8' : (displayRadarScore >= 25 ? '#f59e0b' : '#ef4444'));
+  const gaugeGradStart = displayRadarScore >= 70 ? '#0ea5e9' : (displayRadarScore >= 50 ? '#0284c7' : (displayRadarScore >= 25 ? '#ea580c' : '#991b1b'));
+  const gaugeGradEnd = displayRadarScore >= 70 ? '#10b981' : (displayRadarScore >= 50 ? '#38bdf8' : (displayRadarScore >= 25 ? '#f59e0b' : '#ef4444'));
+  const gaugeLevelWord = displayRadarScore >= 70 ? 'Высокий' : (displayRadarScore >= 50 ? 'Средний' : (displayRadarScore >= 25 ? 'Слабый' : 'Бесклёвье'));
+  const arcLenTotal = 188.5;
+  const arcFillLen = Math.round((Math.max(5, Math.min(100, displayRadarScore)) / 100) * arcLenTotal * 10) / 10;
+
+  const selHrObj = hrsArr[effectiveHourIdx] || hrsArr[12] || {};
+  const selBreakdown = computeHourFactors(fish, activeDayForTackle, selHrObj, s.method, s.water, s.depth, s.normPress, effIceForTackle);
+  const flasksData = buildLiebigFlasks8Data(fish, activeDayForTackle, selHrObj, selBreakdown, s);
+  const astro = computeDayKpAndDaylight(activeDayForTackle);
+
+  const isNonTodayDay = (s.dayIdx ?? 2) !== 2;
+  const activeDayTitleLabel = activeDayForTackle.relTitle
+    ? `${activeDayForTackle.relTitle} (${activeDayForTackle.label || ''})`
+    : (activeDayForTackle.label || 'Выбранный день');
+
+  const buildDayResetBadgeHtml = () => {
+    if (!isNonTodayDay) return '';
+    return `
+      <span class="klev-selected-day-amber-badge" style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.65);color:#fbbf24;font-size:12px;font-weight:800;white-space:nowrap;">
+        <span>${escapeHtml(activeDayTitleLabel)}</span>
+        <button type="button" class="btn btn-sm" data-reset-today-day="1" title="Вернуться на Сегодня" style="min-height:22px;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:900;background:rgba(245,158,11,0.24);border:1px solid #fbbf24;color:#fff;cursor:pointer;">Сегодня</button>
+      </span>
+    `;
+  };
+
+  const buildPinResetBadgeHtml = () => {
+    if (_pinnedHourIdx === null) return '';
+    const pHrStr = `${String(_pinnedHourIdx).padStart(2, '0')}:00`;
+    return `
+      <button type="button" class="pill pill-warn" data-unpin-hour="1" title="Сбросить фиксацию часа и вернуть Средний пик" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid #fbbf24;background:rgba(251,191,36,0.18);color:#fbbf24;">
+        <span>Час ${pHrStr} • Зафиксирован ×</span>
       </button>
-    </div>
-  `;
+    `;
+  };
+
+  // Синхронизация тумблера Сезон открытой воды по умолчанию с реальным состоянием льда/открытой воды водоёма
+  const realIsOpenWater = effIceForTackle === 'open_water';
+  const showOpenWaterSeason = _desktopOpenWaterSeasonOverride !== null ? _desktopOpenWaterSeasonOverride : realIsOpenWater;
+
+  const scrubPtsJson = JSON.stringify(pts.map((p, h) => {
+    const hObj = hrsArr[h] || {};
+    return {
+      hr: h,
+      sc: p.sc,
+      xPct: Number(((p.x / svgW) * 100).toFixed(2)),
+      yPct: Number(((p.y / svgH) * 100).toFixed(2)),
+      tAir: Math.round(Number(hObj.tAir ?? activeDayForTackle.tDay ?? 3)),
+      press: Math.round(Number(hObj.press ?? activeDayForTackle.pressAvg ?? 754)),
+      wind: Math.round(Number(hObj.wind ?? activeDayForTackle.windMax ?? 3) * 10) / 10,
+      windDir: String(hObj.windDir || activeDayForTackle.windDir || 'З')
+    };
+  })).replace(/"/g, '&quot;');
+
+  const days = s.weatherDays || [];
+  const days10GridHtml = days.map((d, idx) => {
+    const dIce = _normalizeWarmDayIce(d, s.iceState);
+    const score = calcDayBest(fish, d, s.method, s.water, s.depth, s.normPress, dIce);
+    const isPriority = idx === 2 || idx === 3;
+    const isArchiveCard = Boolean(d.isArchive || idx === 0 || idx === 1);
+    const col = isArchiveCard ? '#94a3b8' : (score >= 60 ? 'var(--good)' : (score >= 38 ? 'var(--warn)' : 'var(--bad)'));
+    const isSelected = idx === s.dayIdx;
+    const selBorder = isSelected
+      ? 'border:2px solid var(--accent);background:linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(14, 165, 233, 0.08));box-shadow:0 0 0 1px rgba(56, 189, 248, 0.35), 0 8px 20px rgba(2, 132, 199, 0.18);'
+      : (isArchiveCard ? 'border:1.5px dashed rgba(148, 163, 184, 0.55);' : '');
+    const selBadge = isSelected ? '<span class="pill pill-ice" style="font-size:12px;padding:1px 6px;font-weight:900;border-color:var(--accent);color:var(--accent);">ВЫБРАНО</span>' : '';
+    const relTitleText = idx === 0 ? (d.relTitle || 'Позавчера') : (idx === 1 ? (d.relTitle || 'Вчера') : (idx === 2 ? 'Сегодня' : (idx === 3 ? 'Завтра' : (d.relTitle || d.label))));
+
+    if (isArchiveCard) {
+      return `
+        <div class="day-card archive-day zone-archive ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="1" style="${selBorder}">
+          <div class="day-status-stripe" style="background:${col};"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:800;font-size:12px;color:var(--muted);">
+            <span>${escapeHtml(relTitleText)}</span>
+            ${selBadge}
+          </div>
+          <div style="font-weight:700;font-size:12px;">${escapeHtml(d.label || '')}</div>
+          <div style="font-size:var(--fs-sm);font-weight:800;">${d.tDay > 0 ? '+' + d.tDay : d.tDay}° / ${d.tNight > 0 ? '+' + d.tNight : d.tNight}°C</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.3;">
+            Вода ${d.waterTemp}°C • ${d.pressAvg} мм
+          </div>
+          <div style="margin-top:auto;padding-top:4px;border-top:1px dashed var(--border);display:flex;justify-content:space-between;align-items:center;gap:4px;">
+            <span style="color:var(--accent);font-size:12px;font-weight:800;">Архив 4 ч</span>
+            <span style="font-size:12px;font-weight:900;color:var(--text);">${score}%</span>
+          </div>
+        </div>
+      `;
+    }
+
+    const topBadge = idx === 2
+      ? `<span class="pill pill-good" style="font-size:12px;padding:2px 8px;">Сегодня</span>`
+      : (idx === 3
+          ? `<span class="pill pill-ice" style="font-size:12px;padding:2px 8px;">Завтра</span>`
+          : (d.relTitle ? `<span style="font-size:12px;color:var(--accent);font-weight:700;">${escapeHtml(d.relTitle)}</span>` : ''));
+    const bestWindow = isPriority ? getBestBiteWindowText(fish, d, s.method, s.water, s.depth, s.normPress, dIce) : '';
+    return `
+      <div class="day-card ${idx <= 4 ? 'zone-exact' : 'zone-bio'} ${isPriority ? 'priority-day' : ''} ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="${idx === 2 ? '0' : '1'}" style="${selBorder}">
+        <div class="day-status-stripe" style="background:${col};"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+          <span style="font-weight:800;font-size:12px;">${escapeHtml(d.label || '')}</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;">${selBadge}${topBadge}</span>
+        </div>
+        <div style="font-size:var(--fs-md);font-weight:800;">${d.tDay > 0 ? '+' + d.tDay : d.tDay}° / ${d.tNight > 0 ? '+' + d.tNight : d.tNight}°C</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.38;">
+          Вода ${d.waterTemp}°C<br>
+          ${d.pressAvg} мм (${fmtDeltaPress(d.dP)})<br>
+          ${d.windDir} ${d.windMax} м/с
+        </div>
+        ${isPriority ? `
+          <div style="padding:4px 7px;border-radius:6px;background:var(--panel);border:1px solid var(--border);font-size:12px;line-height:1.35;">
+            <div style="color:var(--accent);font-weight:800;">Пик: ${bestWindow}</div>
+          </div>
+        ` : ''}
+        <div style="margin-top:auto;padding-top:6px;border-top:1px solid var(--border);">
+          ${renderFiveFish(score, 14, curTheme, true, fish.legal === 'redbook' ? `Прилов ${score}% (Отпусти)` : null)}
+        </div>
+      </div>
+    `;
+  }).join('');
+
   const stickyRoot = (typeof document !== 'undefined') ? document.getElementById('fcStickySpeciesBar') : null;
   if (stickyRoot) {
-    const prevSpeciesLeft = stickyRoot.querySelector('.bento-top-species-strip')?.scrollLeft || 0;
-    stickyRoot.innerHTML = stickySpeciesHtml;
-    if (prevSpeciesLeft > 0) {
-      const nextStrip = stickyRoot.querySelector('.bento-top-species-strip');
-      if (nextStrip) nextStrip.scrollLeft = prevSpeciesLeft;
-    }
+    stickyRoot.innerHTML = '';
+    stickyRoot.style.display = 'none';
   }
-  modeBannerHtml += `
-    <div class="bento-dashboard-wrap">
-      ${stickyRoot ? '' : stickySpeciesHtml}
-      <!-- КАРТОЧКА 1 (По Фото 1 + Свайп рыбы v2.5.0): Ихтиологический Прогноз Клёва -->
-      <div class="bento-card bento-hero-card" id="bentoSwipeHeroCard">
-        <div class="bento-card-head">
-          <div>
-            <div class="bento-card-title">
-              <span>Ихтиологический Прогноз Клёва</span>
-            </div>
-            <div class="bento-card-sub">
-              ${s.locLabel} (${nearWaterTitle}) • ${activeDayForTackle.relTitle || activeDayForTackle.label || 'Сегодня'}
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:4px;">
-            <button type="button" class="btn btn-sm" id="bentoPrevFishBtn" title="Предыдущая рыба" style="min-height:30px;padding:2px 9px;font-size:15px;font-weight:900;border-radius:999px;">‹</button>
-            <button type="button" class="btn btn-sm" id="bentoNextFishBtn" title="Следующая рыба" style="min-height:30px;padding:2px 9px;font-size:15px;font-weight:900;border-radius:999px;">›</button>
-          </div>
-        </div>
-        <div class="bento-hero-grid">
-          <!-- Левая колонка: Иллюстрация рыбы (клик — полноэкранный зум и паспорт вида) + АКТИВНЫЙ КЛЁВ + ТОП-3 активные рыбы -->
-          <div class="bento-hero-left">
-            <div class="bento-active-status-row">
-              <div class="bento-splash-fish-box" data-open-fish-zoom="${fish.id}" style="cursor:zoom-in;position:relative;" title="Нажмите для просмотра карточки рыбы или увеличения">
-                ${renderFishVisual(fish)}
-                <span data-open-fish-lightbox="${fish.id}" title="Увеличить изображение на весь экран" style="position:absolute;bottom:2px;right:2px;width:20px;height:20px;border-radius:6px;background:rgba(7,17,31,0.78);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:12px;opacity:0.92;cursor:zoom-in;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-              </div>
-              <div data-open-fish-zoom="${fish.id}" style="cursor:pointer;" title="Открыть карточку вида (Справка ихтиолога)">
-                <div class="bento-status-verdict" style="color:${heroTone};">${heroStatusShort}</div>
-                <div style="font-size:12px;font-weight:800;color:var(--muted);margin-top:2px;">
-                  <span style="text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:2px;">${fish.name}</span> • ${activeHeroWin}
-                </div>
-              </div>
-            </div>
-            <div class="bento-top3-label">ТОП-3 активные рыбы</div>
-            <div class="bento-top3-row">
-              ${top3Bento.map((item, rankIdx) => `
-                <button type="button" class="bento-top3-item ${item.fish.id === fish.id ? 'active' : ''}" data-novice-pick-fish="${item.fish.id}" title="Выбрать рыбу «${item.fish.name}» (${rankIdx + 1}-е место сегодня)">
-                  <span style="width:54px;height:26px;display:inline-flex;align-items:center;justify-content:center;">${renderFishVisual(item.fish)}</span>
-                  <span class="bento-top3-name">#${rankIdx + 1} ${item.fish.name}</span>
-                  <span class="bento-top3-pct">${item.scDay}%</span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-          <!-- Правая колонка: Полукруглая шкала-спидометр с динамическим цветом от % и мягкой ненавязчивой дугой (П. 8) -->
-          <div class="bento-gauge-col">
-            <div class="bento-gauge-svg-box">
-              <svg viewBox="0 0 156 92" width="156" height="92" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                  <linearGradient id="bentoGaugeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="${gaugeGradStart}"/>
-                    <stop offset="100%" stop-color="${gaugeGradEnd}"/>
-                  </linearGradient>
-                </defs>
-                <path d="M 16 80 A 62 62 0 0 1 140 80" stroke="var(--gauge-track, rgba(148,163,184,0.18))" stroke-width="6.5" stroke-opacity="0.22" stroke-linecap="round" fill="none"/>
-                <path d="M 16 80 A 62 62 0 0 1 140 80" stroke="url(#bentoGaugeGrad)" stroke-width="6.5" stroke-opacity="0.42" stroke-linecap="round" fill="none" stroke-dasharray="${arcFillLen} 200"/>
-              </svg>
-              <div class="bento-gauge-center-text">
-                <span class="bento-gauge-sub">Пик дня:</span>
-                <span class="bento-gauge-lvl" style="color:${heroTone};">${gaugeLevelWord}</span>
-                <span class="bento-gauge-pct" style="color:${heroTone};">${activeHeroScore}%</span>
-              </div>
-            </div>
-            <div style="font-size:12px;font-weight:800;color:var(--accent);text-align:center;margin-top:-2px;margin-bottom:3px;">
-              Сейчас <b>${hrScores[s.selectedHour ?? new Date().getHours()] ?? activeHeroScore}%</b> (${String(s.selectedHour ?? new Date().getHours()).padStart(2, '0')}:00) • Пик <b>${activeHeroScore}%</b> в ${String(activeHeroWin || '07:00').slice(0, 5)}
-            </div>
-            <div class="bento-tackle-summary">
-              <span style="color:var(--muted);font-size:12px;">Выбор снасти:</span><br>
-              <b style="font-size:13.5px;color:var(--text);">${shortMethodName}</b>
-            </div>
-            <div class="bento-tackle-rec">
-              Рекомендуется: <b>${rigTop.weight}</b>, ${renderBaitWithColorDots(shortBaitClean)}
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- КАРТОЧКА 2 (По Фото 1): Интерактивный почасовой график клёва 00:00–24:00 (зажмите и ведите влево/вправо для просмотра по часам, тап — переход к суточному прогнозу) -->
-      ${(() => {
-        const scrubPtsJson = JSON.stringify(pts.map((p, h) => {
-          const hObj = hrsArr[h] || {};
-          return {
-            hr: h,
-            sc: p.sc,
-            xPct: Number(((p.x / svgW) * 100).toFixed(2)),
-            yPct: Number(((p.y / svgH) * 100).toFixed(2)),
-            tAir: Math.round(Number(hObj.tAir ?? activeDayForTackle.tDay ?? 3)),
-            press: Math.round(Number(hObj.press ?? activeDayForTackle.pressAvg ?? 754)),
-            wind: Math.round(Number(hObj.wind ?? activeDayForTackle.windMax ?? 3) * 10) / 10,
-            windDir: String(hObj.windDir || activeDayForTackle.windDir || 'З')
-          };
-        })).replace(/"/g, '&quot;');
-        return `<div class="bento-card bento-chart-card" id="bentoWaveChartCard" data-hourly-points="${scrubPtsJson}" style="cursor:pointer;" title="Зажмите и ведите влево/вправо для просмотра по часам, короткое нажатие — переход к суточному прогнозу">`;
-      })()}
-        <div class="bento-card-head" style="margin-bottom:4px;">
-          <div class="bento-card-title">
-            <span>Почасовой график клёва</span>
-          </div>
-          <span id="bentoChartTimeRangeLabel" style="font-size:12px;font-weight:800;color:var(--muted);">00:00–24:00</span>
-        </div>
-        <div style="width:100%;overflow:hidden;">
-          <div class="bento-chart-stage" id="bentoWaveChartStage" style="position:relative;width:100%;height:122px;">
-            <svg viewBox="0 0 ${svgW} ${svgH}" width="100%" height="100%" preserveAspectRatio="none" style="display:block;width:100%;height:100%;">
-              <defs>
-                <linearGradient id="bentoWaveFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="var(--wave-fill-top, rgba(56,189,248,0.42))"/>
-                  <stop offset="100%" stop-color="var(--wave-fill-bot, rgba(56,189,248,0.03))"/>
-                </linearGradient>
-              </defs>
-              <line x1="${padL}" y1="${padT + plotH * 0.25}" x2="${svgW - padR}" y2="${padT + plotH * 0.25}" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0.45"/>
-              <line x1="${padL}" y1="${padT + plotH * 0.65}" x2="${svgW - padR}" y2="${padT + plotH * 0.65}" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0.55"/>
-              ${hourlyBarsSvg}
-              <path class="klev-wave-area-anim" d="${waveAreaD}" fill="url(#bentoWaveFill)"/>
-              <path class="klev-wave-stroke-anim" d="${wavePathD}" fill="none" stroke="var(--wave-stroke, #38bdf8)" stroke-width="2.8" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
-              <line x1="${mPt.x}" y1="${mPt.y}" x2="${mPt.x}" y2="${svgH - 6}" stroke="#10b981" stroke-dasharray="3 3" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity="0.75"/>
-              <line x1="${ePt.x}" y1="${ePt.y}" x2="${ePt.x}" y2="${svgH - 6}" stroke="#38bdf8" stroke-dasharray="3 3" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity="0.75"/>
-            </svg>
-            <!-- Нерастягиваемые HTML-маркеры и бейджи пиков клёва (100% чёткий шрифт на любом мониторе и смартфоне) -->
-            <div class="bento-chart-dot bento-chart-default-marker" style="left:${((mPt.x / svgW) * 100).toFixed(1)}%;top:${((mPt.y / svgH) * 100).toFixed(1)}%;background:#10b981;"></div>
-            <div class="bento-chart-badge bento-chart-default-marker" style="left:${Math.max(12, Math.min(88, (mPt.x / svgW) * 100)).toFixed(1)}%;top:${Math.max(18, ((mPt.y / svgH) * 100) - 6).toFixed(1)}%;border-color:rgba(16,185,129,0.55);">
-              ${String(mPt.hr).padStart(2, '0')}:00 (${mPt.sc}%)
-            </div>
-            <div class="bento-chart-dot bento-chart-default-marker" style="left:${((ePt.x / svgW) * 100).toFixed(1)}%;top:${((ePt.y / svgH) * 100).toFixed(1)}%;background:#38bdf8;"></div>
-            <div class="bento-chart-badge bento-chart-default-marker" style="left:${Math.max(12, Math.min(88, (ePt.x / svgW) * 100)).toFixed(1)}%;top:${Math.max(18, ((ePt.y / svgH) * 100) - 6).toFixed(1)}%;border-color:var(--accent);">
-              ${String(ePt.hr).padStart(2, '0')}:00 (${ePt.sc}%)
-            </div>
-            <!-- Интерактивный ползунок-скраббер при зажатии и движении пальцем / мышью -->
-            <div class="bento-scrub-cursor-line" id="bentoScrubCursorLine" style="left:50%;"></div>
-            <div class="bento-scrub-cursor-dot" id="bentoScrubCursorDot" style="left:50%;top:50%;"></div>
-            <div class="bento-scrub-hud-badge" id="bentoScrubHudBadge" style="left:50%;"></div>
-          </div>
-          <!-- Информативная 3-часовая шкала клёва (8 опорных точек за сутки) -->
-          <div class="bento-chart-ticks-grid">
-            ${[0, 3, 6, 9, 12, 15, 18, 21].map(hIdx => {
-              const pObj = pts[hIdx] || pts[0];
-              const scVal = pObj ? pObj.sc : 50;
-              const colTone = scVal >= 65 ? 'var(--good)' : (scVal >= 42 ? 'var(--accent)' : 'var(--muted)');
-              return `
-                <div class="bento-chart-tick-cell" data-tick-hour="${hIdx}">
-                  <span class="bento-chart-tick-hr">${String(hIdx).padStart(2, '0')}:00</span>
-                  <span class="bento-chart-tick-val" style="color:${colTone};">${scVal}%</span>
-                </div>
-              `;
-            }).join('')}
-          </div>
-          <div id="bentoChartPeaksRow" style="display:flex;justify-content:space-between;align-items:center;padding:4px 4px 0;font-size:12px;font-weight:800;color:var(--muted);flex-wrap:wrap;gap:6px;">
-            <span style="color:var(--good);">Утренний пик: ${String(morningPeakHr).padStart(2, '0')}:00 (${mPt.sc}%)</span>
-            <span style="color:var(--accent);">Вечерний пик: ${String(eveningPeakHr).padStart(2, '0')}:00 (${ePt.sc}%)</span>
-          </div>
-          <div id="bentoChartScrubLiveRow" style="display:none;justify-content:space-between;align-items:center;padding:5px 8px;margin-top:4px;border-radius:7px;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.55);font-size:12px;font-weight:900;color:var(--text);flex-wrap:wrap;gap:6px;"></div>
-          ${(() => {
-            const astro = computeDayKpAndDaylight(activeDayForTackle);
-            return `
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);font-size:12px;font-weight:800;">
-                <span style="color:var(--muted);">Восход <b>${fmtHM(astro.sr)}</b> • Закат <b>${fmtHM(astro.ss)}</b> (День: ${astro.daylightStr})</span>
-                <span style="color:${astro.kpTone};">Геомагнитный Kp-${astro.kpVal} (${astro.kpLabel})</span>
-              </div>
-            `;
-          })()}
-        </div>
-      </div>
-      <!-- КАРТОЧКА 3 (По Фото 1): Двойной нижний ряд «Карта & Радар» + «Погода & Лёд» -->
-      <div class="bento-bottom-duo">
-        <!-- Левая карточка: Карта & Радар -->
-        <div class="bento-card bento-radar-card" id="bentoMapRadarCard" title="Нажмите для перехода к Карте и Радару Круга">
-          <div class="bento-card-title" style="margin-bottom:8px;font-size:14.5px;">
-            <span>Карта & Радар</span>
-          </div>
-          <div class="bento-radar-visual">
-            <svg viewBox="0 0 240 136" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" fill="none">
-              <path d="M-10,28 Q60,6 130,38 T250,22 L250,145 L-10,145 Z" fill="rgba(59,130,246,0.18)"/>
-              <path d="M-10,76 Q75,48 145,82 T250,62 L250,145 L-10,145 Z" fill="rgba(14,165,233,0.24)"/>
-              <polygon points="120,18 158,40 158,84 120,106 82,84 82,40" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 3" fill="var(--accent-soft-bg)"/>
-              <circle cx="120" cy="62" r="24" stroke="var(--good)" stroke-width="1.2" stroke-dasharray="3 2" fill="rgba(16,185,129,0.14)"/>
-              <line x1="120" y1="62" x2="152" y2="36" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
-              <circle cx="120" cy="62" r="6.5" fill="var(--accent)" stroke="#ffffff" stroke-width="2.2"/>
-            </svg>
-            <div class="bento-radar-badge-zone">
-              <b>⬡ ±5 км</b> • Гексагон
-            </div>
-            <div class="bento-radar-badge-crew" id="bentoOpenCrewBadge">
-              Круг / Экипаж${activeCircleCount > 0 ? ` (${activeCircleCount})` : ''}
-            </div>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:6px;margin-top:6px;border-top:1px solid var(--border);font-size:12px;font-weight:800;color:var(--muted);">
-            <span style="color:var(--text);">Слипы • Коряги • SOS</span>
-            <span style="color:var(--accent);">На карту →</span>
-          </div>
-        </div>
-        <!-- Правая карточка: Автоматически меняет название по сезону (летом — Погода & Вода, в межсезонье — Погода & Шуга, зимой — Погода & Лёд) -->
-        <div class="bento-card bento-weather-card" id="bentoWeatherIceCard" title="Нажмите для перехода в подробный раздел Погода и состояние водоёма">
-          <div class="bento-card-title" style="margin-bottom:8px;font-size:14.5px;">
-            <span>${effIceForTackle === 'ice_safe' || effIceForTackle === 'ice_danger' ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#38bdf8"/></svg>' : (effIceForTackle === 'ice_slush' ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#38bdf8"/></svg>' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>')}</span>
-            <span>${effIceForTackle === 'ice_safe' || effIceForTackle === 'ice_danger' ? 'Погода & Лёд' : (effIceForTackle === 'ice_slush' ? 'Погода & Шуга' : 'Погода & Вода')}</span>
-          </div>
-          <div class="bento-weather-rows">
-            <div class="bento-temp-split">
-              <div>
-                <div class="bento-temp-air">${tAirStr}</div>
-                <div style="font-size:12px;color:var(--muted);font-weight:700;">Воздух (${activeDayForTackle.windDir || 'З'} ${activeDayForTackle.windMax || 3} м/с)</div>
-              </div>
-              <div class="bento-temp-water-box">
-                <div style="font-size:13.5px;font-weight:900;color:var(--accent);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 3c0 0-6 7.1-6 11.5a6 6 0 0 0 12 0C18 10.1 12 3 12 3z" fill="rgba(56,189,248,0.32)" stroke="#38bdf8" stroke-width="1.8"/><path d="M9.5 15.5c.5 1.2 1.7 2 3 2" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg> ${tWatStr}</div>
-                <div style="font-size:12px;color:var(--muted);font-weight:700;">Вода</div>
-              </div>
-            </div>
-            <div class="bento-weather-item-row">
-              <span style="font-size:17px;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><polygon points="16,8 13.5,13.5 8,16 10.5,10.5" fill="#38bdf8" stroke="currentColor" stroke-width="1.3"/></svg></span>
-              <div>
-                <div style="font-weight:900;color:var(--text);">${activeDayForTackle.pressAvg || 750} мм рт. ст.</div>
-                <div style="font-size:12px;color:var(--muted);">Давление (${fmtDeltaPress(activeDayForTackle.dP)})</div>
-              </div>
-            </div>
-            <div class="bento-weather-item-row bento-ice-hazard">
-              <span style="font-size:17px;">${effIceForTackle === 'open_water' ? '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" stroke="#7dd3fc" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#38bdf8"/></svg>'}</span>
-              <div>
-                <div style="font-weight:900;color:var(--text);">${iceMainTitle}</div>
-                <div style="font-size:12px;color:var(--muted);">${iceSubTitle}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- Блок п. 9: «На что ловим» — основная снасть (полуавтоматически по рыбе и сезону) ниже основных данных в окне Прогноз -->
-      <div class="bento-card bento-tackle-controls-card" id="fcTackleControlsCard" style="padding:12px 14px;border:1px solid var(--border);">
-        <div class="bento-card-head" style="margin-bottom:8px;">
-          <div class="bento-card-title" style="font-size:14.5px;">
-            <span>На что ловим: <b style="color:var(--accent);">${shortMethodName}</b></span>
-          </div>
-          <span class="pill pill-good" style="font-size:12px;font-weight:800;">${rigTop.weight} • ${s.depth.toFixed(1)} м</span>
-        </div>
-        <div class="controls-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:9px;">
-          <div>
-            <label for="fcTopMethodSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:800;margin-bottom:3px;">ОСНОВНАЯ СНАСТЬ:</label>
-            <select id="fcTopMethodSelect" style="width:100%;min-height:44px;">
-              ${compatibleMethodsTop.map(m => `<option value="${m.val}" ${m.val === s.method ? 'selected' : ''}>${String(m.text || '').replace(/<[^>]+>/g, '').trim()}</option>`).join('')}
-            </select>
-          </div>
-          <div>
-            <label for="fcTopBaitSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:800;margin-bottom:3px;">ПРИМАНКА / НАСАДКА:</label>
-            <select id="fcTopBaitSelect" style="width:100%;min-height:44px;">
-              ${seasonalBaitsTop.map(b => `<option value="${b}" ${b === activeBaitTop ? 'selected' : ''}>${b}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
-          <button type="button" class="btn" id="fcOpenRigGuideBtn" data-action-id="btnOpenKnotsGuide" style="min-height:44px;font-weight:800;font-size:12px;padding:8px 6px;white-space:normal;line-height:1.15;border-radius:14px;">
-            Монтажи и узлы
-          </button>
-          <button type="button" class="btn" id="fcOpenChecklistBtn" data-action-id="btnOpenSmartGearDrawer" style="min-height:44px;font-weight:800;font-size:12px;padding:8px 6px;white-space:normal;line-height:1.15;border-radius:14px;">
-            Чек-лист
-          </button>
-          <button type="button" class="btn btn-accent" id="fcShareForecastTgBtn" data-action-id="btnShareTackleCard" style="min-height:44px;font-weight:800;font-size:12px;padding:8px 6px;white-space:normal;line-height:1.15;border-radius:14px;">
-            Поделиться
-          </button>
-        </div>
-      </div>
-      <div class="bento-tactical-advice-wrap">${buildSpecializedTacticalHtml(fish, s, activeDayForTackle, effWaterTempForTackle, effIceForTackle)}</div>
-    </div>
-  `;
-  if (appMode === "pro") {
+
+  let proCalibBannerHtml = '';
+  if (appMode === 'pro') {
     const pw = s.proFactorWeights || { temp: 1.0, press: 1.0, archive_shock: 1.0, circle_field: 1.0 };
-    const activeDayObj = s.weatherDays[s.dayIdx] || todayObj || s.weatherDays[0];
-    const calScoreNow = activeDayObj ? calcDayBest(fish, activeDayObj, s.method, s.water, s.depth, s.normPress, s.iceState) : 52;
-    modeBannerHtml += `
-      <div class="card" style="margin-bottom:12px;padding:10px 12px;background:var(--card);border:1px dashed var(--accent);">
-        ${(() => {
-          const val30 = computeModel30DayValidation(s.catches || []);
-          return `
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-              <div>
-                <span style="font-size:var(--fs-xs);font-weight:800;color:var(--accent);">ПАНЕЛЬ ПРОФИ: РУЧНАЯ КАЛИБРОВКА ВЕСОВ 8-ФАКТОРНОЙ МОДЕЛИ</span>
-                <div style="font-size:12px;color:var(--good);font-weight:700;margin-top:2px;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.5" stroke="#38bdf8" stroke-width="1.6"/><circle cx="12" cy="12" r="1.8" fill="#10b981"/></svg> ${val30.label}</div>
-                <div id="proCalibLiveSummary" style="font-size:12px;color:var(--accent);font-weight:800;margin-top:3px;">
-                  Активность «${escapeHtml(fish.name)}» с текущей калибровкой весов: <b>${calScoreNow}%</b>
-                </div>
-              </div>
-              <div style="display:flex;gap:6px;">
-                <button type="button" class="btn btn-sm" id="proOpenChecklistBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">Чек-лист выезда</button>
-                <button type="button" class="btn btn-sm" id="proResetWeightsBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">Сбросить (1.0x)</button>
-              </div>
+    const val30 = computeModel30DayValidation(s.catches || []);
+    proCalibBannerHtml = `
+      <div class="card span-12" style="margin-bottom:12px;padding:10px 12px;background:var(--card);border:1px dashed var(--accent);">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+          <div>
+            <span style="font-size:12px;font-weight:800;color:var(--accent);">ПАНЕЛЬ ПРОФИ: РУЧНАЯ КАЛИБРОВКА ВЕСОВ 8-ФАКТОРНОЙ МОДЕЛИ</span>
+            <div style="font-size:12px;color:var(--good);font-weight:700;margin-top:2px;">${val30.label}</div>
+            <div id="proCalibLiveSummary" style="font-size:12px;color:var(--accent);font-weight:800;margin-top:3px;">
+              Активность «${escapeHtml(fish.name)}» с текущей калибровкой весов: <b>${activeHeroScore}%</b>
             </div>
-          `;
-        })()}
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;font-size:var(--fs-xs);">
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-sm" id="proOpenChecklistBtn" style="min-height:28px;padding:2px 8px;font-size:12px;">Чек-лист выезда</button>
+            <button type="button" class="btn btn-sm" id="proResetWeightsBtn" style="min-height:28px;padding:2px 8px;font-size:12px;">Сбросить (1.0x)</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;font-size:12px;">
           <div>
             <label style="display:flex;justify-content:space-between;font-weight:700;">
               <span>Термика воды:</span><b id="proWTempVal" style="color:var(--accent);">${Number(pw.temp ?? 1).toFixed(1)}x</b>
@@ -2331,11 +2196,325 @@ export function renderExpress(container) {
       </div>
     `;
   }
+
+  const span1 = _getDesktopCardSpanClass('fish_strip', 'span-12');
+  const span2 = _getDesktopCardSpanClass('radar_sonar', 'span-5');
+  const span3 = _getDesktopCardSpanClass('hourly_chart', 'span-7');
+  const span4 = _getDesktopCardSpanClass('factors_flasks', 'span-6');
+  const span5 = _getDesktopCardSpanClass('tackle_baits', 'span-6');
+  const span6 = _getDesktopCardSpanClass('days_10', 'span-12');
+
   container.innerHTML = `
-    <div>
-      ${modeBannerHtml}
+    <div class="bento-dashboard-wrap klev-desktop-bento-grid klev-desktop-bento-grid-12" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:stretch;">
+      ${proCalibBannerHtml}
+
+      <!-- БЛОК 1 (span-12, data-bento-card-id="fish_strip"): Рыбы водоёма -->
+      <div class="bento-card ${span1}" data-bento-card-id="fish_strip" style="--stagger-idx: 0;grid-column:span ${span1.replace('span-', '')};padding:14px 16px;">
+        <div class="bento-card-head" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:10px;">
+          <span class="drag-handle" title="Перетащить блок">[::]</span>
+          <div class="bento-card-title" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            <span>Рыбы водоёма</span>
+          </div>
+          <div class="card-actions-right" style="display:inline-flex;align-items:center;gap:8px;">
+            <button type="button" class="btn btn-sm" id="desktopOpenAll115FishBtn" style="min-height:32px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;color:var(--accent);border-color:var(--accent);white-space:nowrap;">Все 115 рыб РФ</button>
+            <button type="button" class="bento-width-cycle-btn card-span-btn" data-cycle-card-width="1" title="Изменить ширину блока">${_WIDTH_CYCLE_SVG}</button>
+          </div>
+        </div>
+        <div class="chip-scroll-row bento-top-species-strip" id="mainFishStrip" role="listbox" aria-label="Рыбы водоёма" style="display:flex;align-items:center;gap:10px;overflow-x:auto;padding:4px 2px;">
+          ${stripSpeciesList.map(item => {
+            const isSel = item.fish.id === fish.id;
+            const ringDeg = Math.round((Math.max(4, Math.min(100, item.scDay)) / 100) * 360);
+            const ringCol = item.scDay >= 65 ? '#10b981' : (item.scDay >= 42 ? '#38bdf8' : '#f59e0b');
+            return `
+              <button type="button" class="w-chip fish-chip ${isSel ? 'active' : ''}" data-novice-pick-fish="${item.fish.id}" style="padding:6px 12px;min-height:44px;display:inline-flex;align-items:center;gap:8px;flex-shrink:0;white-space:nowrap;border-radius:999px;">
+                <span style="width:36px;height:20px;display:inline-flex;align-items:center;justify-content:center;">${renderFishVisual(item.fish)}</span>
+                <span style="font-size:13px;font-weight:800;">${escapeHtml(item.fish.name)}</span>
+                <span class="fish-mini-pct-ring" style="width:28px;height:28px;border-radius:50%;background:conic-gradient(${ringCol} ${ringDeg}deg, rgba(148,163,184,0.2) 0deg);display:inline-flex;align-items:center;justify-content:center;padding:2px;">
+                  <span style="width:100%;height:100%;border-radius:50%;background:var(--card, #0f172a);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:${ringCol};">${item.scDay}%</span>
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <!-- БЛОК 2 (span-5, data-bento-card-id="radar_sonar"): Радар клёва -->
+      <div class="bento-card bento-hero-card ${span2}" id="bentoSwipeHeroCard" data-bento-card-id="radar_sonar" style="--stagger-idx: 1;grid-column:span ${span2.replace('span-', '')};padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+        <div class="bento-card-head" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;">
+          <span class="drag-handle" title="Перетащить блок">[::]</span>
+          <div class="bento-card-title" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            <span>Радар клёва</span>
+          </div>
+          <div class="card-actions-right" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            ${buildDayResetBadgeHtml()}
+            ${buildPinResetBadgeHtml()}
+            <button type="button" class="btn btn-sm" id="bentoPrevFishBtn" title="Предыдущая рыба" style="min-height:28px;padding:2px 8px;font-size:14px;font-weight:900;border-radius:999px;">‹</button>
+            <button type="button" class="btn btn-sm" id="bentoNextFishBtn" title="Следующая рыба" style="min-height:28px;padding:2px 8px;font-size:14px;font-weight:900;border-radius:999px;">›</button>
+            <button type="button" class="bento-width-cycle-btn card-span-btn" data-cycle-card-width="1" title="Изменить ширину блока">${_WIDTH_CYCLE_SVG}</button>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-around;gap:12px;flex-wrap:wrap;">
+          <!-- Круговой стеклянный сонар с центральной линзой процента -->
+          <div class="bento-hero-sonar-stage" id="bentoHeroSonarStage" style="position:relative;width:220px;height:220px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <canvas id="bentoHeroSonarCanvas" width="472" height="472" style="width:220px;height:220px;display:block;border-radius:50%;"></canvas>
+            <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none;">
+              <span id="bentoHeroSonarPctVal" style="font-size:32px;font-weight:900;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums;"><span id="bentoHeroSonarPctText">${displayRadarScore}%</span></span>
+              <span id="bentoHeroSonarModeSub" style="font-size:12px;font-weight:800;letter-spacing:0.2px;color:${displayRadarSubColor};line-height:1.1;white-space:nowrap;">${displayRadarSubText}</span>
+            </div>
+          </div>
+
+          <!-- Иллюстрация выбранной рыбы и дублирующий полукруглый спидометр для совместимости -->
+          <div class="bento-gauge-col" style="display:flex;flex-direction:column;align-items:center;gap:8px;min-width:150px;flex:1;">
+            <div class="bento-splash-fish-box" data-open-fish-zoom="${fish.id}" style="cursor:zoom-in;position:relative;width:136px;height:68px;display:flex;align-items:center;justify-content:center;" title="Открыть паспорт вида «${escapeHtml(fish.name)}»">
+              ${renderFishVisual(fish)}
+              <span data-open-fish-lightbox="${fish.id}" title="Увеличить изображение" style="position:absolute;bottom:2px;right:2px;width:20px;height:20px;border-radius:6px;background:rgba(7,17,31,0.78);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:12px;cursor:zoom-in;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+            </div>
+            <div class="bento-gauge-svg-box" style="position:relative;width:140px;height:82px;">
+              <svg viewBox="0 0 156 92" width="140" height="82" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="bentoGaugeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="${gaugeGradStart}"/>
+                    <stop offset="100%" stop-color="${gaugeGradEnd}"/>
+                  </linearGradient>
+                </defs>
+                <path d="M 16 80 A 62 62 0 0 1 140 80" stroke="var(--gauge-track, rgba(148,163,184,0.18))" stroke-width="6.5" stroke-opacity="0.22" stroke-linecap="round" fill="none"/>
+                <path d="M 16 80 A 62 62 0 0 1 140 80" stroke="url(#bentoGaugeGrad)" stroke-width="6.5" stroke-opacity="0.42" stroke-linecap="round" fill="none" stroke-dasharray="${arcFillLen} 200"/>
+              </svg>
+              <div class="bento-gauge-center-text">
+                <span class="bento-gauge-sub">${_pinnedHourIdx !== null ? `Час ${String(_pinnedHourIdx).padStart(2, '0')}:00:` : 'Пик дня:'}</span>
+                <span class="bento-gauge-lvl" style="color:${heroTone};">${gaugeLevelWord}</span>
+                <span class="bento-gauge-pct" style="color:${heroTone};">${displayRadarScore}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2 стеклянные капсулы утреннего и вечернего пиковых окон -->
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;">
+          <div class="glass-panel" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;">
+            <svg class="k-svg" style="width:20px;height:20px;color:var(--good);flex-shrink:0;" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <div style="display:flex;flex-direction:column;line-height:1.25;min-width:0;">
+              <span style="font-size:12px;font-weight:700;color:var(--text);">Утренний пик (${mPt.sc}%)</span>
+              <span style="font-size:12px;font-weight:800;color:var(--good);font-variant-numeric:tabular-nums;">${mWinStart}–${mWinEnd}</span>
+            </div>
+          </div>
+          <div class="glass-panel" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;">
+            <svg class="k-svg" style="width:20px;height:20px;color:var(--accent);flex-shrink:0;" viewBox="0 0 24 24" fill="none"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" stroke="currentColor" stroke-width="1.8"/></svg>
+            <div style="display:flex;flex-direction:column;line-height:1.25;min-width:0;">
+              <span style="font-size:12px;font-weight:700;color:var(--text);">Вечерний пик (${ePt.sc}%)</span>
+              <span style="font-size:12px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;">${eWinStart}–${eWinEnd}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ряд ТОП-3 активные рыбы водоёма (#1 Название рыбы в 2 строки без троеточия) -->
+        <div>
+          <div class="bento-top3-label" style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px;">ТОП-3 активные рыбы водоёма</div>
+          <div class="bento-top3-row" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;">
+            ${top3Bento.map((item, rankIdx) => `
+              <button type="button" class="bento-top3-item ${item.fish.id === fish.id ? 'active' : ''}" data-novice-pick-fish="${item.fish.id}" title="Выбрать рыбу «${item.fish.name}» (${rankIdx + 1}-е место сегодня)" style="display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;padding:8px 6px;">
+                <span style="width:54px;height:26px;display:inline-flex;align-items:center;justify-content:center;">${renderFishVisual(item.fish)}</span>
+                <span class="bento-top3-name" style="font-size:12px;font-weight:800;line-height:1.22;text-align:center;white-space:normal;overflow:visible;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">#${rankIdx + 1} ${item.fish.name}</span>
+                <span class="bento-top3-pct" style="font-size:12px;font-weight:900;">${item.scDay}%</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <!-- БЛОК 3 (span-7, data-bento-card-id="hourly_chart"): Почасовой клёв -->
+      <div class="bento-card bento-chart-card ${span3}" id="bentoWaveChartCard" data-bento-card-id="hourly_chart" data-hourly-points="${scrubPtsJson}" style="--stagger-idx: 2;grid-column:span ${span3.replace('span-', '')};padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;cursor:pointer;" title="Наведите курсор для просмотра по часам, кликните по столбику часа для фиксации (повторный клик — сброс)">
+        <div class="bento-card-head" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;">
+          <span class="drag-handle" title="Перетащить блок">[::]</span>
+          <div class="bento-card-title" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            <span>Почасовой клёв</span>
+          </div>
+          <div class="card-actions-right" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            ${buildDayResetBadgeHtml()}
+            ${buildPinResetBadgeHtml()}
+            <span id="bentoChartTimeRangeLabel" style="font-size:12px;font-weight:800;color:var(--muted);">00:00–24:00</span>
+            <button type="button" class="bento-width-cycle-btn card-span-btn" data-cycle-card-width="1" title="Изменить ширину блока">${_WIDTH_CYCLE_SVG}</button>
+          </div>
+        </div>
+
+        <div style="width:100%;overflow:hidden;">
+          <div class="bento-chart-stage" id="bentoWaveChartStage" style="position:relative;width:100%;height:152px;">
+            <canvas id="bentoHourlyWaveCanvas" width="720" height="236" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:auto;"></canvas>
+            <svg viewBox="0 0 ${svgW} ${svgH}" width="100%" height="100%" preserveAspectRatio="none" style="position:relative;z-index:1;display:block;width:100%;height:100%;pointer-events:none;">
+              <defs>
+                <linearGradient id="bentoWaveFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--wave-fill-top, rgba(56,189,248,0.42))"/>
+                  <stop offset="100%" stop-color="var(--wave-fill-bot, rgba(56,189,248,0.03))"/>
+                </linearGradient>
+              </defs>
+              <line x1="${padL}" y1="${padT + plotH * 0.25}" x2="${svgW - padR}" y2="${padT + plotH * 0.25}" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0.45"/>
+              <line x1="${padL}" y1="${padT + plotH * 0.65}" x2="${svgW - padR}" y2="${padT + plotH * 0.65}" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0.55"/>
+              ${hourlyBarsSvg}
+              <path class="klev-wave-area-anim" d="${waveAreaD}" fill="url(#bentoWaveFill)"/>
+              <path class="klev-wave-stroke-anim" d="${wavePathD}" fill="none" stroke="var(--wave-stroke, #38bdf8)" stroke-width="2.8" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+              <line x1="${mPt.x}" y1="${mPt.y}" x2="${mPt.x}" y2="${svgH - 6}" stroke="#10b981" stroke-dasharray="3 3" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity="0.75"/>
+              <line x1="${ePt.x}" y1="${ePt.y}" x2="${ePt.x}" y2="${svgH - 6}" stroke="#38bdf8" stroke-dasharray="3 3" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity="0.75"/>
+            </svg>
+            <div class="bento-chart-dot bento-chart-default-marker" style="left:${((mPt.x / svgW) * 100).toFixed(1)}%;top:${((mPt.y / svgH) * 100).toFixed(1)}%;background:#10b981;z-index:2;"></div>
+            <div class="bento-chart-badge bento-chart-default-marker" style="left:${Math.max(12, Math.min(88, (mPt.x / svgW) * 100)).toFixed(1)}%;top:${Math.max(18, ((mPt.y / svgH) * 100) - 6).toFixed(1)}%;border-color:rgba(16,185,129,0.55);z-index:2;">
+              ${String(mPt.hr).padStart(2, '0')}:00 (${mPt.sc}%)
+            </div>
+            <div class="bento-chart-dot bento-chart-default-marker" style="left:${((ePt.x / svgW) * 100).toFixed(1)}%;top:${((ePt.y / svgH) * 100).toFixed(1)}%;background:#38bdf8;z-index:2;"></div>
+            <div class="bento-chart-badge bento-chart-default-marker" style="left:${Math.max(12, Math.min(88, (ePt.x / svgW) * 100)).toFixed(1)}%;top:${Math.max(18, ((ePt.y / svgH) * 100) - 6).toFixed(1)}%;border-color:var(--accent);z-index:2;">
+              ${String(ePt.hr).padStart(2, '0')}:00 (${ePt.sc}%)
+            </div>
+            <div class="bento-scrub-cursor-line" id="bentoScrubCursorLine" style="left:${_pinnedHourIdx !== null ? ((pts[_pinnedHourIdx].x / svgW) * 100).toFixed(1) : '50'}%;${_pinnedHourIdx !== null ? 'display:block;opacity:1;' : ''}z-index:3;"></div>
+            <div class="bento-scrub-cursor-dot" id="bentoScrubCursorDot" style="left:${_pinnedHourIdx !== null ? ((pts[_pinnedHourIdx].x / svgW) * 100).toFixed(1) : '50'}%;top:${_pinnedHourIdx !== null ? ((pts[_pinnedHourIdx].y / svgH) * 100).toFixed(1) : '50'}%;${_pinnedHourIdx !== null ? 'display:block;opacity:1;background:#fbbf24;' : ''}z-index:3;"></div>
+            <div class="bento-scrub-hud-badge" id="bentoScrubHudBadge" style="left:50%;z-index:4;"></div>
+          </div>
+
+          <div class="bento-chart-ticks-grid" style="margin-top:6px;">
+            ${[0, 3, 6, 9, 12, 15, 18, 21].map(hIdx => {
+              const pObj = pts[hIdx] || pts[0];
+              const scVal = pObj ? pObj.sc : 50;
+              const colTone = scVal >= 65 ? 'var(--good)' : (scVal >= 42 ? 'var(--accent)' : 'var(--muted)');
+              const isTickPin = _pinnedHourIdx !== null && Math.round(_pinnedHourIdx / 3) * 3 === hIdx;
+              return `
+                <div class="bento-chart-tick-cell ${isTickPin ? 'scrub-active-tick' : ''}" data-tick-hour="${hIdx}" data-pin-hour="${hIdx}">
+                  <span class="bento-chart-tick-hr">${String(hIdx).padStart(2, '0')}:00</span>
+                  <span class="bento-chart-tick-val" style="color:${colTone};">${scVal}%</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div id="bentoChartPeaksRow" style="display:flex;justify-content:space-between;align-items:center;padding:4px 4px 0;font-size:12px;font-weight:800;color:var(--muted);flex-wrap:wrap;gap:6px;">
+            <span style="color:var(--good);">Утренний пик: ${String(morningPeakHr).padStart(2, '0')}:00 (${mPt.sc}%)</span>
+            <span style="color:var(--accent);">Вечерний пик: ${String(eveningPeakHr).padStart(2, '0')}:00 (${ePt.sc}%)</span>
+          </div>
+          <div id="bentoChartScrubLiveRow" style="display:none;justify-content:space-between;align-items:center;padding:5px 8px;margin-top:4px;border-radius:7px;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.55);font-size:12px;font-weight:900;color:var(--text);flex-wrap:wrap;gap:6px;"></div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:12px;font-weight:800;">
+            <span style="color:var(--muted);">Восход <b>${fmtHM(astro.sr)}</b></span>
+            <span style="color:var(--muted);">Закат <b>${fmtHM(astro.ss)}</b></span>
+            <span style="color:var(--accent);">Световой день <b>${astro.daylightStr}</b></span>
+            <span style="color:${astro.kpTone};">Геомагнитный Kp-индекс: <b>Kp-${astro.kpVal} (${astro.kpLabel})</b></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- БЛОК 4 (span-6, data-bento-card-id="factors_flasks"): Факторы клёва (8 вертикальных стеклянных колб Либиха–Шелфорда) -->
+      <div class="bento-card ${span4}" id="fcFactorsFlasksCard" data-bento-card-id="factors_flasks" style="--stagger-idx: 3;grid-column:span ${span4.replace('span-', '')};padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+        <div class="bento-card-head" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;">
+          <span class="drag-handle" title="Перетащить блок">[::]</span>
+          <div class="bento-card-title" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            <span>Факторы клёва</span>
+          </div>
+          <div class="card-actions-right" style="display:inline-flex;align-items:center;gap:8px;">
+            <span class="pill pill-ice" style="font-size:12px;font-weight:800;">${String(effectiveHourIdx).padStart(2, '0')}:00</span>
+            <button type="button" class="bento-width-cycle-btn card-span-btn" data-cycle-card-width="1" title="Изменить ширину блока">${_WIDTH_CYCLE_SVG}</button>
+          </div>
+        </div>
+
+        <div class="klev-flasks-grid-8">
+          ${flasksData.flasks.map(fl => `
+            <div class="klev-flask-card ${fl.isLimiting ? 'is-limiting-factor' : ''}" data-flask-id="${fl.id}">
+              <div class="klev-flask-lbl" style="font-size:12px;font-weight:800;color:var(--text);white-space:normal;">${escapeHtml(fl.title)}</div>
+              <div class="klev-glass-flask">
+                <div class="klev-flask-liquid ${fl.toneClass}" style="height: ${fl.pct}%; --flask-idx: ${fl.idx}; --flask-fill: ${fl.pct}%;"></div>
+              </div>
+              <div class="klev-flask-val" style="font-size:12px;color:${fl.toneCol};">${fl.pct}% (${fl.contribStr})</div>
+              <div class="klev-flask-lbl" style="font-size:12px;white-space:normal;">${escapeHtml(fl.phys)}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="klev-liebig-verdict-formula glass-panel" id="fcLiebigFormulaBar" style="padding:10px 12px;border-radius:12px;border:1px dashed var(--accent);font-size:12px;font-weight:800;color:var(--text);text-align:center;line-height:1.4;">
+          ${flasksData.formulaText}
+        </div>
+      </div>
+
+      <!-- БЛОК 5 (span-6, data-bento-card-id="tackle_baits"): Снасти и приманки -->
+      <div class="bento-card bento-tackle-controls-card ${span5}" id="fcTackleControlsCard" data-bento-card-id="tackle_baits" style="--stagger-idx: 4;grid-column:span ${span5.replace('span-', '')};padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+        <div class="bento-card-head" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;">
+          <span class="drag-handle" title="Перетащить блок">[::]</span>
+          <div class="bento-card-title" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            <span>Снасти и приманки</span>
+          </div>
+          <div class="card-actions-right" style="display:inline-flex;align-items:center;gap:8px;">
+            <span class="pill pill-good" style="font-size:12px;font-weight:800;">${escapeHtml(shortMethodName)}</span>
+            <button type="button" class="bento-width-cycle-btn card-span-btn" data-cycle-card-width="1" title="Изменить ширину блока">${_WIDTH_CYCLE_SVG}</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;">
+          <div>
+            <label for="fcTopMethodSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:800;margin-bottom:4px;">Снасть:</label>
+            <select id="fcTopMethodSelect" class="form-select" style="width:100%;min-height:44px;">
+              ${compatibleMethodsTop.map(m => `<option value="${m.val}" ${m.val === s.method ? 'selected' : ''}>${String(m.text || '').replace(/<[^>]+>/g, '').trim()}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label for="fcTopBaitSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:800;margin-bottom:4px;">Приманка / насадка:</label>
+            <select id="fcTopBaitSelect" class="form-select" style="width:100%;min-height:44px;">
+              ${seasonalBaitsTop.map(b => `<option value="${b}" ${b === activeBaitTop ? 'selected' : ''}>${b}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        <!-- Строка Огрузка • Леска • Горизонт -->
+        <div class="glass-panel" style="padding:10px 12px;border-radius:12px;font-size:12px;line-height:1.45;color:var(--text);">
+          <div style="font-weight:800;color:var(--accent);margin-bottom:2px;">Огрузка • Леска • Горизонт</div>
+          <div><b>Огрузка:</b> ${escapeHtml(rigTop.weight)} • <b>Леска:</b> ${escapeHtml(rigTop.line)} • <b>Горизонт:</b> ${s.depth.toFixed(1)} м (${renderBaitWithColorDots(shortBaitClean)})</div>
+        </div>
+
+        <!-- Тумблер Сезон открытой воды (синхронизирован по умолчанию с реальным состоянием льда/открытой воды) -->
+        <div class="glass-panel" style="padding:10px 12px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:13px;font-weight:800;color:var(--text);">Сезон открытой воды</div>
+            <div style="font-size:12px;color:var(--muted);">${showOpenWaterSeason ? 'Дистанция клипсы и таймер перезаброса раскрыты' : 'Подлёдный режим (включите для расчёта клипсы и таймера)'}</div>
+          </div>
+          <label class="klev-switch" aria-label="Сезон открытой воды">
+            <input type="checkbox" id="fcDesktopOpenWaterSeasonToggle" ${showOpenWaterSeason ? 'checked' : ''}>
+            <span class="klev-switch-slider"></span>
+          </label>
+        </div>
+
+        <div id="fcDesktopOpenWaterCarpPanel" style="display:${showOpenWaterSeason ? 'block' : 'none'};">
+          ${buildSpecializedTacticalHtml(fish, s, activeDayForTackle, effWaterTempForTackle, showOpenWaterSeason ? 'open_water' : effIceForTackle)}
+        </div>
+
+        <!-- 3 равновеликие кнопки в CSS Grid: Монтажи и узлы, Чек-лист выезда, Поделиться -->
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;">
+          <button type="button" class="btn" id="fcOpenRigGuideBtn" data-action-id="btnOpenKnotsGuide" style="min-height:44px;font-weight:800;font-size:12px;padding:8px 8px;white-space:normal;line-height:1.2;border-radius:14px;">Монтажи и узлы</button>
+          <button type="button" class="btn" id="fcOpenChecklistBtn" data-action-id="btnOpenSmartGearDrawer" style="min-height:44px;font-weight:800;font-size:12px;padding:8px 8px;white-space:normal;line-height:1.2;border-radius:14px;">Чек-лист выезда</button>
+          <button type="button" class="btn btn-accent" id="fcShareForecastTgBtn" data-action-id="btnShareTackleCard" style="min-height:44px;font-weight:800;font-size:12px;padding:8px 8px;white-space:normal;line-height:1.2;border-radius:14px;">Поделиться</button>
+        </div>
+      </div>
+
+      <!-- БЛОК 6 (span-12, data-bento-card-id="days_10"): Прогноз на 10 дней -->
+      <div class="bento-card ${span6}" data-bento-card-id="days_10" style="--stagger-idx: 5;grid-column:span ${span6.replace('span-', '')};padding:14px 16px;">
+        <div class="bento-card-head" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:10px;">
+          <span class="drag-handle" title="Перетащить блок">[::]</span>
+          <div class="bento-card-title" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            <span>Прогноз на 10 дней</span>
+          </div>
+          <div class="card-actions-right" style="display:inline-flex;align-items:center;gap:8px;">
+            ${buildDayResetBadgeHtml()}
+            <button type="button" class="bento-width-cycle-btn card-span-btn" data-cycle-card-width="1" title="Изменить ширину блока">${_WIDTH_CYCLE_SVG}</button>
+          </div>
+        </div>
+        <div class="week-strip klev-calendar-3zone-strip" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;">
+          ${days10GridHtml}
+        </div>
+      </div>
     </div>
   `;
+
+  const nextContextKey = `${fish.id}_${s.dayIdx}_${s.water}_${s.method}`;
+  const shouldReloadSonar = (_lastSonarContextKey !== nextContextKey);
+  _lastSonarContextKey = nextContextKey;
+  initOrUpdateHeroSonarCanvas(displayRadarScore, shouldReloadSonar && _pinnedHourIdx === null);
+  if (_pinnedHourIdx !== null) {
+    setHeroSonarScrubScore(displayRadarScore, _pinnedHourIdx, true);
+  }
+  drawDesktopHourlyWaveCanvas(pts, _pinnedHourIdx);
 }
 export function renderWeek(container) {
   if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-desktop-web') !== '1') {
@@ -2346,6 +2525,11 @@ export function renderWeek(container) {
     return;
   }
   if (!container) return;
+  if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-desktop-web') === '1' && container.id === 'fcWeekBox') {
+    container.innerHTML = '';
+    container.style.display = 'none';
+    return;
+  }
   const prevScroll = container.querySelector('.week-strip')?.scrollLeft || 0;
   const s = store.getState();
   const fish = FISH_DB.find(f => f.id === s.fishId) || FISH_DB[0];
@@ -2370,7 +2554,7 @@ export function renderWeek(container) {
           const selBadge = isSelected ? '<span class="pill pill-ice" style="font-size:12px;padding:1px 6px;font-weight:900;border-color:var(--accent);color:var(--accent);">ВЫБРАНО</span>' : '';
           if (d.isArchive) {
             return `
-              <div class="day-card archive-day ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="1" style="${selStyle}">
+              <div class="day-card archive-day zone-archive ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="1" style="${selStyle}">
                 <div class="day-status-stripe" style="background:${col};"></div>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:800;font-size:12px;color:var(--muted);"><span><svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="rgba(56,189,248,0.16)" stroke="currentColor" stroke-width="1.8"/><path d="M9 7h6M9 11h6M9 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> ${d.relTitle}</span>${selBadge}</div>
                 <div style="font-weight:700;font-size:12px;">${d.label}</div>
@@ -2392,7 +2576,7 @@ export function renderWeek(container) {
                 : (d.relTitle ? `<span style="font-size:var(--fs-xs);color:var(--accent);font-weight:700;">${d.relTitle}</span>` : ''));
           const bestWindow = isPriority ? getBestBiteWindowText(fish, d, s.method, s.water, s.depth, s.normPress, s.iceState) : '';
           return `
-            <div class="day-card ${isPriority ? 'priority-day' : ''} ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="${idx === 2 ? '0' : '1'}" style="${selStyle}">
+            <div class="day-card ${idx <= 4 ? 'zone-exact' : 'zone-bio'} ${isPriority ? 'priority-day' : ''} ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="${idx === 2 ? '0' : '1'}" style="${selStyle}">
               <div class="day-status-stripe" style="background:${col};"></div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
                 <span style="font-weight:800;font-size:var(--fs-xs);">${d.label}</span>
@@ -2445,7 +2629,13 @@ export function renderHourly(container) {
   const day = s.weatherDays[s.dayIdx] || s.weatherDays[2] || s.weatherDays[0];
   if (!day) return;
   if (day.isArchive) {
+    container.style.display = 'block';
     renderArchiveDayLogger(container, s, day, fish);
+    return;
+  }
+  if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-desktop-web') === '1' && container.id === 'fcHourlyBox') {
+    container.innerHTML = '';
+    container.style.display = 'none';
     return;
   }
   const curTheme = document.documentElement.getAttribute('data-theme') || 'dark';
@@ -2774,6 +2964,47 @@ let _heroSonarReloadFromScore = 0;
 let _heroSonarScrubOverrideScore = null;
 let _heroSonarPrevTickMs = 0;
 let _lastSonarContextKey = '';
+let _pinnedHourIdx = null;
+let _pinnedHourScore = null;
+
+function _setHeroSonarPctNodesText(text, color = null) {
+  if (typeof document === 'undefined') return;
+  const pctTextEl = document.getElementById('bentoHeroSonarPctText');
+  const pctValEl = document.getElementById('bentoHeroSonarPctVal');
+  if (pctTextEl) {
+    pctTextEl.textContent = text;
+    if (color) pctTextEl.style.color = color;
+  }
+  if (pctValEl && pctValEl !== pctTextEl) {
+    pctValEl.textContent = text;
+    if (color) pctValEl.style.color = color;
+  }
+}
+
+export function getPinnedHourIdx() {
+  return _pinnedHourIdx;
+}
+
+export function setPinnedHourIdx(idx, hourScore = null) {
+  if (idx === null || idx === undefined || !Number.isFinite(Number(idx))) {
+    _pinnedHourIdx = null;
+    _pinnedHourScore = null;
+    clearHeroSonarScrubScore(true);
+    return null;
+  }
+  const hIdx = Math.max(0, Math.min(23, Math.round(Number(idx))));
+  _pinnedHourIdx = hIdx;
+  if (hourScore !== null && Number.isFinite(Number(hourScore))) {
+    _pinnedHourScore = Math.max(0, Math.min(100, Math.round(Number(hourScore))));
+  }
+  setHeroSonarScrubScore(_pinnedHourScore ?? _heroSonarTargetScore, hIdx, true);
+  return _pinnedHourIdx;
+}
+
+export function easeOutQuint(t) {
+  const x = Math.max(0, Math.min(1, Number(t) || 0));
+  return 1 - Math.pow(1 - x, 5);
+}
 
 export function triggerHeroSonarReloadAnimation(targetScore) {
   const sc = Math.max(0, Math.min(100, Math.round(Number(targetScore) || 50)));
@@ -2784,7 +3015,7 @@ export function triggerHeroSonarReloadAnimation(targetScore) {
   _rebuildHeroSonarBlips(sc);
 }
 
-export function setHeroSonarScrubScore(hourScore, hourNum = null) {
+export function setHeroSonarScrubScore(hourScore, hourNum = null, isPinned = false) {
   const sc = Math.max(0, Math.min(100, Math.round(Number(hourScore) || 0)));
   if (_heroSonarClearTimerId) {
     clearTimeout(_heroSonarClearTimerId);
@@ -2792,21 +3023,29 @@ export function setHeroSonarScrubScore(hourScore, hourNum = null) {
   }
   _heroSonarScrubOverrideScore = sc;
   _rebuildHeroSonarBlips(sc);
-  const pctEl = typeof document !== 'undefined' ? document.getElementById('bentoHeroSonarPctText') : null;
-  if (pctEl) {
-    pctEl.textContent = `${sc}%`;
-  }
+  _setHeroSonarPctNodesText(`${sc}%`);
   const subEl = typeof document !== 'undefined' ? document.getElementById('bentoHeroSonarModeSub') : null;
   if (subEl) {
-    subEl.textContent = hourNum !== null && Number.isFinite(Number(hourNum)) ? 'Час ' + String(hourNum).padStart(2, '0') + ':00' : 'По часам';
-    subEl.style.color = 'var(--accent)';
+    const baseHourLabel = hourNum !== null && Number.isFinite(Number(hourNum)) ? 'Час ' + String(hourNum).padStart(2, '0') + ':00' : 'По часам';
+    const pinnedActive = isPinned || (_pinnedHourIdx !== null && Number(hourNum) === _pinnedHourIdx);
+    subEl.textContent = pinnedActive ? `${baseHourLabel} • Зафиксирован` : baseHourLabel;
+    subEl.style.color = pinnedActive ? '#fbbf24' : 'var(--accent)';
   }
   if (!_heroSonarAnimId && typeof document !== 'undefined' && document.getElementById('bentoHeroSonarCanvas')) {
     initOrUpdateHeroSonarCanvas(_heroSonarTargetScore, false);
   }
 }
 
-export function clearHeroSonarScrubScore() {
+export function clearHeroSonarScrubScore(forceUnpin = false) {
+  if (forceUnpin) {
+    _pinnedHourIdx = null;
+    _pinnedHourScore = null;
+  }
+  if (_pinnedHourIdx !== null && !forceUnpin) {
+    const pSc = _pinnedHourScore !== null ? _pinnedHourScore : _heroSonarTargetScore;
+    setHeroSonarScrubScore(pSc, _pinnedHourIdx, true);
+    return;
+  }
   const subEl = typeof document !== 'undefined' ? document.getElementById('bentoHeroSonarModeSub') : null;
   if (subEl) {
     subEl.textContent = 'Средний пик';
@@ -2826,13 +3065,10 @@ export function clearHeroSonarScrubScore() {
   if (_heroSonarClearTimerId) clearTimeout(_heroSonarClearTimerId);
   _heroSonarClearTimerId = setTimeout(() => {
     _heroSonarClearTimerId = null;
-    if (_heroSonarScrubOverrideScore === null) {
+    if (_heroSonarScrubOverrideScore === null && _pinnedHourIdx === null) {
       _heroSonarDisplayScore = _heroSonarTargetScore;
       _heroSonarReloadStartMs = 0;
-      const pctNode = typeof document !== 'undefined' ? document.getElementById('bentoHeroSonarPctText') : null;
-      if (pctNode) {
-        pctNode.textContent = `${Math.round(_heroSonarTargetScore)}%`;
-      }
+      _setHeroSonarPctNodesText(`${Math.round(_heroSonarTargetScore)}%`);
       const modeSubNode = typeof document !== 'undefined' ? document.getElementById('bentoHeroSonarModeSub') : null;
       if (modeSubNode) {
         modeSubNode.textContent = 'Средний пик';
@@ -2946,14 +3182,13 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
     _heroSonarAnimId = null;
     _heroSonarBoundCanvas = null;
   }
-  const pctEl = document.getElementById('bentoHeroSonarPctText');
-  if (pctEl && !forceReloadAnim && _heroSonarScrubOverrideScore === null) {
-    pctEl.textContent = `${sc}%`;
+  if (!forceReloadAnim && _heroSonarScrubOverrideScore === null && _pinnedHourIdx === null) {
     const theme = document.documentElement.getAttribute('data-theme') || 'dark';
-    pctEl.style.color = theme === 'light' ? '#0F172A' : (theme === 'contrast' ? '#FBBF24' : '#F8FAFC');
+    const col = theme === 'light' ? '#0F172A' : (theme === 'contrast' ? '#FBBF24' : '#F8FAFC');
+    _setHeroSonarPctNodesText(`${sc}%`, col);
   }
   const subEl = document.getElementById('bentoHeroSonarModeSub');
-  if (subEl && _heroSonarScrubOverrideScore === null) {
+  if (subEl && _heroSonarScrubOverrideScore === null && _pinnedHourIdx === null) {
     subEl.textContent = 'Средний пик';
     subEl.style.color = 'var(--muted)';
   }
@@ -3005,9 +3240,9 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
       }
     } else if (_heroSonarReloadStartMs > 0) {
       const elapsed = Math.max(0, nowMs - _heroSonarReloadStartMs);
-      const dur = 580;
+      const dur = 1150; // 1150ms easeOutQuint
       const rawT = Math.min(1, elapsed / dur);
-      const eased = 1 - Math.pow(1 - rawT, 3);
+      const eased = easeOutQuint(rawT);
       buildProgress = eased;
       _heroSonarDisplayScore = _heroSonarReloadFromScore + (_heroSonarTargetScore - _heroSonarReloadFromScore) * eased;
       if (rawT >= 1) {
@@ -3129,11 +3364,8 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    const pctNode = document.getElementById('bentoHeroSonarPctText');
-    if (pctNode) {
-      pctNode.textContent = `${Math.round(activeDrawScore)}%`;
-      pctNode.style.color = isLight ? '#0F172A' : (isContrast ? '#FBBF24' : '#F8FAFC');
-    }
+    const pctCol = isLight ? '#0F172A' : (isContrast ? '#FBBF24' : '#F8FAFC');
+    _setHeroSonarPctNodesText(`${Math.round(activeDrawScore)}%`, pctCol);
 
     _heroSonarAnimId = requestAnimationFrame(drawFrame);
   };
@@ -3597,7 +3829,7 @@ function renderMobileRedesignForecast(container) {
             <div class="bento-hero-sonar-stage" id="bentoHeroSonarStage" style="position:relative;width:236px;height:236px;display:flex;align-items:center;justify-content:center;margin:2px auto 10px;">
               <canvas id="bentoHeroSonarCanvas" width="472" height="472" style="width:236px;height:236px;display:block;border-radius:50%;"></canvas>
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none;">
-                <span id="bentoHeroSonarPctText" style="font-size:34px;font-weight:900;letter-spacing:-1.2px;line-height:1;font-variant-numeric:tabular-nums;">${activeHeroScore}%</span>
+                <span id="bentoHeroSonarPctVal" style="font-size:34px;font-weight:900;letter-spacing:-1.2px;line-height:1;font-variant-numeric:tabular-nums;"><span id="bentoHeroSonarPctText">${activeHeroScore}%</span></span>
                 <span id="bentoHeroSonarModeSub" style="font-size:12px;font-weight:800;letter-spacing:0.2px;color:var(--muted);line-height:1.1;white-space:nowrap;">Средний пик</span>
               </div>
             </div>
@@ -4257,9 +4489,53 @@ function bindForecastEvents(container) {
       }
       return;
     }
-    if (target.closest('#bentoOpenAllFishBtn')) {
-      if (typeof window.__KLEV_NAVIGATE_SECTION__ === 'function') window.__KLEV_NAVIGATE_SECTION__('fish');
+    if (target.closest('#bentoOpenAllFishBtn, #desktopOpenAll115FishBtn')) {
+      e.stopPropagation();
+      if (typeof window.__KLEV_NAVIGATE_SECTION__ === 'function') {
+        window.__KLEV_NAVIGATE_SECTION__('fish');
+      } else if (typeof window !== 'undefined' && window.router && typeof window.router.navigate === 'function') {
+        window.router.navigate('fish');
+      }
       flashHighlightElement('#secFish .card', { scroll: true, block: 'start', delayMs: 100 });
+      return;
+    }
+    const resetTodayBtn = target.closest('[data-reset-today-day]');
+    if (resetTodayBtn) {
+      e.stopPropagation();
+      triggerHaptic('selection');
+      selectedArchiveDateOverride = null;
+      store.dispatch({ type: 'SET_DAY', payload: 2 });
+      return;
+    }
+    const unpinBtn = target.closest('[data-unpin-hour]');
+    if (unpinBtn) {
+      e.stopPropagation();
+      triggerHaptic('selection');
+      setPinnedHourIdx(null);
+      render(container);
+      return;
+    }
+    const widthCycleBtn = target.closest('[data-cycle-card-width]');
+    if (widthCycleBtn) {
+      e.stopPropagation();
+      const cardEl = widthCycleBtn.closest('[data-bento-card-id]');
+      if (cardEl) {
+        const cardId = cardEl.getAttribute('data-bento-card-id');
+        const cycleOrder = ['span-4', 'span-5', 'span-6', 'span-7', 'span-8', 'span-12'];
+        const curSpan = Array.from(cardEl.classList).find(c => c.startsWith('span-')) || 'span-6';
+        const curIdx = cycleOrder.indexOf(curSpan);
+        const nextSpan = cycleOrder[(curIdx + 1) % cycleOrder.length];
+        cycleOrder.forEach(c => cardEl.classList.remove(c));
+        cardEl.classList.add(nextSpan);
+        cardEl.style.gridColumn = `span ${nextSpan.replace('span-', '')}`;
+        if (cardId) _desktopCardWidthOverrides.set(cardId, nextSpan);
+      }
+      return;
+    }
+    const desktopSeasonToggle = target.closest('#fcDesktopOpenWaterSeasonToggle');
+    if (desktopSeasonToggle) {
+      _desktopOpenWaterSeasonOverride = Boolean(desktopSeasonToggle.checked);
+      render(container);
       return;
     }
     if (target.closest('#bentoScrollToFactorsBtn')) {
@@ -4271,9 +4547,48 @@ function bindForecastEvents(container) {
       }
       return;
     }
-    if (target.closest('#bentoWaveChartCard')) {
+    const waveCardClick = target.closest('#bentoWaveChartCard');
+    if (waveCardClick) {
+      if (target.closest('[data-reset-today-day], [data-unpin-hour], [data-cycle-card-width], .drag-handle')) {
+        return;
+      }
       if (container._waveScrubSuppressClickUntil && Date.now() < container._waveScrubSuppressClickUntil) {
         return;
+      }
+      const isDesktopWeb = typeof document !== 'undefined' && document.documentElement.getAttribute('data-desktop-web') === '1';
+      const clickedCanvasOrStage = target.closest('#bentoHourlyWaveCanvas, #bentoWaveChartStage, [data-pin-hour]');
+      if (isDesktopWeb || clickedCanvasOrStage) {
+        const pinCell = target.closest('[data-pin-hour]');
+        const ptsData = parseWavePoints(waveCardClick);
+        if (ptsData && ptsData.length) {
+          let clickedHrIdx = null;
+          if (pinCell) {
+            clickedHrIdx = parseInt(pinCell.getAttribute('data-pin-hour'), 10);
+          } else {
+            const stageEl = waveCardClick.querySelector('#bentoHourlyWaveCanvas') || waveCardClick.querySelector('#bentoWaveChartStage') || waveCardClick;
+            const rect = stageEl.getBoundingClientRect();
+            const width = Math.max(1, rect.width || 320);
+            const ratio = Math.max(0, Math.min(1, ((e.clientX || rect.left) - rect.left) / width));
+            clickedHrIdx = Math.max(0, Math.min(ptsData.length - 1, Math.round(ratio * (ptsData.length - 1))));
+          }
+          if (_pinnedHourIdx !== null && (_pinnedHourIdx === clickedHrIdx || !pinCell)) {
+            setPinnedHourIdx(null);
+            resetWaveScrubState(waveCardClick);
+            if (isDesktopWeb) renderExpress(container.querySelector('#fcExpressBox') || container);
+            return;
+          }
+          const pt = ptsData[clickedHrIdx];
+          if (pt) {
+            setPinnedHourIdx(pt.hr, pt.sc);
+            store.dispatch({ type: 'SET_HOUR', payload: pt.hr });
+            if (isDesktopWeb) {
+              renderExpress(container.querySelector('#fcExpressBox') || container);
+            } else {
+              applyWaveScrubAtClientX(waveCardClick, e.clientX || 0);
+            }
+            return;
+          }
+        }
       }
       const weekBox = container.querySelector('#fcWeekBox');
       const hrBox = container.querySelector('#fcHourlyBox');
@@ -4488,6 +4803,24 @@ function bindForecastEvents(container) {
       waveCard = container.querySelector('#bentoWaveChartCard');
     }
     if (waveCard) {
+      if (_pinnedHourIdx !== null) {
+        const ptsData = parseWavePoints(waveCard);
+        const pinPt = ptsData ? ptsData[_pinnedHourIdx] : null;
+        if (pinPt) {
+          setHeroSonarScrubScore(pinPt.sc, pinPt.hr, true);
+          drawDesktopHourlyWaveCanvas(ptsData, _pinnedHourIdx);
+          const heroCardPin = container.querySelector('#bentoSwipeHeroCard');
+          if (heroCardPin) {
+            const gPct = heroCardPin.querySelector('.bento-gauge-pct');
+            const gSub = heroCardPin.querySelector('.bento-gauge-sub');
+            if (gPct) gPct.textContent = `${pinPt.sc}%`;
+            if (gSub) gSub.textContent = `Час ${String(pinPt.hr).padStart(2, '0')}:00:`;
+          }
+        }
+        _wavePtrDown = false;
+        _waveScrubActive = false;
+        return;
+      }
       const scrubbedHrStr = waveCard.getAttribute('data-scrubbing-hour');
       waveCard.classList.remove('is-scrubbing');
       waveCard.removeAttribute('data-scrubbing-hour');
@@ -4612,9 +4945,20 @@ function bindForecastEvents(container) {
   });
 
   container.addEventListener('mousemove', (e) => {
-    if (!_wavePtrDown) return;
     const waveCard = container.querySelector('#bentoWaveChartCard');
     if (!waveCard) return;
+    if (!_wavePtrDown) {
+      const isDesktopWeb = typeof document !== 'undefined' && document.documentElement.getAttribute('data-desktop-web') === '1';
+      if (isDesktopWeb && _pinnedHourIdx === null) {
+        const hoverStage = e.target && e.target.closest ? e.target.closest('#bentoWaveChartStage, #bentoHourlyWaveCanvas') : null;
+        if (hoverStage) {
+          applyWaveScrubAtClientX(waveCard, e.clientX);
+        } else if (waveCard.classList.contains('is-scrubbing')) {
+          resetWaveScrubState(waveCard);
+        }
+      }
+      return;
+    }
     const dx = e.clientX - _waveStartX;
     const dy = e.clientY - _waveStartY;
     if (!_waveScrubActive && Math.abs(dx) >= 5 && Math.abs(dx) >= Math.abs(dy) * 0.7) {
@@ -4791,6 +5135,9 @@ export function init(container) {
         if (container) {
           const isDesktopWeb = typeof document !== 'undefined' && document.documentElement.getAttribute('data-desktop-web') === '1';
           const dayChanged = (_lastForecastDayIdx !== null && next.dayIdx !== _lastForecastDayIdx) || (prev && next.dayIdx !== prev.dayIdx);
+          if (dayChanged) {
+            _desktopOpenWaterSeasonOverride = null;
+          }
           _lastForecastDayIdx = next.dayIdx;
           if (!isDesktopWeb) {
             if (!dayChanged && next.dayIdx === prev.dayIdx && next.selectedHour !== prev.selectedHour) {

@@ -32,13 +32,13 @@ function writeTextIfChanged(relPath, nextContent) {
 }
 
 // ============================================================================
-// 0. Целевые константы релиза v2.9.2 r277 и чтение единого источника VERSION
+// 0. Целевые константы релиза v2.9.2 r278 и чтение единого источника VERSION
 // ============================================================================
 const TARGET_VERSION = '2.9.2';
-const TARGET_REVISION = 'r277';
-const TARGET_BUILD_NUMBER = 277;
-const TARGET_VERSION_CODE = 293277;
-const MIGRATION_KEY = 'klev_pro_migrated_v292_r277_clean';
+const TARGET_REVISION = 'r278';
+const TARGET_BUILD_NUMBER = 278;
+const TARGET_VERSION_CODE = 293278;
+const MIGRATION_KEY = 'klev_pro_migrated_v292_r278_clean';
 const TARGET_APK_URL = 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk';
 const TARGET_APK_FALLBACK_URLS = [
   'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
@@ -49,7 +49,7 @@ let RELEASE_NOTES_DATA = {
   apkUrl: TARGET_APK_URL,
   apkFallbackUrls: TARGET_APK_FALLBACK_URLS,
   cumulativeSince250: [
-    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r277).',
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r278).',
     '',
     'Главные дополнения и новые функции начиная с версии 2.5.0:',
     '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -61,10 +61,10 @@ let RELEASE_NOTES_DATA = {
     '',
     'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
     '',
-    'Скачать актуальный установочный файл APK (v2.9.2 r277): ' + TARGET_APK_URL
+    'Скачать актуальный установочный файл APK (v2.9.2 r278): ' + TARGET_APK_URL
   ].join('\n'),
   cumulativeSince280: [
-    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r277).',
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r278).',
     '',
     'Новые функции и дополнения начиная с версии 2.8.0:',
     '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -74,16 +74,16 @@ let RELEASE_NOTES_DATA = {
     '',
     'Исправлены ошибки в работе карты, компаса, журнала уловов и синхронизации прогноза.',
     '',
-    'Скачать актуальный установочный файл APK (v2.9.2 r277): ' + TARGET_APK_URL
+    'Скачать актуальный установочный файл APK (v2.9.2 r278): ' + TARGET_APK_URL
   ].join('\n'),
   releases: [
     {
       version: '2.9.2',
-      revision: 'r277',
-      buildNumber: 277,
-      versionCode: 293277,
+      revision: 'r278',
+      buildNumber: 278,
+      versionCode: 293278,
       date: '2026-12-01',
-      title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r277)',
+      title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r278)',
       changes: [
         'Персональный список изменений: приложение показывает только те новые функции, которые вышли после вашей установленной версии и ревизии.',
         'Прямое получение обновлений: добавлена поддержка уведомлений о выходе новой сборки с быстрой загрузкой установочного файла APK.',
@@ -978,7 +978,7 @@ function patchFrontendAndServiceWorker() {
   
   // 6.2b: Вставка .debug-grid в <style id="klevCoreBundledCss"> в index.html (идемпотентно)
   if (!idx.includes('body.debug-grid::after')) {
-    idx = idx.replace('  </style>', "\n/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r277): Режим отладки сетки (.debug-grid) */\nbody.debug-grid::after,\nhtml.debug-grid::after {\n  content: \"\";\n  position: fixed;\n  inset: 0;\n  pointer-events: none;\n  z-index: 99999;\n  background-image:\n    repeating-linear-gradient(\n      90deg,\n      rgba(56, 189, 248, 0.14) 0,\n      rgba(56, 189, 248, 0.14) calc((100% - 11 * 8px) / 12),\n      transparent calc((100% - 11 * 8px) / 12),\n      transparent calc(((100% - 11 * 8px) / 12) + 8px)\n    ),\n    linear-gradient(180deg, transparent calc(25% - 1px), rgba(245, 158, 11, 0.45) 25%, transparent calc(25% + 1px)),\n    linear-gradient(180deg, transparent calc(33.33% - 1px), rgba(16, 185, 129, 0.45) 33.33%, transparent calc(33.33% + 1px)),\n    linear-gradient(180deg, transparent calc(50% - 1px), rgba(56, 189, 248, 0.55) 50%, transparent calc(50% + 1px)),\n    linear-gradient(180deg, transparent calc(66.67% - 1px), rgba(16, 185, 129, 0.45) 66.67%, transparent calc(66.67% + 1px)),\n    linear-gradient(180deg, transparent calc(75% - 1px), rgba(245, 158, 11, 0.45) 75%, transparent calc(75% + 1px));\n}\n" + '\n  </style>');
+    idx = idx.replace('  </style>', "\n/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r278): Режим отладки сетки (.debug-grid) */\nbody.debug-grid::after,\nhtml.debug-grid::after {\n  content: \"\";\n  position: fixed;\n  inset: 0;\n  pointer-events: none;\n  z-index: 99999;\n  background-image:\n    repeating-linear-gradient(\n      90deg,\n      rgba(56, 189, 248, 0.14) 0,\n      rgba(56, 189, 248, 0.14) calc((100% - 11 * 8px) / 12),\n      transparent calc((100% - 11 * 8px) / 12),\n      transparent calc(((100% - 11 * 8px) / 12) + 8px)\n    ),\n    linear-gradient(180deg, transparent calc(25% - 1px), rgba(245, 158, 11, 0.45) 25%, transparent calc(25% + 1px)),\n    linear-gradient(180deg, transparent calc(33.33% - 1px), rgba(16, 185, 129, 0.45) 33.33%, transparent calc(33.33% + 1px)),\n    linear-gradient(180deg, transparent calc(50% - 1px), rgba(56, 189, 248, 0.55) 50%, transparent calc(50% + 1px)),\n    linear-gradient(180deg, transparent calc(66.67% - 1px), rgba(16, 185, 129, 0.45) 66.67%, transparent calc(66.67% + 1px)),\n    linear-gradient(180deg, transparent calc(75% - 1px), rgba(245, 158, 11, 0.45) 75%, transparent calc(75% + 1px));\n}\n" + '\n  </style>');
   }
 
   // 6.3: Вставка спрайта SVG-иконок (#klevRedesignSvgSprite)
