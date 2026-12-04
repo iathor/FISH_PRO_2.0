@@ -1,8 +1,8 @@
-// Автоматическая синхронизация имени APK и защита CI GitHub Actions (v2.9.2-r280, versionCode 293280) через $GITHUB_PATH
-version = "2.9.2-r280"
+// Автоматическая синхронизация имени APK и защита CI GitHub Actions (v2.9.2-r281, versionCode 293281) через $GITHUB_PATH
+version = "2.9.2-r281"
 ext {
-    versionCode = 293280
-    versionName = "2.9.2-r280"
+    versionCode = 293281
+    versionName = "2.9.2-r281"
 }
 try {
     def ghPath = System.getenv("GITHUB_PATH")
@@ -18,11 +18,11 @@ try {
             '  if [ -s "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" ]; then\n' +
             '    cp -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" "apk/klev-pro-v2.9.2.apk"\n' +
             '    cp -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" "apk/klev-pro-latest.apk"\n' +
-            '            '  fi\n' +
+            '  fi\n' +
             '  if [ -s "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" ]; then\n' +
             '    cp -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" "apk/klev-pro-admin-v2.9.2.apk"\n' +
             '    cp -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" "apk/klev-pro-admin-latest.apk"\n' +
-            '            '  fi\n' +
+            '  fi\n' +
             '  if [ -s "/tmp/klev-apk-dist/klev-pro-rustore.apk" ]; then\n' +
             '    cp -f "/tmp/klev-apk-dist/klev-pro-rustore.apk" "apk/klev-pro-rustore.apk"\n' +
             '  fi\n' +
@@ -69,7 +69,7 @@ try {
             '  git checkout HEAD -- .github/workflows >/dev/null 2>&1 || true\n' +
             '  rm -f "$WS"/FISH_PRO*.zip ./*.zip >/dev/null 2>&1 || true\n' +
             '  git add -A >/dev/null 2>&1 || true\n' +
-            '  git commit -m "chore(release): publish v2.9.2-r280 web & signed apks" >/dev/null 2>&1 || true\n' +
+            '  git commit -m "chore(release): publish v2.9.2-r281 web & signed apks" >/dev/null 2>&1 || true\n' +
             '  git push origin HEAD:"$BRANCH" && exit 0\n' +
             '  git push --force-with-lease origin HEAD:"$BRANCH" && exit 0\n' +
             '  git push --force origin HEAD:"$BRANCH" && exit 0\n' +

@@ -1,6 +1,6 @@
-import { APP_VERSION, IMG_SEARCH_DIRS } from '../core/config.js?v=2.9.2-r280';
-import { getRatingWord } from '../core/format.js?v=2.9.2-r280';
-import { FISH_DB } from '../data/species.js?v=2.9.2-r280';
+import { APP_VERSION, IMG_SEARCH_DIRS } from '../core/config.js?v=2.9.2-r281';
+import { getRatingWord } from '../core/format.js?v=2.9.2-r281';
+import { FISH_DB } from '../data/species.js?v=2.9.2-r281';
 let clipSeq = 0;
 /**
  * Кеш статуса внешних PNG-изображений рыб:
