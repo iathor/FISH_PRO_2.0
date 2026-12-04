@@ -1,16 +1,16 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r284';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r284';
-import { events } from '../../core/events.js?v=2.9.2-r284';
-import { store } from '../../core/store.js?v=2.9.2-r284';
-import { router } from '../../core/router.js?v=2.9.2-r284';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r284';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r284';
-import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r284';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r284';
-import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r284';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r284';
-import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r284';
-import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r284';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r285';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r285';
+import { events } from '../../core/events.js?v=2.9.2-r285';
+import { store } from '../../core/store.js?v=2.9.2-r285';
+import { router } from '../../core/router.js?v=2.9.2-r285';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r285';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r285';
+import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r285';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r285';
+import { renderFishVisual, renderFiveFish } from '../../ui/svg.js?v=2.9.2-r285';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, openUserAgreementModal, isUserAgreementAccepted, requestSystemNotificationsAccess, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r285';
+import { setLocation, detectUserPosition } from '../geo/geo.module.js?v=2.9.2-r285';
+import { installShortcut, isApkOrTmaContainer, isAppInstalledOrShortcutPresent } from '../../core/pwa.js?v=2.9.2-r285';
 import {
   openAuthAndBackupModal,
   openNotificationsModal,
@@ -22,11 +22,11 @@ import {
   syncCurrentProfileToCloudIfLoggedIn,
   renderSettingsZoneTabsHtml,
   bindSettingsZoneTabs
-} from '../circle/circle.module.js?v=2.9.2-r284';
-import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r284';
-import { checkForReleaseUpdate, isAndroidWebsiteVisitor, isRuStoreBuild, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r284';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r284';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r284';
+} from '../circle/circle.module.js?v=2.9.2-r285';
+import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r285';
+import { checkForReleaseUpdate, isAndroidWebsiteVisitor, isRuStoreBuild, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r285';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r285';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, estimateWeightByLengthAndSpecies, getStoredGeminiApiKey, saveStoredGeminiApiKey, getLocalGeminiQuotaState, incrementLocalGeminiQuotaUsed, callGeminiClientSmart } from './scanner.js?v=2.9.2-r285';
 /**
  * Региональные приоритетные виды для каждого бассейна РФ,
  * чтобы самые популярные и характерные для региона виды (например, Елец и Пелядь/Сырок в Новом Уренгое)
@@ -1489,6 +1489,46 @@ function buildFishResultsHtml(s, list) {
     <div id="fishDockSentinel" style="height:1px;width:100%;pointer-events:none;"></div>
     <div class="fish-strip-placeholder" id="fishStripPlaceholder">
       <div class="fish-strip-dock-wrap" id="fishStripDockWrap">
+        ${(() => {
+          const isDesk = typeof document !== 'undefined' && document.documentElement.getAttribute('data-desktop-web') === '1';
+          const selFish = list.find(x => x.id === s.fishId) || FISH_DB.find(x => x.id === s.fishId) || list[0] || FISH_DB[0];
+          if (!isDesk || !selFish) return '';
+          const selSc = day ? calcDayBest(selFish, day, s.method, s.water, s.depth, s.normPress, s.iceState) : 65;
+          const locTitle = getLocalizedFishDisplayName(selFish, s.basinCode, s.locAdmin1, s.lat, s.lon);
+          const baitsStr = Array.isArray(selFish.baits) ? selFish.baits.slice(0, 5).join(' • ') : 'Мотыль • Блесна • Воблер';
+          return `
+            <div class="klev-fish-inplace-passport" id="fishDesktopInPlacePassport" style="margin-bottom:14px;">
+              <div style="display:grid;grid-template-columns:160px minmax(0,1fr) auto;gap:16px;align-items:center;">
+                <div style="height:86px;border-radius:14px;background:rgba(15,23,42,0.38);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;padding:8px;">
+                  ${renderFishVisual(selFish)}
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;min-width:0;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span style="font-size:17px;font-weight:900;color:var(--text);">${escapeHtml(locTitle)}</span>
+                    <span style="font-size:12px;font-style:italic;color:var(--muted);">${escapeHtml(selFish.latin || '')}</span>
+                    <span class="pill pill-ice" style="font-size:12px;font-weight:800;">Активность сегодня: ${selSc}%</span>
+                  </div>
+                  <div style="font-size:12.5px;color:var(--text);line-height:1.4;">
+                    <b>Оптимум воды:</b> ${selFish.tWaterOpt[0]}–${selFish.tWaterOpt[1]}°C •
+                    <b>Рабочий горизонт:</b> ${selFish.depthOpt[0]}–${selFish.depthOpt[1]} м (макс. до ${selFish.depthMax} м) •
+                    <b>Запрет / Нерест:</b> ${escapeHtml(selFish.banMonths || 'По правилам бассейна')}
+                  </div>
+                  <div style="font-size:12px;color:var(--accent);font-weight:700;">
+                    <b>Лучшие приманки и насадки:</b> ${escapeHtml(baitsStr)}
+                  </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;min-width:210px;">
+                  <button type="button" class="btn btn-accent" id="fishInPlaceCalcForecastBtn" data-inplace-calc-fish="${selFish.id}" style="min-height:40px;font-weight:900;font-size:12.5px;">
+                    Рассчитать прогноз клёва
+                  </button>
+                  <button type="button" class="btn btn-sm" data-info-fish="${selFish.id}" style="min-height:34px;font-weight:800;font-size:12px;">
+                    Полный паспорт ихтиолога
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        })()}
         <div class="fish-strip fish-grid" id="mainFishStrip" role="listbox" aria-label="Рыбы в месте ловли">
           ${list.map(f => {
             const isRed = f.legal === 'redbook';
@@ -1725,6 +1765,16 @@ function bindFishResultEvents(container, resultsArea) {
       }
     });
   });
+  const inPlaceCalcBtn = resultsArea.querySelector('#fishInPlaceCalcForecastBtn');
+  if (inPlaceCalcBtn) {
+    inPlaceCalcBtn.addEventListener('click', () => {
+      const fid = inPlaceCalcBtn.getAttribute('data-inplace-calc-fish');
+      if (fid) store.dispatch({ type: 'SET_FISH', payload: fid });
+      if (typeof window !== 'undefined' && typeof window.__KLEV_NAVIGATE_SECTION__ === 'function') {
+        window.__KLEV_NAVIGATE_SECTION__('forecast');
+      }
+    });
+  }
   resultsArea.querySelectorAll('[data-info-fish]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1740,6 +1790,7 @@ let unsub = null;
 let _fishNeedsRender = false;
 function updateActiveFishSelectionOnly(container, activeFishId) {
   if (!container) return false;
+  if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-desktop-web') === '1') return false;
   const cards = container.querySelectorAll('[data-select-fish]');
   if (!cards.length) return false;
   cards.forEach(c => {

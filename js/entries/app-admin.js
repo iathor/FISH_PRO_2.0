@@ -6,5 +6,5 @@ if (typeof window !== 'undefined') {
     document.documentElement.setAttribute('data-desktop-web', '0');
   }
 }
-import '../app.js?v=2.9.2-r284';
-import '../modules/admin/admin.module.js?v=2.9.2-r284';
+import '../app.js?v=2.9.2-r285';
+import '../modules/admin/admin.module.js?v=2.9.2-r285';

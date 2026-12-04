@@ -9,7 +9,7 @@
  * - Выделенная вкладка « Чаты» на нижней панели навигации + отправка карточки улова прямо в чат.
  * - Закрытый режим Супер-Админа (только для Владельца + управляемая База Администраторов с синхронизацией).
  */
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r284';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r285';
 import {
   TEMP_GUEST_FISHER_ID_RE,
   PERM_FISHER_ID_RE,
@@ -19,13 +19,13 @@ import {
   isOwnerOrAdminProfile,
   buildAuthHeadersForProfile,
   sanitizePersistedSessionProfile
-} from '../../core/auth.session.js?v=2.9.2-r284';
+} from '../../core/auth.session.js?v=2.9.2-r285';
 import {
   isCircleItemMine as _ownershipIsCircleItemMine,
   isCircleItemHidden,
   canUserAccessCrewItem,
   filterCircleItemsByOwnership
-} from './circle.ownership.js?v=2.9.2-r284';
+} from './circle.ownership.js?v=2.9.2-r285';
 import {
   DB_GATEWAY_CATALOG,
   getCustomDbRelayBridgeUrl,
@@ -40,23 +40,23 @@ import {
   pullRelayPackets,
   runAdminGatewayDatabaseDiagnostics,
   syncNearbyCirclePointsFromServer
-} from './circle.api.js?v=2.9.2-r284';
+} from './circle.api.js?v=2.9.2-r285';
 import {
   formatCleanPeerTitle,
   renderChatsSubView,
   renderFullScreenChatWindowHtml,
   mountFullScreenChatOverlayPortal,
   renderChatsSection as _renderChatsSectionImpl
-} from './circle.chat.js?v=2.9.2-r284';
-import { store } from '../../core/store.js?v=2.9.2-r284';
-import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r284';
-import { router } from '../../core/router.js?v=2.9.2-r284';
-import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r284';
-import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r284';
-import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r284';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r284';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r284';
-import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r284';
+} from './circle.chat.js?v=2.9.2-r285';
+import { store } from '../../core/store.js?v=2.9.2-r285';
+import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r285';
+import { router } from '../../core/router.js?v=2.9.2-r285';
+import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r285';
+import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r285';
+import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r285';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r285';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r285';
+import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r285';
 import {
   RELAY_WORKER_URL,
   buildShareUrls,
@@ -69,7 +69,7 @@ import {
   syncToTelegramCloud,
   readFromTelegramCloud,
   triggerHaptic
-} from '../../core/telegram.js?v=2.9.2-r284';
+} from '../../core/telegram.js?v=2.9.2-r285';
 import {
   OWNER_BOUND_LOGIN,
   OWNER_BOUND_PIN_HASH,
@@ -87,9 +87,9 @@ import {
   getServerAdminSessionToken,
   setServerAdminSessionToken,
   setAdminAuthRequired
-} from '../admin/admin.auth.js?v=2.9.2-r284';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r284';
-import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r284';
+} from '../admin/admin.auth.js?v=2.9.2-r285';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r285';
+import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r285';
 export const CREW_TTL_MS = 72 * 60 * 60 * 1000;
 
 // ── Механизмы модерации UGC по п. 3.5 Правил RuStore, двусторонняя блокировка в ЛС, Экипаж и санкции ──
@@ -1732,6 +1732,7 @@ if (typeof window !== 'undefined') {
   window.__KLEV_SYNC_MOBILE_GUEST__ = syncMobileGuestDomState;
   window.__KLEV_PROMPT_GUEST_AUTH__ = promptMobileGuestAuth;
   window.__KLEV_OPEN_WELCOME_GUIDE__ = openWelcomeOnboardingGuideModal;
+  window.__KLEV_OPEN_GLASS_AUTH_MODAL__ = openGlassAuthModal;
 }
 
 export function requireRegisteredFisherId(actionLabel = 'отправки данных') {
@@ -5435,6 +5436,10 @@ export function openNotificationsModal(onBackToHub = null) {
       </div>
     `;
     bindSettingsZoneTabs(bodyEl);
+    bodyEl.querySelector('#authOpenStandaloneGlassLoginBtn')?.addEventListener('click', () => {
+      closeModal();
+      openGlassAuthModal();
+    });
     bodyEl.querySelectorAll('[data-cloud-open-url]').forEach(btn => {
       btn.addEventListener('click', () => {
         const targetUrl = btn.getAttribute('data-cloud-open-url');
@@ -5745,6 +5750,231 @@ if (typeof window !== 'undefined') {
   window.__KLEV_DELETE_ACCOUNT__ = openDeleteUserAccountConfirmModal;
 }
 
+
+export function closeGlassAuthModal() {
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById('klevGlassAuthModalBackdrop');
+  if (el) el.remove();
+}
+
+export function openGlassAuthModal(options = {}) {
+  if (typeof document === 'undefined' || !document.body) return;
+  closeGlassAuthModal();
+  const s = store.getState();
+  const ident = getCurrentFisherIdentity(s);
+  const savedLogin = ident.isRegistered ? (ident.login || ident.callsign) : (isAdminContourActive() ? 'iAthor' : '');
+  const curRegCode = resolveRussianRegionCode(s);
+  const curRegName = getRegionNameByCode(curRegCode);
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'klevGlassAuthModalBackdrop';
+  backdrop.className = 'klev-glass-login-backdrop';
+  backdrop.setAttribute('role', 'dialog');
+  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.setAttribute('aria-label', 'Авторизация Рыболовного ID');
+
+  backdrop.innerHTML = `
+    <form class="klev-glass-login-card" id="klevGlassAuthForm" autocomplete="on" novalidate>
+      <button type="button" id="glassAuthCloseTopBtn" aria-label="Закрыть окно входа" style="position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.4);background:rgba(15,23,42,0.28);color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;font-weight:800;">×</button>
+      <div style="display:flex;flex-direction:column;gap:4px;padding-right:28px;">
+        <div style="display:inline-flex;align-items:center;gap:6px;">
+          <span class="pill ${ident.isRegistered ? 'pill-good' : 'pill-ice'}" style="font-size:11px;font-weight:900;">
+            ${ident.isRegistered ? `АКТИВЕН: ${escapeHtml(ident.fisherId)}` : `ГОСТЬ: ${escapeHtml(ident.fisherId)}`}
+          </span>
+        </div>
+        <h2 style="margin:4px 0 0;font-size:24px;font-weight:900;letter-spacing:-0.4px;line-height:1.15;">
+          ${ident.isRegistered ? 'Профиль рыбака' : 'С возвращением'}
+        </h2>
+        <div style="font-size:12.5px;opacity:0.86;font-weight:600;line-height:1.35;">
+          ${options.reason ? escapeHtml(options.reason) : 'Войдите по позывному без телефона и e-mail (Zero-PII 152-ФЗ)'}
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:2px;">
+        <div>
+          <input
+            type="text"
+            id="glassAuthLoginInput"
+            class="klev-glass-login-input"
+            autocomplete="username"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
+            value="${escapeHtml(savedLogin)}"
+            placeholder="Логин (позывной) или постоянный ID"
+          >
+          <div id="glassAuthLoginHint" style="font-size:11.5px;margin-top:4px;font-weight:700;opacity:0.9;min-height:16px;"></div>
+        </div>
+
+        <div style="position:relative;display:flex;align-items:center;">
+          <input
+            type="password"
+            id="glassAuthPinInput"
+            class="klev-glass-login-input"
+            autocomplete="current-password"
+            style="padding-right:44px;"
+            placeholder="${ident.isRegistered ? 'Пароль для синхронизации' : 'Пароль (от 3 символов)'}"
+          >
+          <button type="button" id="glassAuthTogglePassBtn" title="Показать или скрыть пароль" style="position:absolute;right:8px;width:32px;height:32px;border:none;background:transparent;color:inherit;opacity:0.82;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">
+            <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+        </div>
+
+        ${!ident.isRegistered ? `
+          <div>
+            <select id="glassAuthRegionSelect" class="klev-glass-login-input" style="height:42px;font-size:12.5px;cursor:pointer;">
+              <option value="${curRegCode}">Регион ID: [${curRegCode}] ${escapeHtml(curRegName)}</option>
+              ${RUSSIA_REGIONS_DIRECTORY.map(r => `<option value="${r.code}">[${r.code}] ${escapeHtml(r.name)}</option>`).join('')}
+            </select>
+          </div>
+        ` : ''}
+      </div>
+
+      <button type="submit" class="klev-glass-login-submit" id="glassAuthSubmitBtn">
+        ${ident.isRegistered ? 'Синхронизировать с облаком D1' : 'Войти / Получить постоянный ID'}
+      </button>
+
+      ${ident.isRegistered ? `
+        <button type="button" id="glassAuthLogoutBtn" style="width:100%;height:38px;border-radius:12px;border:1px solid rgba(239,68,68,0.55);background:rgba(239,68,68,0.16);color:#fecaca;font-size:13px;font-weight:800;cursor:pointer;">
+          Выйти из профиля (${escapeHtml(ident.fisherId)})
+        </button>
+      ` : ''}
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;font-size:12px;font-weight:700;">
+        <button type="button" id="glassAuthOpenFullSettingsBtn" style="background:none;border:none;color:inherit;text-decoration:underline;cursor:pointer;padding:2px 0;font-size:12px;font-weight:700;opacity:0.9;">
+          Настройки профиля и архив
+        </button>
+        <button type="button" id="glassAuthContinueGuestBtn" style="background:none;border:none;color:inherit;cursor:pointer;padding:2px 0;font-size:12px;font-weight:700;opacity:0.78;">
+          Закрыть
+        </button>
+      </div>
+    </form>
+  `;
+
+  document.body.appendChild(backdrop);
+
+  const loginInp = backdrop.querySelector('#glassAuthLoginInput');
+  const pinInp = backdrop.querySelector('#glassAuthPinInput');
+  const hintEl = backdrop.querySelector('#glassAuthLoginHint');
+  const submitBtn = backdrop.querySelector('#glassAuthSubmitBtn');
+  const togglePassBtn = backdrop.querySelector('#glassAuthTogglePassBtn');
+
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeGlassAuthModal();
+  });
+  backdrop.querySelector('#glassAuthCloseTopBtn')?.addEventListener('click', closeGlassAuthModal);
+  backdrop.querySelector('#glassAuthContinueGuestBtn')?.addEventListener('click', closeGlassAuthModal);
+  backdrop.querySelector('#glassAuthOpenFullSettingsBtn')?.addEventListener('click', () => {
+    closeGlassAuthModal();
+    openAuthAndBackupModal();
+  });
+
+  if (togglePassBtn && pinInp) {
+    togglePassBtn.addEventListener('click', () => {
+      pinInp.type = pinInp.type === 'password' ? 'text' : 'password';
+    });
+  }
+
+  let checkTimer = null;
+  if (loginInp && hintEl) {
+    loginInp.addEventListener('input', () => {
+      clearTimeout(checkTimer);
+      const val = (loginInp.value || '').trim();
+      if (val.length < 2) {
+        hintEl.textContent = 'Позывной от 2 символов (без телефона и e-mail)';
+        return;
+      }
+      const anonChk = isAnonymousCallsignValid(val);
+      if (!anonChk.ok) {
+        hintEl.style.color = '#fca5a5';
+        hintEl.textContent = anonChk.error;
+        return;
+      }
+      checkTimer = setTimeout(async () => {
+        try {
+          const devId = storage.getDeviceId ? storage.getDeviceId() : '';
+          const r = await workerFetch(`/auth/check-login?login=${encodeURIComponent(val)}&deviceId=${encodeURIComponent(devId)}`, { method: 'GET' }, 3200, 0);
+          if (!r.ok) return;
+          const d = await r.json();
+          if (d.available) {
+            hintEl.style.color = '#6ee7b7';
+            hintEl.textContent = `Позывной «${val}» свободен — введите пароль для создания ID`;
+          } else {
+            hintEl.style.color = '#7dd3fc';
+            hintEl.textContent = `Позывной «${val}» найден — введите пароль для входа`;
+          }
+        } catch (_e) {}
+      }, 260);
+    });
+  }
+
+  backdrop.querySelector('#glassAuthLogoutBtn')?.addEventListener('click', () => {
+    const tempFid = logoutCurrentFisherAccount();
+    showToast(`Вы вышли из профиля. Назначен гостевой ID ${tempFid}`, 'info');
+    closeGlassAuthModal();
+  });
+
+  backdrop.querySelector('#klevGlassAuthForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const rawLogin = (loginInp?.value || '').trim();
+    const rawPin = (pinInp?.value || '').trim();
+    const chosenReg = (backdrop.querySelector('#glassAuthRegionSelect')?.value || curRegCode).trim();
+    const prevUp = store.getState().userProfile || {};
+
+    if (!rawPin && ident.isRegistered && (prevUp.pinHash || prevUp.authTokenHash || ident.isOwner)) {
+      await syncCurrentProfileToCloudIfLoggedIn();
+      await copyFisherIdToClipboard(ident.fisherId, 'Ваш постоянный ID рыбака');
+      showToast(`Профиль ${ident.fisherId} синхронизирован`, 'good');
+      closeGlassAuthModal();
+      return;
+    }
+
+    if (!rawLogin || rawPin.length < 3) {
+      showToast('Введите логин и пароль (минимум 3 символа)', 'warn');
+      return;
+    }
+
+    const isOwnerTry = isLoginOwnerMatch(rawLogin) || isOwnerFisherId(rawLogin);
+    if (!isOwnerTry) {
+      const anonChk = isAnonymousCallsignValid(rawLogin);
+      if (!anonChk.ok) {
+        showToast(anonChk.error, 'bad');
+        return;
+      }
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Синхронизация с сервером D1...';
+    }
+
+    const res = await authenticateAndSyncAccount(rawLogin, rawPin, 'login', chosenReg);
+    if (!res.ok) {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Войти / Получить постоянный ID';
+      }
+      showToast(res.error || 'Ошибка входа', 'bad');
+      return;
+    }
+
+    await copyFisherIdToClipboard(res.fisherId, res.isOwner ? 'Ваш ID Владельца' : 'Ваш постоянный ID рыбака');
+    syncMobileGuestDomState(store.getState());
+    closeGlassAuthModal();
+    if (res.isOwner && isAdminContourActive()) {
+      showToast(`Добро пожаловать, ${res.login}! Консоль Супер-Админа активирована.`, 'good');
+      router.navigate('admin');
+      renderAdminSection();
+      fetchSuperAdminDashboardData(true);
+    } else {
+      showToast(`Постоянный ID ${res.fisherId} закреплён за логином «${res.login}»!`, 'good');
+    }
+    if (typeof options.onSuccess === 'function') {
+      try { options.onSuccess(res); } catch (_e) {}
+    }
+  });
+}
+
 export function openAuthAndBackupModal(onBackToHub = null) {
   const backFn = typeof onBackToHub === 'function'
     ? onBackToHub
@@ -5794,10 +6024,15 @@ export function openAuthAndBackupModal(onBackToHub = null) {
         </div>
         <!-- Форма регистрации / входа по Логину и Паролю -->
         <div class="card" style="background:var(--card);padding:12px;border:1.5px solid var(--accent);display:flex;flex-direction:column;gap:8px;">
-          <div style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">
-            ${ident.isRegistered
-              ? `ПРОФИЛЬ АВТОРИЗОВАН (${escapeHtml(savedLogin)} • ${ident.fisherId})`
-              : 'РЕГИСТРАЦИЯ ИЛИ ВХОД В ПРОФИЛЬ'}
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">
+              ${ident.isRegistered
+                ? `ПРОФИЛЬ АВТОРИЗОВАН (${escapeHtml(savedLogin)} • ${ident.fisherId})`
+                : 'РЕГИСТРАЦИЯ ИЛИ ВХОД В ПРОФИЛЬ'}
+            </div>
+            <button type="button" class="btn btn-sm btn-accent" id="authOpenStandaloneGlassLoginBtn" style="min-height:28px;padding:3px 10px;font-size:11.5px;font-weight:800;">
+              Окно входа (Стекло)
+            </button>
           </div>
           <div>
             <label style="display:block;font-size:var(--fs-xs);color:var(--muted);font-weight:700;margin-bottom:4px;">ЛОГИН ИЛИ ПОСТОЯННЫЙ ID:</label>
@@ -5915,6 +6150,10 @@ export function openAuthAndBackupModal(onBackToHub = null) {
       </div>
     `;
     bindSettingsZoneTabs(bodyEl);
+    bodyEl.querySelector('#authOpenStandaloneGlassLoginBtn')?.addEventListener('click', () => {
+      closeModal();
+      openGlassAuthModal();
+    });
     bodyEl.querySelector('#authOpenSuperAdminTabBtn')?.addEventListener('click', () => {
       closeModal();
       router.navigate('admin');
@@ -9946,6 +10185,10 @@ export function openOffGridCommModal(initialTab = 'timer') {
     `;
 
     bindSettingsZoneTabs(bodyEl);
+    bodyEl.querySelector('#authOpenStandaloneGlassLoginBtn')?.addEventListener('click', () => {
+      closeModal();
+      openGlassAuthModal();
+    });
     bodyEl.querySelector('#phase2ExportGpxBtn')?.addEventListener('click', () => {
       if (typeof window !== 'undefined' && typeof window.__KLEV_EXPORT_SPOTS_GPX__ === 'function') {
         window.__KLEV_EXPORT_SPOTS_GPX__();

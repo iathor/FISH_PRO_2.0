@@ -99,26 +99,26 @@ function downloadPhotoCrossPlatform(filename, dataUrl) {
   }
 }
 
-import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r284';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r284';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r284';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r284';
-import { events } from '../../core/events.js?v=2.9.2-r284';
-import { router } from '../../core/router.js?v=2.9.2-r284';
-import { storage } from '../../core/storage.js?v=2.9.2-r284';
-import { store } from '../../core/store.js?v=2.9.2-r284';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r284';
-import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r284';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r284';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r284';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r284';
-import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r284';
-import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r284';
+import { isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r285';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r285';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r285';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r285';
+import { events } from '../../core/events.js?v=2.9.2-r285';
+import { router } from '../../core/router.js?v=2.9.2-r285';
+import { storage } from '../../core/storage.js?v=2.9.2-r285';
+import { store } from '../../core/store.js?v=2.9.2-r285';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r285';
+import { formatLocalYYYYMMDD, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r285';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r285';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r285';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r285';
+import { sliceWindowedItems, renderVirtualSentinelHtml, bindInfiniteScrollSentinel } from '../../ui/virtual-list.js?v=2.9.2-r285';
+import { captureScrollAndFocusState, restoreScrollAndFocusState } from '../../ui/render-scheduler.js?v=2.9.2-r285';
 const escHtml = escapeHtml;
 let activeLogTab = 'active'; // 'active' | 'trash'
-import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r284';
-import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r284';
-import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r284';
+import { computeMoon } from '../weather/weather.module.js?v=2.9.2-r285';
+import { calcHourly, calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r285';
+import { openFishPhotoScannerModal, analyzeFishPhotoHybrid, requestAppCameraAndPhotoAccess } from '../fish/scanner.js?v=2.9.2-r285';
 
 const expandedEntryIds = new Set();
 const filterState = {
@@ -652,18 +652,25 @@ export function getPersonalStats(fishId) {
  * Окно записи улова « Я поймал» с обычным календарём (<input type="date">),
  * быстрыми кнопками выбора за предыдущие 5 дней (и Сегодня) и автоматической подгрузкой почасового прогноза из кэша 10 км!
  */
+function isGuestJournalRestricted() {
+  const s = store.getState();
+  const fid = String(s?.userProfile?.fisherId || s?.fisherId || '').trim();
+  if (!fid || /^FP_\d{2}RZ\d{4}$/i.test(fid)) return true;
+  return false;
+}
+
 function isDesktopLogViewOnlyMode() {
-  if (typeof window === 'undefined') return false;
-  if (typeof window.__KLEV_IS_MOBILE_MAP_MODE__ === 'function') {
-    return !window.__KLEV_IS_MOBILE_MAP_MODE__();
-  }
   return false;
 }
 
 export function openCatchWizard(prefill = {}) {
-  if (isDesktopLogViewOnlyMode()) {
-    showToast('На компьютере журнал уловов работает в режиме просмотра. Запись уловов доступна на смартфонах и в приложении.', 'info');
-    return;
+  if (isGuestJournalRestricted()) {
+    if (typeof window !== 'undefined' && typeof window.__KLEV_OPEN_GLASS_AUTH_MODAL__ === 'function') {
+      window.__KLEV_OPEN_GLASS_AUTH_MODAL__({
+        reason: 'Войдите в постоянный Рыболовный ID для записи уловов и облачной синхронизации D1'
+      });
+      return;
+    }
   }
   const s = store.getState();
   const todayDt = new Date();
@@ -1382,6 +1389,47 @@ export function renderLog(container) {
               <span style="position:absolute;top:9px;right:10px;color:var(--muted);opacity:0.85;"><svg class="k-svg" style="width:18px;height:18px;"><use href="#icon-fish"></use></svg></span>
               <div style="font-size:20px;font-weight:900;line-height:1.15;margin-top:6px;">${bestPressVal} мм</div>
               <div style="font-size:12px;color:var(--muted);font-weight:700;">лучший клёв</div>
+            </div>
+          </div>
+        `;
+      })()}
+
+      <!-- Блок автоматического подтягивания 4-часового метеоархива (00:00..20:00) и статус D1 / Гость -->
+      ${(() => {
+        const guestLocked = isGuestJournalRestricted();
+        const curDay = (s.weatherDays && (s.weatherDays[s.dayIdx] || s.weatherDays[2] || s.weatherDays[0])) || null;
+        const hrs = (curDay && Array.isArray(curDay.hours)) ? curDay.hours : [];
+        const slices4h = [0, 4, 8, 12, 16, 20].map(h => {
+          const hObj = hrs.find(x => Number(x.hour) === h) || hrs[h] || { hour: h, tAir: curDay?.tDay ?? 8, press: curDay?.pressAvg ?? 754, wind: curDay?.windMax ?? 3 };
+          return { hour: h, tAir: Math.round(Number(hObj.tAir ?? 8)), press: Math.round(Number(hObj.press ?? 754)), wind: Math.round(Number(hObj.wind ?? 3)) };
+        });
+        return `
+          <div class="glass-panel" id="logDesktopMeteoArchiveCard" style="padding:10px 12px;margin-bottom:10px;border-radius:14px;border:1px solid ${guestLocked ? 'var(--warn)' : 'var(--accent)'};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <div>
+                <div style="font-size:12.5px;font-weight:900;color:${guestLocked ? 'var(--warn)' : 'var(--accent)'};">
+                  ${guestLocked ? 'ДЕМО-РЕЖИМ ЖУРНАЛА (СТАТУС: ЗАКРЫТО • ГОСТЕВОЙ ID)' : 'МЕТЕОАРХИВ 4Ч ДЛЯ БЫСТРОЙ ЗАПИСИ УЛОВА (D1 ВКЛ)'}
+                </div>
+                <div style="font-size:12px;color:var(--muted);font-weight:700;">
+                  ${guestLocked
+                    ? 'Для сохранения уловов и привязки метеоархива войдите в постоянный Рыболовный ID'
+                    : 'Нажмите на 4-часовой срез погоды, чтобы открыть запись улова с автоподстановкой давления и температуры'}
+                </div>
+              </div>
+              ${guestLocked ? `
+                <button type="button" class="btn btn-sm btn-accent" id="logGuestOpenGlassAuthBtn" style="min-height:32px;padding:4px 12px;font-size:12px;font-weight:800;">
+                  Войти в Рыболовный ID
+                </button>
+              ` : `<span class="pill pill-good" style="font-size:12px;font-weight:900;">D1 ВКЛ</span>`}
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;">
+              ${slices4h.map(sl => `
+                <button type="button" class="btn btn-sm" data-log-prefill-hour="${sl.hour}" style="padding:6px 4px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;">
+                  <span style="font-size:12px;font-weight:900;color:var(--accent);">${String(sl.hour).padStart(2, '0')}:00</span>
+                  <span style="font-size:12px;font-weight:800;color:var(--text);">${sl.tAir > 0 ? '+' + sl.tAir : sl.tAir}°C</span>
+                  <span style="font-size:12px;color:var(--muted);font-weight:700;">${sl.press} мм</span>
+                </button>
+              `).join('')}
             </div>
           </div>
         `;

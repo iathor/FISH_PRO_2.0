@@ -121,8 +121,7 @@ html[data-admin-contour="1"] #klevDesktopBackdropStage {
 }
 
 html[data-liquid-glass="0"] #klevDesktopBackdropStage,
-html[data-theme="contrast"] #klevDesktopBackdropStage,
-html[data-arc-map-active="1"] #klevDesktopBackdropStage {
+html[data-theme="contrast"] #klevDesktopBackdropStage {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
@@ -166,23 +165,67 @@ html[data-admin-contour="1"][data-theme="light"] #klevDesktopBackdropStage .klev
     radial-gradient(ellipse at 50% 35%, rgba(241, 245, 249, 0.34) 0%, rgba(226, 232, 240, 0.68) 100%);
 }
 
-/* Прозрачность body и полупрозрачные карточки Liquid Glass на мобильном сайте, PWA и в Android APK */
+/* Прозрачность body, воздушные карточки Liquid Glass и увеличенные отступы 16px на мобильном сайте, PWA и в Android APK */
 html:not([data-liquid-glass="0"]):not([data-theme="contrast"]) body {
+  background: transparent !important;
+}
+
+html[data-arc-map-active="1"]:not([data-liquid-glass="0"]):not([data-theme="contrast"]) #klevArcMapStage {
   background: transparent !important;
 }
 
 html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .card,
 html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .bento-card {
-  background: linear-gradient(155deg, rgba(20, 38, 64, 0.56) 0%, rgba(11, 23, 42, 0.50) 55%, rgba(7, 15, 29, 0.60) 100%) !important;
-  backdrop-filter: blur(22px) saturate(195%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(195%) !important;
+  background: linear-gradient(155deg, rgba(16, 32, 56, 0.38) 0%, rgba(10, 21, 38, 0.34) 55%, rgba(6, 14, 28, 0.42) 100%) !important;
+  border-color: rgba(125, 211, 252, 0.32) !important;
+  backdrop-filter: blur(13px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(13px) saturate(185%) !important;
+  box-shadow:
+    0 12px 28px -8px rgba(2, 6, 23, 0.46),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 1px rgba(56, 189, 248, 0.14) !important;
+}
+
+html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .glass-panel,
+html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .day-card {
+  background: linear-gradient(155deg, rgba(18, 36, 62, 0.42) 0%, rgba(10, 22, 40, 0.38) 100%) !important;
+  border-color: rgba(125, 211, 252, 0.26) !important;
 }
 
 html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .card,
 html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .bento-card {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.74) 0%, rgba(238, 245, 255, 0.66) 100%) !important;
-  backdrop-filter: blur(22px) saturate(195%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(195%) !important;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.56) 0%, rgba(236, 245, 255, 0.48) 100%) !important;
+  border-color: rgba(2, 132, 199, 0.32) !important;
+  backdrop-filter: blur(13px) saturate(185%) !important;
+  -webkit-backdrop-filter: blur(13px) saturate(185%) !important;
+  box-shadow:
+    0 10px 24px -6px rgba(15, 23, 42, 0.14),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.82) !important;
+}
+
+html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .glass-panel,
+html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .day-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.62) 0%, rgba(241, 245, 249, 0.54) 100%) !important;
+  border-color: rgba(2, 132, 199, 0.24) !important;
+}
+
+/* Увеличенное расстояние (16px) между блоками в мобильном UI, чтобы фон природы свободно просматривался между карточками */
+html:not([data-desktop-web="1"]) .klev-fc-mobile-bento-grid,
+html:not([data-desktop-web="1"]) .klev-fc-bento-hero-col,
+html:not([data-desktop-web="1"]) .klev-fc-bento-right-col,
+html:not([data-desktop-web="1"]) .fc-subtab-pane,
+html:not([data-desktop-web="1"]) #secWeather .bento-dashboard-wrap {
+  gap: 16px !important;
+}
+
+html:not([data-desktop-web="1"]) #secWeather .bento-bottom-duo {
+  gap: 14px !important;
+  margin-bottom: 16px !important;
+}
+
+html:not([data-desktop-web="1"]) main#app section > .card,
+html:not([data-desktop-web="1"]) main#app section > .bento-card {
+  margin-bottom: 16px !important;
 }
 
 /* 3. БАЗОВАЯ ГЕОМЕТРИЯ ДЕСКТОПА И АДМИН-КОНТУРА */
@@ -415,7 +458,7 @@ html[data-desktop-web="1"].desktop-sidebar-expanded #klevDesktopSidebar .klev-si
   width: auto;
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size:12px;
   font-weight: 800;
   background: rgba(56, 189, 248, 0.16);
   border: 1px solid rgba(56, 189, 248, 0.38);
@@ -646,7 +689,7 @@ html[data-desktop-web="1"] .bento-drag-handle {
   border: 1px solid rgba(56, 189, 248, 0.28);
   color: var(--accent, #38bdf8);
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 11px;
+  font-size:12px;
   font-weight: 800;
   cursor: grab;
   user-select: none;
@@ -736,7 +779,7 @@ html[data-desktop-web="1"] .klev-flask-val {
 }
 
 html[data-desktop-web="1"] .klev-flask-lbl {
-  font-size: 11.5px;
+  font-size:12px;
   line-height: 1.25;
   color: var(--muted, #94a3b8);
 }
@@ -757,4 +800,282 @@ html[data-desktop-web="1"] .klev-flask-lbl {
   html[data-desktop-web="1"] .klev-flasks-grid-8 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+
+/* 10. ВЫРАВНИВАНИЕ ПОГОДНЫХ ПЛАШЕК НА ВКЛАДКЕ 1 (БЛОК 6 10 ДНЕЙ, БЛОК 4 КОЛБЫ, МЕТЕО-КАПСУЛЫ) */
+.klev-calendar-3zone-strip {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)) !important;
+  gap: 12px !important;
+  align-items: stretch !important;
+  overflow: visible !important;
+}
+
+.klev-calendar-3zone-strip .day-card,
+.klev-calendar-3zone-strip .day-card.priority-day,
+.klev-calendar-3zone-strip .day-card.archive-day {
+  min-width: 0 !important;
+  max-width: none !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  overflow: hidden !important;
+}
+
+html[data-desktop-web="1"] .bento-card:not(.span-12) .klev-flasks-grid-8 {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+html[data-desktop-web="1"] .bento-card.span-12 .klev-flasks-grid-8 {
+  grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+.klev-flask-card {
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+/* 11. ТРЁХЗОННЫЙ 35-ЯЧЕЕЧНЫЙ КАЛЕНДАРЬ КЛЁВА (ДЕСКТОП + МОБИЛЬНЫЙ UI) */
+.klev-cal-35-layout {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+
+.klev-cal-35-main-col {
+  grid-column: span 8;
+  min-width: 0;
+}
+
+.klev-cal-35-inspector-col {
+  grid-column: span 4;
+  min-width: 0;
+}
+
+html:not([data-desktop-web="1"]) .klev-cal-35-layout {
+  grid-template-columns: 1fr !important;
+  gap: 16px !important;
+}
+
+html:not([data-desktop-web="1"]) .klev-cal-35-main-col,
+html:not([data-desktop-web="1"]) .klev-cal-35-inspector-col {
+  grid-column: 1 / -1 !important;
+}
+
+.klev-cal-35-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+  text-align: center;
+  font-size:12px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.klev-cal-35-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.klev-cal-35-cell {
+  position: relative;
+  min-height: 74px;
+  padding: 6px 7px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 27, 46, 0.44);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3px;
+  cursor: pointer;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+html[data-theme="light"] .klev-cal-35-cell {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.klev-cal-35-cell:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.klev-cal-35-cell.is-selected {
+  border: 2px solid var(--accent) !important;
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 8px 20px rgba(2, 132, 199, 0.22);
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.22), rgba(14, 165, 233, 0.08)) !important;
+}
+
+.klev-cal-35-cell.is-today {
+  box-shadow: inset 0 0 0 1.5px var(--good);
+}
+
+.klev-cal-35-cell.is-other-month {
+  opacity: 0.56;
+}
+
+.klev-cal-35-cell.zone-archive {
+  border-style: dashed;
+}
+
+.klev-cal-35-cell.zone-exact {
+  border-left: 3px solid var(--good);
+}
+
+.klev-cal-35-cell.zone-bio {
+  border-left: 3px solid var(--accent);
+}
+
+@media (max-width: 640px) {
+  .klev-cal-35-grid,
+  .klev-cal-35-weekdays {
+    gap: 4px;
+  }
+  .klev-cal-35-cell {
+    min-height: 62px;
+    padding: 4px 5px;
+    border-radius: 10px;
+  }
+}
+
+/* 12. ОТДЕЛЬНОЕ ОКНО АВТОРИЗАЦИИ GLASSMORPHISM LOGIN (Zero-PII, без email и без «Забыл пароль») */
+.klev-glass-login-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 12600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(8, 20, 38, 0.28) 0%, rgba(3, 8, 18, 0.62) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: klevFadeInGlassLogin 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes klevFadeInGlassLogin {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.klev-glass-login-card {
+  position: relative;
+  width: min(92vw, 396px);
+  padding: 28px 24px 24px;
+  border-radius: 24px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.11) 100%);
+  backdrop-filter: blur(16px) saturate(190%);
+  -webkit-backdrop-filter: blur(16px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.50);
+  box-shadow:
+    0 24px 54px -10px rgba(2, 6, 23, 0.62),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.62),
+    inset 0 -1px 1px rgba(56, 189, 248, 0.22);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+html[data-theme="light"] .klev-glass-login-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.64) 0%, rgba(241, 245, 249, 0.50) 100%);
+  border-color: rgba(255, 255, 255, 0.85);
+  color: #0f172a;
+  box-shadow:
+    0 22px 48px -10px rgba(15, 23, 42, 0.24),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
+}
+
+.klev-glass-login-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.26) !important;
+  border: 1px solid rgba(255, 255, 255, 0.60) !important;
+  color: inherit !important;
+  font-size: 14px;
+  font-weight: 700;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.klev-glass-login-input::placeholder {
+  color: rgba(248, 250, 252, 0.78);
+  font-weight: 600;
+}
+
+html[data-theme="light"] .klev-glass-login-input {
+  background: rgba(255, 255, 255, 0.68) !important;
+  border-color: rgba(15, 23, 42, 0.22) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .klev-glass-login-input::placeholder {
+  color: rgba(15, 23, 42, 0.58);
+}
+
+.klev-glass-login-input:focus {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+}
+
+.klev-glass-login-submit {
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(90deg, #2563eb 0%, #14b8a6 100%);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -4px rgba(20, 184, 166, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.klev-glass-login-submit:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.klev-glass-login-submit:active {
+  transform: scale(0.985);
+}
+
+/* 13. IN-PLACE РАСКРЫТИЕ ПАСПОРТА РЫБЫ НА ДЕСКТОПЕ (520ms) */
+.klev-fish-inplace-passport {
+  grid-column: 1 / -1 !important;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1.5px solid var(--accent);
+  background: linear-gradient(145deg, rgba(16, 34, 60, 0.78) 0%, rgba(8, 18, 34, 0.84) 100%);
+  box-shadow: 0 14px 34px rgba(2, 6, 23, 0.45);
+  animation: klevFishInPlaceExpand 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-theme="light"] .klev-fish-inplace-passport {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(235, 245, 255, 0.82) 100%);
+}
+
+@keyframes klevFishInPlaceExpand {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
 }

@@ -1,19 +1,19 @@
-import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r284';
-import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r284';
-import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r284';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r284';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r284';
-import { events } from '../../core/events.js?v=2.9.2-r284';
-import { storage } from '../../core/storage.js?v=2.9.2-r284';
-import { store } from '../../core/store.js?v=2.9.2-r284';
-import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r284';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r284';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r284';
-import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r284';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r284';
-import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r284';
-import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r284';
-import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r284';
+import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r285';
+import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r285';
+import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r285';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r285';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r285';
+import { events } from '../../core/events.js?v=2.9.2-r285';
+import { storage } from '../../core/storage.js?v=2.9.2-r285';
+import { store } from '../../core/store.js?v=2.9.2-r285';
+import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r285';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r285';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r285';
+import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r285';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r285';
+import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r285';
+import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r285';
+import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r285';
 /**
  * Список морских, проходных и полупроходных видов, которые заходят в пресные реки
  * (big_river, small_river) и эстуарии (sea_gulf) при нересте, сезонных миграциях или приливах/отливах.
@@ -2092,7 +2092,7 @@ export function renderExpress(container) {
 
     if (isArchiveCard) {
       return `
-        <div class="day-card archive-day zone-archive ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="1" style="${selBorder}">
+        <div class="day-card archive-day zone-archive ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="1" style="min-width:0;max-width:none;width:100%;box-sizing:border-box;${selBorder}">
           <div class="day-status-stripe" style="background:${col};"></div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;font-weight:800;font-size:12px;color:var(--muted);">
             <span>${escapeHtml(relTitleText)}</span>
@@ -2118,7 +2118,7 @@ export function renderExpress(container) {
           : (d.relTitle ? `<span style="font-size:12px;color:var(--accent);font-weight:700;">${escapeHtml(d.relTitle)}</span>` : ''));
     const bestWindow = isPriority ? getBestBiteWindowText(fish, d, s.method, s.water, s.depth, s.normPress, dIce) : '';
     return `
-      <div class="day-card ${idx <= 4 ? 'zone-exact' : 'zone-bio'} ${isPriority ? 'priority-day' : ''} ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="${idx === 2 ? '0' : '1'}" style="${selBorder}">
+      <div class="day-card ${idx <= 4 ? 'zone-exact' : 'zone-bio'} ${isPriority ? 'priority-day' : ''} ${isSelected ? 'active' : ''}" data-week-day="${idx}" data-guest-locked-day="${idx === 2 ? '0' : '1'}" style="min-width:0;max-width:none;width:100%;box-sizing:border-box;${selBorder}">
         <div class="day-status-stripe" style="background:${col};"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
           <span style="font-weight:800;font-size:12px;">${escapeHtml(d.label || '')}</span>
@@ -2357,11 +2357,11 @@ export function renderExpress(container) {
               <line x1="${ePt.x}" y1="${ePt.y}" x2="${ePt.x}" y2="${svgH - 6}" stroke="#38bdf8" stroke-dasharray="3 3" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity="0.75"/>
             </svg>
             <div class="bento-chart-dot bento-chart-default-marker" style="left:${((mPt.x / svgW) * 100).toFixed(1)}%;top:${((mPt.y / svgH) * 100).toFixed(1)}%;background:#10b981;z-index:2;"></div>
-            <div class="bento-chart-badge bento-chart-default-marker" style="left:${Math.max(12, Math.min(88, (mPt.x / svgW) * 100)).toFixed(1)}%;top:${Math.max(18, ((mPt.y / svgH) * 100) - 6).toFixed(1)}%;border-color:rgba(16,185,129,0.55);z-index:2;">
+            <div class="bento-chart-badge bento-chart-default-marker" style="left:${Math.max(14, Math.min(44, (mPt.x / svgW) * 100)).toFixed(1)}%;top:${Math.max(18, ((mPt.y / svgH) * 100) - 6).toFixed(1)}%;border-color:rgba(16,185,129,0.55);z-index:2;">
               ${String(mPt.hr).padStart(2, '0')}:00 (${mPt.sc}%)
             </div>
             <div class="bento-chart-dot bento-chart-default-marker" style="left:${((ePt.x / svgW) * 100).toFixed(1)}%;top:${((ePt.y / svgH) * 100).toFixed(1)}%;background:#38bdf8;z-index:2;"></div>
-            <div class="bento-chart-badge bento-chart-default-marker" style="left:${Math.max(12, Math.min(88, (ePt.x / svgW) * 100)).toFixed(1)}%;top:${Math.max(18, ((ePt.y / svgH) * 100) - 6).toFixed(1)}%;border-color:var(--accent);z-index:2;">
+            <div class="bento-chart-badge bento-chart-default-marker" style="left:${Math.max(58, Math.min(86, (ePt.x / svgW) * 100)).toFixed(1)}%;top:${Math.max(18, ((ePt.y / svgH) * 100) - 6).toFixed(1)}%;border-color:var(--accent);z-index:2;">
               ${String(ePt.hr).padStart(2, '0')}:00 (${ePt.sc}%)
             </div>
             <div class="bento-scrub-cursor-line" id="bentoScrubCursorLine" style="left:${_pinnedHourIdx !== null ? ((pts[_pinnedHourIdx].x / svgW) * 100).toFixed(1) : '50'}%;${_pinnedHourIdx !== null ? 'display:block;opacity:1;' : ''}z-index:3;"></div>
@@ -4030,13 +4030,13 @@ function renderMobileRedesignForecast(container) {
                     </span>
                   </div>
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                    <div class="glass-panel" style="padding:8px 10px;border-radius:12px;">
+                    <div class="glass-panel" style="padding:8px 10px;border-radius:12px;min-width:0;overflow:hidden;">
                       <div style="font-size:12px;color:var(--muted);font-weight:700;">Трасса и зимники</div>
                       <div style="font-size:12.5px;font-weight:800;color:var(--text);margin-top:2px;">${roadColdNote}</div>
                     </div>
-                    <div class="glass-panel" style="padding:8px 10px;border-radius:12px;">
+                    <div class="glass-panel" style="padding:8px 10px;border-radius:12px;min-width:0;overflow:hidden;">
                       <div style="font-size:12px;color:var(--muted);font-weight:700;">Ветер и метель</div>
-                      <div style="font-size:12.5px;font-weight:800;color:var(--text);margin-top:2px;white-space:nowrap;">${windStormNote}</div>
+                      <div style="font-size:12.5px;font-weight:800;color:var(--text);margin-top:2px;white-space:normal;line-height:1.25;word-break:break-word;">${windStormNote}</div>
                     </div>
                   </div>
                   ${haz.items.length > 0 ? `
@@ -4062,7 +4062,7 @@ function renderMobileRedesignForecast(container) {
                         const wSlot = haz.waveSeries[hIdx] || haz.waveSeries[0] || { hour: hIdx, waveM: 0.2, dir: activeDayForTackle.windDir || 'З', windMs: 3 };
                         const wCol = wSlot.waveM >= 0.8 ? 'var(--bad)' : (wSlot.waveM >= 0.45 ? 'var(--warn)' : 'var(--good)');
                         return `
-                          <div class="glass-panel" style="padding:6px 4px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:2px;">
+                          <div class="glass-panel" style="padding:6px 4px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;overflow:hidden;">
                             <span style="font-size:12px;font-weight:800;color:var(--muted);">${String(hIdx).padStart(2, '0')}:00</span>
                             <span style="font-size:13.5px;font-weight:900;color:${wCol};white-space:nowrap;">${wSlot.waveM.toFixed(1)} м</span>
                             <span style="font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap;">${escapeHtml(wSlot.dir)} • ${Math.round(wSlot.windMs)} м/с</span>
@@ -4078,14 +4078,14 @@ function renderMobileRedesignForecast(container) {
               <div class="bento-card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
                 <div style="font-size:14px;font-weight:800;width:100%;">Ледовая обстановка</div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                  <div class="glass-panel" style="padding:9px 11px;border-radius:14px;">
+                  <div class="glass-panel" style="padding:9px 11px;border-radius:14px;min-width:0;overflow:hidden;">
                     <div style="font-size:12px;color:var(--muted);">Река (${escapeHtml(nearWaterTitle)})</div>
                     <div style="font-size:18px;font-weight:900;color:var(--accent);margin:2px 0;">~${iceThickVal} см</div>
                     <div style="font-size:12px;color:${effIceForTackle === 'ice_safe' ? 'var(--good)' : 'var(--bad)'};font-weight:700;">
                       ${effIceForTackle === 'ice_safe' ? 'Безопасный лёд' : 'Опасный лёд'}
                     </div>
                   </div>
-                  <div class="glass-panel" style="padding:9px 11px;border-radius:14px;">
+                  <div class="glass-panel" style="padding:9px 11px;border-radius:14px;min-width:0;overflow:hidden;">
                     <div style="font-size:12px;color:var(--muted);">Озёра и заливы</div>
                     <div style="font-size:18px;font-weight:900;color:var(--accent);margin:2px 0;">~${Math.round(iceThickVal * 1.25)} см</div>
                     <div style="font-size:12px;color:var(--muted);font-weight:700;">Вода подо льдом ${tWatStr}</div>

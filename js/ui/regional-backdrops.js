@@ -434,11 +434,9 @@ export function updateRegionalBackdrop(stateOrContext = {}) {
   const stage = ensureBackdropStage();
   if (!stage || !_layerA || !_layerB) return null;
 
-  const activeRoute = String(stateOrContext.route || '').replace(/^#\/?/, '').trim();
-  const isMapScreen = activeRoute === 'geo' || document.documentElement?.getAttribute('data-arc-map-active') === '1';
   const themeSupported = isBackdropSupportedInCurrentTheme();
 
-  if (!themeSupported || isMapScreen) {
+  if (!themeSupported) {
     stage.style.visibility = 'hidden';
     stage.style.opacity = '0';
   } else {

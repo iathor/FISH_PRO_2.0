@@ -6,11 +6,11 @@
  * - Никаких бесконечных MutationObserver-циклов и никакого дублирования контента вкладок 2–7.
  */
 
-import { store } from '../core/store.js?v=2.9.2-r284';
-import { router } from '../core/router.js?v=2.9.2-r284';
-import { FISH_DB } from '../data/species.js?v=2.9.2-r284';
-import { WATER_PROFILES } from '../data/waters.js?v=2.9.2-r284';
-import { initRegionalBackdrops, updateRegionalBackdrop } from '../ui/regional-backdrops.js?v=2.9.2-r284';
+import { store } from '../core/store.js?v=2.9.2-r285';
+import { router } from '../core/router.js?v=2.9.2-r285';
+import { FISH_DB } from '../data/species.js?v=2.9.2-r285';
+import { WATER_PROFILES } from '../data/waters.js?v=2.9.2-r285';
+import { initRegionalBackdrops, updateRegionalBackdrop } from '../ui/regional-backdrops.js?v=2.9.2-r285';
 
 export const DESKTOP_SIDEBAR_PIN_KEY = 'klev_desktop_sidebar_pinned_v2';
 export const DESKTOP_BENTO_ORDER_KEY = 'klev_desktop_bento_order_v2';
@@ -450,6 +450,10 @@ function bindDesktopTopBarEvents(headerEl) {
   if (profBtn) {
     profBtn.addEventListener('click', () => {
       closeDesktopQuickSearchDropdown();
+      if (typeof window !== 'undefined' && typeof window.__KLEV_OPEN_GLASS_AUTH_MODAL__ === 'function') {
+        window.__KLEV_OPEN_GLASS_AUTH_MODAL__();
+        return;
+      }
       if (typeof window !== 'undefined' && typeof window.openAuthAndBackupModal === 'function') {
         window.openAuthAndBackupModal();
         return;
@@ -791,16 +795,20 @@ export function initDesktopShell() {
   }
 
 
-  // Нативное десктопное меню по правому клику мыши (contextmenu) на сообщениях в разделе Чаты и Круг (#secChats)
+  // Нативное десктопное меню по правому клику мыши (contextmenu) на сообщениях в разделе Чаты и Круг (#secChats и #klevFullScreenChatPortal)
   document.addEventListener('contextmenu', (e) => {
     if (!isDesktopWebModeActive()) return;
-    const msgEl = e.target && e.target.closest ? e.target.closest('#secChats [data-msg-id], #secChats .chat-msg-bubble') : null;
+    const msgEl = e.target && e.target.closest ? e.target.closest('[data-chat-msg-bubble], #secChats [data-msg-id], #secChats .chat-msg-bubble') : null;
     if (!msgEl) return;
-    const actBtn = msgEl.querySelector('[data-chat-msg-actions-toggle], .chat-msg-more-btn');
-    if (actBtn) {
-      e.preventDefault();
-      actBtn.click();
+    e.preventDefault();
+    const actSpan = msgEl.querySelector('[data-chat-msg-actions]');
+    if (actSpan) {
+      const isShown = actSpan.style.display !== 'none';
+      actSpan.style.display = isShown ? 'none' : 'inline-flex';
+      return;
     }
+    const actBtn = msgEl.querySelector('[data-chat-msg-actions-toggle], .chat-msg-more-btn');
+    if (actBtn) actBtn.click();
   });
 
   window.addEventListener('resize', () => {

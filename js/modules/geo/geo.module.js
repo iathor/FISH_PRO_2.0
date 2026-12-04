@@ -1,6 +1,6 @@
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r284';
-import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r284';
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r284';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r285';
+import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r285';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r285';
 import {
   ARC_TRANSPORT_MODES as _BASE_ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -14,7 +14,7 @@ import {
   parseTrackTimestampMs,
   extractKmlFromKmzBuffer,
   parseTrackFromExternalFileText
-} from './geo.routing.js?v=2.9.2-r284';
+} from './geo.routing.js?v=2.9.2-r285';
 
 export {
   cleanTrackNameFromFileName,
@@ -34,7 +34,7 @@ import {
   _gpsFilterIngest as _gpsFilterIngestImpl,
   computeGpsTelemetryStep,
   handleGpsWatchError
-} from './geo.gps.js?v=2.9.2-r284';
+} from './geo.gps.js?v=2.9.2-r285';
 import {
   USER_BATHY_POINTS_STORAGE_KEY,
   BATHY_OVERLAY_SETTINGS_KEY,
@@ -49,7 +49,7 @@ import {
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
   prepareOverlayMarkerLists
-} from './geo.overlays.js?v=2.9.2-r284';
+} from './geo.overlays.js?v=2.9.2-r285';
 
 export const ARC_TRANSPORT_MODES = {
   car: _BASE_ARC_TRANSPORT_MODES.car,
@@ -81,7 +81,7 @@ import {
   computeCrossTrackDeviationMeters,
   buildReversedTrackPayload,
   computeActiveGuidanceTelemetry
-} from './geo.nav-guidance.js?v=2.9.2-r284';
+} from './geo.nav-guidance.js?v=2.9.2-r285';
 import {
   lonLatToTileXY,
   tileXYToBoundsLatLon,
@@ -89,7 +89,7 @@ import {
   enumerateOfflinePackTileCoords,
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
-} from './geo.offline-tiles.js?v=2.9.2-r284';
+} from './geo.offline-tiles.js?v=2.9.2-r285';
 
 export {
   TRACK_START_PROXIMITY_METERS,
@@ -106,14 +106,14 @@ export {
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
 };
-import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r284';
-import { router } from '../../core/router.js?v=2.9.2-r284';
-import { store } from '../../core/store.js?v=2.9.2-r284';
-import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r284';
-import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r284';
-import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r284';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r284';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r284';
+import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r285';
+import { router } from '../../core/router.js?v=2.9.2-r285';
+import { store } from '../../core/store.js?v=2.9.2-r285';
+import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r285';
+import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r285';
+import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r285';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r285';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r285';
 import {
   RUSSIA_CITIES,
   RUSSIA_WATERS,
@@ -121,10 +121,10 @@ import {
   getNearestRussianSettlements,
   getNearestRussianWaters,
   getWaterTypeShortTag
-} from '../../data/russia-waters.js?v=2.9.2-r284';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r284';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r284';
-import { routeBoatRobust } from './boat-router.js?v=2.9.2-r284';
+} from '../../data/russia-waters.js?v=2.9.2-r285';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r285';
+import { routeOnGrid } from './grid-router.js?v=2.9.2-r285';
+import { routeBoatRobust } from './boat-router.js?v=2.9.2-r285';
 import {
   isVoiceGuidanceScreenEnabled,
   isVoiceGuidanceBackgroundEnabled,
@@ -136,7 +136,7 @@ import {
   formatSpokenRouteDistanceRu as _ttsFormatSpokenRouteDistanceRu,
   _normalizeDistanceTokensForSpeechRu,
   speakRouteGuidanceRu
-} from './geo.tts.js?v=2.9.2-r284';
+} from './geo.tts.js?v=2.9.2-r285';
 import {
   COMPASS_DEADBAND_DEG,
   COMPASS_ROT_DEADBAND_DEG,
@@ -149,11 +149,11 @@ import {
   computeMapRotationStep,
   stabilizeOverlayElement,
   stabilizeMapOverlaysInBox
-} from './geo.compass.js?v=2.9.2-r284';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r284';
-import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r284';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r284';
-import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r284';
+} from './geo.compass.js?v=2.9.2-r285';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r285';
+import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r285';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r285';
+import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r285';
 // ============================================================================
 // АВТОНОМНОЕ ЯДРО, РЕПРОЕКТОР EPSG:3395 И ИНСПЕКТОР ПРОВЕРКИ ОФЛАЙН-КАРТ (ФАЗА 1 • v2)
 // Хранение в формате инлайн-DataURL (100% сохранность после перезапуска Android WebView)
@@ -9099,7 +9099,7 @@ function renderStrictRiverFlowArrowsOnMap(allowNetworkFetch = true) {
   } else {
     _riverArrowsLayerGroup.clearLayers();
   }
-  if (!_arcRiverFlowEnabled) return;
+  if (!_arcRiverFlowEnabled || !isMobileOrTabletMapMode()) return;
   const zoom = typeof mapInstance.getZoom === 'function' ? mapInstance.getZoom() : 10;
   if (zoom < 11) return;
 
@@ -13239,13 +13239,25 @@ export function render(container) {
           <input type="search" id="geoSearchInput" class="input" style="flex:1;" placeholder="Поиск реки, озера, города или посёлка РФ...">
           <button type="button" class="btn btn-sm btn-accent" id="geoSearchBtn" style="min-height:38px;padding:0 14px;">Найти</button>
         </div>
-        <div style="font-size:12px;color:var(--muted);font-weight:800;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.3px;">
-          Режим Яндекс Карты:
-        </div>
-        <div class="map-layers-row" style="margin-bottom:6px;">
-          ${Object.entries(MAP_LAYERS).map(([k, v]) => `
-            <button type="button" class="btn btn-sm map-layer-btn ${currentLayerKey === k ? 'btn-accent' : ''}" data-map-layer="${k}">${v.name}</button>
-          `).join('')}
+        <!-- Десктопный переключатель 3 слоёв по ТЗ (Схема 3D / Гибрид Яндекс / Ночь + 3D Наклон 35° и сворачиваемый Паспорт водоёма) -->
+        <div id="desktopMapWaterPassportPanel" class="glass-panel" style="padding:10px 14px;border-radius:16px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;">
+              <span class="pill pill-ice" style="font-size:12px;font-weight:900;">Паспорт водоёма</span>
+              <strong style="font-size:13.5px;color:var(--text);">${escapeHtml(s.selectedWaterName || prof.name || 'Водоём региона')}</strong>
+              <span style="font-size:12px;color:var(--muted);font-weight:700;">
+                Глубина: <b>${s.depth.toFixed(1)} м</b> (${prof.minD}–${prof.maxD} м) •
+                Течение: <b>${prof.flow > 1.5 ? 'умеренное русловое (~0.35–0.6 м/с)' : (prof.flow > 0.3 ? 'слабое (~0.15–0.3 м/с)' : 'стоячая вода (0.05 м/с)')}</b> •
+                Грунт: <b>${prof.flow > 1.5 ? 'песчано-галечный свал' : 'илисто-глинистое дно'}</b>
+              </span>
+            </div>
+            <div class="map-layer-switcher" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="pill-btn map-layer-btn ${currentLayerKey === 'yandex_map' ? 'active btn-accent' : ''}" data-map-layer="yandex_map" style="padding:5px 11px;font-size:12px;font-weight:800;">Схема 3D</button>
+              <button type="button" class="pill-btn map-layer-btn ${currentLayerKey === 'yandex_hybrid' || currentLayerKey === 'yandex_sat' ? 'active btn-accent' : ''}" data-map-layer="yandex_hybrid" style="padding:5px 11px;font-size:12px;font-weight:800;">Гибрид Яндекс</button>
+              <button type="button" class="pill-btn map-layer-btn ${currentLayerKey === 'yandex_dark' ? 'active btn-accent' : ''}" data-map-layer="yandex_dark" style="padding:5px 11px;font-size:12px;font-weight:800;">Ночь</button>
+              <button type="button" class="pill-btn" id="desktopMap3DTiltToggleBtn" style="padding:5px 11px;font-size:12px;font-weight:800;" title="Включить 3D-наклон карты 35 градусов">3D Наклон 35°</button>
+            </div>
+          </div>
         </div>
         <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
           <span style="font-size:12px;color:var(--muted);font-weight:800;">Фильтры Яндекс Карты:</span>
@@ -13678,6 +13690,18 @@ export function render(container) {
  });
 }
 function bindGeoEvents(container, showDrawer) {
+  const tilt3dBtn = container.querySelector('#desktopMap3DTiltToggleBtn');
+  if (tilt3dBtn) {
+    tilt3dBtn.addEventListener('click', () => {
+      tilt3dBtn.classList.toggle('active');
+      const mb = container.querySelector('#mapBox');
+      if (mb) {
+        const isTilted = tilt3dBtn.classList.contains('active');
+        mb.style.transform = isTilted ? 'perspective(1400px) rotateX(18deg)' : 'none';
+        mb.style.transition = 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)';
+      }
+    });
+  }
  const toggleBtn = container.querySelector('#geoToggleMapBtn');
  if (toggleBtn) {
  toggleBtn.addEventListener('click', () => {
