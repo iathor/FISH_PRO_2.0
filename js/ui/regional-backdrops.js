@@ -1,7 +1,6 @@
 /**
- * Двухмерный движок реальных фотографических пейзажей природы России и мира (10 макрорегионов x 10 биотопов)
- * Никаких векторных SVG-рисунков: используются реальные широкоформатные фотографии природы высокого разрешения
- * с многослойным фотореалистичным фоллбэком и плавным двухслойным кроссфейдом 900ms cubic-bezier(0.22, 1, 0.36, 1).
+ * Двухмерный движок реальных локальных фотографических пейзажей природы России (10 макрорегионов x 10 биотопов)
+ * Все 10 фотографий хранятся локально в репозитории в папке assets/backdrops/*.jpg (работают мгновенно и офлайн).
  * Строго изолирован: монтируется ТОЛЬКО при html[data-desktop-web="1"] или html[data-admin-contour="1"].
  */
 
@@ -9,126 +8,86 @@ export const MACRO_REGIONS = {
   north_arctic: {
     id: 'north_arctic',
     title: 'Русский Север и Арктика (ЯНАО, Мурманск, Архангельск, Коми, Таймыр)',
-    photoUrl: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1920&q=85',
-    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1517411032315-54ef2cb783bb?auto=format&fit=crop&w=1920&q=80',
-    atmosphereOverlay: 'radial-gradient(ellipse at 50% 18%, rgba(16, 185, 129, 0.22) 0%, rgba(14, 165, 233, 0.16) 42%, rgba(4, 9, 20, 0.72) 100%)'
+    photoUrl: 'assets/backdrops/north_arctic.jpg',
+    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1920&q=85',
+    atmosphereOverlay: 'radial-gradient(ellipse at 50% 20%, rgba(16, 185, 129, 0.10) 0%, rgba(14, 165, 233, 0.08) 45%, rgba(4, 9, 20, 0.34) 100%)'
   },
   karelia_northwest: {
     id: 'karelia_northwest',
     title: 'Карелия и Северо-Запад (Ладога, Онега, Финский залив, Вуокса)',
-    photoUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=85',
-    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1920&q=80',
-    atmosphereOverlay: 'radial-gradient(ellipse at 50% 25%, rgba(56, 189, 248, 0.18) 0%, rgba(15, 23, 42, 0.68) 100%)'
+    photoUrl: 'assets/backdrops/karelia_northwest.jpg',
+    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=85',
+    atmosphereOverlay: 'radial-gradient(ellipse at 50% 25%, rgba(56, 189, 248, 0.08) 0%, rgba(15, 23, 42, 0.32) 100%)'
   },
   central_golden_ring: {
     id: 'central_golden_ring',
     title: 'Центральная Россия и Верхняя Волга (Рыбинка, Иваньковское, Ока)',
-    photoUrl: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1920&q=85',
-    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80',
-    atmosphereOverlay: 'radial-gradient(ellipse at 50% 22%, rgba(251, 191, 36, 0.14) 0%, rgba(14, 165, 233, 0.14) 45%, rgba(6, 13, 26, 0.68) 100%)'
+    photoUrl: 'assets/backdrops/central_golden_ring.jpg',
+    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1920&q=85',
+    atmosphereOverlay: 'radial-gradient(ellipse at 50% 22%, rgba(251, 191, 36, 0.08) 0%, rgba(6, 13, 26, 0.34) 100%)'
   },
   lower_volga_caspian: {
     id: 'lower_volga_caspian',
     title: 'Нижняя Волга, Дон и Астраханские раскаты (Ахтуба, Цимлянское, Каспий)',
-    photoUrl: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1920&q=85',
-    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1495616811223-4d98c6e9c869?auto=format&fit=crop&w=1920&q=80',
-    atmosphereOverlay: 'radial-gradient(ellipse at 50% 28%, rgba(245, 158, 11, 0.22) 0%, rgba(14, 116, 144, 0.20) 50%, rgba(6, 12, 24, 0.70) 100%)'
+    photoUrl: 'assets/backdrops/lower_volga_caspian.jpg',
+    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1920&q=85',
+    atmosphereOverlay: 'radial-gradient(ellipse at 50% 28%, rgba(245, 158, 11, 0.10) 0%, rgba(6, 12, 24, 0.34) 100%)'
   },
   caucasus_south: {
     id: 'caucasus_south',
     title: 'Кавказ, Кубань и Чёрное море (Эльбрус, Терек, форелевые реки, Сочи)',
-    photoUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=85',
-    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80',
-    atmosphereOverlay: 'radial-gradient(ellipse at 50% 24%, rgba(56, 189, 248, 0.20) 0%, rgba(6, 13, 25, 0.68) 100%)'
+    photoUrl: 'assets/backdrops/caucasus_south.jpg',
+    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=85',
+    atmosphereOverlay: 'radial-gradient(ellipse at 50% 24%, rgba(56, 189, 248, 0.08) 0%, rgba(6, 13, 25, 0.32) 100%)'
   },
   ural_kama: {
     id: 'ural_kama',
     title: 'Урал и Прикамье (Кама, Чусовая, Белая, Таганай, Тургояк)',
-    photoUrl: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1920&q=85',
-    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=80',
-    atmosphereOverlay: 'radial-gradient(ellipse at 50% 22%, rgba(16, 185, 129, 0.16) 0%, rgba(7, 15, 28, 0.70) 100%)'
+    photoUrl: 'assets/backdrops/ural_kama.jpg',
+    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1920&q=85',
+    atmosphereOverlay: 'radial-gradient(ellipse at 50% 22%, rgba(16, 185, 129, 0.08) 0%, rgba(7, 15, 28, 0.34) 100%)'
   },
   west_siberia_ob: {
     id: 'west_siberia_ob',
     title: 'Западная Сибирь (Обь, Иртыш, Пур, Таз, Чаны, Сургутское вдхр.)',
-    photoUrl: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1920&q=85',
-    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1920&q=80',
-    atmosphereOverlay: 'radial-gradient(ellipse at 50% 20%, rgba(56, 189, 248, 0.18) 0%, rgba(5, 12, 24, 0.70) 100%)'
+    photoUrl: 'assets/backdrops/west_siberia_ob.jpg',
+    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1920&q=85',
+    atmosphereOverlay: 'radial-gradient(ellipse at 50% 20%, rgba(56, 189, 248, 0.08) 0%, rgba(5, 12, 24, 0.34) 100%)'
   },
   altai_sayan: {
     id: 'altai_sayan',
     title: 'Алтай и Саяны (Катунь, Бия, Телецкое озеро, Верхний Енисей)',
-    photoUrl: 'https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=1920&q=85',
-    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=80',
-    atmosphereOverlay: 'radial-gradient(ellipse at 50% 24%, rgba(20, 184, 166, 0.20) 0%, rgba(6, 13, 25, 0.68) 100%)'
+    photoUrl: 'assets/backdrops/altai_sayan.jpg',
+    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=1920&q=85',
+    atmosphereOverlay: 'radial-gradient(ellipse at 50% 24%, rgba(20, 184, 166, 0.08) 0%, rgba(6, 13, 25, 0.32) 100%)'
   },
   baikal_east_siberia: {
     id: 'baikal_east_siberia',
     title: 'Байкал и Восточная Сибирь (Ангара, Селенга, Лена, Нижняя Тунгуска)',
-    photoUrl: 'https://images.unsplash.com/photo-1548705085-101177834f47?auto=format&fit=crop&w=1920&q=85',
-    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=1920&q=80',
-    atmosphereOverlay: 'radial-gradient(ellipse at 50% 22%, rgba(56, 189, 248, 0.24) 0%, rgba(4, 10, 22, 0.68) 100%)'
+    photoUrl: 'assets/backdrops/baikal_east_siberia.jpg',
+    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1548705085-101177834f47?auto=format&fit=crop&w=1920&q=85',
+    atmosphereOverlay: 'radial-gradient(ellipse at 50% 22%, rgba(56, 189, 248, 0.10) 0%, rgba(4, 10, 22, 0.32) 100%)'
   },
   far_east_kamchatka: {
     id: 'far_east_kamchatka',
     title: 'Дальний Восток, Камчатка, Сахалин и Амур (Ханка, Охотское море)',
-    photoUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=85',
-    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=80',
-    atmosphereOverlay: 'radial-gradient(ellipse at 50% 22%, rgba(14, 165, 233, 0.22) 0%, rgba(5, 11, 22, 0.70) 100%)'
+    photoUrl: 'assets/backdrops/far_east_kamchatka.jpg',
+    fallbackPhotoUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=85',
+    atmosphereOverlay: 'radial-gradient(ellipse at 50% 22%, rgba(14, 165, 233, 0.10) 0%, rgba(5, 11, 22, 0.34) 100%)'
   }
 };
 
 export const BIOTOPE_SCENES = {
-  river_taiga: {
-    id: 'river_taiga',
-    title: 'Таёжная и равнинная река',
-    photoUrl: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1920&q=85'
-  },
-  river_mountain: {
-    id: 'river_mountain',
-    title: 'Горная порожистая река',
-    photoUrl: 'https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=1920&q=85'
-  },
-  river_meadow_steppe: {
-    id: 'river_meadow_steppe',
-    title: 'Степная и пойменная река',
-    photoUrl: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1920&q=85'
-  },
-  lake_tundra: {
-    id: 'lake_tundra',
-    title: 'Тундровое и полярное озеро',
-    photoUrl: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1920&q=85'
-  },
-  lake_forest: {
-    id: 'lake_forest',
-    title: 'Лесное и таёжное озеро',
-    photoUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=85'
-  },
-  lake_alpine: {
-    id: 'lake_alpine',
-    title: 'Горное и глубоководное озеро',
-    photoUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=85'
-  },
-  pond_rural: {
-    id: 'pond_rural',
-    title: 'Пруд, старица и карьер',
-    photoUrl: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1920&q=85'
-  },
-  reservoir_sea: {
-    id: 'reservoir_sea',
-    title: 'Водохранилище',
-    photoUrl: 'https://images.unsplash.com/photo-1495616811223-4d98c6e9c869?auto=format&fit=crop&w=1920&q=85'
-  },
-  dam_gres_thermal: {
-    id: 'dam_gres_thermal',
-    title: 'Плотина ГЭС и тёплый сброс ГРЭС',
-    photoUrl: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1920&q=85'
-  },
-  sea_coast_bay: {
-    id: 'sea_coast_bay',
-    title: 'Морское побережье, залив и лиман',
-    photoUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=85'
-  }
+  river_taiga: { id: 'river_taiga', title: 'Таёжная и равнинная река', photoUrl: 'assets/backdrops/west_siberia_ob.jpg' },
+  river_mountain: { id: 'river_mountain', title: 'Горная порожистая река', photoUrl: 'assets/backdrops/altai_sayan.jpg' },
+  river_meadow_steppe: { id: 'river_meadow_steppe', title: 'Степная и пойменная река', photoUrl: 'assets/backdrops/lower_volga_caspian.jpg' },
+  lake_tundra: { id: 'lake_tundra', title: 'Тундровое и полярное озеро', photoUrl: 'assets/backdrops/north_arctic.jpg' },
+  lake_forest: { id: 'lake_forest', title: 'Лесное и таёжное озеро', photoUrl: 'assets/backdrops/karelia_northwest.jpg' },
+  lake_alpine: { id: 'lake_alpine', title: 'Горное и глубоководное озеро', photoUrl: 'assets/backdrops/caucasus_south.jpg' },
+  pond_rural: { id: 'pond_rural', title: 'Пруд, старица и карьер', photoUrl: 'assets/backdrops/central_golden_ring.jpg' },
+  reservoir_sea: { id: 'reservoir_sea', title: 'Водохранилище', photoUrl: 'assets/backdrops/baikal_east_siberia.jpg' },
+  dam_gres_thermal: { id: 'dam_gres_thermal', title: 'Плотина ГЭС и тёплый сброс ГРЭС', photoUrl: 'assets/backdrops/ural_kama.jpg' },
+  sea_coast_bay: { id: 'sea_coast_bay', title: 'Морское побережье, залив и лиман', photoUrl: 'assets/backdrops/far_east_kamchatka.jpg' }
 };
 
 function isDesktopOrAdminActive() {
@@ -137,15 +96,15 @@ function isDesktopOrAdminActive() {
   return docEl.getAttribute('data-desktop-web') === '1' || docEl.getAttribute('data-admin-contour') === '1';
 }
 
-export function resolveMacroRegion({ lat = 55.75, lon = 37.62, basinCode = '', locLabel = '', waterName = '' } = {}) {
-  const nLat = Number(lat) || 55.75;
-  const nLon = Number(lon) || 37.62;
+export function resolveMacroRegion({ lat = 66.08, lon = 76.68, basinCode = '', locLabel = '', waterName = '' } = {}) {
+  const nLat = Number(lat) || 66.08;
+  const nLon = Number(lon) || 76.68;
   const text = `${basinCode} ${locLabel} ${waterName}`.toLowerCase();
 
   if (/карели|ладог|онеж|вуокс|сямозер|сегозер|имандр|кольск|свир|волхов|финск|балтик|петербург|ленинград|псков|чудск|ильмен/.test(text)) {
     return 'karelia_northwest';
   }
-  if (/ямал|янао|уренгой|салехард|тазов|надым|пур|таз|печор|мезен|северная двина|колыма|индигирк|хатанг|таймыр|норильск|мурманск|архангельск|воркут|нанрьян/.test(text) || nLat >= 64.5) {
+  if (/ямал|янао|уренгой|салехард|тазов|надым|пур|таз|седе-яха|ево-яха|печор|мезен|северная двина|колыма|индигирк|хатанг|таймыр|норильск|мурманск|архангельск|воркут|нарьян/.test(text) || nLat >= 64.5) {
     return 'north_arctic';
   }
   if (/астрахан|ахтуб|раскат|каспий|нижняя волга|волгоград|цимлянск|дон|маныч|калмык|саратов|самар|казан|чебоксар/.test(text)) {
@@ -182,14 +141,14 @@ export function resolveMacroRegion({ lat = 55.75, lon = 37.62, basinCode = '', l
   return 'central_golden_ring';
 }
 
-export function resolveBiotopeScene({ water = 'river', selectedWaterName = '', locLabel = '', regionId = 'central_golden_ring', isCoastal = false } = {}) {
+export function resolveBiotopeScene({ water = 'river', selectedWaterName = '', locLabel = '', regionId = 'north_arctic', isCoastal = false } = {}) {
   const wType = String(water || 'river').toLowerCase();
   const text = `${wType} ${selectedWaterName} ${locLabel}`.toLowerCase();
 
   if (isCoastal || wType === 'sea' || /море|залив|бухт|лиман|губа|пролив|океан/.test(text)) {
     return 'sea_coast_bay';
   }
-  if (wType === 'cooling_pond' || /грэс|тэц|аэс|плотин|гэс|шлюз|сброс|охладител|дамб/.test(text)) {
+  if (wType === 'cooling_pond' || wType === 'cooling_reservoir' || /грэс|тэц|аэс|плотин|гэс|шлюз|сброс|охладител|дамб/.test(text)) {
     return 'dam_gres_thermal';
   }
   if (wType === 'reservoir' || /водохранилищ|вдхр|рыбинск|иваньковск|цимлянск|куйбышевск|братск|обское/.test(text)) {
@@ -198,8 +157,8 @@ export function resolveBiotopeScene({ water = 'river', selectedWaterName = '', l
   if (wType === 'pond' || wType === 'quarry' || /пруд|карьер|стариц|затон|платник/.test(text)) {
     return 'pond_rural';
   }
-  if (wType === 'lake' || /озер|озеро|байкал|ладог|онег|телецк|селигер|чаны|ильмен|тургояк/.test(text)) {
-    if (regionId === 'north_arctic' || /тундр|таймыр|ямал|поляр/.test(text)) return 'lake_tundra';
+  if (wType === 'lake' || wType === 'tundra_lake' || /озер|озеро|байкал|ладог|онег|телецк|селигер|чаны|ильмен|тургояк|молодёжн|молодежн/.test(text)) {
+    if (regionId === 'north_arctic' || /тундр|таймыр|ямал|поляр|молодёжн|молодежн/.test(text)) return 'lake_tundra';
     if (regionId === 'altai_sayan' || regionId === 'caucasus_south' || regionId === 'baikal_east_siberia' || /байкал|телецк|горн|альп|риц/.test(text)) {
       return 'lake_alpine';
     }
@@ -262,9 +221,10 @@ function ensureBackdropStage() {
 
 function applyLayerPhotoStyle(layerEl, regionObj, sceneObj) {
   if (!layerEl) return;
-  const primaryPhoto = sceneObj?.photoUrl || regionObj?.photoUrl || MACRO_REGIONS.central_golden_ring.photoUrl;
-  const secondaryPhoto = regionObj?.photoUrl || MACRO_REGIONS.central_golden_ring.photoUrl;
-  const overlay = regionObj?.atmosphereOverlay || MACRO_REGIONS.central_golden_ring.atmosphereOverlay;
+  // Приоритет — локальный фотопейзаж макрорегиона (assets/backdrops/<region>.jpg), вторым слоем — фото биотопа
+  const primaryPhoto = regionObj?.photoUrl || sceneObj?.photoUrl || 'assets/backdrops/north_arctic.jpg';
+  const secondaryPhoto = sceneObj?.photoUrl || 'assets/backdrops/north_arctic.jpg';
+  const overlay = regionObj?.atmosphereOverlay || MACRO_REGIONS.north_arctic.atmosphereOverlay;
 
   layerEl.innerHTML = '';
   layerEl.style.backgroundImage = `${overlay}, url("${primaryPhoto}"), url("${secondaryPhoto}"), linear-gradient(180deg, #071324 0%, #0c223d 48%, #050d1a 100%)`;
@@ -296,7 +256,7 @@ export function updateRegionalBackdrop(stateOrContext = {}) {
     isCoastal: stateOrContext.isCoastal
   });
 
-  const regionObj = MACRO_REGIONS[regionId] || MACRO_REGIONS.central_golden_ring;
+  const regionObj = MACRO_REGIONS[regionId] || MACRO_REGIONS.north_arctic;
   const sceneObj = BIOTOPE_SCENES[sceneId] || BIOTOPE_SCENES.river_taiga;
   const nextComboKey = `${regionId}__${sceneId}`;
 
@@ -306,7 +266,7 @@ export function updateRegionalBackdrop(stateOrContext = {}) {
   stage.setAttribute('data-biotope-title', sceneObj.title);
 
   if (nextComboKey === _lastComboKey && (_layerA.style.backgroundImage || _layerB.style.backgroundImage)) {
-    return { regionId, sceneId, regionTitle: regionObj.title, sceneTitle: sceneObj.title };
+    return { regionId, sceneId, regionTitle: regionObj.title, sceneTitle: sceneObj.title, photoUrl: regionObj.photoUrl };
   }
   _lastComboKey = nextComboKey;
 
@@ -317,7 +277,7 @@ export function updateRegionalBackdrop(stateOrContext = {}) {
     applyLayerPhotoStyle(currentLayer, regionObj, sceneObj);
     currentLayer.classList.add('is-active');
     targetLayer.classList.remove('is-active');
-    return { regionId, sceneId, regionTitle: regionObj.title, sceneTitle: sceneObj.title };
+    return { regionId, sceneId, regionTitle: regionObj.title, sceneTitle: sceneObj.title, photoUrl: regionObj.photoUrl };
   }
 
   applyLayerPhotoStyle(targetLayer, regionObj, sceneObj);
@@ -325,7 +285,7 @@ export function updateRegionalBackdrop(stateOrContext = {}) {
   currentLayer.classList.remove('is-active');
   _activeLayer = _activeLayer === 'A' ? 'B' : 'A';
 
-  return { regionId, sceneId, regionTitle: regionObj.title, sceneTitle: sceneObj.title };
+  return { regionId, sceneId, regionTitle: regionObj.title, sceneTitle: sceneObj.title, photoUrl: regionObj.photoUrl };
 }
 
 export function initRegionalBackdrops(storeInstance = null) {

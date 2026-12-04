@@ -6,11 +6,11 @@
  * - Никаких бесконечных MutationObserver-циклов и никакого дублирования контента вкладок 2–7.
  */
 
-import { store } from '../core/store.js';
-import { router } from '../core/router.js';
-import { FISH_DB } from '../data/species.js';
-import { WATER_PROFILES } from '../data/waters.js';
-import { initRegionalBackdrops, updateRegionalBackdrop } from '../ui/regional-backdrops.js';
+import { store } from '../core/store.js?v=2.9.2-r280';
+import { router } from '../core/router.js?v=2.9.2-r280';
+import { FISH_DB } from '../data/species.js?v=2.9.2-r280';
+import { WATER_PROFILES } from '../data/waters.js?v=2.9.2-r280';
+import { initRegionalBackdrops, updateRegionalBackdrop } from '../ui/regional-backdrops.js?v=2.9.2-r280';
 
 export const DESKTOP_SIDEBAR_PIN_KEY = 'klev_desktop_sidebar_pinned_v2';
 export const DESKTOP_BENTO_ORDER_KEY = 'klev_desktop_bento_order_v2';
@@ -818,4 +818,17 @@ export function initDesktopShell() {
   }
 
   syncDesktopLayout();
+}
+
+// Автоматический запуск десктопной оболочки при загрузке бандла (с жёсткой проверкой data-desktop-web === "1" внутри syncDesktopLayout)
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  window.__KLEV_INIT_DESKTOP_SHELL__ = initDesktopShell;
+  window.__KLEV_SYNC_DESKTOP_LAYOUT__ = syncDesktopLayout;
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => initDesktopShell());
+  } else {
+    initDesktopShell();
+  }
+  setTimeout(() => syncDesktopLayout(), 35);
+  setTimeout(() => syncDesktopLayout(), 220);
 }

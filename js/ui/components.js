@@ -1,4 +1,4 @@
-import { svgIcon } from './icons.js?v=2.9.2-r278';
+import { svgIcon } from './icons.js?v=2.9.2-r280';
 import {
   KLEV_ACTIVE_OVERLAY_SELECTORS,
   KLEV_SCROLLABLE_INNER_SELECTOR,
@@ -11,7 +11,7 @@ import {
   getActiveModalIds,
   bindGlobalOverlayScrollLock,
   getModalManagerDiagnostics
-} from './modal-manager.js?v=2.9.2-r278';
+} from './modal-manager.js?v=2.9.2-r280';
 
 export {
   KLEV_ACTIVE_OVERLAY_SELECTORS,

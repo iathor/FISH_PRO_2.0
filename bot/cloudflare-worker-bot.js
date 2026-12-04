@@ -1,10 +1,10 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
-const WORKER_VERSION = '2.9.2-r279';
+const WORKER_VERSION = '2.9.2-r280';
 const WORKER_BASE_VERSION = '2.9.2';
-const WORKER_REVISION = 'r279';
-const WORKER_BUILD_NUMBER = 279;
-const WORKER_VERSION_CODE = 293279;
+const WORKER_REVISION = 'r280';
+const WORKER_BUILD_NUMBER = 280;
+const WORKER_VERSION_CODE = 293280;
 const WORKER_DEFAULT_APK_URL = 'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk';
 const WORKER_APK_FALLBACK_URLS = [
  'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-latest.apk',
