@@ -1,19 +1,19 @@
-import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r283';
-import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r283';
-import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r283';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r283';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r283';
-import { events } from '../../core/events.js?v=2.9.2-r283';
-import { storage } from '../../core/storage.js?v=2.9.2-r283';
-import { store } from '../../core/store.js?v=2.9.2-r283';
-import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r283';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r283';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r283';
-import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r283';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r283';
-import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r283';
-import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r283';
-import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r283';
+import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r284';
+import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r284';
+import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r284';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r284';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r284';
+import { events } from '../../core/events.js?v=2.9.2-r284';
+import { storage } from '../../core/storage.js?v=2.9.2-r284';
+import { store } from '../../core/store.js?v=2.9.2-r284';
+import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r284';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r284';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r284';
+import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r284';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r284';
+import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r284';
+import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r284';
+import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r284';
 /**
  * Список морских, проходных и полупроходных видов, которые заходят в пресные реки
  * (big_river, small_river) и эстуарии (sea_gulf) при нересте, сезонных миграциях или приливах/отливах.
@@ -2992,6 +2992,10 @@ export function setPinnedHourIdx(idx, hourScore = null) {
   if (idx === null || idx === undefined || !Number.isFinite(Number(idx))) {
     _pinnedHourIdx = null;
     _pinnedHourScore = null;
+    if (typeof window !== 'undefined') {
+      window.__KLEV_PINNED_HOUR_IDX__ = null;
+      if (typeof window.__KLEV_UPDATE_REGIONAL_BACKDROP__ === 'function') window.__KLEV_UPDATE_REGIONAL_BACKDROP__();
+    }
     clearHeroSonarScrubScore(true);
     return null;
   }
@@ -2999,6 +3003,10 @@ export function setPinnedHourIdx(idx, hourScore = null) {
   _pinnedHourIdx = hIdx;
   if (hourScore !== null && Number.isFinite(Number(hourScore))) {
     _pinnedHourScore = Math.max(0, Math.min(100, Math.round(Number(hourScore))));
+  }
+  if (typeof window !== 'undefined') {
+    window.__KLEV_PINNED_HOUR_IDX__ = hIdx;
+    if (typeof window.__KLEV_UPDATE_REGIONAL_BACKDROP__ === 'function') window.__KLEV_UPDATE_REGIONAL_BACKDROP__();
   }
   setHeroSonarScrubScore(_pinnedHourScore ?? _heroSonarTargetScore, hIdx, true);
   return _pinnedHourIdx;

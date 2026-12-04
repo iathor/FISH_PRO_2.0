@@ -1,7 +1,10 @@
 /**
- * Двухмерный движок реальных локальных фотографических пейзажей природы России (10 макрорегионов x 10 биотопов)
- * Все 10 фотографий хранятся локально в репозитории в папке assets/backdrops/*.jpg (работают мгновенно и офлайн).
- * Строго изолирован: монтируется ТОЛЬКО при html[data-desktop-web="1"] или html[data-admin-contour="1"].
+ * Универсальный адаптивный движок локальных фотографических пейзажей природы России
+ * (10 макрорегионов РФ × 3 сезонно-суточных состояния = 30 локальных WebP + 10 базовых JPG в assets/backdrops/).
+ * Работает во всех контурах (Десктоп, Мобильный веб, PWA, Пользовательский Android APK и Админ-APK)
+ * при активном режиме Liquid Glass (data-liquid-glass !== "0" и data-theme !== "contrast").
+ * Адаптируется к широте/долготе водоёма, астрономическому световому дню (рассвет, день, закат, белые ночи, полярная ночь),
+ * календарному сезону, температуре воздуха/воды, ледоставу и выбранному пользователем часу на графике.
  */
 
 export const MACRO_REGIONS = {
@@ -9,6 +12,11 @@ export const MACRO_REGIONS = {
     id: 'north_arctic',
     title: 'Русский Север и Арктика (ЯНАО, Мурманск, Архангельск, Коми, Таймыр)',
     photoUrl: 'assets/backdrops/north_arctic.jpg',
+    variants: {
+      summer_day: 'assets/backdrops/north_arctic_summer_day.webp',
+      dawn_dusk: 'assets/backdrops/north_arctic_dawn_dusk.webp',
+      winter_night: 'assets/backdrops/north_arctic_winter_night.webp'
+    },
     fallbackPhotoUrl: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1920&q=85',
     atmosphereOverlay: 'radial-gradient(ellipse at 50% 20%, rgba(16, 185, 129, 0.10) 0%, rgba(14, 165, 233, 0.08) 45%, rgba(4, 9, 20, 0.34) 100%)'
   },
@@ -16,6 +24,11 @@ export const MACRO_REGIONS = {
     id: 'karelia_northwest',
     title: 'Карелия и Северо-Запад (Ладога, Онега, Финский залив, Вуокса)',
     photoUrl: 'assets/backdrops/karelia_northwest.jpg',
+    variants: {
+      summer_day: 'assets/backdrops/karelia_northwest_summer_day.webp',
+      dawn_dusk: 'assets/backdrops/karelia_northwest_dawn_dusk.webp',
+      winter_night: 'assets/backdrops/karelia_northwest_winter_night.webp'
+    },
     fallbackPhotoUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=85',
     atmosphereOverlay: 'radial-gradient(ellipse at 50% 25%, rgba(56, 189, 248, 0.08) 0%, rgba(15, 23, 42, 0.32) 100%)'
   },
@@ -23,6 +36,11 @@ export const MACRO_REGIONS = {
     id: 'central_golden_ring',
     title: 'Центральная Россия и Верхняя Волга (Рыбинка, Иваньковское, Ока)',
     photoUrl: 'assets/backdrops/central_golden_ring.jpg',
+    variants: {
+      summer_day: 'assets/backdrops/central_golden_ring_summer_day.webp',
+      dawn_dusk: 'assets/backdrops/central_golden_ring_dawn_dusk.webp',
+      winter_night: 'assets/backdrops/central_golden_ring_winter_night.webp'
+    },
     fallbackPhotoUrl: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1920&q=85',
     atmosphereOverlay: 'radial-gradient(ellipse at 50% 22%, rgba(251, 191, 36, 0.08) 0%, rgba(6, 13, 26, 0.34) 100%)'
   },
@@ -30,6 +48,11 @@ export const MACRO_REGIONS = {
     id: 'lower_volga_caspian',
     title: 'Нижняя Волга, Дон и Астраханские раскаты (Ахтуба, Цимлянское, Каспий)',
     photoUrl: 'assets/backdrops/lower_volga_caspian.jpg',
+    variants: {
+      summer_day: 'assets/backdrops/lower_volga_caspian_summer_day.webp',
+      dawn_dusk: 'assets/backdrops/lower_volga_caspian_dawn_dusk.webp',
+      winter_night: 'assets/backdrops/lower_volga_caspian_winter_night.webp'
+    },
     fallbackPhotoUrl: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1920&q=85',
     atmosphereOverlay: 'radial-gradient(ellipse at 50% 28%, rgba(245, 158, 11, 0.10) 0%, rgba(6, 12, 24, 0.34) 100%)'
   },
@@ -37,6 +60,11 @@ export const MACRO_REGIONS = {
     id: 'caucasus_south',
     title: 'Кавказ, Кубань и Чёрное море (Эльбрус, Терек, форелевые реки, Сочи)',
     photoUrl: 'assets/backdrops/caucasus_south.jpg',
+    variants: {
+      summer_day: 'assets/backdrops/caucasus_south_summer_day.webp',
+      dawn_dusk: 'assets/backdrops/caucasus_south_dawn_dusk.webp',
+      winter_night: 'assets/backdrops/caucasus_south_winter_night.webp'
+    },
     fallbackPhotoUrl: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=85',
     atmosphereOverlay: 'radial-gradient(ellipse at 50% 24%, rgba(56, 189, 248, 0.08) 0%, rgba(6, 13, 25, 0.32) 100%)'
   },
@@ -44,6 +72,11 @@ export const MACRO_REGIONS = {
     id: 'ural_kama',
     title: 'Урал и Прикамье (Кама, Чусовая, Белая, Таганай, Тургояк)',
     photoUrl: 'assets/backdrops/ural_kama.jpg',
+    variants: {
+      summer_day: 'assets/backdrops/ural_kama_summer_day.webp',
+      dawn_dusk: 'assets/backdrops/ural_kama_dawn_dusk.webp',
+      winter_night: 'assets/backdrops/ural_kama_winter_night.webp'
+    },
     fallbackPhotoUrl: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1920&q=85',
     atmosphereOverlay: 'radial-gradient(ellipse at 50% 22%, rgba(16, 185, 129, 0.08) 0%, rgba(7, 15, 28, 0.34) 100%)'
   },
@@ -51,6 +84,11 @@ export const MACRO_REGIONS = {
     id: 'west_siberia_ob',
     title: 'Западная Сибирь (Обь, Иртыш, Пур, Таз, Чаны, Сургутское вдхр.)',
     photoUrl: 'assets/backdrops/west_siberia_ob.jpg',
+    variants: {
+      summer_day: 'assets/backdrops/west_siberia_ob_summer_day.webp',
+      dawn_dusk: 'assets/backdrops/west_siberia_ob_dawn_dusk.webp',
+      winter_night: 'assets/backdrops/west_siberia_ob_winter_night.webp'
+    },
     fallbackPhotoUrl: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1920&q=85',
     atmosphereOverlay: 'radial-gradient(ellipse at 50% 20%, rgba(56, 189, 248, 0.08) 0%, rgba(5, 12, 24, 0.34) 100%)'
   },
@@ -58,6 +96,11 @@ export const MACRO_REGIONS = {
     id: 'altai_sayan',
     title: 'Алтай и Саяны (Катунь, Бия, Телецкое озеро, Верхний Енисей)',
     photoUrl: 'assets/backdrops/altai_sayan.jpg',
+    variants: {
+      summer_day: 'assets/backdrops/altai_sayan_summer_day.webp',
+      dawn_dusk: 'assets/backdrops/altai_sayan_dawn_dusk.webp',
+      winter_night: 'assets/backdrops/altai_sayan_winter_night.webp'
+    },
     fallbackPhotoUrl: 'https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=1920&q=85',
     atmosphereOverlay: 'radial-gradient(ellipse at 50% 24%, rgba(20, 184, 166, 0.08) 0%, rgba(6, 13, 25, 0.32) 100%)'
   },
@@ -65,6 +108,11 @@ export const MACRO_REGIONS = {
     id: 'baikal_east_siberia',
     title: 'Байкал и Восточная Сибирь (Ангара, Селенга, Лена, Нижняя Тунгуска)',
     photoUrl: 'assets/backdrops/baikal_east_siberia.jpg',
+    variants: {
+      summer_day: 'assets/backdrops/baikal_east_siberia_summer_day.webp',
+      dawn_dusk: 'assets/backdrops/baikal_east_siberia_dawn_dusk.webp',
+      winter_night: 'assets/backdrops/baikal_east_siberia_winter_night.webp'
+    },
     fallbackPhotoUrl: 'https://images.unsplash.com/photo-1548705085-101177834f47?auto=format&fit=crop&w=1920&q=85',
     atmosphereOverlay: 'radial-gradient(ellipse at 50% 22%, rgba(56, 189, 248, 0.10) 0%, rgba(4, 10, 22, 0.32) 100%)'
   },
@@ -72,28 +120,186 @@ export const MACRO_REGIONS = {
     id: 'far_east_kamchatka',
     title: 'Дальний Восток, Камчатка, Сахалин и Амур (Ханка, Охотское море)',
     photoUrl: 'assets/backdrops/far_east_kamchatka.jpg',
+    variants: {
+      summer_day: 'assets/backdrops/far_east_kamchatka_summer_day.webp',
+      dawn_dusk: 'assets/backdrops/far_east_kamchatka_dawn_dusk.webp',
+      winter_night: 'assets/backdrops/far_east_kamchatka_winter_night.webp'
+    },
     fallbackPhotoUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=85',
     atmosphereOverlay: 'radial-gradient(ellipse at 50% 22%, rgba(14, 165, 233, 0.10) 0%, rgba(5, 11, 22, 0.34) 100%)'
   }
 };
 
 export const BIOTOPE_SCENES = {
-  river_taiga: { id: 'river_taiga', title: 'Таёжная и равнинная река', photoUrl: 'assets/backdrops/west_siberia_ob.jpg' },
-  river_mountain: { id: 'river_mountain', title: 'Горная порожистая река', photoUrl: 'assets/backdrops/altai_sayan.jpg' },
-  river_meadow_steppe: { id: 'river_meadow_steppe', title: 'Степная и пойменная река', photoUrl: 'assets/backdrops/lower_volga_caspian.jpg' },
-  lake_tundra: { id: 'lake_tundra', title: 'Тундровое и полярное озеро', photoUrl: 'assets/backdrops/north_arctic.jpg' },
-  lake_forest: { id: 'lake_forest', title: 'Лесное и таёжное озеро', photoUrl: 'assets/backdrops/karelia_northwest.jpg' },
-  lake_alpine: { id: 'lake_alpine', title: 'Горное и глубоководное озеро', photoUrl: 'assets/backdrops/caucasus_south.jpg' },
-  pond_rural: { id: 'pond_rural', title: 'Пруд, старица и карьер', photoUrl: 'assets/backdrops/central_golden_ring.jpg' },
-  reservoir_sea: { id: 'reservoir_sea', title: 'Водохранилище', photoUrl: 'assets/backdrops/baikal_east_siberia.jpg' },
-  dam_gres_thermal: { id: 'dam_gres_thermal', title: 'Плотина ГЭС и тёплый сброс ГРЭС', photoUrl: 'assets/backdrops/ural_kama.jpg' },
-  sea_coast_bay: { id: 'sea_coast_bay', title: 'Морское побережье, залив и лиман', photoUrl: 'assets/backdrops/far_east_kamchatka.jpg' }
+  river_taiga: { id: 'river_taiga', title: 'Таёжная и равнинная река', regionId: 'west_siberia_ob', photoUrl: 'assets/backdrops/west_siberia_ob.jpg' },
+  river_mountain: { id: 'river_mountain', title: 'Горная порожистая река', regionId: 'altai_sayan', photoUrl: 'assets/backdrops/altai_sayan.jpg' },
+  river_meadow_steppe: { id: 'river_meadow_steppe', title: 'Степная и пойменная река', regionId: 'lower_volga_caspian', photoUrl: 'assets/backdrops/lower_volga_caspian.jpg' },
+  lake_tundra: { id: 'lake_tundra', title: 'Тундровое и полярное озеро', regionId: 'north_arctic', photoUrl: 'assets/backdrops/north_arctic.jpg' },
+  lake_forest: { id: 'lake_forest', title: 'Лесное и таёжное озеро', regionId: 'karelia_northwest', photoUrl: 'assets/backdrops/karelia_northwest.jpg' },
+  lake_alpine: { id: 'lake_alpine', title: 'Горное и глубоководное озеро', regionId: 'caucasus_south', photoUrl: 'assets/backdrops/caucasus_south.jpg' },
+  pond_rural: { id: 'pond_rural', title: 'Пруд, старица и карьер', regionId: 'central_golden_ring', photoUrl: 'assets/backdrops/central_golden_ring.jpg' },
+  reservoir_sea: { id: 'reservoir_sea', title: 'Водохранилище', regionId: 'baikal_east_siberia', photoUrl: 'assets/backdrops/baikal_east_siberia.jpg' },
+  dam_gres_thermal: { id: 'dam_gres_thermal', title: 'Плотина ГЭС и тёплый сброс ГРЭС', regionId: 'ural_kama', photoUrl: 'assets/backdrops/ural_kama.jpg' },
+  sea_coast_bay: { id: 'sea_coast_bay', title: 'Морское побережье, залив и лиман', regionId: 'far_east_kamchatka', photoUrl: 'assets/backdrops/far_east_kamchatka.jpg' }
 };
 
-function isDesktopOrAdminActive() {
+export const SOLAR_PHASE_ATMOS = {
+  dawn: {
+    overlay: 'radial-gradient(ellipse at 50% 18%, rgba(251, 146, 60, 0.16) 0%, rgba(244, 114, 182, 0.10) 42%, rgba(6, 13, 25, 0.34) 100%)',
+    filter: 'brightness(0.97) saturate(110%) contrast(103%)'
+  },
+  day: {
+    overlay: 'radial-gradient(ellipse at 50% 20%, rgba(56, 189, 248, 0.08) 0%, rgba(6, 13, 25, 0.28) 100%)',
+    filter: 'brightness(1.0) saturate(106%) contrast(102%)'
+  },
+  dusk: {
+    overlay: 'radial-gradient(ellipse at 50% 18%, rgba(245, 158, 11, 0.18) 0%, rgba(168, 85, 247, 0.11) 46%, rgba(5, 11, 22, 0.38) 100%)',
+    filter: 'brightness(0.94) saturate(112%) contrast(104%)'
+  },
+  white_night: {
+    overlay: 'radial-gradient(ellipse at 50% 16%, rgba(56, 189, 248, 0.16) 0%, rgba(251, 191, 36, 0.10) 45%, rgba(6, 14, 28, 0.36) 100%)',
+    filter: 'brightness(0.92) saturate(108%) contrast(103%)'
+  },
+  night: {
+    overlay: 'radial-gradient(ellipse at 50% 18%, rgba(16, 185, 129, 0.10) 0%, rgba(14, 165, 233, 0.08) 45%, rgba(3, 7, 18, 0.46) 100%)',
+    filter: 'brightness(0.78) saturate(104%) contrast(104%)'
+  }
+};
+
+function isBackdropSupportedInCurrentTheme() {
   if (typeof document === 'undefined' || !document.documentElement) return false;
   const docEl = document.documentElement;
-  return docEl.getAttribute('data-desktop-web') === '1' || docEl.getAttribute('data-admin-contour') === '1';
+  if (docEl.getAttribute('data-liquid-glass') === '0') return false;
+  if (docEl.getAttribute('data-theme') === 'contrast') return false;
+  return true;
+}
+
+/**
+ * Астрономический расчёт фазы светового дня (calcPolarSunTimes) для координат водоёма (lat, lon),
+ * выбранной даты прогноза и часа (локального для водоёма либо зафиксированного пользователем на графике).
+ */
+export function computeSolarPhaseForWater({ lat = 66.08, lon = 76.68, dateObj = null, hourFloat = null } = {}) {
+  const nLat = Math.max(-89.5, Math.min(89.5, Number(lat) || 66.08));
+  const nLon = Number.isFinite(Number(lon)) ? Number(lon) : 76.68;
+  const d = (dateObj instanceof Date && !Number.isNaN(dateObj.getTime())) ? dateObj : new Date();
+
+  const startOfYear = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const dayOfYear = Math.max(1, Math.min(366, Math.floor((d.getTime() - startOfYear.getTime()) / 86400000) + 1));
+
+  // Если час явно не передан, вычисляем текущее местное солнечное время на долготе водоёма
+  let localHour = Number(hourFloat);
+  if (!Number.isFinite(localHour)) {
+    const utcHours = d.getUTCHours() + d.getUTCMinutes() / 60;
+    const tzOffsetHours = Math.round(nLon / 15);
+    localHour = ((utcHours + tzOffsetHours) % 24 + 24) % 24;
+  } else {
+    localHour = ((localHour % 24) + 24) % 24;
+  }
+
+  const rad = Math.PI / 180;
+  const deg = 180 / Math.PI;
+  const decl = 23.44 * Math.sin(rad * ((360 / 365) * (dayOfYear - 81)));
+  const latRad = nLat * rad;
+  const declRad = decl * rad;
+  const cosLatCosDecl = Math.cos(latRad) * Math.cos(declRad);
+  const sinLatSinDecl = Math.sin(latRad) * Math.sin(declRad);
+
+  // Зенитный угол верхнего края Солнца (-0.833 град) и гражданских сумерек (-6.0 град)
+  const cosH0 = Math.abs(cosLatCosDecl) < 1e-6 ? 0 : (Math.sin(-0.833 * rad) - sinLatSinDecl) / cosLatCosDecl;
+  const cosHCivil = Math.abs(cosLatCosDecl) < 1e-6 ? 0 : (Math.sin(-6.0 * rad) - sinLatSinDecl) / cosLatCosDecl;
+
+  // Полярный день (Солнце не заходит за горизонт)
+  if (cosH0 <= -1) {
+    // На высоких широтах в ночные часы (21:30..03:30) — мягкое золотистое свечение белых ночей / полуночного солнца
+    if (localHour >= 21.5 || localHour <= 3.5) {
+      return { phase: 'white_night', sunriseHour: 0, sunsetHour: 24, isPolarDay: true, isPolarNight: false, localHour };
+    }
+    return { phase: 'day', sunriseHour: 0, sunsetHour: 24, isPolarDay: true, isPolarNight: false, localHour };
+  }
+
+  // Полярная ночь (Солнце не поднимается над горизонтом)
+  if (cosH0 >= 1) {
+    // Если в полдень есть гражданские сумерки (cosHCivil < 1) — короткие зимние сумерки около полудня (10:30..14:30)
+    if (cosHCivil < 1 && localHour >= 10.5 && localHour <= 14.5) {
+      return { phase: 'dusk', sunriseHour: 12, sunsetHour: 12, isPolarDay: false, isPolarNight: true, localHour };
+    }
+    return { phase: 'night', sunriseHour: null, sunsetHour: null, isPolarDay: false, isPolarNight: true, localHour };
+  }
+
+  const halfDayHours = (Math.acos(Math.max(-1, Math.min(1, cosH0))) * deg) / 15;
+  const sunriseHour = Math.max(0, 12 - halfDayHours);
+  const sunsetHour = Math.min(24, 12 + halfDayHours);
+
+  // Белые ночи (широты >= 59.0°, май–июль, когда Солнце не опускается ниже -7°)
+  const isWhiteNightsSeason = nLat >= 59.0 && cosHCivil <= -0.85;
+
+  if (Math.abs(localHour - sunriseHour) <= 1.15 || (localHour >= sunriseHour - 0.85 && localHour <= sunriseHour + 1.25)) {
+    return { phase: 'dawn', sunriseHour, sunsetHour, isPolarDay: false, isPolarNight: false, localHour };
+  }
+  if (Math.abs(localHour - sunsetHour) <= 1.15 || (localHour >= sunsetHour - 1.25 && localHour <= sunsetHour + 0.85)) {
+    return { phase: 'dusk', sunriseHour, sunsetHour, isPolarDay: false, isPolarNight: false, localHour };
+  }
+  if (localHour > sunriseHour + 1.15 && localHour < sunsetHour - 1.15) {
+    return { phase: 'day', sunriseHour, sunsetHour, isPolarDay: false, isPolarNight: false, localHour };
+  }
+  if (isWhiteNightsSeason) {
+    return { phase: 'white_night', sunriseHour, sunsetHour, isPolarDay: false, isPolarNight: false, localHour };
+  }
+  return { phase: 'night', sunriseHour, sunsetHour, isPolarDay: false, isPolarNight: false, localHour };
+}
+
+/**
+ * Выбор одного из 3 сезонно-суточных кадров макрорегиона ('summer_day' | 'dawn_dusk' | 'winter_night')
+ * по фазе светового дня, календарному сезону, температуре воздуха/воды и состоянию льда.
+ */
+export function resolveSeasonalBackdropVariant({ stateOrContext = {}, solarPhase = 'day', dateObj = null, lat = 66.08 } = {}) {
+  const d = (dateObj instanceof Date && !Number.isNaN(dateObj.getTime())) ? dateObj : new Date();
+  const month = d.getUTCMonth(); // 0 = Jan .. 11 = Dec
+  const nLat = Number(lat) || 66.08;
+
+  const iceState = String(stateOrContext.iceState || stateOrContext.ice || '').toLowerCase();
+  const rawAirTemp = stateOrContext.airTemp ?? stateOrContext.temp ?? stateOrContext.weather?.temp ?? null;
+  const rawWaterTemp = stateOrContext.waterTemp ?? stateOrContext.weather?.waterTemp ?? null;
+  const airTemp = (rawAirTemp !== null && rawAirTemp !== '' && Number.isFinite(Number(rawAirTemp))) ? Number(rawAirTemp) : null;
+  const waterTemp = (rawWaterTemp !== null && rawWaterTemp !== '' && Number.isFinite(Number(rawWaterTemp))) ? Number(rawWaterTemp) : null;
+
+  const hasIce = /ice_safe|ice_danger|ice_slush|freeze|frozen|лед|лёд/.test(iceState) ||
+    (waterTemp !== null && waterTemp <= 0.5) ||
+    (airTemp !== null && airTemp <= -2.5);
+
+  // Календарная зима с учётом широты водоёма (если температура явно не указывает на тёплую погоду > +5°C)
+  let isCalendarWinter = false;
+  if (airTemp === null || airTemp <= 4.5) {
+    if (nLat >= 62.0) {
+      isCalendarWinter = (month >= 9 || month <= 3); // Окт–Апр на Севере и в Арктике
+    } else if (nLat >= 50.0) {
+      isCalendarWinter = (month >= 10 || month <= 2); // Ноя–Март в средней полосе, Сибири и на Урале
+    } else {
+      isCalendarWinter = (month === 11 || month === 0 || month === 1); // Дек–Фев на Юге
+    }
+  }
+
+  // Календарное межсезонье (весна / осень или прохладная вода +1..+10°C)
+  let isInterseason = false;
+  if (!hasIce && !isCalendarWinter) {
+    if (airTemp !== null && airTemp > -2.5 && airTemp <= 9.5) {
+      isInterseason = true;
+    } else if (nLat >= 62.0 && (month === 4 || month === 8)) {
+      isInterseason = true; // Май и Сентябрь на Севере
+    } else if (nLat >= 50.0 && (month === 3 || month === 8 || month === 9)) {
+      isInterseason = true; // Апрель, Сентябрь, Октябрь в средней полосе
+    } else if (nLat < 50.0 && (month === 2 || month === 9 || month === 10)) {
+      isInterseason = true; // Март, Октябрь, Ноябрь на Юге
+    }
+  }
+
+  if (hasIce || isCalendarWinter || solarPhase === 'night') {
+    return 'winter_night';
+  }
+  if (solarPhase === 'dawn' || solarPhase === 'dusk' || solarPhase === 'white_night' || isInterseason) {
+    return 'dawn_dusk';
+  }
+  return 'summer_day';
 }
 
 export function resolveMacroRegion({ lat = 66.08, lon = 76.68, basinCode = '', locLabel = '', waterName = '' } = {}) {
@@ -179,32 +385,15 @@ let _layerA = null;
 let _layerB = null;
 let _activeLayer = 'A';
 let _lastComboKey = '';
-
-function unmountBackdropStageIfMobile() {
-  if (typeof document === 'undefined') return;
-  const existing = document.getElementById('klevDesktopBackdropStage');
-  if (existing && !isDesktopOrAdminActive()) {
-    existing.remove();
-  }
-  if (!isDesktopOrAdminActive()) {
-    _stageEl = null;
-    _layerA = null;
-    _layerB = null;
-    _lastComboKey = '';
-  }
-}
+let _ambientTimerId = null;
 
 function ensureBackdropStage() {
   if (typeof document === 'undefined' || !document.body) return null;
-  if (!isDesktopOrAdminActive()) {
-    unmountBackdropStageIfMobile();
-    return null;
-  }
   let stage = document.getElementById('klevDesktopBackdropStage');
   if (!stage) {
     stage = document.createElement('div');
     stage.id = 'klevDesktopBackdropStage';
-    stage.className = 'klev-desktop-only-el';
+    stage.className = 'klev-regional-backdrop-stage';
     stage.setAttribute('aria-hidden', 'true');
     stage.innerHTML = `
       <div class="klev-backdrop-layer is-active" id="klevBackdropLayerA"></div>
@@ -212,6 +401,9 @@ function ensureBackdropStage() {
       <div class="klev-backdrop-vignette"></div>
     `;
     document.body.prepend(stage);
+  } else if (stage.classList.contains('klev-desktop-only-el')) {
+    stage.classList.remove('klev-desktop-only-el');
+    stage.classList.add('klev-regional-backdrop-stage');
   }
   _stageEl = stage;
   _layerA = stage.querySelector('#klevBackdropLayerA');
@@ -219,31 +411,76 @@ function ensureBackdropStage() {
   return stage;
 }
 
-function applyLayerPhotoStyle(layerEl, regionObj, sceneObj) {
+function applyLayerPhotoStyle(layerEl, regionObj, sceneObj, variantKey = 'summer_day', solarPhase = 'day') {
   if (!layerEl) return;
-  // Приоритет — локальный фотопейзаж макрорегиона (assets/backdrops/<region>.jpg), вторым слоем — фото биотопа
-  const primaryPhoto = regionObj?.photoUrl || sceneObj?.photoUrl || 'assets/backdrops/north_arctic.jpg';
-  const secondaryPhoto = sceneObj?.photoUrl || 'assets/backdrops/north_arctic.jpg';
-  const overlay = regionObj?.atmosphereOverlay || MACRO_REGIONS.north_arctic.atmosphereOverlay;
+  const variantPhoto = regionObj?.variants?.[variantKey] || regionObj?.photoUrl || 'assets/backdrops/north_arctic.jpg';
+  const baseRegionPhoto = regionObj?.photoUrl || 'assets/backdrops/north_arctic.jpg';
+  const sceneRegionObj = MACRO_REGIONS[sceneObj?.regionId] || regionObj;
+  const secondaryPhoto = sceneRegionObj?.variants?.[variantKey] || sceneObj?.photoUrl || baseRegionPhoto;
+
+  const phaseAtmos = SOLAR_PHASE_ATMOS[solarPhase] || SOLAR_PHASE_ATMOS.day;
+  const overlay = phaseAtmos.overlay || regionObj?.atmosphereOverlay || MACRO_REGIONS.north_arctic.atmosphereOverlay;
 
   layerEl.innerHTML = '';
-  layerEl.style.backgroundImage = `${overlay}, url("${primaryPhoto}"), url("${secondaryPhoto}"), linear-gradient(180deg, #071324 0%, #0c223d 48%, #050d1a 100%)`;
-  layerEl.style.backgroundSize = 'cover, cover, cover, cover';
+  layerEl.style.backgroundImage = `${overlay}, url("${variantPhoto}"), url("${baseRegionPhoto}"), url("${secondaryPhoto}"), linear-gradient(180deg, #071324 0%, #0c223d 48%, #050d1a 100%)`;
+  layerEl.style.backgroundSize = 'cover, cover, cover, cover, cover';
   layerEl.style.backgroundPosition = 'center center';
   layerEl.style.backgroundRepeat = 'no-repeat';
+  layerEl.style.filter = phaseAtmos.filter || 'none';
 }
 
 export function updateRegionalBackdrop(stateOrContext = {}) {
-  if (!isDesktopOrAdminActive()) {
-    unmountBackdropStageIfMobile();
-    return null;
-  }
+  if (typeof document === 'undefined') return null;
   const stage = ensureBackdropStage();
   if (!stage || !_layerA || !_layerB) return null;
 
+  const activeRoute = String(stateOrContext.route || '').replace(/^#\/?/, '').trim();
+  const isMapScreen = activeRoute === 'geo' || document.documentElement?.getAttribute('data-arc-map-active') === '1';
+  const themeSupported = isBackdropSupportedInCurrentTheme();
+
+  if (!themeSupported || isMapScreen) {
+    stage.style.visibility = 'hidden';
+    stage.style.opacity = '0';
+  } else {
+    stage.style.visibility = 'visible';
+    stage.style.opacity = '1';
+  }
+
+  const lat = Number(stateOrContext.lat) || 66.08;
+  const lon = Number(stateOrContext.lon) || 76.68;
+
+  // Определяем дату прогноза (текущий день + selectedDayIdx либо selectedDate)
+  let targetDate = new Date();
+  const dayIdx = Number(stateOrContext.selectedDayIdx);
+  if (Number.isFinite(dayIdx) && dayIdx > 0 && dayIdx <= 14) {
+    targetDate = new Date(Date.now() + dayIdx * 86400000);
+  } else if (stateOrContext.selectedDate) {
+    const parsed = new Date(stateOrContext.selectedDate);
+    if (!Number.isNaN(parsed.getTime())) targetDate = parsed;
+  }
+
+  // Определяем выбранный час (зафиксированный кликом на графике _pinnedHourIdx либо текущий местный час водоёма)
+  const pinnedHr = (typeof window !== 'undefined' && Number.isFinite(Number(window.__KLEV_PINNED_HOUR_IDX__)) && window.__KLEV_PINNED_HOUR_IDX__ !== null)
+    ? Number(window.__KLEV_PINNED_HOUR_IDX__)
+    : (Number.isFinite(Number(stateOrContext.pinnedHourIdx)) ? Number(stateOrContext.pinnedHourIdx) : null);
+
+  const solarInfo = computeSolarPhaseForWater({
+    lat,
+    lon,
+    dateObj: targetDate,
+    hourFloat: pinnedHr
+  });
+
+  const variantKey = resolveSeasonalBackdropVariant({
+    stateOrContext,
+    solarPhase: solarInfo.phase,
+    dateObj: targetDate,
+    lat
+  });
+
   const regionId = resolveMacroRegion({
-    lat: stateOrContext.lat,
-    lon: stateOrContext.lon,
+    lat,
+    lon,
     basinCode: stateOrContext.basinCode,
     locLabel: stateOrContext.locLabel,
     waterName: stateOrContext.selectedWaterName
@@ -258,15 +495,26 @@ export function updateRegionalBackdrop(stateOrContext = {}) {
 
   const regionObj = MACRO_REGIONS[regionId] || MACRO_REGIONS.north_arctic;
   const sceneObj = BIOTOPE_SCENES[sceneId] || BIOTOPE_SCENES.river_taiga;
-  const nextComboKey = `${regionId}__${sceneId}`;
+  const activePhotoUrl = regionObj?.variants?.[variantKey] || regionObj.photoUrl;
+  const nextComboKey = `${regionId}__${sceneId}__${variantKey}__${solarInfo.phase}`;
 
   stage.setAttribute('data-macro-region', regionId);
   stage.setAttribute('data-biotope-scene', sceneId);
+  stage.setAttribute('data-backdrop-variant', variantKey);
+  stage.setAttribute('data-solar-phase', solarInfo.phase);
   stage.setAttribute('data-region-title', regionObj.title);
   stage.setAttribute('data-biotope-title', sceneObj.title);
 
   if (nextComboKey === _lastComboKey && (_layerA.style.backgroundImage || _layerB.style.backgroundImage)) {
-    return { regionId, sceneId, regionTitle: regionObj.title, sceneTitle: sceneObj.title, photoUrl: regionObj.photoUrl };
+    return {
+      regionId,
+      sceneId,
+      variantKey,
+      solarPhase: solarInfo.phase,
+      regionTitle: regionObj.title,
+      sceneTitle: sceneObj.title,
+      photoUrl: activePhotoUrl
+    };
   }
   _lastComboKey = nextComboKey;
 
@@ -274,38 +522,67 @@ export function updateRegionalBackdrop(stateOrContext = {}) {
   const currentLayer = _activeLayer === 'A' ? _layerA : _layerB;
 
   if (!currentLayer.style.backgroundImage) {
-    applyLayerPhotoStyle(currentLayer, regionObj, sceneObj);
+    applyLayerPhotoStyle(currentLayer, regionObj, sceneObj, variantKey, solarInfo.phase);
     currentLayer.classList.add('is-active');
     targetLayer.classList.remove('is-active');
-    return { regionId, sceneId, regionTitle: regionObj.title, sceneTitle: sceneObj.title, photoUrl: regionObj.photoUrl };
+    return {
+      regionId,
+      sceneId,
+      variantKey,
+      solarPhase: solarInfo.phase,
+      regionTitle: regionObj.title,
+      sceneTitle: sceneObj.title,
+      photoUrl: activePhotoUrl
+    };
   }
 
-  applyLayerPhotoStyle(targetLayer, regionObj, sceneObj);
+  applyLayerPhotoStyle(targetLayer, regionObj, sceneObj, variantKey, solarInfo.phase);
   targetLayer.classList.add('is-active');
   currentLayer.classList.remove('is-active');
   _activeLayer = _activeLayer === 'A' ? 'B' : 'A';
 
-  return { regionId, sceneId, regionTitle: regionObj.title, sceneTitle: sceneObj.title, photoUrl: regionObj.photoUrl };
+  return {
+    regionId,
+    sceneId,
+    variantKey,
+    solarPhase: solarInfo.phase,
+    regionTitle: regionObj.title,
+    sceneTitle: sceneObj.title,
+    photoUrl: activePhotoUrl
+  };
 }
 
-let _subscribedStoreInstance = null;
+let _isStoreSubscribed = false;
 export function initRegionalBackdrops(storeInstance = null) {
   if (typeof document === 'undefined') return null;
-  if (!isDesktopOrAdminActive()) {
-    unmountBackdropStageIfMobile();
-    return null;
-  }
   ensureBackdropStage();
-  const initialState = (storeInstance && typeof storeInstance.getState === 'function')
-    ? storeInstance.getState()
-    : (typeof window !== 'undefined' && window.store && typeof window.store.getState === 'function' ? window.store.getState() : {});
 
-  const res = updateRegionalBackdrop(initialState || {});
+  const getActiveState = () => {
+    if (storeInstance && typeof storeInstance.getState === 'function') return storeInstance.getState() || {};
+    if (typeof window !== 'undefined' && window.store && typeof window.store.getState === 'function') return window.store.getState() || {};
+    return {};
+  };
 
-  if (storeInstance && typeof storeInstance.subscribe === 'function') {
+  if (typeof window !== 'undefined') {
+    window.__KLEV_UPDATE_REGIONAL_BACKDROP__ = (customState = null) => {
+      return updateRegionalBackdrop(customState || getActiveState());
+    };
+  }
+
+  const res = updateRegionalBackdrop(getActiveState());
+
+  if (storeInstance && typeof storeInstance.subscribe === 'function' && !_isStoreSubscribed) {
+    _isStoreSubscribed = true;
     storeInstance.subscribe((nextState) => {
-      updateRegionalBackdrop(nextState || {});
+      updateRegionalBackdrop(nextState || getActiveState());
     });
   }
+
+  if (typeof window !== 'undefined' && !_ambientTimerId) {
+    _ambientTimerId = setInterval(() => {
+      updateRegionalBackdrop(getActiveState());
+    }, 300000);
+  }
+
   return res;
 }

@@ -2,8 +2,8 @@
  * @file contracts.js
  * @description Быстрые, небросающие исключений runtime-валидаторы и нормализаторы контрактов данных Клёв ПРО 2.0.
  */
-import { safeModuleRun } from './events.js?v=2.9.2-r283';
-import { sanitizePersistedSessionProfile } from './auth.session.js?v=2.9.2-r283';
+import { safeModuleRun } from './events.js?v=2.9.2-r284';
+import { sanitizePersistedSessionProfile } from './auth.session.js?v=2.9.2-r284';
 
 const VALID_APP_MODES = new Set(['novice', 'angler', 'pro']);
 const VALID_THEMES = new Set(['auto', 'dark', 'light']);

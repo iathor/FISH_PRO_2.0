@@ -5,14 +5,14 @@
  * - Единый прямой промпт без рамок/точек/квадратов на фото: «Определи, что за рыба на фото, примерный размер и вес»
  * - Автоматическая подстановка ответа нейросети (вид, размер, вес в г/кг, диагностические признаки и разбор нескольких рыб в кадре) в карточку Атласа РФ
  */
-import { store } from '../../core/store.js?v=2.9.2-r283';
-import { router } from '../../core/router.js?v=2.9.2-r283';
-import { RELAY_WORKER_URL, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r283';
-import { workerFetch } from '../circle/circle.module.js?v=2.9.2-r283';
-import { BASIN_CONFIGS } from '../../data/basins.js?v=2.9.2-r283';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r283';
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r283';
-import { escapeHtml, openModal, closeModal, showToast, flashHighlightElement, createSkeleton } from '../../ui/components.js?v=2.9.2-r283';
+import { store } from '../../core/store.js?v=2.9.2-r284';
+import { router } from '../../core/router.js?v=2.9.2-r284';
+import { RELAY_WORKER_URL, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r284';
+import { workerFetch } from '../circle/circle.module.js?v=2.9.2-r284';
+import { BASIN_CONFIGS } from '../../data/basins.js?v=2.9.2-r284';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r284';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r284';
+import { escapeHtml, openModal, closeModal, showToast, flashHighlightElement, createSkeleton } from '../../ui/components.js?v=2.9.2-r284';
 /**
  * Коэффициент упитанности Фултона (k) по видам рыб для расчёта веса по длине:
  * W (кг) = (k * L_см^3) / 100000
