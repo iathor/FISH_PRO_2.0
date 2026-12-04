@@ -104,8 +104,12 @@ export function syncGlobalOverlayScrollLock() {
   const locked = isAnyOverlayCurrentlyOpen();
   const root = document.documentElement;
   const body = document.body;
-  if (root && root.classList) root.classList.toggle('klev-overlay-scroll-locked', locked);
-  if (body && body.classList) body.classList.toggle('klev-overlay-scroll-locked', locked);
+  if (root && root.classList && root.classList.contains('klev-overlay-scroll-locked') !== locked) {
+    root.classList.toggle('klev-overlay-scroll-locked', locked);
+  }
+  if (body && body.classList && body.classList.contains('klev-overlay-scroll-locked') !== locked) {
+    body.classList.toggle('klev-overlay-scroll-locked', locked);
+  }
   if (!locked) {
     try {
       if (root && root.style && root.style.overflow === 'hidden') root.style.overflow = '';
@@ -275,11 +279,21 @@ export function bindGlobalOverlayScrollLock() {
     }
   });
 
+  let _overlayRafId = 0;
+  const scheduleOverlayScrollLockSync = () => {
+    if (_overlayRafId) return;
+    if (typeof requestAnimationFrame === 'function') {
+      _overlayRafId = requestAnimationFrame(() => {
+        _overlayRafId = 0;
+        syncGlobalOverlayScrollLock();
+      });
+    } else {
+      syncGlobalOverlayScrollLock();
+    }
+  };
   const setupOverlayMutationObserver = () => {
     if (!document.body || typeof MutationObserver === 'undefined') return;
-    const observer = new MutationObserver(() => {
-      syncGlobalOverlayScrollLock();
-    });
+    const observer = new MutationObserver(scheduleOverlayScrollLockSync);
     observer.observe(document.body, {
       childList: true,
       subtree: true,

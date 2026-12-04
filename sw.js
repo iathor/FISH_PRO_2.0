@@ -3,7 +3,7 @@
  * @description Service Worker для PWA «Клёв ПРО 2.0: Круг» (Ревизия 2.9.2 r268).
  */
 
-const CACHE_VERSION = 'klev-pro-v2.9.2-r281';
+const CACHE_VERSION = 'klev-pro-v2.9.2-r282';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const CORE_ASSETS = [
@@ -12,15 +12,15 @@ const CORE_ASSETS = [
   './manifest.json',
   './version.json',
   './policy-version.json',
-  './manifest.json?v=2.9.2-r281',
-  './icon-192.png?v=2.9.2-r281',
-  './apple-touch-icon.png?v=2.9.2-r281',
-  './css/tokens.css?v=2.9.2-r281',
-  './css/base.css?v=2.9.2-r281',
-  './css/components.css?v=2.9.2-r281',
-  './css/desktop-liquid-glass.css?v=2.9.2-r281',
-  './css/layout.css?v=2.9.2-r281',
-  './app-runtime.js?v=2.9.2-r281'
+  './manifest.json?v=2.9.2-r282',
+  './icon-192.png?v=2.9.2-r282',
+  './apple-touch-icon.png?v=2.9.2-r282',
+  './css/tokens.css?v=2.9.2-r282',
+  './css/base.css?v=2.9.2-r282',
+  './css/components.css?v=2.9.2-r282',
+  './css/desktop-liquid-glass.css?v=2.9.2-r282',
+  './css/layout.css?v=2.9.2-r282',
+  './app-runtime.js?v=2.9.2-r282'
 ];
 
 function isMapTileHostname(hostname = '') {
@@ -234,8 +234,8 @@ async function pollBackgroundChatNotifications(forceEvenIfFocused = false) {
       if (self.registration && typeof self.registration.showNotification === 'function') {
         await self.registration.showNotification(title, {
           body,
-          icon: './assets/icons/icon-192.png',
-          badge: './assets/icons/icon-192.png',
+          icon: './icon-192.png',
+          badge: './icon-192.png',
           tag: 'klev-chat-' + msg.id,
           renotify: true,
           data: {
@@ -284,8 +284,8 @@ self.addEventListener('push', event => {
       const chanId = String(pushedObj.channelId || '');
       await self.registration.showNotification(pushedObj.title || 'Клёв ПРО 2.0 • Новое сообщение', {
         body: pushedObj.body || 'Откройте чат, чтобы прочитать сообщение',
-        icon: './assets/icons/icon-192.png',
-        badge: './assets/icons/icon-192.png',
+        icon: './icon-192.png',
+        badge: './icon-192.png',
         tag: 'klev-chat-' + (pushedObj.id || Date.now()),
         renotify: true,
         data: {
@@ -390,11 +390,11 @@ self.addEventListener('fetch', event => {
             caches.open(STATIC_CACHE).then(cache => cache.put(req, copy)).catch(() => {});
             return res;
           }
-          const cached = (await caches.match(req)) || (await caches.match(req, { ignoreSearch: true }));
+          const cached = (await caches.match(req)) || (await caches.match(req));
           return cached || res;
         })
         .catch(async () => {
-          const cached = (await caches.match(req)) || (await caches.match(req, { ignoreSearch: true }));
+          const cached = (await caches.match(req)) || (await caches.match(req));
           return cached || new Response('', { status: 503 });
         })
     );
@@ -402,7 +402,7 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(cached => {
+    caches.match(req).then(cached => {
       const networkFetch = fetch(req)
         .then(res => {
           if (res && res.status === 200 && res.type === 'basic') {

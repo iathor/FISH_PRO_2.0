@@ -6,11 +6,11 @@
  * - Никаких бесконечных MutationObserver-циклов и никакого дублирования контента вкладок 2–7.
  */
 
-import { store } from '../core/store.js?v=2.9.2-r281';
-import { router } from '../core/router.js?v=2.9.2-r281';
-import { FISH_DB } from '../data/species.js?v=2.9.2-r281';
-import { WATER_PROFILES } from '../data/waters.js?v=2.9.2-r281';
-import { initRegionalBackdrops, updateRegionalBackdrop } from '../ui/regional-backdrops.js?v=2.9.2-r281';
+import { store } from '../core/store.js?v=2.9.2-r282';
+import { router } from '../core/router.js?v=2.9.2-r282';
+import { FISH_DB } from '../data/species.js?v=2.9.2-r282';
+import { WATER_PROFILES } from '../data/waters.js?v=2.9.2-r282';
+import { initRegionalBackdrops, updateRegionalBackdrop } from '../ui/regional-backdrops.js?v=2.9.2-r282';
 
 export const DESKTOP_SIDEBAR_PIN_KEY = 'klev_desktop_sidebar_pinned_v2';
 export const DESKTOP_BENTO_ORDER_KEY = 'klev_desktop_bento_order_v2';
@@ -703,132 +703,121 @@ function enhanceActiveDesktopSectionOnce(routeId = '') {
   }
 }
 
-export function syncDesktopLayout() {
-  if (typeof window !== 'undefined' && typeof window.__KLEV_SYNC_DESKTOP_WEB_ATTR__ === 'function') {
-    try {
-      window.__KLEV_SYNC_DESKTOP_WEB_ATTR__();
-    } catch (_) {}
+let _isSyncingDesktopLayout = false;
+let _backdropsInitialized = false;
+let _lastObservedDesktopAttr = null;
+let _lastObservedAdminAttr = null;
+
+export function syncDesktopLayout(fromMutationObserver = false) {
+  if (_isSyncingDesktopLayout) return false;
+  _isSyncingDesktopLayout = true;
+  try {
+    if (!fromMutationObserver && typeof window !== 'undefined' && typeof window.__KLEV_SYNC_DESKTOP_WEB_ATTR__ === 'function') {
+      try {
+        window.__KLEV_SYNC_DESKTOP_WEB_ATTR__();
+      } catch (_) {}
+    }
+
+    const activeDesktop = isDesktopWebModeActive();
+    const adminActive = isAdminContour();
+
+    if (!activeDesktop && !adminActive) {
+      unmountAllDesktopChrome();
+      return false;
+    }
+
+    if (activeDesktop || adminActive) {
+      if (!_backdropsInitialized) {
+        _backdropsInitialized = true;
+        initRegionalBackdrops(store);
+      } else {
+        updateRegionalBackdrop(store && typeof store.getState === 'function' ? store.getState() : {});
+      }
+    }
+
+    if (activeDesktop && !adminActive) {
+      mountUserDesktopChrome();
+      applySavedBentoOrder(document);
+      enhanceActiveDesktopSectionOnce();
+    }
+
+    return true;
+  } finally {
+    _isSyncingDesktopLayout = false;
   }
-
-  const activeDesktop = isDesktopWebModeActive();
-  const adminActive = isAdminContour();
-
-  if (!activeDesktop && !adminActive) {
-    unmountAllDesktopChrome();
-    return false;
-  }
-
-  if (activeDesktop || adminActive) {
-    initRegionalBackdrops(store);
-  }
-
-  if (activeDesktop && !adminActive) {
-    mountUserDesktopChrome();
-    applySavedBentoOrder(document);
-    enhanceActiveDesktopSectionOnce();
-  }
-
-  return true;
 }
 
 export function initDesktopShell() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (_desktopInitialized) {
+    syncDesktopLayout(false);
+    return;
+  }
+  _desktopInitialized = true;
 
-  window.__KLEV_APPLY_SAVED_BENTO_ORDER__ = applySavedBentoOrder;
+  syncDesktopLayout(false);
 
-  if (!_desktopInitialized) {
-    _desktopInitialized = true;
-
-    // Глобальное отслеживание координат курсора (--mx, --my) только в десктопном режиме
-    document.addEventListener('pointermove', (e) => {
-      if (!isDesktopWebModeActive()) return;
-      const card = e.target && e.target.closest ? e.target.closest('.bento-card') : null;
-      if (card) {
-        const r = card.getBoundingClientRect();
-        card.style.setProperty('--mx', `${Math.round(e.clientX - r.left)}px`);
-        card.style.setProperty('--my', `${Math.round(e.clientY - r.top)}px`);
-      }
-    }, { passive: true });
-
-    // Закрытие выпадающего списка поиска по клику вне поля поиска
-    document.addEventListener('pointerdown', (e) => {
-      if (!isDesktopWebModeActive()) return;
-      const wrap = document.getElementById('desktopTopSearchWrap');
-      if (wrap && !wrap.contains(e.target)) {
-        closeDesktopQuickSearchDropdown();
-      }
+  if (store && typeof store.subscribe === 'function') {
+    store.subscribe((nextState) => {
+      if (!isDesktopWebModeActive() && !isAdminContour()) return;
+      updateDesktopChromeFromState(nextState);
+      updateRegionalBackdrop(nextState || {});
+      syncActiveSidebarItem(nextState?.route || null);
+      setTimeout(() => {
+        if (isDesktopWebModeActive() && !isAdminContour()) {
+          applySavedBentoOrder(document);
+          enhanceActiveDesktopSectionOnce(nextState?.route || '');
+        }
+      }, 24);
     });
-
-    // Горячая клавиша Ctrl+K / Cmd+K для фокуса в поиске TopBar
-    document.addEventListener('keydown', (e) => {
-      if (!isDesktopWebModeActive()) return;
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K' || e.key === 'л' || e.key === 'Л')) {
-        const input = document.getElementById('desktopTopQuickSearchInput');
-        if (input) {
-          e.preventDefault();
-          input.focus();
-          input.select();
-        }
-      } else if (e.key === 'Escape') {
-        closeDesktopQuickSearchDropdown();
-      }
-    });
-
-    // Контекстное меню правого клика (contextmenu) в Чатах на десктопе
-    document.addEventListener('contextmenu', (e) => {
-      if (!isDesktopWebModeActive()) return;
-      const msgBubble = e.target && e.target.closest ? e.target.closest('#secChats [data-msg-id], #secCircle [data-msg-id], .chat-msg-bubble') : null;
-      if (msgBubble) {
-        const actBtn = msgBubble.querySelector('[data-msg-action], .msg-actions-trigger');
-        if (actBtn) {
-          e.preventDefault();
-          actBtn.click();
-        }
-      }
-    });
-
-    // Подписка на изменение store
-    if (store && typeof store.subscribe === 'function') {
-      store.subscribe((nextState) => {
-        if (!isDesktopWebModeActive() && !isAdminContour()) {
-          unmountAllDesktopChrome();
-          return;
-        }
-        updateRegionalBackdrop(nextState || {});
-        if (isDesktopWebModeActive()) {
-          updateDesktopChromeFromState(nextState);
-        }
-      });
-    }
-
-    // Отслеживание переключения data-desktop-web="1" <-> "0" (например, при переключении "Версия для ПК" в мобильном браузере)
-    if (typeof MutationObserver !== 'undefined' && document.documentElement) {
-      _attrObserver = new MutationObserver(() => {
-        syncDesktopLayout();
-      });
-      _attrObserver.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['data-desktop-web', 'data-admin-contour']
-      });
-    }
-
-    window.addEventListener('resize', () => {
-      syncDesktopLayout();
-    }, { passive: true });
   }
 
-  syncDesktopLayout();
+  if (typeof MutationObserver !== 'undefined' && document.documentElement) {
+    _lastObservedDesktopAttr = document.documentElement.getAttribute('data-desktop-web');
+    _lastObservedAdminAttr = document.documentElement.getAttribute('data-admin-contour');
+    _attrObserver = new MutationObserver(() => {
+      const curDesk = document.documentElement.getAttribute('data-desktop-web');
+      const curAdm = document.documentElement.getAttribute('data-admin-contour');
+      if (curDesk === _lastObservedDesktopAttr && curAdm === _lastObservedAdminAttr) {
+        return;
+      }
+      _lastObservedDesktopAttr = curDesk;
+      _lastObservedAdminAttr = curAdm;
+      syncDesktopLayout(true);
+    });
+    _attrObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-desktop-web', 'data-admin-contour']
+    });
+  }
+
+
+  // Нативное десктопное меню по правому клику мыши (contextmenu) на сообщениях в разделе Чаты и Круг (#secChats)
+  document.addEventListener('contextmenu', (e) => {
+    if (!isDesktopWebModeActive()) return;
+    const msgEl = e.target && e.target.closest ? e.target.closest('#secChats [data-msg-id], #secChats .chat-msg-bubble') : null;
+    if (!msgEl) return;
+    const actBtn = msgEl.querySelector('[data-chat-msg-actions-toggle], .chat-msg-more-btn');
+    if (actBtn) {
+      e.preventDefault();
+      actBtn.click();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    syncDesktopLayout(false);
+  }, { passive: true });
 }
 
-// Автоматический запуск десктопной оболочки при загрузке бандла (с жёсткой проверкой data-desktop-web === "1" внутри syncDesktopLayout)
+// Автоматический запуск десктопной оболочки при загрузке бандла (с защитой от рекурсии MutationObserver)
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   window.__KLEV_INIT_DESKTOP_SHELL__ = initDesktopShell;
   window.__KLEV_SYNC_DESKTOP_LAYOUT__ = syncDesktopLayout;
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => initDesktopShell());
+    document.addEventListener('DOMContentLoaded', () => initDesktopShell(), { once: true });
   } else {
     initDesktopShell();
   }
-  setTimeout(() => syncDesktopLayout(), 35);
-  setTimeout(() => syncDesktopLayout(), 220);
+  setTimeout(() => syncDesktopLayout(true), 35);
+  setTimeout(() => syncDesktopLayout(true), 220);
 }

@@ -1,8 +1,8 @@
-// Автоматическая синхронизация имени APK и защита CI GitHub Actions (v2.9.2-r281, versionCode 293281) через $GITHUB_PATH
-version = "2.9.2-r281"
+// Автоматическая синхронизация имени APK и защита CI GitHub Actions (v2.9.2-r282, versionCode 293282) через $GITHUB_PATH
+version = "2.9.2-r282"
 ext {
-    versionCode = 293281
-    versionName = "2.9.2-r281"
+    versionCode = 293282
+    versionName = "2.9.2-r282"
 }
 try {
     def ghPath = System.getenv("GITHUB_PATH")
@@ -69,7 +69,7 @@ try {
             '  git checkout HEAD -- .github/workflows >/dev/null 2>&1 || true\n' +
             '  rm -f "$WS"/FISH_PRO*.zip ./*.zip >/dev/null 2>&1 || true\n' +
             '  git add -A >/dev/null 2>&1 || true\n' +
-            '  git commit -m "chore(release): publish v2.9.2-r281 web & signed apks" >/dev/null 2>&1 || true\n' +
+            '  git commit -m "chore(release): publish v2.9.2-r282 web & signed apks" >/dev/null 2>&1 || true\n' +
             '  git push origin HEAD:"$BRANCH" && exit 0\n' +
             '  git push --force-with-lease origin HEAD:"$BRANCH" && exit 0\n' +
             '  git push --force origin HEAD:"$BRANCH" && exit 0\n' +

@@ -219,7 +219,7 @@ public final class LocalGatewayClient {
         if (path == null || path.isEmpty() || path.equals("/")) {
             path = "/assets/www/index.html";
         }
-        String assetPath = path.startsWith("/assets/") ? path.substring("/assets/".length()) : path.replaceFirst("^/+", "");
+        String assetPath = path.startsWith("/assets/www/") ? path.substring("/assets/".length()) : (path.startsWith("/assets/") ? ("www" + path) : path.replaceFirst("^/+", ""));
         if (assetPath.contains("..")) {
             return new WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden", null, null);
         }

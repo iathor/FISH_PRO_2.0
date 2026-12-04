@@ -157,10 +157,13 @@ function main() {
   if (fs.existsSync(geoBuildPath)) {
     execFileSync(process.execPath, [geoBuildPath], { cwd: ROOT, stdio: 'inherit' });
   }
+  const applyFixesPath = path.join(ROOT, 'tools/apply-fixes.mjs');
+  if (fs.existsSync(applyFixesPath)) {
+    execFileSync(process.execPath, [applyFixesPath], { cwd: ROOT, stdio: 'inherit' });
+  }
   for (const target of TARGETS) {
     buildTarget(target);
   }
-  const applyFixesPath = path.join(ROOT, 'tools/apply-fixes.mjs');
   if (fs.existsSync(applyFixesPath)) {
     execFileSync(process.execPath, [applyFixesPath], { cwd: ROOT, stdio: 'inherit' });
   }

@@ -1,12 +1,12 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r281';
-import { events } from '../../core/events.js?v=2.9.2-r281';
-import { storage } from '../../core/storage.js?v=2.9.2-r281';
-import { store } from '../../core/store.js?v=2.9.2-r281';
-import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r281';
-import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r281';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r281';
-import { createPill, showToast, createSkeleton } from '../../ui/components.js?v=2.9.2-r281';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r281';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r282';
+import { events } from '../../core/events.js?v=2.9.2-r282';
+import { storage } from '../../core/storage.js?v=2.9.2-r282';
+import { store } from '../../core/store.js?v=2.9.2-r282';
+import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r282';
+import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r282';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r282';
+import { createPill, showToast, createSkeleton } from '../../ui/components.js?v=2.9.2-r282';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r282';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -43,7 +43,7 @@ export const METEOINFO_RU_STATIONS = [
   { id: '22113', slug: 'murmanskaya-oblast/murmansk', name: 'Мурманск', region: 'Мурманская область', basin: 'kola_white', lat: 68.9667, lon: 33.0833, elev: 51, climoNovT: -4.5, hydroIceRangeCm: [3, 14] },
   { id: '22550', slug: 'arkhangelskaya-oblast/arkhangelsk', name: 'Архангельск', region: 'Архангельская область', basin: 'dvina_north', lat: 64.5333, lon: 40.5333, elev: 8, climoNovT: -4.2, hydroIceRangeCm: [2, 12] },
   { id: '26063', slug: 'leningradskaya-oblast/sankt-peterburg', name: 'Санкт-Петербург', region: 'Ленинградская область', basin: 'neva_baltic', lat: 59.9333, lon: 30.3333, elev: 6, climoNovT: 0.8, hydroIceRangeCm: [0, 0] },
-  { id: '27612', slug: 'mosковская-oblast/moskva', name: 'Москва (ВДНХ)', region: 'Московская область', basin: 'oka_volga', lat: 55.8333, lon: 37.6167, elev: 156, climoNovT: -0.9, hydroIceRangeCm: [0, 2] },
+  { id: '27612', slug: 'moskovskaya-oblast/moskva', name: 'Москва (ВДНХ)', region: 'Московская область', basin: 'oka_volga', lat: 55.8333, lon: 37.6167, elev: 156, climoNovT: -0.9, hydroIceRangeCm: [0, 2] },
   { id: '27595', slug: 'respublika-tatarstan/kazan', name: 'Казань', region: 'Республика Татарстан', basin: 'volga_middle', lat: 55.7833, lon: 49.1167, elev: 116, climoNovT: -2.4, hydroIceRangeCm: [0, 5] },
   { id: '34880', slug: 'astrakhanskaya-oblast/astrakhan', name: 'Астрахань', region: 'Астраханская область', basin: 'volga_lower', lat: 46.3500, lon: 48.0333, elev: -22, climoNovT: 3.6, hydroIceRangeCm: [0, 0] },
   { id: '30710', slug: 'irkutskaya-oblast/irkutsk', name: 'Иркутск', region: 'Иркутская область', basin: 'angara_baikal', lat: 52.2833, lon: 104.3000, elev: 469, climoNovT: -7.8, hydroIceRangeCm: [4, 16] },

@@ -288,6 +288,7 @@ export function updateRegionalBackdrop(stateOrContext = {}) {
   return { regionId, sceneId, regionTitle: regionObj.title, sceneTitle: sceneObj.title, photoUrl: regionObj.photoUrl };
 }
 
+let _subscribedStoreInstance = null;
 export function initRegionalBackdrops(storeInstance = null) {
   if (typeof document === 'undefined') return null;
   if (!isDesktopOrAdminActive()) {

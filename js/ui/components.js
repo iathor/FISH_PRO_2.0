@@ -1,4 +1,4 @@
-import { svgIcon } from './icons.js?v=2.9.2-r281';
+import { svgIcon } from './icons.js?v=2.9.2-r282';
 import {
   KLEV_ACTIVE_OVERLAY_SELECTORS,
   KLEV_SCROLLABLE_INNER_SELECTOR,
@@ -11,7 +11,7 @@ import {
   getActiveModalIds,
   bindGlobalOverlayScrollLock,
   getModalManagerDiagnostics
-} from './modal-manager.js?v=2.9.2-r281';
+} from './modal-manager.js?v=2.9.2-r282';
 
 export {
   KLEV_ACTIVE_OVERLAY_SELECTORS,
@@ -432,7 +432,11 @@ export function openModal(title, contentHtml, onMount = null, canClose = true, o
   }
   hoistPinnedSettingsTabs();
   if (dynBodyEl && typeof MutationObserver !== 'undefined') {
+    if (dynBodyEl._klevPinnedMo) {
+      try { dynBodyEl._klevPinnedMo.disconnect(); } catch (_) {}
+    }
     const mo = new MutationObserver(() => hoistPinnedSettingsTabs());
+    dynBodyEl._klevPinnedMo = mo;
     mo.observe(dynBodyEl, { childList: true, subtree: true });
   }
 }
