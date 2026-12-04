@@ -1,19 +1,19 @@
-import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r282';
-import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r282';
-import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r282';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r282';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r282';
-import { events } from '../../core/events.js?v=2.9.2-r282';
-import { storage } from '../../core/storage.js?v=2.9.2-r282';
-import { store } from '../../core/store.js?v=2.9.2-r282';
-import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r282';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r282';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r282';
-import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r282';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r282';
-import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r282';
-import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r282';
-import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r282';
+import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r283';
+import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r283';
+import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r283';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r283';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r283';
+import { events } from '../../core/events.js?v=2.9.2-r283';
+import { storage } from '../../core/storage.js?v=2.9.2-r283';
+import { store } from '../../core/store.js?v=2.9.2-r283';
+import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r283';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r283';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r283';
+import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r283';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r283';
+import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r283';
+import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r283';
+import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r283';
 /**
  * Список морских, проходных и полупроходных видов, которые заходят в пресные реки
  * (big_river, small_river) и эстуарии (sea_gulf) при нересте, сезонных миграциях или приливах/отливах.

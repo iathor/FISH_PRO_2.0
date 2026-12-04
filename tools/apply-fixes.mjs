@@ -32,13 +32,13 @@ function writeTextIfChanged(relPath, nextContent) {
 }
 
 // ============================================================================
-// 0. Целевые константы релиза v2.9.2 r282 и чтение единого источника VERSION
+// 0. Целевые константы релиза v2.9.2 r283 и чтение единого источника VERSION
 // ============================================================================
 const TARGET_VERSION = '2.9.2';
-const TARGET_REVISION = 'r282';
-const TARGET_BUILD_NUMBER = 282;
-const TARGET_VERSION_CODE = 293282;
-const MIGRATION_KEY = 'klev_pro_migrated_v292_r282_clean';
+const TARGET_REVISION = 'r283';
+const TARGET_BUILD_NUMBER = 283;
+const TARGET_VERSION_CODE = 293283;
+const MIGRATION_KEY = 'klev_pro_migrated_v292_r283_clean';
 const TARGET_APK_URL = 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk';
 const TARGET_APK_FALLBACK_URLS = [
   'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
@@ -49,7 +49,7 @@ let RELEASE_NOTES_DATA = {
   apkUrl: TARGET_APK_URL,
   apkFallbackUrls: TARGET_APK_FALLBACK_URLS,
   cumulativeSince250: [
-    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r282).',
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r283).',
     '',
     'Главные дополнения и новые функции начиная с версии 2.5.0:',
     '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -61,10 +61,10 @@ let RELEASE_NOTES_DATA = {
     '',
     'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
     '',
-    'Скачать актуальный установочный файл APK (v2.9.2 r282): ' + TARGET_APK_URL
+    'Скачать актуальный установочный файл APK (v2.9.2 r283): ' + TARGET_APK_URL
   ].join('\n'),
-  cumulativeSince282: [
-    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r282).',
+  cumulativeSince283: [
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r283).',
     '',
     'Новые функции и дополнения начиная с версии 2.8.0:',
     '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -74,16 +74,16 @@ let RELEASE_NOTES_DATA = {
     '',
     'Исправлены ошибки в работе карты, компаса, журнала уловов и синхронизации прогноза.',
     '',
-    'Скачать актуальный установочный файл APK (v2.9.2 r282): ' + TARGET_APK_URL
+    'Скачать актуальный установочный файл APK (v2.9.2 r283): ' + TARGET_APK_URL
   ].join('\n'),
   releases: [
     {
       version: '2.9.2',
-      revision: 'r282',
-      buildNumber: 282,
-      versionCode: 293282,
+      revision: 'r283',
+      buildNumber: 283,
+      versionCode: 293283,
       date: '2026-12-01',
-      title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r282)',
+      title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r283)',
       changes: [
         'Персональный список изменений: приложение показывает только те новые функции, которые вышли после вашей установленной версии и ревизии.',
         'Прямое получение обновлений: добавлена поддержка уведомлений о выходе новой сборки с быстрой загрузкой установочного файла APK.',
@@ -105,7 +105,7 @@ if (fs.existsSync(releaseNotesRelPath)) {
       RELEASE_NOTES_DATA.apkUrl = TARGET_APK_URL;
       if (Array.isArray(rnMod.FALLBACK_APK_URLS)) RELEASE_NOTES_DATA.apkFallbackUrls = rnMod.FALLBACK_APK_URLS;
       if (rnMod.BROADCAST_TEXT_SINCE_250) RELEASE_NOTES_DATA.cumulativeSince250 = rnMod.BROADCAST_TEXT_SINCE_250;
-      if (rnMod.BROADCAST_TEXT_SINCE_282) RELEASE_NOTES_DATA.cumulativeSince282 = rnMod.BROADCAST_TEXT_SINCE_282;
+      if (rnMod.BROADCAST_TEXT_SINCE_283) RELEASE_NOTES_DATA.cumulativeSince283 = rnMod.BROADCAST_TEXT_SINCE_283;
       if (Array.isArray(rnMod.RELEASE_NOTES_HISTORY) && rnMod.RELEASE_NOTES_HISTORY.length > 0) {
         RELEASE_NOTES_DATA.releases = rnMod.RELEASE_NOTES_HISTORY;
       }
@@ -660,7 +660,7 @@ function patchVersionAndAndroidFiles() {
     }
     obj.notes = V_BRANCH_NOTE;
     obj.cumulativeSince250 = RELEASE_NOTES_DATA.cumulativeSince250;
-    obj.cumulativeSince282 = RELEASE_NOTES_DATA.cumulativeSince282;
+    obj.cumulativeSince283 = RELEASE_NOTES_DATA.cumulativeSince283;
     obj.releases = RELEASE_NOTES_DATA.releases;
     writeTextIfChanged(relJson, JSON.stringify(obj, null, 2) + '\n');
   }
@@ -983,7 +983,7 @@ function patchFrontendAndServiceWorker() {
 
   // 6.2b: Вставка .debug-grid в <style id="klevCoreBundledCss"> в index.html (идемпотентно)
   if (!idx.includes('body.debug-grid::after')) {
-    idx = idx.replace('  </style>', "\n/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r282): Режим отладки сетки (.debug-grid) */\nbody.debug-grid::after,\nhtml.debug-grid::after {\n  content: \"\";\n  position: fixed;\n  inset: 0;\n  pointer-events: none;\n  z-index: 99999;\n  background-image:\n    repeating-linear-gradient(\n      90deg,\n      rgba(56, 189, 248, 0.14) 0,\n      rgba(56, 189, 248, 0.14) calc((100% - 11 * 8px) / 12),\n      transparent calc((100% - 11 * 8px) / 12),\n      transparent calc(((100% - 11 * 8px) / 12) + 8px)\n    ),\n    linear-gradient(180deg, transparent calc(25% - 1px), rgba(245, 158, 11, 0.45) 25%, transparent calc(25% + 1px)),\n    linear-gradient(180deg, transparent calc(33.33% - 1px), rgba(16, 185, 129, 0.45) 33.33%, transparent calc(33.33% + 1px)),\n    linear-gradient(180deg, transparent calc(50% - 1px), rgba(56, 189, 248, 0.55) 50%, transparent calc(50% + 1px)),\n    linear-gradient(180deg, transparent calc(66.67% - 1px), rgba(16, 185, 129, 0.45) 66.67%, transparent calc(66.67% + 1px)),\n    linear-gradient(180deg, transparent calc(75% - 1px), rgba(245, 158, 11, 0.45) 75%, transparent calc(75% + 1px));\n}\n" + '\n  </style>');
+    idx = idx.replace('  </style>', "\n/* АРХИТЕКТУРНЫЙ СТАНДАРТ ВЁРСТКИ КЛЁВ ПРО 2.0 (v2.9.2 r283): Режим отладки сетки (.debug-grid) */\nbody.debug-grid::after,\nhtml.debug-grid::after {\n  content: \"\";\n  position: fixed;\n  inset: 0;\n  pointer-events: none;\n  z-index: 99999;\n  background-image:\n    repeating-linear-gradient(\n      90deg,\n      rgba(56, 189, 248, 0.14) 0,\n      rgba(56, 189, 248, 0.14) calc((100% - 11 * 8px) / 12),\n      transparent calc((100% - 11 * 8px) / 12),\n      transparent calc(((100% - 11 * 8px) / 12) + 8px)\n    ),\n    linear-gradient(180deg, transparent calc(25% - 1px), rgba(245, 158, 11, 0.45) 25%, transparent calc(25% + 1px)),\n    linear-gradient(180deg, transparent calc(33.33% - 1px), rgba(16, 185, 129, 0.45) 33.33%, transparent calc(33.33% + 1px)),\n    linear-gradient(180deg, transparent calc(50% - 1px), rgba(56, 189, 248, 0.55) 50%, transparent calc(50% + 1px)),\n    linear-gradient(180deg, transparent calc(66.67% - 1px), rgba(16, 185, 129, 0.45) 66.67%, transparent calc(66.67% + 1px)),\n    linear-gradient(180deg, transparent calc(75% - 1px), rgba(245, 158, 11, 0.45) 75%, transparent calc(75% + 1px));\n}\n" + '\n  </style>');
   }
 
   // 6.3: Вставка спрайта SVG-иконок (#klevRedesignSvgSprite)
@@ -1049,7 +1049,7 @@ function patchFrontendAndServiceWorker() {
   kp = kp.replace(/href="icon-192\.png\?v=[^"]+"/g, `href="icon-admin-192.png?v=${V_FULL}"`);
   kp = kp.replace(
     'window.__KLEV_ADMIN_CONTOUR__ = false;',
-    "window.__KLEV_ADMIN_CONTOUR__ = true;\n    try { localStorage.setItem('klev_pro_admin_contour_unlocked_v1', '1'); } catch (_) {}"
+    "window.__KLEV_ADMIN_CONTOUR__ = true;\n    document.documentElement.setAttribute('data-admin-contour', '1');\n    document.documentElement.setAttribute('data-desktop-web', '0');\n    try { localStorage.setItem('klev_pro_admin_contour_unlocked_v1', '1'); } catch (_) {}"
   );
 
   const adminBodyLayout = `  <header class="app-header">

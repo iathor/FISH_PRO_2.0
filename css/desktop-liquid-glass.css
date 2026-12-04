@@ -153,8 +153,8 @@ html[data-admin-contour="1"][data-theme="light"] #klevDesktopBackdropStage .klev
     radial-gradient(ellipse at 50% 35%, rgba(241, 245, 249, 0.38) 0%, rgba(226, 232, 240, 0.74) 100%);
 }
 
-/* 3. БАЗОВАЯ ГЕОМЕТРИЯ ДЕСКТОПА И СКРЫТИЕ МОБИЛЬНОГО ДОКА */
-html[data-desktop-web="1"] body {
+/* 3. БАЗОВАЯ ГЕОМЕТРИЯ ДЕСКТОПА И АДМИН-КОНТУРА */
+html[data-desktop-web="1"]:not([data-admin-contour="1"]) body {
   background: transparent !important;
   padding-top: calc(var(--desktop-topbar-h) + 16px) !important;
   padding-left: calc(var(--desktop-sidebar-current-w) + 20px) !important;
@@ -165,17 +165,46 @@ html[data-desktop-web="1"] body {
   transition: padding-left 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html[data-desktop-web="1"].desktop-sidebar-expanded body,
-html[data-desktop-web="1"] body.desktop-sidebar-pinned,
-html[data-desktop-web="1"] body.desktop-sidebar-hover-push {
+html[data-admin-contour="1"] body {
+  background: transparent !important;
+  padding-top: max(8px, env(safe-area-inset-top, 8px)) !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+  padding-bottom: 32px !important;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+html[data-admin-contour="1"] .app-header {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 2200 !important;
+  max-width: 1440px !important;
+  width: 100% !important;
+  margin: 0 auto 12px auto !important;
+  border-radius: 18px !important;
+}
+
+html[data-admin-contour="1"] #adminTopTabBar {
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+html[data-desktop-web="1"]:not([data-admin-contour="1"]).desktop-sidebar-expanded body,
+html[data-desktop-web="1"]:not([data-admin-contour="1"]) body.desktop-sidebar-pinned,
+html[data-desktop-web="1"]:not([data-admin-contour="1"]) body.desktop-sidebar-hover-push {
   --desktop-sidebar-current-w: 256px;
 }
 
-html[data-desktop-web="1"] .app-header,
-html[data-desktop-web="1"] .bottom-nav,
-html[data-desktop-web="1"] #klevCompactMenuBackdrop,
-html[data-desktop-web="1"] .klev-mobile-subscreen-bar,
-html[data-desktop-web="1"] .klev-fc-subtabs-bar {
+html[data-desktop-web="1"]:not([data-admin-contour="1"]) .app-header,
+html[data-desktop-web="1"]:not([data-admin-contour="1"]) .bottom-nav,
+html[data-desktop-web="1"]:not([data-admin-contour="1"]) #klevCompactMenuBackdrop,
+html[data-desktop-web="1"]:not([data-admin-contour="1"]) .klev-mobile-subscreen-bar,
+html[data-desktop-web="1"]:not([data-admin-contour="1"]) .klev-fc-subtabs-bar {
   display: none !important;
 }
 
@@ -498,7 +527,8 @@ html[data-desktop-web="1"] #klevDesktopTopBar .klev-topbar-chip-btn:hover {
 
 /* 6. КАРТОЧКИ LIQUID GLASS (.bento-card, .card) БЕЗ ВЛОЖЕННОГО BACKDROP-FILTER (ЗАЩИТА GPU ОТ ПУСТЫХ ПРЯМОУГОЛЬНИКОВ) */
 html[data-desktop-web="1"] .bento-card,
-html[data-desktop-web="1"] .card {
+html[data-desktop-web="1"] .card,
+html[data-admin-contour="1"] .card {
   position: relative;
   opacity: 1 !important;
   visibility: visible !important;

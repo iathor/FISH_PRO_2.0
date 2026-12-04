@@ -50,7 +50,7 @@ function buildTarget(target) {
       WEBPACK_BIN,
       (target.name === 'app-user'
         ? ['--config', path.resolve(ROOT, 'tools/webpack.target.cjs'), '--env', `entry=${entryAbs}`, '--env', `outDir=${tmpDir}`, '--env', 'outFile=main.js', '--env', 'noAdmin=1', '--env', 'noDesktopShell=1']
-        : (target.name === 'web-mobile' || target.name === 'app-admin'
+        : (target.name === 'web-mobile'
           ? ['--config', path.resolve(ROOT, 'tools/webpack.target.cjs'), '--env', `entry=${entryAbs}`, '--env', `outDir=${tmpDir}`, '--env', 'outFile=main.js', '--env', 'noDesktopShell=1']
           : ['--entry', entryAbs, '--mode', 'production', '--output-path', tmpDir])),
       {

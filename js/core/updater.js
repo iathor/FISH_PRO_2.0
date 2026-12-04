@@ -1,4 +1,4 @@
-import { store } from './store.js?v=2.9.2-r282';
+import { store } from './store.js?v=2.9.2-r283';
 /**
  * @file updater.js
  * @description Модуль строгого контроля версий и ревизий (v2.9.2 r278):
@@ -8,9 +8,9 @@ import { store } from './store.js?v=2.9.2-r282';
  * - На Desktop (isDesktopWebViewport() === true) мобильные модальные окна обновлений и APK-баннеры никогда не показываются.
  * - На iOS (isIosDevice() === true) кнопка скачивания .apk скрывается, остаётся кнопка ознакомления и обновления веб-приложения.
  */
-import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION, RELEASE_CACHE_KEY, CURRENT_RELEASE_INFO } from './config.js?v=2.9.2-r282';
-import { showToast, escapeHtml } from '../ui/components.js?v=2.9.2-r282';
-import { RELAY_WORKER_URL } from './telegram.js?v=2.9.2-r282';
+import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION, RELEASE_CACHE_KEY, CURRENT_RELEASE_INFO } from './config.js?v=2.9.2-r283';
+import { showToast, escapeHtml } from '../ui/components.js?v=2.9.2-r283';
+import { RELAY_WORKER_URL } from './telegram.js?v=2.9.2-r283';
 import {
   BROADCAST_TEXT_SINCE_250,
   BROADCAST_TEXT_SINCE_280,
@@ -19,7 +19,7 @@ import {
   FALLBACK_APK_URLS,
   resolveLegacyBuildNumber,
   getDifferentialReleaseNotes
-} from '../data/release-notes.js?v=2.9.2-r282';
+} from '../data/release-notes.js?v=2.9.2-r283';
 
 export const PUBLIC_SITE_ORIGIN = 'https://klevpro.ru';
 export const APK_MANIFEST_PATH = '/apk/apk-version.json';
