@@ -9,7 +9,7 @@
  * - Выделенная вкладка « Чаты» на нижней панели навигации + отправка карточки улова прямо в чат.
  * - Закрытый режим Супер-Админа (только для Владельца + управляемая База Администраторов с синхронизацией).
  */
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r285';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
 import {
   TEMP_GUEST_FISHER_ID_RE,
   PERM_FISHER_ID_RE,
@@ -19,13 +19,13 @@ import {
   isOwnerOrAdminProfile,
   buildAuthHeadersForProfile,
   sanitizePersistedSessionProfile
-} from '../../core/auth.session.js?v=2.9.2-r285';
+} from '../../core/auth.session.js?v=2.9.2-r286';
 import {
   isCircleItemMine as _ownershipIsCircleItemMine,
   isCircleItemHidden,
   canUserAccessCrewItem,
   filterCircleItemsByOwnership
-} from './circle.ownership.js?v=2.9.2-r285';
+} from './circle.ownership.js?v=2.9.2-r286';
 import {
   DB_GATEWAY_CATALOG,
   getCustomDbRelayBridgeUrl,
@@ -40,23 +40,23 @@ import {
   pullRelayPackets,
   runAdminGatewayDatabaseDiagnostics,
   syncNearbyCirclePointsFromServer
-} from './circle.api.js?v=2.9.2-r285';
+} from './circle.api.js?v=2.9.2-r286';
 import {
   formatCleanPeerTitle,
   renderChatsSubView,
   renderFullScreenChatWindowHtml,
   mountFullScreenChatOverlayPortal,
   renderChatsSection as _renderChatsSectionImpl
-} from './circle.chat.js?v=2.9.2-r285';
-import { store } from '../../core/store.js?v=2.9.2-r285';
-import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r285';
-import { router } from '../../core/router.js?v=2.9.2-r285';
-import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r285';
-import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r285';
-import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r285';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r285';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r285';
-import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r285';
+} from './circle.chat.js?v=2.9.2-r286';
+import { store } from '../../core/store.js?v=2.9.2-r286';
+import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r286';
+import { router } from '../../core/router.js?v=2.9.2-r286';
+import { APP_VERSION, APP_REVISION, APP_DISPLAY_VERSION, getSeasonalBaitsForContext, SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r286';
+import { detectBasinByCoords, isCoastalInBasin } from '../../data/basins.js?v=2.9.2-r286';
+import { findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r286';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r286';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r286';
+import { escapeHtml, isAnonymousCallsignValid, createPill, showToast, openModal, closeModal, copyFisherIdToClipboard, openConfirmDeleteModal, openUserAgreementModal, isUserAgreementAccepted, downloadFileCrossPlatform, triggerSystemNotificationCrossPlatform, requestSystemNotificationsAccess, flashHighlightElement, isPolicyVersionAccepted, getSavedPolicyConsentMeta, POLICY_CONSENT_META_KEY, ACTIVE_POLICY_VERSION_DEFAULT, ACTIVE_APP_VERSION_DEFAULT, saveRemotePolicyToClientEnv, getRemotePolicyFromClientEnv, parsePolicySectionsFromEditableText, formatPolicySectionsToEditableText, DEFAULT_POLICY_SECTIONS, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r286';
 import {
   RELAY_WORKER_URL,
   buildShareUrls,
@@ -69,7 +69,7 @@ import {
   syncToTelegramCloud,
   readFromTelegramCloud,
   triggerHaptic
-} from '../../core/telegram.js?v=2.9.2-r285';
+} from '../../core/telegram.js?v=2.9.2-r286';
 import {
   OWNER_BOUND_LOGIN,
   OWNER_BOUND_PIN_HASH,
@@ -87,9 +87,9 @@ import {
   getServerAdminSessionToken,
   setServerAdminSessionToken,
   setAdminAuthRequired
-} from '../admin/admin.auth.js?v=2.9.2-r285';
-import { setLocation } from '../geo/geo.module.js?v=2.9.2-r285';
-import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r285';
+} from '../admin/admin.auth.js?v=2.9.2-r286';
+import { setLocation } from '../geo/geo.module.js?v=2.9.2-r286';
+import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r286';
 export const CREW_TTL_MS = 72 * 60 * 60 * 1000;
 
 // ── Механизмы модерации UGC по п. 3.5 Правил RuStore, двусторонняя блокировка в ЛС, Экипаж и санкции ──
@@ -2122,6 +2122,63 @@ export function buildProfileCloudSnapshot(stateObj = null) {
           };
         })
       : [],
+    catches: Array.isArray(s.catches)
+      ? s.catches.slice(0, 60).map(c => {
+          if (!c || !c.id) return null;
+          const cleanPhoto = (typeof c.photo === 'string' && c.photo.length < 3500) ? c.photo : '';
+          const cleanPhotoUrl = (typeof c.photoUrl === 'string' && c.photoUrl.length < 3500) ? c.photoUrl : '';
+          return {
+            id: String(c.id).slice(0, 64),
+            date: String(c.date || '').slice(0, 32),
+            time: String(c.time || '').slice(0, 16),
+            dateLabel: String(c.dateLabel || '').slice(0, 48),
+            fishId: String(c.fishId || 'pike').slice(0, 32),
+            fishName: String(c.fishName || 'Рыба').slice(0, 48),
+            weightKg: Number(c.weightKg) || 0,
+            lengthCm: Number(c.lengthCm) || 0,
+            count: Number(c.count) || 1,
+            water: String(c.water || s.water || 'small_river').slice(0, 32),
+            waterName: String(c.waterName || '').slice(0, 80),
+            method: String(c.method || s.method || 'spin_jig').slice(0, 32),
+            methodText: String(c.methodText || '').slice(0, 80),
+            bait: String(c.bait || '').slice(0, 64),
+            depth: Number(c.depth) || 0,
+            tAir: c.tAir !== undefined ? Number(c.tAir) : null,
+            waterTemp: c.waterTemp !== undefined ? Number(c.waterTemp) : null,
+            press: c.press !== undefined ? Number(c.press) : null,
+            wind: c.wind !== undefined ? Number(c.wind) : null,
+            windDir: String(c.windDir || '').slice(0, 8),
+            locLabel: String(c.locLabel || '').slice(0, 80),
+            lat: Number.isFinite(Number(c.lat)) ? Number(Number(c.lat).toFixed(4)) : null,
+            lon: Number.isFinite(Number(c.lon)) ? Number(Number(c.lon).toFixed(4)) : null,
+            note: String(c.note || c.notes || '').slice(0, 240),
+            visibility: String(c.visibility || 'circle').slice(0, 24),
+            crewKey: String(c.crewKey || '').slice(0, 16),
+            isZeroBite: Boolean(c.isZeroBite),
+            deletedAt: c.deletedAt ? Number(c.deletedAt) : null,
+            createdAt: Number(c.createdAt) || Date.now(),
+            photo: cleanPhoto,
+            photoUrl: cleanPhotoUrl
+          };
+        }).filter(Boolean)
+      : [],
+    chatMessages: Array.isArray(s.chatMessages)
+      ? s.chatMessages
+          .filter(m => m && m.id && m.text && !String(m.id).startsWith('sys_err_'))
+          .slice(-60)
+          .map(m => ({
+            id: String(m.id).slice(0, 64),
+            channelId: String(m.channelId || '').slice(0, 64),
+            crewKey: String(m.crewKey || '').slice(0, 16),
+            peerId: String(m.peerId || '').slice(0, 24),
+            peerName: String(m.peerName || '').slice(0, 48),
+            senderId: String(m.senderId || '').slice(0, 24),
+            senderName: String(m.senderName || '').slice(0, 48),
+            text: String(m.text || '').slice(0, 600),
+            ts: Number(m.ts) || Date.now(),
+            e2ee: true
+          }))
+      : [],
     updatedAt: Date.now()
   };
 }
@@ -2225,6 +2282,85 @@ export function applyCloudProfileToDevice(cloudProf, whitelist = null) {
       storage.saveSpots(mergedSpots);
       store.dispatch({ type: 'SET_SAVED_SPOTS', payload: mergedSpots });
     }
+  }
+  if (Array.isArray(cloudProf.catches) && cloudProf.catches.length > 0) {
+    const curCatches = Array.isArray(store.getState().catches) ? store.getState().catches : [];
+    const catchMap = new Map();
+    [...cloudProf.catches, ...curCatches].forEach(c => {
+      if (!c || !c.id) return;
+      const prev = catchMap.get(c.id);
+      if (!prev) {
+        catchMap.set(c.id, c);
+      } else {
+        const prevDel = Number(prev.deletedAt) || 0;
+        const nextDel = Number(c.deletedAt) || 0;
+        catchMap.set(c.id, {
+          ...prev,
+          ...c,
+          photo: prev.photo || c.photo || '',
+          photoUrl: prev.photoUrl || c.photoUrl || '',
+          deletedAt: Math.max(prevDel, nextDel) || null
+        });
+      }
+    });
+    const mergedCatches = Array.from(catchMap.values()).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+    if (mergedCatches.length !== curCatches.length || mergedCatches.some((x, idx) => x.id !== curCatches[idx]?.id)) {
+      storage.saveCatches(mergedCatches);
+      store.dispatch({ type: 'SET_CATCHES', payload: mergedCatches });
+    }
+  }
+  if (Array.isArray(cloudProf.chatMessages) && cloudProf.chatMessages.length > 0) {
+    const curChats = Array.isArray(store.getState().chatMessages) ? store.getState().chatMessages : [];
+    const chatMap = new Map();
+    curChats.forEach(m => { if (m && m.id) chatMap.set(m.id, m); });
+    let addedCloudChat = false;
+    cloudProf.chatMessages.forEach(m => {
+      if (!m || !m.id || !m.text || _explicitlyDeletedLocalIds.has(m.id)) return;
+      if (!chatMap.has(m.id)) {
+        let chanId = String(m.channelId || '');
+        if (chanId.startsWith('dm:')) {
+          const otherFid = m.senderId === resolvedFid
+            ? (m.peerId || chanId.replace(/^dm:/, '').split(':').find(p => p !== resolvedFid) || resolvedFid)
+            : (m.senderId || m.peerId || resolvedFid);
+          if (otherFid) {
+            chanId = getCanonicalDmChannelId(resolvedFid, otherFid, Array.from(chatMap.values()));
+          }
+        }
+        chatMap.set(m.id, { ...m, channelId: chanId, unread: false });
+        addedCloudChat = true;
+      }
+    });
+    if (addedCloudChat) {
+      const mergedChats = Array.from(chatMap.values()).sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0)).slice(-500);
+      storage.saveChatMessages(mergedChats);
+      store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: mergedChats });
+      syncCircleNavBadge();
+      if (typeof document !== 'undefined') {
+        const secChats = document.getElementById('secChats');
+        if (secChats && secChats.classList.contains('active')) renderChatsSection(secChats);
+      }
+    }
+  }
+  // Восстановление домашней российской локации пользователя, если на ПК VPN подставил зарубежный IP (напр. Glenview 42.06, -87.81)
+  const isRuCoord = (la, lo) => Number.isFinite(Number(la)) && Number.isFinite(Number(lo)) && Number(la) >= 41.0 && Number(la) <= 82.5 && (Number(lo) >= 19.0 || Number(lo) <= -168.5);
+  const localHasForeignVpn = !isRuCoord(s.lat, s.lon) || /glenview|chicago|illinois|frankfurt|amsterdam|helsinki/i.test(String(s.locLabel || ''));
+  if (localHasForeignVpn) {
+    const cloudHasRu = isRuCoord(cloudProf.lat, cloudProf.lon) && !/glenview|chicago|illinois/i.test(String(cloudProf.locLabel || ''));
+    const homeReg89 = String(resolvedFid || '').toUpperCase().startsWith('FP_89');
+    const targetLat = cloudHasRu ? Number(cloudProf.lat) : (homeReg89 ? 66.0833 : 55.7558);
+    const targetLon = cloudHasRu ? Number(cloudProf.lon) : (homeReg89 ? 76.6800 : 37.6173);
+    const targetCity = (cloudHasRu && cloudProf.locLabel) ? cloudProf.locLabel : (homeReg89 ? 'Новый Уренгой' : 'Москва');
+    store.dispatch({
+      type: 'SET_LOCATION',
+      payload: {
+        lat: targetLat,
+        lon: targetLon,
+        locLabel: targetCity,
+        locAdmin1: (cloudHasRu && cloudProf.locAdmin1) ? cloudProf.locAdmin1 : (homeReg89 ? 'Ямало-Ненецкий автономный округ' : 'Москва'),
+        locAdmin2: targetCity,
+        hasUserLocation: true
+      }
+    });
   }
   if (cloudProf.appMode && ['novice', 'angler', 'pro'].includes(cloudProf.appMode)) {
     store.dispatch({ type: 'SET_APP_MODE', payload: cloudProf.appMode });
@@ -3967,9 +4103,11 @@ export async function pollEncryptedRelayPackets(manual = false) {
     const boxes = Array.from(new Set([...dmBoxes, gridKey, 'SOS_ALL', ...crewBoxes])).slice(0, 24);
     const authTokHdr = String(s.userProfile?.authTokenHash || '').trim();
     const admTokHdr = String(getServerAdminSessionToken() || s.userProfile?.adminSessionToken || '').trim();
+    const hasLocalChats = Array.isArray(s.chatMessages) && s.chatMessages.length > 0;
+    const effectiveSince = hasLocalChats ? lastRelayPullTs : 0;
     const res = await pullRelayPackets({
       boxes,
-      since: lastRelayPullTs,
+      since: effectiveSince,
       viewer: ident.fisherId,
       deviceId: ident.deviceId || '',
       authToken: authTokHdr,
@@ -4034,7 +4172,7 @@ export async function pollEncryptedRelayPackets(manual = false) {
         continue;
       }
       if (!pkt.cipherPayload) continue;
-      if (pkt.senderId && pkt.senderId === ident.fisherId) continue;
+      if (pkt.senderId && pkt.senderId === ident.fisherId && pkt.kind !== 'crew_chat' && pkt.kind !== 'dm_chat') continue;
       if (pkt.kind === 'pack') {
         continue;
       } else if (pkt.kind === 'crew_chat' || pkt.kind === 'dm_chat') {
@@ -4291,6 +4429,7 @@ export async function sendFishermanChatMessage({ channelId, text, crewKey = '', 
     return null;
   }
   triggerHaptic('light');
+  syncCurrentProfileToCloudIfLoggedIn().catch(() => {});
   return { msgObj, cipherPayload, encryptionKey };
 }
 /**
@@ -9227,6 +9366,7 @@ export async function init(container, chatsContainer = null, adminContainer = nu
       circleItems: st.circleItems,
       savedSpots: st.savedSpots,
       chatMessages: st.chatMessages,
+      catches: st.catches,
       notifications: st.notifications,
       lat: st.lat,
       lon: st.lon,
@@ -9235,6 +9375,9 @@ export async function init(container, chatsContainer = null, adminContainer = nu
     }),
     (next, prev) => {
       syncCircleNavBadge();
+      if (prev && next.catches !== prev.catches) {
+        syncCurrentProfileToCloudIfLoggedIn().catch(() => {});
+      }
       if (prev && (next.lat !== prev.lat || next.lon !== prev.lon || next.locLabel !== prev.locLabel)) {
         syncNearbyCirclePointsFromServer(false);
       }

@@ -1,12 +1,12 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r285';
-import { events } from '../../core/events.js?v=2.9.2-r285';
-import { storage } from '../../core/storage.js?v=2.9.2-r285';
-import { store } from '../../core/store.js?v=2.9.2-r285';
-import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r285';
-import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r285';
-import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r285';
-import { createPill, showToast, createSkeleton } from '../../ui/components.js?v=2.9.2-r285';
-import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r285';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r286';
+import { events } from '../../core/events.js?v=2.9.2-r286';
+import { storage } from '../../core/storage.js?v=2.9.2-r286';
+import { store } from '../../core/store.js?v=2.9.2-r286';
+import { fetchWithTimeout, fallbackChain } from '../../core/http.js?v=2.9.2-r286';
+import { formatLocalYYYYMMDD, fmtHM, fmtDeltaPress } from '../../core/format.js?v=2.9.2-r286';
+import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r286';
+import { createPill, showToast, createSkeleton } from '../../ui/components.js?v=2.9.2-r286';
+import { triggerHaptic } from '../../core/telegram.js?v=2.9.2-r286';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -1717,121 +1717,6 @@ export function render(container) {
         </div>
       </div>
 
-      <!-- 5-СУТОЧНЫЙ БАРОГРАФ (-3 СУТ АРХИВ / СЕГОДНЯ / +2 СУТ ПРОГНОЗ) И ТЕРМОКЛИН -->
-      ${(() => {
-        const fiveIndices = [Math.max(0, dayIdx - 2), Math.max(0, dayIdx - 1), dayIdx, Math.min(days.length - 1, dayIdx + 1), Math.min(days.length - 1, dayIdx + 2)];
-        const fiveDays = fiveIndices.map((dI, slotIdx) => {
-          const dObj = days[dI] || day;
-          const relLbl = slotIdx === 0 ? '-2 сут (Арх)' : (slotIdx === 1 ? '-1 сут (Арх)' : (slotIdx === 2 ? 'Выбранный' : (slotIdx === 3 ? '+1 сут' : '+2 сут')));
-          return { dObj, relLbl, p: Number(dObj.pressAvg || 754), slotIdx };
-        });
-        const pList5 = fiveDays.map(x => x.p);
-        const min5 = Math.min(...pList5, Number(s.normPress || 754) - 4) - 2;
-        const max5 = Math.max(...pList5, Number(s.normPress || 754) + 4) + 2;
-        const span5 = Math.max(6, max5 - min5);
-        const bW = 460, bH = 92;
-        const bPts = fiveDays.map((it, i) => {
-          const x = Math.round(28 + (i / 4) * (bW - 56));
-          const y = Math.round(14 + (1 - (it.p - min5) / span5) * (bH - 28));
-          return { ...it, x, y };
-        });
-        const bPath = bPts.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x},${pt.y}`).join(' ');
-        const bArea = `${bPath} L${bPts[bPts.length - 1].x},${bH - 8} L${bPts[0].x},${bH - 8} Z`;
-        const norm5Y = Math.round(14 + (1 - (Number(s.normPress || 754) - min5) / span5) * (bH - 28));
-        const maxBaricJump = Math.round(Math.max(...pList5) - Math.min(...pList5));
-        const isShock = maxBaricJump >= 6 || Math.abs(day.dP || 0) >= 5;
-        const bladderVerdict = isShock
-          ? `Перепад ${maxBaricJump} мм за 5 суток: у закрытопузырных видов (окунь, судак, ёрш) возникает гипертония плавательного пузыря и уход в придонный горизонт; открытопузырные (щука, лещ, плотва, сиговые, налим) сбрасывают газ через пищевод и сохраняют кормовую активность.`
-          : `Плавный барический ход (перепад ${maxBaricJump} мм за 5 суток): гидростатическое равновесие плавательного пузыря стабильно как у закрытопузырных (окунь, судак), так и у открытопузырных рыб (щука, карповые, лососевые).`;
-
-        const isFlowingRiver = s.water === 'small_river' || s.water === 'big_river';
-        const isShallowWater = Number(s.depth || 3.5) < 3.5;
-        const isIceNow = day.iceState !== 'open_water';
-        let thermoTitle = 'Термоклин отсутствует (гомотермия)';
-        let thermoTone = 'var(--accent)';
-        let thermoDesc = '';
-        if (isIceNow) {
-          thermoTitle = 'Зимняя обратная стратификация подо льдом';
-          thermoTone = '#38bdf8';
-          thermoDesc = `Подо льдом у поверхности 0.0..+0.4°C, а в придонных ямах (${s.depth.toFixed(1)} м) удерживается наиболее плотный слой +3.6..+4.0°C — основная стоянка леща, плотвы, окуня и налима.`;
-        } else if (isShallowWater || isFlowingRiver) {
-          thermoTitle = 'Термоклин отсутствует: полное перемешивание';
-          thermoTone = 'var(--good)';
-          thermoDesc = `${isShallowWater ? `Глубина в точке (${s.depth.toFixed(1)} м < 3.5 м)` : 'Русловое течение реки'} обеспечивает полное ветровое и турбулентное перемешивание воды до дна без температурного расслоения (~${wTempStr}).`;
-        } else {
-          const thTop = (s.depth * 0.45).toFixed(1);
-          const thBot = (s.depth * 0.65).toFixed(1);
-          thermoTitle = `Термоклин на горизонте ${thTop}–${thBot} м`;
-          thermoTone = 'var(--warn)';
-          thermoDesc = `Глубокий стоячий водоём (${s.depth.toFixed(1)} м >= 3.5 м): верхний прогретый слой (эпилимнион ${wTempStr}) отделён от холодного придонного слоя скачком плотности на ${thTop}–${thBot} м — держите приманку строго над верхней границей термоклина.`;
-        }
-
-        return `
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;margin-bottom:14px;">
-            <div class="bento-card" id="weather5DayBarographCard" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <div class="bento-card-title"><span>5-суточный барограф и плавательный пузырь</span></div>
-                <span class="pill ${isShock ? 'pill-warn' : 'pill-good'}" style="font-size:12px;font-weight:800;">
-                  ${isShock ? `Скачок ${maxBaricJump} мм` : `Плато (${maxBaricJump} мм)`}
-                </span>
-              </div>
-              <div style="width:100%;height:92px;">
-                <svg viewBox="0 0 ${bW} ${bH}" width="100%" height="92" preserveAspectRatio="none" style="display:block;width:100%;height:92px;">
-                  <defs>
-                    <linearGradient id="baro5Fill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="rgba(56,189,248,0.34)"/>
-                      <stop offset="100%" stop-color="rgba(56,189,248,0.02)"/>
-                    </linearGradient>
-                  </defs>
-                  <line x1="16" y1="${norm5Y}" x2="${bW - 16}" y2="${norm5Y}" stroke="var(--accent)" stroke-dasharray="4 3" stroke-width="1.2" opacity="0.65"/>
-                  <path d="${bArea}" fill="url(#baro5Fill)"/>
-                  <path d="${bPath}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>
-                  ${bPts.map(pt => `<circle cx="${pt.x}" cy="${pt.y}" r="${pt.slotIdx === 2 ? 4.5 : 3.2}" fill="${pt.slotIdx === 2 ? '#10b981' : '#38bdf8'}" stroke="#0f172a" stroke-width="1.2"/>`).join('')}
-                </svg>
-              </div>
-              <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;">
-                ${bPts.map(pt => `
-                  <div style="padding:3px 2px;border-radius:8px;background:${pt.slotIdx === 2 ? 'var(--accent-soft-bg)' : 'transparent'};">
-                    <div style="color:var(--muted);font-weight:700;">${pt.relLbl}</div>
-                    <div style="font-weight:900;color:var(--text);">${pt.p} мм</div>
-                  </div>
-                `).join('')}
-              </div>
-              <div style="padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--border);font-size:12px;line-height:1.4;color:var(--text);">
-                <b style="color:var(--accent);">Ихтио-вердикт:</b> ${bladderVerdict}
-              </div>
-            </div>
-
-            <div class="bento-card" id="weatherThermoclineCard" style="padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <div class="bento-card-title"><span>Термоклин и стратификация глубин</span></div>
-                <span class="pill pill-ice" style="font-size:12px;font-weight:800;">Глубина: ${s.depth.toFixed(1)} м</span>
-              </div>
-              <div style="padding:9px 11px;border-radius:12px;background:var(--panel);border-left:3.5px solid ${thermoTone};font-size:12.5px;font-weight:800;color:var(--text);">
-                ${thermoTitle}
-              </div>
-              <div style="font-size:12px;color:var(--muted);line-height:1.45;">
-                ${thermoDesc}
-              </div>
-              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px;text-align:center;">
-                <div style="padding:6px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
-                  <div style="color:var(--muted);font-weight:700;">Поверхность</div>
-                  <div style="font-weight:900;color:var(--accent);margin-top:2px;">${isIceNow ? '0.2°C (Лёд)' : wTempStr}</div>
-                </div>
-                <div style="padding:6px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
-                  <div style="color:var(--muted);font-weight:700;">Полводы (${(s.depth * 0.5).toFixed(1)} м)</div>
-                  <div style="font-weight:900;color:var(--text);margin-top:2px;">${isIceNow ? '+2.1°C' : `${Math.max(4, (day.waterTemp || 10) - (isShallowWater || isFlowingRiver ? 0.3 : 2.5)).toFixed(1)}°C`}</div>
-                </div>
-                <div style="padding:6px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
-                  <div style="color:var(--muted);font-weight:700;">У дна (${s.depth.toFixed(1)} м)</div>
-                  <div style="font-weight:900;color:var(--good);margin-top:2px;">${isIceNow ? '+3.8°C' : `${Math.max(4, (day.waterTemp || 10) - (isShallowWater || isFlowingRiver ? 0.6 : 5.2)).toFixed(1)}°C`}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      })()}
-
       <!-- КАРТОЧКА 1 (Bento Hero): Компактный сезонный режим водоёма -->
       <div class="bento-card bento-hero-card" style="padding:10px 12px;">
         <div class="bento-card-head" style="margin-bottom:6px;gap:6px;align-items:flex-start;">
@@ -2055,6 +1940,121 @@ export function render(container) {
           </div>
         </div>
       </div>
+      <!-- 5-СУТОЧНЫЙ БАРОГРАФ (-3 СУТ АРХИВ / СЕГОДНЯ / +2 СУТ ПРОГНОЗ) И ТЕРМОКЛИН -->
+      ${(() => {
+        const fiveIndices = [Math.max(0, dayIdx - 2), Math.max(0, dayIdx - 1), dayIdx, Math.min(days.length - 1, dayIdx + 1), Math.min(days.length - 1, dayIdx + 2)];
+        const fiveDays = fiveIndices.map((dI, slotIdx) => {
+          const dObj = days[dI] || day;
+          const relLbl = slotIdx === 0 ? '-2 сут (Арх)' : (slotIdx === 1 ? '-1 сут (Арх)' : (slotIdx === 2 ? 'Выбранный' : (slotIdx === 3 ? '+1 сут' : '+2 сут')));
+          return { dObj, relLbl, p: Number(dObj.pressAvg || 754), slotIdx };
+        });
+        const pList5 = fiveDays.map(x => x.p);
+        const min5 = Math.min(...pList5, Number(s.normPress || 754) - 4) - 2;
+        const max5 = Math.max(...pList5, Number(s.normPress || 754) + 4) + 2;
+        const span5 = Math.max(6, max5 - min5);
+        const bW = 460, bH = 92;
+        const bPts = fiveDays.map((it, i) => {
+          const x = Math.round(28 + (i / 4) * (bW - 56));
+          const y = Math.round(14 + (1 - (it.p - min5) / span5) * (bH - 28));
+          return { ...it, x, y };
+        });
+        const bPath = bPts.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x},${pt.y}`).join(' ');
+        const bArea = `${bPath} L${bPts[bPts.length - 1].x},${bH - 8} L${bPts[0].x},${bH - 8} Z`;
+        const norm5Y = Math.round(14 + (1 - (Number(s.normPress || 754) - min5) / span5) * (bH - 28));
+        const maxBaricJump = Math.round(Math.max(...pList5) - Math.min(...pList5));
+        const isShock = maxBaricJump >= 6 || Math.abs(day.dP || 0) >= 5;
+        const bladderVerdict = isShock
+          ? `Перепад ${maxBaricJump} мм за 5 суток: у закрытопузырных видов (окунь, судак, ёрш) возникает гипертония плавательного пузыря и уход в придонный горизонт; открытопузырные (щука, лещ, плотва, сиговые, налим) сбрасывают газ через пищевод и сохраняют кормовую активность.`
+          : `Плавный барический ход (перепад ${maxBaricJump} мм за 5 суток): гидростатическое равновесие плавательного пузыря стабильно как у закрытопузырных (окунь, судак), так и у открытопузырных рыб (щука, карповые, лососевые).`;
+
+        const isFlowingRiver = s.water === 'small_river' || s.water === 'big_river';
+        const isShallowWater = Number(s.depth || 3.5) < 3.5;
+        const isIceNow = day.iceState !== 'open_water';
+        let thermoTitle = 'Термоклин отсутствует (гомотермия)';
+        let thermoTone = 'var(--accent)';
+        let thermoDesc = '';
+        if (isIceNow) {
+          thermoTitle = 'Зимняя обратная стратификация подо льдом';
+          thermoTone = '#38bdf8';
+          thermoDesc = `Подо льдом у поверхности 0.0..+0.4°C, а в придонных ямах (${s.depth.toFixed(1)} м) удерживается наиболее плотный слой +3.6..+4.0°C — основная стоянка леща, плотвы, окуня и налима.`;
+        } else if (isShallowWater || isFlowingRiver) {
+          thermoTitle = 'Термоклин отсутствует: полное перемешивание';
+          thermoTone = 'var(--good)';
+          thermoDesc = `${isShallowWater ? `Глубина в точке (${s.depth.toFixed(1)} м < 3.5 м)` : 'Русловое течение реки'} обеспечивает полное ветровое и турбулентное перемешивание воды до дна без температурного расслоения (~${wTempStr}).`;
+        } else {
+          const thTop = (s.depth * 0.45).toFixed(1);
+          const thBot = (s.depth * 0.65).toFixed(1);
+          thermoTitle = `Термоклин на горизонте ${thTop}–${thBot} м`;
+          thermoTone = 'var(--warn)';
+          thermoDesc = `Глубокий стоячий водоём (${s.depth.toFixed(1)} м >= 3.5 м): верхний прогретый слой (эпилимнион ${wTempStr}) отделён от холодного придонного слоя скачком плотности на ${thTop}–${thBot} м — держите приманку строго над верхней границей термоклина.`;
+        }
+
+        return `
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;margin-bottom:14px;">
+            <div class="bento-card" id="weather5DayBarographCard" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="bento-card-title"><span>5-суточный барограф и плавательный пузырь</span></div>
+                <span class="pill ${isShock ? 'pill-warn' : 'pill-good'}" style="font-size:12px;font-weight:800;">
+                  ${isShock ? `Скачок ${maxBaricJump} мм` : `Плато (${maxBaricJump} мм)`}
+                </span>
+              </div>
+              <div style="width:100%;height:92px;">
+                <svg viewBox="0 0 ${bW} ${bH}" width="100%" height="92" preserveAspectRatio="none" style="display:block;width:100%;height:92px;">
+                  <defs>
+                    <linearGradient id="baro5Fill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="rgba(56,189,248,0.34)"/>
+                      <stop offset="100%" stop-color="rgba(56,189,248,0.02)"/>
+                    </linearGradient>
+                  </defs>
+                  <line x1="16" y1="${norm5Y}" x2="${bW - 16}" y2="${norm5Y}" stroke="var(--accent)" stroke-dasharray="4 3" stroke-width="1.2" opacity="0.65"/>
+                  <path d="${bArea}" fill="url(#baro5Fill)"/>
+                  <path d="${bPath}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>
+                  ${bPts.map(pt => `<circle cx="${pt.x}" cy="${pt.y}" r="${pt.slotIdx === 2 ? 4.5 : 3.2}" fill="${pt.slotIdx === 2 ? '#10b981' : '#38bdf8'}" stroke="#0f172a" stroke-width="1.2"/>`).join('')}
+                </svg>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;">
+                ${bPts.map(pt => `
+                  <div style="padding:3px 2px;border-radius:8px;background:${pt.slotIdx === 2 ? 'var(--accent-soft-bg)' : 'transparent'};">
+                    <div style="color:var(--muted);font-weight:700;">${pt.relLbl}</div>
+                    <div style="font-weight:900;color:var(--text);">${pt.p} мм</div>
+                  </div>
+                `).join('')}
+              </div>
+              <div style="padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--border);font-size:12px;line-height:1.4;color:var(--text);">
+                <b style="color:var(--accent);">Ихтио-вердикт:</b> ${bladderVerdict}
+              </div>
+            </div>
+
+            <div class="bento-card" id="weatherThermoclineCard" style="padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div class="bento-card-title"><span>Термоклин и стратификация глубин</span></div>
+                <span class="pill pill-ice" style="font-size:12px;font-weight:800;">Глубина: ${s.depth.toFixed(1)} м</span>
+              </div>
+              <div style="padding:9px 11px;border-radius:12px;background:var(--panel);border-left:3.5px solid ${thermoTone};font-size:12.5px;font-weight:800;color:var(--text);">
+                ${thermoTitle}
+              </div>
+              <div style="font-size:12px;color:var(--muted);line-height:1.45;">
+                ${thermoDesc}
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px;text-align:center;">
+                <div style="padding:6px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
+                  <div style="color:var(--muted);font-weight:700;">Поверхность</div>
+                  <div style="font-weight:900;color:var(--accent);margin-top:2px;">${isIceNow ? '0.2°C (Лёд)' : wTempStr}</div>
+                </div>
+                <div style="padding:6px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
+                  <div style="color:var(--muted);font-weight:700;">Полводы (${(s.depth * 0.5).toFixed(1)} м)</div>
+                  <div style="font-weight:900;color:var(--text);margin-top:2px;">${isIceNow ? '+2.1°C' : `${Math.max(4, (day.waterTemp || 10) - (isShallowWater || isFlowingRiver ? 0.3 : 2.5)).toFixed(1)}°C`}</div>
+                </div>
+                <div style="padding:6px;border-radius:10px;background:var(--panel);border:1px solid var(--border);">
+                  <div style="color:var(--muted);font-weight:700;">У дна (${s.depth.toFixed(1)} м)</div>
+                  <div style="font-weight:900;color:var(--good);margin-top:2px;">${isIceNow ? '+3.8°C' : `${Math.max(4, (day.waterTemp || 10) - (isShallowWater || isFlowingRiver ? 0.6 : 5.2)).toFixed(1)}°C`}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      })()}
+
       <!-- КАРТОЧКА 4: Луна и Солунарные окна -->
       <div class="bento-card bento-solunar-card">
         <div class="bento-card-head">

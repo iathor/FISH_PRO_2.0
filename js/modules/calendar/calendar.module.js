@@ -1,11 +1,11 @@
-import { RU } from '../../i18n/ru.js?v=2.9.2-r285';
-import { store } from '../../core/store.js?v=2.9.2-r285';
-import { router } from '../../core/router.js?v=2.9.2-r285';
-import { generateSpawnICS } from '../../core/format.js?v=2.9.2-r285';
-import { BASIN_CONFIGS, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r285';
-import { FISH_DB } from '../../data/species.js?v=2.9.2-r285';
-import { showToast, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r285';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r285';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r286';
+import { store } from '../../core/store.js?v=2.9.2-r286';
+import { router } from '../../core/router.js?v=2.9.2-r286';
+import { generateSpawnICS } from '../../core/format.js?v=2.9.2-r286';
+import { BASIN_CONFIGS, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r286';
+import { FISH_DB } from '../../data/species.js?v=2.9.2-r286';
+import { showToast, downloadFileCrossPlatform, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r286';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r286';
 
 const COMPARE_COLORS = ['#10b981', '#38bdf8', '#a855f7'];
 const MONTHS_NOM = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
@@ -343,11 +343,11 @@ export function renderCalendar(container, fishId) {
                   data-cal-35-date="${c.iso}"
                   title="${c.dayNum} ${MONTHS_GEN[c.monthIdx]}: ${c.bestFish.name} (${c.score}%) • ${c.zoneBadge}"
                 >
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:2px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:2px;min-width:0;">
                     <span style="font-size:12px;font-weight:900;color:${c.isToday ? 'var(--good)' : 'var(--text)'};">${c.dayNum}</span>
                     ${hasCatch
-                      ? `<span class="pill pill-good" style="font-size:12px;padding:1px 4px;font-weight:900;">УЛОВ</span>`
-                      : `<span style="font-size:12px;font-weight:800;color:${c.zone === 'zone-exact' ? 'var(--good)' : (c.zone === 'zone-bio' ? 'var(--accent)' : 'var(--muted)')};">${c.zone === 'zone-archive' ? 'АРХ' : (c.zone === 'zone-exact' ? '10Д' : 'БИО')}</span>`
+                      ? `<span class="pill pill-good klev-cal-35-zone-txt" style="font-size:12px;padding:1px 4px;font-weight:900;">УЛОВ</span><span class="klev-cal-35-zone-dot" style="background:var(--good);box-shadow:0 0 6px var(--good);"></span>`
+                      : `<span class="klev-cal-35-zone-txt" style="font-size:12px;font-weight:800;color:${c.zone === 'zone-exact' ? 'var(--good)' : (c.zone === 'zone-bio' ? 'var(--accent)' : 'var(--muted)')};">${c.zone === 'zone-archive' ? 'АРХ' : (c.zone === 'zone-exact' ? '10Д' : 'БИО')}</span><span class="klev-cal-35-zone-dot" style="background:${c.zone === 'zone-exact' ? 'var(--good)' : (c.zone === 'zone-bio' ? 'var(--accent)' : 'var(--muted)')};"></span>`
                     }
                   </div>
                   <div style="font-size:13px;font-weight:900;color:${scCol};line-height:1.1;">${c.score}%</div>
@@ -534,7 +534,7 @@ export function renderCalendar(container, fishId) {
         <span>Назад</span>
       </button>
       <span style="font-size:15px;font-weight:800;">Календарь клёва</span>
-      <span class="code-tag">${s.basinName || 'РФ'}</span>
+      <span style="width:36px;"></span>
     </div>
     ${planner35Html}
     <div class="card">

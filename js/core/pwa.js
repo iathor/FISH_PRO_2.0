@@ -1,5 +1,5 @@
-import { showToast } from '../ui/components.js?v=2.9.2-r285';
-import { APP_FULL_VERSION } from './config.js?v=2.9.2-r285';
+import { showToast } from '../ui/components.js?v=2.9.2-r286';
+import { APP_FULL_VERSION } from './config.js?v=2.9.2-r286';
 export const PWA_INSTALLED_KEY = 'klev_pro_pwa_installed';
 let deferredInstallPrompt = null;
 export function generateFloatIconDataURL(size = 512) {

@@ -176,10 +176,10 @@ html[data-arc-map-active="1"]:not([data-liquid-glass="0"]):not([data-theme="cont
 
 html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .card,
 html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .bento-card {
-  background: linear-gradient(155deg, rgba(16, 32, 56, 0.38) 0%, rgba(10, 21, 38, 0.34) 55%, rgba(6, 14, 28, 0.42) 100%) !important;
-  border-color: rgba(125, 211, 252, 0.32) !important;
-  backdrop-filter: blur(13px) saturate(185%) !important;
-  -webkit-backdrop-filter: blur(13px) saturate(185%) !important;
+  background: linear-gradient(155deg, rgba(14, 28, 50, 0.52) 0%, rgba(9, 19, 36, 0.46) 55%, rgba(6, 14, 28, 0.54) 100%) !important;
+  border-color: rgba(125, 211, 252, 0.34) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   box-shadow:
     0 12px 28px -8px rgba(2, 6, 23, 0.46),
     inset 0 1.5px 1px rgba(255, 255, 255, 0.28),
@@ -187,26 +187,36 @@ html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="c
 }
 
 html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .glass-panel,
+html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .klev-day-row-card,
 html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .day-card {
-  background: linear-gradient(155deg, rgba(18, 36, 62, 0.42) 0%, rgba(10, 22, 40, 0.38) 100%) !important;
-  border-color: rgba(125, 211, 252, 0.26) !important;
+  background: linear-gradient(155deg, rgba(18, 36, 64, 0.58) 0%, rgba(10, 22, 42, 0.52) 100%) !important;
+  border-color: rgba(125, 211, 252, 0.30) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
 }
 
 html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .card,
 html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .bento-card {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.56) 0%, rgba(236, 245, 255, 0.48) 100%) !important;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.66) 0%, rgba(236, 245, 255, 0.58) 100%) !important;
   border-color: rgba(2, 132, 199, 0.32) !important;
-  backdrop-filter: blur(13px) saturate(185%) !important;
-  -webkit-backdrop-filter: blur(13px) saturate(185%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   box-shadow:
     0 10px 24px -6px rgba(15, 23, 42, 0.14),
     inset 0 1.5px 1px rgba(255, 255, 255, 0.82) !important;
 }
 
 html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .glass-panel,
+html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .klev-day-row-card,
 html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .day-card {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.62) 0%, rgba(241, 245, 249, 0.54) 100%) !important;
-  border-color: rgba(2, 132, 199, 0.24) !important;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(241, 245, 249, 0.64) 100%) !important;
+  border-color: rgba(2, 132, 199, 0.26) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
 }
 
 /* Увеличенное расстояние (16px) между блоками в мобильном UI, чтобы фон природы свободно просматривался между карточками */
@@ -1078,4 +1088,82 @@ html[data-theme="light"] .klev-fish-inplace-passport {
 @keyframes klevFishInPlaceExpand {
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* 14. РЕВИЗИЯ r286: ИЗОЛЯЦИЯ ДЕСКТОПНЫХ БЛОКОВ ОТ МОБИЛЬНОГО UI, ЗАЩИТА ОТ ГОРИЗОНТАЛЬНОГО СКРОЛЛА КАЛЕНДАРЯ И 2-КОЛОНОЧНАЯ BENTO-КАРТА ПК */
+html:not([data-desktop-web="1"]) #logDesktopMeteoArchiveCard,
+html:not([data-desktop-web="1"]) #secWeather .klev-weather-top-capsules-4 {
+  display: none !important;
+}
+
+html[data-desktop-web="1"] #secWeather .bento-bottom-duo {
+  display: none !important;
+}
+
+/* Защита от горизонтального переполнения на мобильном Календаре и при открытии меню Ещё */
+html, body, main#app, #secCalendar, .klev-cal-35-layout, .klev-cal-35-main-col, .klev-cal-35-inspector-col, .klev-cal-35-grid {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+html:not([data-desktop-web="1"]) body,
+html:not([data-desktop-web="1"]) main#app,
+html:not([data-desktop-web="1"]) #secCalendar {
+  overflow-x: hidden !important;
+}
+
+.klev-cal-35-zone-dot {
+  display: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+html:not([data-desktop-web="1"]) .klev-cal-35-cell .klev-cal-35-zone-txt {
+  display: none !important;
+}
+
+html:not([data-desktop-web="1"]) .klev-cal-35-cell .klev-cal-35-zone-dot {
+  display: inline-block !important;
+}
+
+/* 2-колоночная десктопная Bento-карта (Левая колонка span-8 Холст карты + Правая колонка span-4 Паспорт водоёма и локация) */
+html[data-desktop-web="1"] .klev-desktop-map-bento-grid {
+  display: grid !important;
+  grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+  align-items: start !important;
+  width: 100% !important;
+}
+
+html[data-desktop-web="1"] .klev-desktop-map-left-col {
+  grid-column: span 8 !important;
+  min-width: 0 !important;
+}
+
+html[data-desktop-web="1"] .klev-desktop-map-right-col {
+  grid-column: span 4 !important;
+  min-width: 0 !important;
+}
+
+html[data-desktop-web="1"] .klev-desktop-map-bento-grid[data-passport-collapsed="1"] .klev-desktop-map-left-col {
+  grid-column: 1 / -1 !important;
+}
+
+html[data-desktop-web="1"] .klev-desktop-map-bento-grid[data-passport-collapsed="1"] .klev-desktop-map-right-col {
+  display: none !important;
+}
+
+html[data-desktop-web="1"] #secGeo #mapBox {
+  height: 520px !important;
+  min-height: 480px !important;
+  border-radius: 16px !important;
+}
+
+@media (max-width: 1180px) {
+  html[data-desktop-web="1"] .klev-desktop-map-left-col,
+  html[data-desktop-web="1"] .klev-desktop-map-right-col {
+    grid-column: 1 / -1 !important;
+  }
 }

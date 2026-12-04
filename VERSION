@@ -1,15 +1,15 @@
 {
   "version": "2.9.2",
-  "revision": "r285",
+  "revision": "r286",
   "buildNumber": 283,
-  "versionCode": 293285,
-  "fullVersion": "2.9.2-r285",
-  "displayVersion": "v2.9.2 r285",
+  "versionCode": 293286,
+  "fullVersion": "2.9.2-r286",
+  "displayVersion": "v2.9.2 r286",
   "releaseDate": "2026-04-06",
   "apkUrl": "https://klevpro.ru/apk/klev-pro-v2.9.2.apk",
   "apkFallbackUrls": [
     "https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk",
     "https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk"
   ],
-  "releaseLabel": "v2.9.2 (r285)"
+  "releaseLabel": "v2.9.2 (r286)"
 }

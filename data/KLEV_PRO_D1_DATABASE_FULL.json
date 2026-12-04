@@ -1,7 +1,7 @@
 {
   "schema": "KlevProD1Database_v1",
-  "version": "2.9.2-r285",
-  "generatedAt": "2026-12-04T11:29:38.336Z",
+  "version": "2.9.2-r286",
+  "generatedAt": "2026-12-04T13:11:12.451Z",
   "counts": {
     "regions": 89,
     "settlements": 2072,

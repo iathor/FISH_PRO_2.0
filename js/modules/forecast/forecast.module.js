@@ -1,19 +1,19 @@
-import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r285';
-import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r285';
-import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r285';
-import { RU } from '../../i18n/ru.js?v=2.9.2-r285';
-import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r285';
-import { events } from '../../core/events.js?v=2.9.2-r285';
-import { storage } from '../../core/storage.js?v=2.9.2-r285';
-import { store } from '../../core/store.js?v=2.9.2-r285';
-import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r285';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r285';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r285';
-import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r285';
-import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r285';
-import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r285';
-import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r285';
-import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r285';
+import { getFilteredFishList, openFishDetail } from '../fish/fish.module.js?v=2.9.2-r286';
+import { logBlankTrip } from '../log/log.module.js?v=2.9.2-r286';
+import { getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r286';
+import { RU } from '../../i18n/ru.js?v=2.9.2-r286';
+import { getSeasonalBaitsForContext, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r286';
+import { events } from '../../core/events.js?v=2.9.2-r286';
+import { storage } from '../../core/storage.js?v=2.9.2-r286';
+import { store } from '../../core/store.js?v=2.9.2-r286';
+import { formatLocalYYYYMMDD, fmtDeltaPress, fmtHM } from '../../core/format.js?v=2.9.2-r286';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r286';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r286';
+import { renderFiveFish , renderFishVisual } from '../../ui/svg.js?v=2.9.2-r286';
+import { createPill, showToast, openModal, closeModal, openFishLightbox, flashHighlightElement } from '../../ui/components.js?v=2.9.2-r286';
+import { computeIceSafetyIndex, evaluateRoadAndWeatherHazards } from '../weather/weather.module.js?v=2.9.2-r286';
+import { evaluateCircleFieldConfirmation, requireRegisteredFisherId } from '../circle/circle.module.js?v=2.9.2-r286';
+import { isTelegramWebApp, getTelegramUser, shareToTelegramChat, openBotChatInTelegram, buildForecastShareUrls, TELEGRAM_BOT_USERNAME, triggerHaptic } from '../../core/telegram.js?v=2.9.2-r286';
 /**
  * Список морских, проходных и полупроходных видов, которые заходят в пресные реки
  * (big_river, small_river) и эстуарии (sea_gulf) при нересте, сезонных миграциях или приливах/отливах.
@@ -4006,10 +4006,12 @@ function renderMobileRedesignForecast(container) {
           </div>
 
           <!-- ВКЛАДКА 3: 10 ДНЕЙ -->
-          <div class="fc-subtab-pane" data-fc-pane="days" id="fcRedesignWeekPane" style="display:${_activeForecastSubTab === 'days' ? 'flex' : 'none'};flex-direction:column;gap:9px;">
-            <div style="font-size:14px;font-weight:800;width:100%;padding:2px 2px;">Прогноз на 10 дней и архив • ${fish.name}</div>
-            <div style="display:flex;flex-direction:column;gap:8px;">
-              ${daysCardsHtml}
+          <div class="fc-subtab-pane" data-fc-pane="days" id="fcRedesignWeekPane" style="display:${_activeForecastSubTab === 'days' ? 'flex' : 'none'};flex-direction:column;gap:12px;">
+            <div class="bento-card" id="fcMobile10DaysCard" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-size:14px;font-weight:800;width:100%;">Прогноз на 10 дней и архив • ${fish.name}</div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${daysCardsHtml}
+              </div>
             </div>
             <div id="fcMobileArchive4hSlot"></div>
           </div>

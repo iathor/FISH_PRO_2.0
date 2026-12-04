@@ -6,11 +6,11 @@
  * - Никаких бесконечных MutationObserver-циклов и никакого дублирования контента вкладок 2–7.
  */
 
-import { store } from '../core/store.js?v=2.9.2-r285';
-import { router } from '../core/router.js?v=2.9.2-r285';
-import { FISH_DB } from '../data/species.js?v=2.9.2-r285';
-import { WATER_PROFILES } from '../data/waters.js?v=2.9.2-r285';
-import { initRegionalBackdrops, updateRegionalBackdrop } from '../ui/regional-backdrops.js?v=2.9.2-r285';
+import { store } from '../core/store.js?v=2.9.2-r286';
+import { router } from '../core/router.js?v=2.9.2-r286';
+import { FISH_DB } from '../data/species.js?v=2.9.2-r286';
+import { WATER_PROFILES } from '../data/waters.js?v=2.9.2-r286';
+import { initRegionalBackdrops, updateRegionalBackdrop } from '../ui/regional-backdrops.js?v=2.9.2-r286';
 
 export const DESKTOP_SIDEBAR_PIN_KEY = 'klev_desktop_sidebar_pinned_v2';
 export const DESKTOP_BENTO_ORDER_KEY = 'klev_desktop_bento_order_v2';

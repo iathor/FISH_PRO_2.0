@@ -1,10 +1,10 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
-const WORKER_VERSION = '2.9.2-r285';
+const WORKER_VERSION = '2.9.2-r286';
 const WORKER_BASE_VERSION = '2.9.2';
-const WORKER_REVISION = 'r285';
+const WORKER_REVISION = 'r286';
 const WORKER_BUILD_NUMBER = 283;
-const WORKER_VERSION_CODE = 293285;
+const WORKER_VERSION_CODE = 293286;
 const WORKER_DEFAULT_APK_URL = 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk';
 const WORKER_APK_FALLBACK_URLS = [
  'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-latest.apk',
@@ -17,7 +17,7 @@ function normalizeWorkerApkUrl(rawUrl = '') {
  return s;
 }
 const WORKER_BROADCAST_TEXT_SINCE_250 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r285).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r286).',
  '',
  'Главные дополнения и новые функции начиная с версии 2.5.0:',
  '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -29,10 +29,10 @@ const WORKER_BROADCAST_TEXT_SINCE_250 = [
  '',
  'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
  '',
- 'Скачать актуальный установочный файл APK (v2.9.2 r285): ' + WORKER_DEFAULT_APK_URL
+ 'Скачать актуальный установочный файл APK (v2.9.2 r286): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_BROADCAST_TEXT_SINCE_280 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r285).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r286).',
  '',
  'Новые функции и дополнения начиная с версии 2.8.0:',
  '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -42,9 +42,21 @@ const WORKER_BROADCAST_TEXT_SINCE_280 = [
  '',
  'Исправлены ошибки в работе карты, компаса, журнала уловов и синхронизации прогноза.',
  '',
- 'Скачать актуальный установочный файл APK (v2.9.2 r285): ' + WORKER_DEFAULT_APK_URL
+ 'Скачать актуальный установочный файл APK (v2.9.2 r286): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_RELEASE_NOTES_HISTORY = [
+  {
+    version: "v2.9.2 r286",
+    date: "2026-12-04",
+    title: "Стабильное отображение 10 дней в APK, чистый мобильный UI, 2-колоночная Карта на ПК и облачная синхронизация Чатов и Журнала",
+    items: [
+      "Вкладка «Прогноз» -> «10 дней» в мобильном приложении и APK: карточки прогноза на 12 дней объединены в общий стеклянный контейнер без двойного размытия, все дни отображаются чётко и плавно при прокрутке на фоне природы региона.",
+      "Вкладки «Погода» и «Журнал» на смартфоне: убраны дублирующиеся десктопные блоки, карточка главного прогноза погоды и льда поднята на первое место сразу под полосой выбора дня.",
+      "Вкладка «Календарь» и меню «Ещё» на смартфоне: устранён горизонтальный сдвиг экрана на широких названиях речных бассейнов, 35-колоночный календарь и всплывающее меню выровнены строго по ширине экрана.",
+      "Вкладка «Карта» на компьютере: внедрена широкоформатная двухколоночная компоновка (слева — интерактивная карта с переключением слоёв 3D/Гибрид/Ночь и скрытием панели, справа — Паспорт водоёма, выбор города и водоёма, ихтиофауна и батиметрия).",
+      "Сквозная облачная синхронизация Чатов и Журнала между APK и ПК: при входе под одним ID (FP_...) или логином личные диалоги, чаты экипажей и записи уловов в Журнале автоматически загружаются из базы D1 на всех устройствах, а геолокация защищена от сброса на зарубежные VPN-узлы."
+    ]
+  },
  {
   version: '2.9.2',
   revision: 'r273',
@@ -1087,11 +1099,17 @@ function pickAllowedProfileFields(snap = null) {
  if (typeof snap.geminiApiKey === 'string' && snap.geminiApiKey.trim().length >= 16) out.geminiApiKey = snap.geminiApiKey.trim().slice(0, 512);
  if (typeof snap.appMode === 'string' && ['novice', 'angler', 'pro'].includes(snap.appMode)) out.appMode = snap.appMode;
  if (typeof snap.theme === 'string' && ['auto', 'dark', 'light'].includes(snap.theme)) out.theme = snap.theme;
- if (snap.lat !== undefined) out.lat = clampLat(snap.lat, 55.7558);
- if (snap.lon !== undefined) out.lon = clampLon(snap.lon, 37.6173);
- if (typeof snap.locLabel === 'string') out.locLabel = snap.locLabel.trim().slice(0, 80);
- if (typeof snap.locAdmin1 === 'string') out.locAdmin1 = snap.locAdmin1.trim().slice(0, 80);
- if (typeof snap.locAdmin2 === 'string') out.locAdmin2 = snap.locAdmin2.trim().slice(0, 80);
+ const rawLatNum = Number(snap.lat);
+ const rawLonNum = Number(snap.lon);
+ const isRuSnapCoord = Number.isFinite(rawLatNum) && Number.isFinite(rawLonNum) && rawLatNum >= 41.0 && rawLatNum <= 82.5 && (rawLonNum >= 19.0 || rawLonNum <= -168.5);
+ const isForeignVpnCity = typeof snap.locLabel === 'string' && /glenview|chicago|illinois|frankfurt|amsterdam|helsinki/i.test(snap.locLabel);
+ if (isRuSnapCoord && !isForeignVpnCity) {
+  out.lat = clampLat(rawLatNum, 55.7558);
+  out.lon = clampLon(rawLonNum, 37.6173);
+  if (typeof snap.locLabel === 'string' && snap.locLabel.trim()) out.locLabel = snap.locLabel.trim().slice(0, 80);
+  if (typeof snap.locAdmin1 === 'string' && snap.locAdmin1.trim()) out.locAdmin1 = snap.locAdmin1.trim().slice(0, 80);
+  if (typeof snap.locAdmin2 === 'string' && snap.locAdmin2.trim()) out.locAdmin2 = snap.locAdmin2.trim().slice(0, 80);
+ }
  if (typeof snap.water === 'string') out.water = snap.water.trim().slice(0, 32);
  if (typeof snap.method === 'string') out.method = snap.method.trim().slice(0, 32);
  if (Array.isArray(snap.preferredWaters)) out.preferredWaters = snap.preferredWaters.map(x => String(x || '').slice(0, 32)).slice(0, 10);
@@ -1122,7 +1140,146 @@ function pickAllowedProfileFields(snap = null) {
    sound: snap.notifSettings.sound !== false
   };
  }
+ if (Array.isArray(snap.catches)) {
+  out.catches = snap.catches.slice(0, 80).map(c => {
+   if (!c || !c.id) return null;
+   return {
+    id: String(c.id).slice(0, 64),
+    date: String(c.date || '').slice(0, 32),
+    time: String(c.time || '').slice(0, 16),
+    dateLabel: String(c.dateLabel || '').slice(0, 48),
+    fishId: String(c.fishId || 'pike').slice(0, 32),
+    fishName: String(c.fishName || 'Рыба').slice(0, 48),
+    weightKg: Number(c.weightKg) || 0,
+    lengthCm: Number(c.lengthCm) || 0,
+    count: Number(c.count) || 1,
+    water: String(c.water || 'small_river').slice(0, 32),
+    waterName: String(c.waterName || '').slice(0, 80),
+    method: String(c.method || 'spin_jig').slice(0, 32),
+    methodText: String(c.methodText || '').slice(0, 80),
+    bait: String(c.bait || '').slice(0, 64),
+    depth: Number(c.depth) || 0,
+    tAir: c.tAir !== undefined && c.tAir !== null ? Number(c.tAir) : null,
+    waterTemp: c.waterTemp !== undefined && c.waterTemp !== null ? Number(c.waterTemp) : null,
+    press: c.press !== undefined && c.press !== null ? Number(c.press) : null,
+    wind: c.wind !== undefined && c.wind !== null ? Number(c.wind) : null,
+    windDir: String(c.windDir || '').slice(0, 8),
+    locLabel: String(c.locLabel || '').slice(0, 80),
+    lat: Number.isFinite(Number(c.lat)) ? clampLat(c.lat, 55.7558) : null,
+    lon: Number.isFinite(Number(c.lon)) ? clampLon(c.lon, 37.6173) : null,
+    note: String(c.note || '').slice(0, 240),
+    visibility: String(c.visibility || 'circle').slice(0, 24),
+    crewKey: String(c.crewKey || '').slice(0, 16),
+    isZeroBite: Boolean(c.isZeroBite),
+    deletedAt: c.deletedAt ? Number(c.deletedAt) : null,
+    createdAt: Number(c.createdAt) || Date.now(),
+    photo: (typeof c.photo === 'string' && c.photo.length < 4000) ? c.photo : '',
+    photoUrl: (typeof c.photoUrl === 'string' && c.photoUrl.length < 4000) ? c.photoUrl : ''
+   };
+  }).filter(Boolean);
+ }
+ if (Array.isArray(snap.chatMessages)) {
+  out.chatMessages = snap.chatMessages.slice(-80).map(m => {
+   if (!m || !m.id || !m.text) return null;
+   return {
+    id: String(m.id).slice(0, 64),
+    channelId: String(m.channelId || '').slice(0, 64),
+    crewKey: String(m.crewKey || '').slice(0, 16),
+    peerId: String(m.peerId || '').slice(0, 24),
+    peerName: String(m.peerName || '').slice(0, 48),
+    senderId: String(m.senderId || '').slice(0, 24),
+    senderName: String(m.senderName || '').slice(0, 48),
+    text: String(m.text || '').slice(0, 600),
+    ts: Number(m.ts) || Date.now(),
+    e2ee: true
+   };
+  }).filter(Boolean);
+ }
  return out;
+}
+function mergeCloudProfileArraysAndGeo(existing = {}, incoming = {}, fisherId = '') {
+ const ex = pickAllowedProfileFields(existing || {});
+ const inc = pickAllowedProfileFields(incoming || {});
+ const merged = { ...ex, ...inc };
+ // 1. Crew keys union
+ merged.unlockedCrewKeys = Array.from(new Set([...(ex.unlockedCrewKeys || []), ...(inc.unlockedCrewKeys || [])])).slice(0, 50);
+ // 2. Saved spots union by id
+ const spotMap = new Map();
+ [...(ex.savedSpots || []), ...(inc.savedSpots || [])].forEach(sp => {
+  if (sp && sp.id) spotMap.set(sp.id, sp);
+ });
+ merged.savedSpots = Array.from(spotMap.values()).slice(0, 30);
+ // 3. Catches union by id + backfill from circleItemsStore if user published catches to Circle from APK
+ const catchMap = new Map();
+ [...(ex.catches || []), ...(inc.catches || [])].forEach(c => {
+  if (!c || !c.id) return;
+  const prev = catchMap.get(c.id);
+  if (!prev) catchMap.set(c.id, c);
+  else {
+   const delTs = Math.max(Number(prev.deletedAt) || 0, Number(c.deletedAt) || 0);
+   catchMap.set(c.id, { ...prev, ...c, deletedAt: delTs || null });
+  }
+ });
+ if (fisherId && typeof circleItemsStore !== 'undefined' && circleItemsStore instanceof Map) {
+  for (const item of circleItemsStore.values()) {
+   if (!item || item.isDemoSeed || String(item.fid || '').toUpperCase() !== String(fisherId).toUpperCase()) continue;
+   if (item.t !== 'circle' && item.t !== 'crew') continue;
+   const synthId = `catch_sync_${item.id}`;
+   const alreadyHas = Array.from(catchMap.values()).some(c => c.id === synthId || c.id === item.id || (c.fishName === item.fn && Math.abs((Number(c.createdAt) || 0) - (Number(item.ca) || 0)) < 120000));
+   if (!alreadyHas) {
+    const dt = new Date(Number(item.ca) || Date.now());
+    catchMap.set(synthId, {
+     id: synthId,
+     date: dt.toISOString().slice(0, 10),
+     time: dt.toTimeString().slice(0, 5),
+     dateLabel: item.dl || '',
+     fishId: item.fi || 'pike',
+     fishName: item.fn || 'Щука',
+     weightKg: Number(item.wk) || 0,
+     lengthCm: Number(item.lc) || 0,
+     count: 1,
+     water: item.wt || 'small_river',
+     waterName: item.wn || '',
+     method: item.mt || 'spin_jig',
+     methodText: item.ml || '',
+     bait: item.bt || '',
+     depth: Number(item.dp) || 2.5,
+     tAir: item.ta !== undefined ? Number(item.ta) : 0,
+     waterTemp: item.tw !== undefined ? Number(item.tw) : 3,
+     press: item.pr !== undefined ? Number(item.pr) : 756,
+     locLabel: item.lb || 'Водоём РФ',
+     lat: Number.isFinite(Number(item.lat)) ? Number(item.lat) : 65.94,
+     lon: Number.isFinite(Number(item.lon)) ? Number(item.lon) : 78.18,
+     note: item.nt || '',
+     visibility: item.t === 'crew' ? 'crew' : 'circle',
+     crewKey: item.crewKey || '',
+     isZeroBite: false,
+     deletedAt: null,
+     createdAt: Number(item.ca) || Date.now(),
+     photo: '',
+     photoUrl: ''
+    });
+   }
+  }
+ }
+ merged.catches = Array.from(catchMap.values()).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)).slice(0, 80);
+ // 4. Chat messages union by id
+ const chatMap = new Map();
+ [...(ex.chatMessages || []), ...(inc.chatMessages || [])].forEach(m => {
+  if (m && m.id && m.text) chatMap.set(m.id, m);
+ });
+ merged.chatMessages = Array.from(chatMap.values()).sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0)).slice(-80);
+ // 5. Geo heal if missing or foreign VPN
+ const hasValidRu = Number.isFinite(Number(merged.lat)) && Number.isFinite(Number(merged.lon)) && Number(merged.lat) >= 41.0 && Number(merged.lat) <= 82.5 && (Number(merged.lon) >= 19.0 || Number(merged.lon) <= -168.5) && !/glenview|chicago|illinois/i.test(String(merged.locLabel || ''));
+ if (!hasValidRu) {
+  const is89 = String(fisherId || '').toUpperCase().startsWith('FP_89');
+  merged.lat = is89 ? 66.0833 : 55.7558;
+  merged.lon = is89 ? 76.6800 : 37.6173;
+  merged.locLabel = is89 ? 'Новый Уренгой' : 'Москва';
+  merged.locAdmin1 = is89 ? 'Ямало-Ненецкий автономный округ' : 'Москва';
+  merged.locAdmin2 = merged.locLabel;
+ }
+ return merged;
 }
 function sanitizePublicUserResponse(u, isAdminView = false) {
  if (!u || typeof u !== 'object') return null;
@@ -11708,8 +11865,7 @@ async function _handleCoreFetch(request, env, ctx) {
     const mergedTgUser = String(incomingSnap.tgUsername || existing?.tgUsername || regUser?.tgUsername || '').trim().replace(/^@/, '');
     const secureTok = body.password ? await workerDeriveSecureAuthToken(ident.login, body.password, env) : (existing?.secureTokenHash || '');
     const merged = {
-     ...pickAllowedProfileFields(existing || {}),
-     ...incomingSnap,
+     ...mergeCloudProfileArraysAndGeo(existing || {}, incomingSnap, ident.fisherId),
      fisherId: ident.fisherId,
      login: ident.login,
      callsign: ident.isOwner ? 'iAthor' : ((existing && existing.callsign && existing.callsign !== 'Рыболов') ? existing.callsign : (incomingSnap.callsign || ident.callsign)),
@@ -11861,7 +12017,7 @@ async function _handleCoreFetch(request, env, ctx) {
     const existing = (await loadPersistedAuthProfile(env, ident.authKey)) || {};
     const merged = {
      ...existing,
-     ...snap,
+     ...mergeCloudProfileArraysAndGeo(existing || {}, snap, ident.fisherId),
      fisherId: ident.fisherId,
      login: ident.login,
      callsign: ident.isOwner ? 'iAthor' : (snap.callsign || existing.callsign || ident.callsign),
@@ -12001,7 +12157,7 @@ async function _handleCoreFetch(request, env, ctx) {
      versionCode: WORKER_VERSION_CODE,
      displayVersion: `v${WORKER_BASE_VERSION} ${WORKER_REVISION}`,
      fullVersion: WORKER_VERSION,
-     buildRevision: '2026.12.04-r285',
+     buildRevision: '2026.12.04-r286',
      releaseDate: '2026-12-01',
      date: '1 декабря 2026',
      channel: 'stable',
@@ -13021,6 +13177,14 @@ async function _handleCoreFetch(request, env, ctx) {
    list.push(pkt);
    transitBoxes.set(channelId, list.slice(-50));
    await d1PushRelay(env, pkt);
+   if (channelId.startsWith('DM_') && senderFid && channelId !== `DM_${senderFid}`) {
+    const selfBox = `DM_${senderFid}`;
+    const selfPkt = { ...pkt, id: `${pkt.id}_self`, channelId: selfBox, peerId: targetPeerFid || channelId.slice(3) };
+    const selfList = transitBoxes.get(selfBox) || [];
+    selfList.push(selfPkt);
+    transitBoxes.set(selfBox, selfList.slice(-50));
+    await d1PushRelay(env, selfPkt);
+   }
    await persistSystemMeta(env, ctx);
    return new Response(JSON.stringify({ ok: true, relayed: true, packetId: pkt.id }), {
     headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
@@ -13111,16 +13275,22 @@ async function _handleCoreFetch(request, env, ctx) {
        const ackSlice = Array.from(ackSet).slice(0, 40);
        const ackPh = ackSlice.map(() => '?').join(',');
        const boxPh = dmBoxes.map(() => '?').join(',');
-       await d1.prepare(`DELETE FROM transit_relay WHERE channel_id IN (${boxPh}) AND id IN (${ackPh})`).bind(...dmBoxes, ...ackSlice).run().catch(() => {});
+       await d1.prepare(`DELETE FROM transit_relay WHERE channel_id IN (${boxPh}) AND id IN (${ackPh}) AND kind NOT IN ('dm_chat', 'crew_chat', 'chat')`).bind(...dmBoxes, ...ackSlice).run().catch(() => {});
       }
      }
      const placeholders = rawBoxes.map(() => '?').join(',');
-     const query = `SELECT id, channel_id, sender_id, cipher_payload, kind, crew_key, peer_id, ts FROM transit_relay WHERE channel_id IN (${placeholders}) AND ts > ? ORDER BY ts ASC LIMIT 100`;
-     const rows = await d1.prepare(query).bind(...rawBoxes, since).all();
+     const canReadOwnSentDms = Boolean(pullAuth.ok && viewer);
+     const query = canReadOwnSentDms
+      ? `SELECT id, channel_id, sender_id, cipher_payload, kind, crew_key, peer_id, ts FROM transit_relay WHERE (channel_id IN (${placeholders}) OR sender_id = ? OR peer_id = ?) AND ts > ? ORDER BY ts ASC LIMIT 120`
+      : `SELECT id, channel_id, sender_id, cipher_payload, kind, crew_key, peer_id, ts FROM transit_relay WHERE channel_id IN (${placeholders}) AND ts > ? ORDER BY ts ASC LIMIT 100`;
+     const rows = canReadOwnSentDms
+      ? await d1.prepare(query).bind(...rawBoxes, viewer, viewer, since).all()
+      : await d1.prepare(query).bind(...rawBoxes, since).all();
      if (rows && Array.isArray(rows.results)) {
       for (const r of rows.results) {
        if (ackSet.has(r.id)) continue;
-       if (!viewer || r.sender_id !== viewer) {
+       const isChatRow = r.kind === 'dm_chat' || r.kind === 'crew_chat' || r.kind === 'chat' || String(r.channel_id || '').startsWith('DM_') || String(r.channel_id || '').startsWith('CREW_');
+       if (!viewer || r.sender_id !== viewer || isChatRow) {
         seenPktIds.add(r.id);
         packets.push({
          id: r.id,
@@ -13140,17 +13310,22 @@ async function _handleCoreFetch(request, env, ctx) {
     }
    }
    const nowPullTs = Date.now();
-   const PULL_RETENTION_MS = 5 * 60 * 1000; // 5 минут хранения с отметкой _pulledAt
+   const PULL_RETENTION_MS = 7 * 24 * 3600 * 1000; // 7 суток хранения для мультиустройств (APK + Десктоп + PWA)
    for (const bKey of rawBoxes) {
     const arr = transitBoxes.get(bKey);
     if (!arr || arr.length === 0) continue;
     const activeArr = arr.filter(p => {
      if (!p) return false;
-     if (ackSet.has(p.id)) return false;
+     const isChatPkt = p.kind === 'dm_chat' || p.kind === 'crew_chat' || p.kind === 'chat' || bKey.startsWith('DM_') || bKey.startsWith('CREW_');
+     if (ackSet.has(p.id) && !isChatPkt) return false;
      if (bKey.startsWith('DM_') && p._pulledAt && (nowPullTs - p._pulledAt > PULL_RETENTION_MS)) return false;
      return true;
     });
-    const matching = activeArr.filter(p => p && (p.ts > since || (bKey.startsWith('DM_') && p._pulledAt)) && (!viewer || p.senderId !== viewer));
+    const matching = activeArr.filter(p => {
+     if (!p) return false;
+     const isChatPkt = p.kind === 'dm_chat' || p.kind === 'crew_chat' || p.kind === 'chat' || bKey.startsWith('DM_') || bKey.startsWith('CREW_');
+     return (p.ts > since || (bKey.startsWith('DM_') && p._pulledAt && since === 0)) && (!viewer || p.senderId !== viewer || isChatPkt);
+    });
     for (const p of matching) {
      if (bKey.startsWith('DM_') && !p._pulledAt) {
       p._pulledAt = nowPullTs;

@@ -1,6 +1,6 @@
-import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r285';
-import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r285';
-import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r285';
+import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r286';
+import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r286';
+import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
 import {
   ARC_TRANSPORT_MODES as _BASE_ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -14,7 +14,7 @@ import {
   parseTrackTimestampMs,
   extractKmlFromKmzBuffer,
   parseTrackFromExternalFileText
-} from './geo.routing.js?v=2.9.2-r285';
+} from './geo.routing.js?v=2.9.2-r286';
 
 export {
   cleanTrackNameFromFileName,
@@ -34,7 +34,7 @@ import {
   _gpsFilterIngest as _gpsFilterIngestImpl,
   computeGpsTelemetryStep,
   handleGpsWatchError
-} from './geo.gps.js?v=2.9.2-r285';
+} from './geo.gps.js?v=2.9.2-r286';
 import {
   USER_BATHY_POINTS_STORAGE_KEY,
   BATHY_OVERLAY_SETTINGS_KEY,
@@ -49,7 +49,7 @@ import {
   normalizeSpotCatKey,
   computeDeduplicatedMapCounts as _overlaysComputeDeduplicatedMapCounts,
   prepareOverlayMarkerLists
-} from './geo.overlays.js?v=2.9.2-r285';
+} from './geo.overlays.js?v=2.9.2-r286';
 
 export const ARC_TRANSPORT_MODES = {
   car: _BASE_ARC_TRANSPORT_MODES.car,
@@ -81,7 +81,7 @@ import {
   computeCrossTrackDeviationMeters,
   buildReversedTrackPayload,
   computeActiveGuidanceTelemetry
-} from './geo.nav-guidance.js?v=2.9.2-r285';
+} from './geo.nav-guidance.js?v=2.9.2-r286';
 import {
   lonLatToTileXY,
   tileXYToBoundsLatLon,
@@ -89,7 +89,7 @@ import {
   enumerateOfflinePackTileCoords,
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
-} from './geo.offline-tiles.js?v=2.9.2-r285';
+} from './geo.offline-tiles.js?v=2.9.2-r286';
 
 export {
   TRACK_START_PROXIMITY_METERS,
@@ -106,14 +106,14 @@ export {
   estimateOfflinePackSizeMb,
   validateOfflinePackRecord
 };
-import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r285';
-import { router } from '../../core/router.js?v=2.9.2-r285';
-import { store } from '../../core/store.js?v=2.9.2-r285';
-import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r285';
-import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r285';
-import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r285';
-import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r285';
-import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r285';
+import { storage, safeJsonParse } from '../../core/storage.js?v=2.9.2-r286';
+import { router } from '../../core/router.js?v=2.9.2-r286';
+import { store } from '../../core/store.js?v=2.9.2-r286';
+import { fetchWithTimeout } from '../../core/http.js?v=2.9.2-r286';
+import { installShortcut, syncInstallButtons } from '../../core/pwa.js?v=2.9.2-r286';
+import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r286';
+import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange, rankSpeciesWithUserPriority } from '../../data/basins.js?v=2.9.2-r286';
+import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r286';
 import {
   RUSSIA_CITIES,
   RUSSIA_WATERS,
@@ -121,10 +121,10 @@ import {
   getNearestRussianSettlements,
   getNearestRussianWaters,
   getWaterTypeShortTag
-} from '../../data/russia-waters.js?v=2.9.2-r285';
-import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r285';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r285';
-import { routeBoatRobust } from './boat-router.js?v=2.9.2-r285';
+} from '../../data/russia-waters.js?v=2.9.2-r286';
+import { FISH_DB, getLocalizedFishDisplayName } from '../../data/species.js?v=2.9.2-r286';
+import { routeOnGrid } from './grid-router.js?v=2.9.2-r286';
+import { routeBoatRobust } from './boat-router.js?v=2.9.2-r286';
 import {
   isVoiceGuidanceScreenEnabled,
   isVoiceGuidanceBackgroundEnabled,
@@ -136,7 +136,7 @@ import {
   formatSpokenRouteDistanceRu as _ttsFormatSpokenRouteDistanceRu,
   _normalizeDistanceTokensForSpeechRu,
   speakRouteGuidanceRu
-} from './geo.tts.js?v=2.9.2-r285';
+} from './geo.tts.js?v=2.9.2-r286';
 import {
   COMPASS_DEADBAND_DEG,
   COMPASS_ROT_DEADBAND_DEG,
@@ -149,11 +149,11 @@ import {
   computeMapRotationStep,
   stabilizeOverlayElement,
   stabilizeMapOverlaysInBox
-} from './geo.compass.js?v=2.9.2-r285';
-import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r285';
-import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r285';
-import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r285';
-import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r285';
+} from './geo.compass.js?v=2.9.2-r286';
+import { escapeHtml, createPill, showToast, openModal, closeModal, openConfirmDeleteModal, downloadFileCrossPlatform, flashHighlightElement, isGeoDistributionConsentActive, ensureGeoDistributionConsent, setGeoDistributionConsentState } from '../../ui/components.js?v=2.9.2-r286';
+import { fetchWeather, weatherModule } from '../weather/weather.module.js?v=2.9.2-r286';
+import { calcDayBest } from '../forecast/forecast.module.js?v=2.9.2-r286';
+import { computeHexPolygonForCircle, getEffectiveCircleRadiusKm, getCircleHexDecayState, canUserAccessCrewItem, getCurrentFisherIdentity, isUserAdmin, isCurrentUserBetaTester, verifyBetaTesterStatusFromCloud, isCircleItemMine, isCircleItemHidden, openAddThematicMapPointModal } from '../circle/circle.module.js?v=2.9.2-r286';
 // ============================================================================
 // АВТОНОМНОЕ ЯДРО, РЕПРОЕКТОР EPSG:3395 И ИНСПЕКТОР ПРОВЕРКИ ОФЛАЙН-КАРТ (ФАЗА 1 • v2)
 // Хранение в формате инлайн-DataURL (100% сохранность после перезапуска Android WebView)
@@ -3435,16 +3435,32 @@ export async function setLocation(lat, lon, skipReverseGeo = false, targetZoomOv
 export async function autoDetectStartupLocation() {
   if (typeof window !== 'undefined' && window.__KLEV_MANUAL_LOC_SESSION__) return;
   const s = store.getState();
+  const isInsideRu = (latVal, lonVal) => {
+    const la = Number(latVal), lo = Number(lonVal);
+    return Number.isFinite(la) && Number.isFinite(lo) && la >= 41.0 && la <= 82.5 && (lo >= 19.0 || lo <= -168.5);
+  };
+  if (!isInsideRu(s.lat, s.lon) || /glenview|chicago|illinois|frankfurt|amsterdam|helsinki/i.test(String(s.locLabel || ''))) {
+    const fid = String(s?.userProfile?.fisherId || '').toUpperCase();
+    const isReg89 = fid.startsWith('FP_89') || !fid;
+    setLocation(isReg89 ? 66.0833 : 55.7558, isReg89 ? 76.6800 : 37.6173, { fallbackCity: isReg89 ? 'Новый Уренгой' : 'Москва' });
+  }
   const weatherStale = !Array.isArray(s.weatherDays) || s.weatherDays.length === 0 || (Date.now() - (Number(s.lastWeatherSyncTs) || 0)) > 1800000;
   if (typeof navigator !== 'undefined' && navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
       pos => {
+        const gLat = Number(pos.coords.latitude);
+        const gLon = Number(pos.coords.longitude);
+        if (!isInsideRu(gLat, gLon)) {
+          const stNowVpn = store.getState();
+          if (weatherStale && Number.isFinite(stNowVpn.lat) && Number.isFinite(stNowVpn.lon)) {
+            fetchWeather(stNowVpn.lat, stNowVpn.lon, true);
+          }
+          return;
+        }
         if (typeof window !== 'undefined') window.__KLEV_STARTUP_GPS_SYNCED__ = true;
         _updateLiveGpsTelemetryFromPosition(pos);
         if (typeof window !== 'undefined' && window.__KLEV_MANUAL_LOC_SESSION__) return;
         const stNow = store.getState();
-        const gLat = Number(pos.coords.latitude);
-        const gLon = Number(pos.coords.longitude);
         const movedKm = (Number.isFinite(stNow.lat) && Number.isFinite(stNow.lon))
           ? calcHaversineKm(stNow.lat, stNow.lon, gLat, gLon)
           : 9999;
@@ -3515,7 +3531,11 @@ export async function locateByIpFallback() {
       const raw = await fetchWithTimeout(p.url, 4200);
       const res = p.parse(raw);
       if (res && Number.isFinite(res.lat) && Number.isFinite(res.lon)) {
-        return res;
+        const la = Number(res.lat), lo = Number(res.lon);
+        const inRu = la >= 41.0 && la <= 82.5 && (lo >= 19.0 || lo <= -168.5);
+        if (inRu && !/glenview|chicago|illinois|frankfurt|amsterdam|helsinki/i.test(String(res.city || ''))) {
+          return res;
+        }
       }
     } catch (e) {}
   }
@@ -13184,100 +13204,63 @@ export function render(container) {
   if (prevLiveMapBox && prevLiveMapBox.parentNode) {
     prevLiveMapBox.parentNode.removeChild(prevLiveMapBox);
   }
+  const isPassportCollapsed = typeof window !== 'undefined' && window.__KLEV_DESKTOP_MAP_PASSPORT_COLLAPSED__ === true;
   container.innerHTML = `
-    <div class="card">
-      <div style="margin-bottom:8px;">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;">
-          <span class="section-title"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z\" fill=\"rgba(239,68,68,0.22)\" stroke=\"#ef4444\" stroke-width=\"1.9\"/><circle cx=\"12\" cy=\"11\" r=\"2.3\" fill=\"#ef4444\"/></svg> Водоём, карта глубин и точки</span>
-          <span style="font-size:var(--fs-xs);color:var(--accent);font-weight:700;">
-            ${s.lat.toFixed(2)}°N, ${s.lon.toFixed(2)}°E
-          </span>
-        </div>
-        <!-- Симметричная сетка управления картой 2x2 («по фен-шую») -->
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;">
-          <button type="button" class="btn btn-sm" id="geoGpsBtn" style="width:100%;min-height:40px;padding:6px 10px;font-size:12px;font-weight:800;justify-content:center;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"12\" cy=\"12\" r=\"8.5\" stroke=\"currentColor\" stroke-width=\"1.8\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\" stroke=\"#38bdf8\" stroke-width=\"1.6\"/><circle cx=\"12\" cy=\"12\" r=\"1.8\" fill=\"#10b981\"/></svg> <span class="geo-full-only-inline">Мой GPS</span><span class="geo-guest-only-inline">Где я</span></button>
-          <button type="button" class="btn btn-sm ${inspectMode ? 'btn-good' : 'btn-accent'}" id="geoInspectModeBtn" style="width:100%;min-height:40px;padding:6px 10px;font-size:12px;font-weight:800;justify-content:center;" title="Показать рыб, которые клюют в выбранной точке водоёма">
-            <svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"11\" cy=\"11\" r=\"6.5\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M16 16l4.5 4.5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>
-            <span class="geo-full-only-inline">${inspectMode ? 'Разведка ВКЛ' : 'Что здесь клюёт?'}</span>
-            <span class="geo-guest-only-inline">Кто здесь клюёт</span>
-          </button>
-          <button type="button" class="btn btn-sm geo-auth-only-block" id="geoSaveSpotBtn" style="width:100%;min-height:40px;padding:6px 10px;font-size:12px;font-weight:800;justify-content:center;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z\" fill=\"#fbbf24\" stroke=\"#f59e0b\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></svg> + Точка в закладки</button>
-          <button type="button" class="btn btn-sm btn-good geo-auth-only-block" id="geoQuickLogCatchBtn" style="width:100%;min-height:40px;padding:6px 10px;font-size:12px;font-weight:800;justify-content:center;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M4 20C5 11 11 5 20 4\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M20 4v7c0 1.7-1.3 3-3 3s-3-1.3-3-3\" stroke=\"#38bdf8\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><circle cx=\"14\" cy=\"16\" r=\"2.2\" fill=\"#10b981\"/></svg> + Записать в журнал</button>
-          <button type="button" class="btn btn-sm btn-accent geo-auth-only-block" id="geoOpenOfflineMapsBtn" style="width:100%;min-height:40px;padding:6px 10px;font-size:12px;font-weight:900;justify-content:center;" title="Скачать карту выбранной локации (50 км или 120 км) для работы без сети">
-            <svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>
-            <span>Офлайн-карты 50/120 км${getCachedOfflineMapPacksSync().length > 0 ? ` (${getCachedOfflineMapPacksSync().length})` : ''}</span>
-          </button>
-          <button type="button" class="btn btn-sm btn-accent geo-auth-only-block" id="geoOpenPhase3RoutesBtn" style="width:100%;min-height:40px;padding:6px 10px;font-size:12px;font-weight:900;justify-content:center;border-color:transparent;" title="Мои маршруты, загрузка GPX/KML/KMZ, запись пути и возврат по следу">
-            <svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"12\" cy=\"12\" r=\"9\" stroke=\"currentColor\" stroke-width=\"1.8\"/><polygon points=\"16,8 13.5,13.5 8,16 10.5,10.5\" fill=\"currentColor\"/></svg>
-            <span>${_phase3ActiveTrack ? (_phase3ActiveTrack.status === 'returning' ? 'Возврат по следу ВКЛ' : `Маршрут: ${(_phase3ActiveTrack.totalDistKm || 0).toFixed(1)} км`) : 'Мои маршруты'}</span>
-          </button>
-        </div>
-        <!-- Статус согласия на передачу геоданных в сеть Интернет (ст. 10.1 152-ФЗ) с кнопкой отзыва -->
-        <div class="geo-auth-only-block" style="margin-top:8px;padding:7px 10px;background:var(--card);border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
-          <div style="display:flex;align-items:center;gap:6px;">
-            <span style="font-weight:800;color:${isGeoDistributionConsentActive() ? 'var(--good)' : 'var(--muted)'};">
-              ${isGeoDistributionConsentActive() ? '[ВКЛ] Согласие на передачу геоданных в сеть активно' : '[ ] Передача геоданных в сеть не активирована (100% локально)'}
-            </span>
+    <div class="klev-desktop-map-bento-grid" id="desktopBentoMapGrid" data-passport-collapsed="${isPassportCollapsed ? '1' : '0'}">
+      <!-- ЛЕВАЯ КОЛОНКА (span-8 или span-12): Интерактивный холст карты, переключатель 3 слоёв, быстрый поиск и слои меток -->
+      <div class="bento-card klev-desktop-map-left-col" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="section-title" style="margin:0;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" fill="rgba(239,68,68,0.22)" stroke="#ef4444" stroke-width="1.9"/><circle cx="12" cy="11" r="2.3" fill="#ef4444"/></svg> Карта глубин, водоём и точки</span>
+            <span class="pill pill-ice" style="font-size:12px;font-weight:800;">${escapeHtml(s.locLabel || 'Регион РФ')} • ${s.lat.toFixed(2)}°N, ${s.lon.toFixed(2)}°E</span>
           </div>
-          <div style="display:flex;gap:6px;">
-            ${isGeoDistributionConsentActive() ? `
-              <button type="button" class="btn btn-sm" id="geoRevokeConsentQuickBtn" style="min-height:26px;padding:2px 8px;font-size:12px;color:var(--bad);border-color:rgba(239,68,68,0.45);">
-                Отозвать и удалить геоданные
-              </button>
-            ` : `
-              <button type="button" class="btn btn-sm btn-accent" id="geoGrantConsentQuickBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">
-                Дать согласие на отправку
-              </button>
-            `}
-          </div>
-        </div>
-      </div>
-      ${inlineGpsHint ? `<div style="margin-bottom:8px;padding:7px 11px;border-radius:var(--r-sm);background:var(--pill-warn-bg);color:var(--pill-warn-text);font-size:var(--fs-xs);font-weight:700;line-height:1.4;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"rgba(56,189,248,0.18)\" stroke=\"#38bdf8\" stroke-width=\"1.8\"/><path d=\"M12 11v5M12 8h.01\" stroke=\"#38bdf8\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg> ${inlineGpsHint}</div>` : ''}
-      <div id="geoMapSection" style="display:${showDrawer ? 'block' : 'none'};margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);">
-        <div class="geo-auth-only-block">
-        <div style="display:flex;gap:6px;margin-bottom:8px;">
-          <input type="search" id="geoSearchInput" class="input" style="flex:1;" placeholder="Поиск реки, озера, города или посёлка РФ...">
-          <button type="button" class="btn btn-sm btn-accent" id="geoSearchBtn" style="min-height:38px;padding:0 14px;">Найти</button>
-        </div>
-        <!-- Десктопный переключатель 3 слоёв по ТЗ (Схема 3D / Гибрид Яндекс / Ночь + 3D Наклон 35° и сворачиваемый Паспорт водоёма) -->
-        <div id="desktopMapWaterPassportPanel" class="glass-panel" style="padding:10px 14px;border-radius:16px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;">
-              <span class="pill pill-ice" style="font-size:12px;font-weight:900;">Паспорт водоёма</span>
-              <strong style="font-size:13.5px;color:var(--text);">${escapeHtml(s.selectedWaterName || prof.name || 'Водоём региона')}</strong>
-              <span style="font-size:12px;color:var(--muted);font-weight:700;">
-                Глубина: <b>${s.depth.toFixed(1)} м</b> (${prof.minD}–${prof.maxD} м) •
-                Течение: <b>${prof.flow > 1.5 ? 'умеренное русловое (~0.35–0.6 м/с)' : (prof.flow > 0.3 ? 'слабое (~0.15–0.3 м/с)' : 'стоячая вода (0.05 м/с)')}</b> •
-                Грунт: <b>${prof.flow > 1.5 ? 'песчано-галечный свал' : 'илисто-глинистое дно'}</b>
-              </span>
-            </div>
-            <div class="map-layer-switcher" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div class="map-layer-switcher" style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">
               <button type="button" class="pill-btn map-layer-btn ${currentLayerKey === 'yandex_map' ? 'active btn-accent' : ''}" data-map-layer="yandex_map" style="padding:5px 11px;font-size:12px;font-weight:800;">Схема 3D</button>
               <button type="button" class="pill-btn map-layer-btn ${currentLayerKey === 'yandex_hybrid' || currentLayerKey === 'yandex_sat' ? 'active btn-accent' : ''}" data-map-layer="yandex_hybrid" style="padding:5px 11px;font-size:12px;font-weight:800;">Гибрид Яндекс</button>
               <button type="button" class="pill-btn map-layer-btn ${currentLayerKey === 'yandex_dark' ? 'active btn-accent' : ''}" data-map-layer="yandex_dark" style="padding:5px 11px;font-size:12px;font-weight:800;">Ночь</button>
               <button type="button" class="pill-btn" id="desktopMap3DTiltToggleBtn" style="padding:5px 11px;font-size:12px;font-weight:800;" title="Включить 3D-наклон карты 35 градусов">3D Наклон 35°</button>
             </div>
+            <button type="button" class="pill-btn ${!isPassportCollapsed ? 'active' : ''}" id="desktopMapTogglePassportBtn" style="padding:5px 11px;font-size:12px;font-weight:800;" title="Свернуть или развернуть правую колонку паспорта водоёма">
+              ${isPassportCollapsed ? 'Паспорт водоёма ◂' : 'Паспорт водоёма ▸'}
+            </button>
           </div>
         </div>
-        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
-          <span style="font-size:12px;color:var(--muted);font-weight:800;">Фильтры Яндекс Карты:</span>
-          <button type="button" class="w-chip ${yandexMapFilters.hydro ? 'active' : ''}" data-ymap-filter="hydro" style="min-height:26px;padding:2px 9px;font-size:12px;" title="Усилить контраст проток, стариц, песчаных кос и береговой линии">
-            Контраст русел и проток
-          </button>
-          <button type="button" class="w-chip ${(yandexMapFilters.labels || currentLayerKey === 'yandex_hybrid') ? 'active' : ''}" data-ymap-filter="labels" style="min-height:26px;padding:2px 9px;font-size:12px;" title="Наложить векторные названия рек, озёр и ориентиров Яндекса поверх спутника">
-            Названия рек и дорог
-          </button>
-          <button type="button" class="w-chip ${yandexMapFilters.dim ? 'active' : ''}" data-ymap-filter="dim" style="min-height:26px;padding:2px 9px;font-size:12px;" title="Приглушить яркость карты для комфортного просмотра в сумерках и ночью">
-            Антиблик (вечерний)
-          </button>
-          ${isUserAdmin(s) ? `<button type="button" class="w-chip ${_forceOfflineTestMode ? 'active' : ''}" id="geoToggleOfflineSimChip" style="min-height:26px;padding:2px 9px;font-size:12px;${_forceOfflineTestMode ? 'border-color:var(--good);color:var(--good);font-weight:900;' : ''}" title="Включить или выключить режим проверки офлайн-карты без интернета (только для Админа)">
-            ${_forceOfflineTestMode ? 'Тест офлайн: ВКЛ' : 'Тест без сети'}
-          </button>` : ''}
+
+        <div class="geo-auth-only-block" style="display:grid;grid-template-columns:minmax(220px,1.4fr) auto;gap:8px;align-items:center;">
+          <div style="display:flex;gap:6px;">
+            <input type="search" id="geoSearchInput" class="input" style="flex:1;min-height:38px;" placeholder="Поиск реки, озера, города или посёлка РФ...">
+            <button type="button" class="btn btn-sm btn-accent" id="geoSearchBtn" style="min-height:38px;padding:0 14px;font-weight:800;">Найти</button>
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+            <button type="button" class="btn btn-sm" id="geoGpsBtn" style="min-height:36px;padding:4px 10px;font-size:12px;font-weight:800;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.5" stroke="#38bdf8" stroke-width="1.6"/><circle cx="12" cy="12" r="1.8" fill="#10b981"/></svg> <span class="geo-full-only-inline">Мой GPS</span><span class="geo-guest-only-inline">Где я</span></button>
+            <button type="button" class="btn btn-sm ${inspectMode ? 'btn-good' : 'btn-accent'}" id="geoInspectModeBtn" style="min-height:36px;padding:4px 10px;font-size:12px;font-weight:800;" title="Показать рыб, которые клюют в выбранной точке водоёма">
+              <svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span class="geo-full-only-inline">${inspectMode ? 'Разведка ВКЛ' : 'Что здесь клюёт?'}</span>
+              <span class="geo-guest-only-inline">Кто здесь клюёт</span>
+            </button>
+            <button type="button" class="btn btn-sm geo-auth-only-block" id="geoSaveSpotBtn" style="min-height:36px;padding:4px 10px;font-size:12px;font-weight:800;">+ Точка в закладки</button>
+            <button type="button" class="btn btn-sm btn-good geo-auth-only-block" id="geoQuickLogCatchBtn" style="display:none;">+ Записать в журнал</button>
+            <button type="button" class="btn btn-sm btn-accent geo-auth-only-block" id="geoOpenOfflineMapsBtn" style="display:none;">Офлайн-карты</button>
+            <button type="button" class="btn btn-sm btn-accent geo-auth-only-block" id="geoOpenPhase3RoutesBtn" style="display:none;border-color:transparent;">Мои маршруты</button>
+          </div>
         </div>
-        ${(_forceOfflineTestMode && isUserAdmin(s)) ? `<div style="margin-bottom:6px;padding:6px 10px;border-radius:8px;background:rgba(16,185,129,0.14);border:1.5px solid var(--good);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--good);"><span>РЕЖИМ ПРОВЕРКИ ОФЛАЙН-КАРТЫ: интернет отключён, карта читается из памяти устройства</span><button type="button" class="btn btn-sm" id="geoDisableOfflineSimBannerBtn" style="min-height:24px;padding:1px 8px;font-size:12px;">Выключить</button></div>` : ''}
+
+        <div class="geo-auth-only-block" style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <span style="font-size:12px;color:var(--muted);font-weight:800;">Фильтры Яндекс Карты:</span>
+            <button type="button" class="w-chip ${yandexMapFilters.hydro ? 'active' : ''}" data-ymap-filter="hydro" style="min-height:26px;padding:2px 9px;font-size:12px;">Контраст русел и проток</button>
+            <button type="button" class="w-chip ${(yandexMapFilters.labels || currentLayerKey === 'yandex_hybrid') ? 'active' : ''}" data-ymap-filter="labels" style="min-height:26px;padding:2px 9px;font-size:12px;">Названия рек и дорог</button>
+            <button type="button" class="w-chip ${yandexMapFilters.dim ? 'active' : ''}" data-ymap-filter="dim" style="min-height:26px;padding:2px 9px;font-size:12px;">Антиблик (вечерний)</button>
+            ${isUserAdmin(s) ? `<button type="button" class="w-chip ${_forceOfflineTestMode ? 'active' : ''}" id="geoToggleOfflineSimChip" style="min-height:26px;padding:2px 9px;font-size:12px;${_forceOfflineTestMode ? 'border-color:var(--good);color:var(--good);font-weight:900;' : ''}">${_forceOfflineTestMode ? 'Тест офлайн: ВКЛ' : 'Тест без сети'}</button>` : ''}
+          </div>
+          <span id="geoZoomScaleHintBadge" style="color:var(--accent);font-size:12px;font-weight:700;">${(mapInstance && mapInstance.getZoom && mapInstance.getZoom() >= 12) ? 'Масштаб < 1 км/см: показаны отдельные точки' : 'Обзорный масштаб: точки сгруппированы в круги'}</span>
         </div>
+
+        ${inlineGpsHint ? `<div style="padding:7px 11px;border-radius:var(--r-sm);background:var(--pill-warn-bg);color:var(--pill-warn-text);font-size:var(--fs-xs);font-weight:700;line-height:1.4;">${inlineGpsHint}</div>` : ''}
+        ${(_forceOfflineTestMode && isUserAdmin(s)) ? `<div style="padding:6px 10px;border-radius:8px;background:rgba(16,185,129,0.14);border:1.5px solid var(--good);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--good);"><span>РЕЖИМ ПРОВЕРКИ ОФЛАЙН-КАРТЫ: интернет отключён</span><button type="button" class="btn btn-sm" id="geoDisableOfflineSimBannerBtn" style="min-height:24px;padding:1px 8px;font-size:12px;">Выключить</button></div>` : ''}
         ${(typeof window !== 'undefined' && window.__KLEV_CATCH_WIZARD_PICK_SPOT__?.active) ? `
-          <div id="cwMapPickFloatingBanner" style="margin-bottom:8px;padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.16);border:1.5px solid var(--good);display:flex;flex-direction:column;gap:8px;">
+          <div id="cwMapPickFloatingBanner" style="padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.16);border:1.5px solid var(--good);display:flex;flex-direction:column;gap:8px;">
             <div style="font-size:12px;font-weight:800;color:var(--text);line-height:1.38;">
               Выбор точки улова на карте: нажмите на нужное место водоёма на карте ниже (сейчас: <b>${escapeHtml(s.locLabel)} • ${escapeHtml(s.selectedWaterName || 'водоём')}</b>, ${s.lat.toFixed(4)}°N, ${s.lon.toFixed(4)}°E) и подтвердите выбор.
             </div>
@@ -13287,181 +13270,142 @@ export function render(container) {
             </div>
           </div>
         ` : ''}
-        <div id="geoActiveRouteLiveHudMount" style="display:none;"></div>
-        <div id="mapBox" role="application" aria-label="Карта выбора водоёма"></div>
-        <div class="geo-auth-only-block">
-        <!-- Слои меток на карте: компактная панель из 3 раскрывающихся списков с множественным выбором (описания внутри списков) -->
-        ${(() => {
-          const totalSourcesPts = thematicCount + circleBlurCount + crewExactCount;
-          const allSourcesSelected = Boolean(visibleMapLayers.mySpots && visibleMapLayers.circleBlur && visibleMapLayers.crewExact);
-          const activeSourceNames = [];
-          if (visibleMapLayers.mySpots) activeSourceNames.push(`Ориентиры (${thematicCount})`);
-          if (visibleMapLayers.circleBlur) activeSourceNames.push(`Круг (${circleBlurCount})`);
-          if (visibleMapLayers.crewExact) activeSourceNames.push(`Экипаж (${crewExactCount})`);
-          const sourcesBtnText = allSourcesSelected
-            ? `1. Слои: Все точки (${totalSourcesPts})`
-            : (activeSourceNames.length > 0 ? `1. Слои: ${activeSourceNames.join(', ')}` : '1. Слои: Скрыты (0)');
 
-          const totalOwnerPts = mineMapCount + foreignMapCount;
-          const bothOwnersSelected = Boolean(visibleMapLayers.showMine && visibleMapLayers.showForeign);
-          const ownerBtnText = bothOwnersSelected
-            ? `2. Чьи: Все точки (${totalOwnerPts})`
-            : (visibleMapLayers.showMine
-                ? `2. Чьи: Мои (${mineMapCount})`
-                : (visibleMapLayers.showForeign ? `2. Чьи: Чужие (${foreignMapCount})` : '2. Чьи: Скрыты (0)'));
-
-          const allCatsList = Object.values(SPOT_CATEGORIES);
-          const selCats = visibleMapLayers.selectedCategories instanceof Set ? visibleMapLayers.selectedCategories : new Set(allCatsList.map(c => c.id));
-          const allCatsSelected = selCats.size >= allCatsList.length;
-          const catBtnText = allCatsSelected
-            ? `3. Ориентиры водоёма: Все точки (${thematicCount})`
-            : (selCats.size > 0
-                ? `3. Ориентиры: ${allCatsList.filter(c => selCats.has(c.id)).map(c => c.short).join(', ')}`
-                : '3. Ориентиры: Не выбраны (0)');
-
-          const catDescriptions = {
-            slip: 'Съезд для спуска ПВХ-лодки или катера на воду',
-            snag: 'Подводный коряжник, топляк или бровка (стоянка рыбы)',
-            camp: 'Береговая поляна для палатки, костра или стоянки авто',
-            danger: 'Опасный участок, мель, топляк, промоина или запретка',
-            hazard: 'Тонкий лёд, промоина, майна, мель, камень или старая сеть',
-            bite: 'Рабочая яма, русловой свал или точка активного клёва',
-            shop: 'Рыболовный магазин (живец, мотыль, прикормка, снасти)'
-          };
-
-          return `
-        <div id="geoMapLayersMultiSelectCard" style="margin-top:8px;margin-bottom:6px;padding:7px 9px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-sm);width:100%;max-width:100%;display:flex;flex-direction:column;gap:5px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span style="font-size:12px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:0.2px;">
-              Слои меток на карте:
-            </span>
-          </div>
-
-          <!-- Компактная сетка кнопок: 1 и 2 в одной строке, 3 под ними -->
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;">
-            <button type="button" class="btn btn-sm ${allSourcesSelected ? 'btn-accent' : ''}" data-ms-dropdown-toggle="sources" style="width:100%;min-width:0;min-height:30px;justify-content:space-between;padding:3px 8px;font-size:12px;font-weight:800;text-align:left;">
-              <span id="msSourcesSummaryLbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(sourcesBtnText)}</span>
-              <span style="flex-shrink:0;margin-left:4px;font-size:12px;">▾</span>
-            </button>
-            <button type="button" class="btn btn-sm ${bothOwnersSelected ? 'btn-accent' : 'btn-good'}" data-ms-dropdown-toggle="ownership" style="width:100%;min-width:0;min-height:30px;justify-content:space-between;padding:3px 8px;font-size:12px;font-weight:800;text-align:left;">
-              <span id="msOwnershipSummaryLbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(ownerBtnText)}</span>
-              <span style="flex-shrink:0;margin-left:4px;font-size:12px;">▾</span>
-            </button>
-            <button type="button" class="btn btn-sm ${allCatsSelected ? 'btn-accent' : ''}" data-ms-dropdown-toggle="categories" style="grid-column:1 / -1;width:100%;min-width:0;min-height:30px;justify-content:space-between;padding:3px 8px;font-size:12px;font-weight:800;text-align:left;">
-              <span id="msCategoriesSummaryLbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(catBtnText)}</span>
-              <span style="flex-shrink:0;margin-left:4px;font-size:12px;">▾</span>
-            </button>
-          </div>
-
-          <!-- Раскрывающийся список 1: Источники меток -->
-          <div id="msDropdownPanel_sources" style="display:${visibleMapLayers.openDropdown === 'sources' ? 'flex' : 'none'};flex-direction:column;gap:5px;padding:7px 9px;background:var(--card);border:1px solid var(--accent);border-radius:8px;">
-            <div style="font-size:12px;color:var(--muted);line-height:1.3;">
-              <b>1. Источники меток:</b> выберите, какие слои показывать на карте (можно отметить сразу несколько).
-            </div>
-            <label style="display:flex;align-items:center;gap:7px;padding:4px 4px;border-bottom:1px dashed var(--border);cursor:pointer;font-size:12px;font-weight:900;color:var(--accent);">
-              <input type="checkbox" data-ms-source-all="1" ${allSourcesSelected ? 'checked' : ''} style="width:15px;height:15px;flex-shrink:0;">
-              <span>Все точки и слои на карте (${totalSourcesPts})</span>
-            </label>
-            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
-              <input type="checkbox" data-ms-source-item="mySpots" ${visibleMapLayers.mySpots ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
-              <div>
-                <div style="font-weight:800;color:var(--text);">Ориентиры водоёма и закладки (${thematicCount})</div>
-                <div style="font-size:12px;color:var(--muted);">Точные береговые и водные метки: слипы, ямы, коряги, стоянки, опасный лёд и магазины</div>
-              </div>
-            </label>
-            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
-              <input type="checkbox" data-ms-source-item="circleBlur" ${visibleMapLayers.circleBlur ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
-              <div>
-                <div style="font-weight:800;color:var(--text);">Сводки сообщества «Круг» ±5 км (${circleBlurCount})</div>
-                <div style="font-size:12px;color:var(--muted);">Отчёты рыбаков за 72 ч в виде шестиугольных зон (показывают район клёва без сдачи секретной лунки)</div>
-              </div>
-            </label>
-            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
-              <input type="checkbox" data-ms-source-item="crewExact" ${visibleMapLayers.crewExact ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
-              <div>
-                <div style="font-weight:800;color:var(--text);">Точные точки закрытого «Экипажа» (${crewExactCount})</div>
-                <div style="font-size:12px;color:var(--muted);">Координаты стоянок и рабочих лунок вашей группы по ключу KP-...</div>
-              </div>
-            </label>
-          </div>
-
-          <!-- Раскрывающийся список 2: Принадлежность точек -->
-          <div id="msDropdownPanel_ownership" style="display:${visibleMapLayers.openDropdown === 'ownership' ? 'flex' : 'none'};flex-direction:column;gap:5px;padding:7px 9px;background:var(--card);border:1px solid var(--accent);border-radius:8px;">
-            <div style="font-size:12px;color:var(--muted);line-height:1.3;">
-              <b>2. Принадлежность точек:</b> оставьте только свои личные наработки или включите метки других рыболовов.
-            </div>
-            <label style="display:flex;align-items:center;gap:7px;padding:4px 4px;border-bottom:1px dashed var(--border);cursor:pointer;font-size:12px;font-weight:900;color:var(--accent);">
-              <input type="checkbox" data-ms-owner-all="1" ${bothOwnersSelected ? 'checked' : ''} style="width:15px;height:15px;flex-shrink:0;">
-              <span>Все точки: Мои и Чужие (${totalOwnerPts})</span>
-            </label>
-            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
-              <input type="checkbox" data-ms-owner-item="mine" ${visibleMapLayers.showMine ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
-              <div>
-                <div style="font-weight:800;color:var(--text);">Мои личные точки и закладки (${mineMapCount})</div>
-                <div style="font-size:12px;color:var(--muted);">Ваши приватные закладки на устройстве и опубликованные вами отчёты</div>
-              </div>
-            </label>
-            <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
-              <input type="checkbox" data-ms-owner-item="foreign" ${visibleMapLayers.showForeign ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
-              <div>
-                <div style="font-weight:800;color:var(--text);">Точки других рыболовов (${foreignMapCount})</div>
-                <div style="font-size:12px;color:var(--muted);">Общедоступные слипы, опасный лёд и сводки участников сообщества</div>
-              </div>
-            </label>
-          </div>
-
-          <!-- Раскрывающийся список 3: Категории ориентиров водоёма -->
-          <div id="msDropdownPanel_categories" style="display:${visibleMapLayers.openDropdown === 'categories' ? 'flex' : 'none'};flex-direction:column;gap:5px;padding:7px 9px;background:var(--card);border:1px solid var(--accent);border-radius:8px;">
-            <div style="font-size:12px;color:var(--muted);line-height:1.3;">
-              <b>3. Типы ориентиров на водоёме:</b> отметьте нужные категории объектов для отображения на карте.
-            </div>
-            <label style="display:flex;align-items:center;gap:7px;padding:4px 4px;border-bottom:1px dashed var(--border);cursor:pointer;font-size:12px;font-weight:900;color:var(--accent);">
-              <input type="checkbox" data-ms-cat-all="1" ${allCatsSelected ? 'checked' : ''} style="width:15px;height:15px;flex-shrink:0;">
-              <span>Все типы точек водоёма (${thematicCount})</span>
-            </label>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px;">
-              ${allCatsList.map(cat => `
-                <label style="display:flex;align-items:flex-start;gap:6px;padding:3px 4px;cursor:pointer;font-size:12px;">
-                  <input type="checkbox" data-ms-cat-item="${cat.id}" ${selCats.has(cat.id) ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
-                  <div>
-                    <div style="font-weight:800;color:var(--text);display:flex;align-items:center;gap:4px;">
-                      ${cat.icon} <span>${escapeHtml(cat.short)}</span>
-                    </div>
-                    <div style="font-size:12px;color:var(--muted);line-height:1.25;">${escapeHtml(catDescriptions[cat.id] || cat.short)}</div>
-                  </div>
-                </label>
-              `).join('')}
-            </div>
-          </div>
-          `;
-        })()}
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;font-size:12px;color:${inspectMode ? 'var(--good)' : 'var(--muted)'};font-weight:700;margin-top:2px;">
-            ${inspectMode ? '<span><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"11\" cy=\"11\" r=\"6.5\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M16 16l4.5 4.5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg> Режим разведки активен: нажмите в любое место карты</span>' : ''}
-            <span id="geoZoomScaleHintBadge" style="color:var(--accent);font-size:12px;">${(mapInstance && mapInstance.getZoom && mapInstance.getZoom() >= 12) ? 'Масштаб &lt; 1 км/см: показаны отдельные точки (слипы, коряги, стоянки)' : 'Обзорный масштаб: точки сгруппированы в круги с цифрой (приблизьте для деталей)'}</span>
-          </div>
+        <div id="geoMapSection" style="display:${showDrawer ? 'block' : 'none'};">
+          <div id="geoActiveRouteLiveHudMount" style="display:none;"></div>
+          <div id="mapBox" role="application" aria-label="Карта выбора водоёма"></div>
         </div>
-        <!-- Карточка мгновенной разведки «<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"11\" cy=\"11\" r=\"6.5\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M16 16l4.5 4.5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg> Что здесь клюёт?» (Шаг 1) -->
+
+        <div class="geo-auth-only-block">
+          ${(() => {
+            const totalSourcesPts = thematicCount + circleBlurCount + crewExactCount;
+            const allSourcesSelected = Boolean(visibleMapLayers.mySpots && visibleMapLayers.circleBlur && visibleMapLayers.crewExact);
+            const activeSourceNames = [];
+            if (visibleMapLayers.mySpots) activeSourceNames.push(`Ориентиры (${thematicCount})`);
+            if (visibleMapLayers.circleBlur) activeSourceNames.push(`Круг (${circleBlurCount})`);
+            if (visibleMapLayers.crewExact) activeSourceNames.push(`Экипаж (${crewExactCount})`);
+            const sourcesBtnText = allSourcesSelected
+              ? `1. Слои: Все точки (${totalSourcesPts})`
+              : (activeSourceNames.length > 0 ? `1. Слои: ${activeSourceNames.join(', ')}` : '1. Слои: Скрыты (0)');
+
+            const totalOwnerPts = mineMapCount + foreignMapCount;
+            const bothOwnersSelected = Boolean(visibleMapLayers.showMine && visibleMapLayers.showForeign);
+            const ownerBtnText = bothOwnersSelected
+              ? `2. Чьи: Все точки (${totalOwnerPts})`
+              : (visibleMapLayers.showMine
+                  ? `2. Чьи: Мои (${mineMapCount})`
+                  : (visibleMapLayers.showForeign ? `2. Чьи: Чужие (${foreignMapCount})` : '2. Чьи: Скрыты (0)'));
+
+            const allCatsList = Object.values(SPOT_CATEGORIES);
+            const selCats = visibleMapLayers.selectedCategories instanceof Set ? visibleMapLayers.selectedCategories : new Set(allCatsList.map(c => c.id));
+            const allCatsSelected = selCats.size >= allCatsList.length;
+            const catBtnText = allCatsSelected
+              ? `3. Ориентиры водоёма: Все точки (${thematicCount})`
+              : (selCats.size > 0
+                  ? `3. Ориентиры: ${allCatsList.filter(c => selCats.has(c.id)).map(c => c.short).join(', ')}`
+                  : '3. Ориентиры: Не выбраны (0)');
+
+            const catDescriptions = {
+              slip: 'Съезд для спуска ПВХ-лодки или катера на воду',
+              snag: 'Подводный коряжник, топляк или бровка (стоянка рыбы)',
+              camp: 'Береговая поляна для палатки, костра или стоянки авто',
+              danger: 'Опасный участок, мель, топляк, промоина или запретка',
+              hazard: 'Тонкий лёд, промоина, майна, мель, камень или старая сеть',
+              bite: 'Рабочая яма, русловой свал или точка активного клёва',
+              shop: 'Рыболовный магазин (живец, мотыль, прикормка, снасти)'
+            };
+
+            return `
+              <div id="geoMapLayersMultiSelectCard" style="padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:12px;width:100%;display:flex;flex-direction:column;gap:6px;">
+                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
+                  <button type="button" class="btn btn-sm ${allSourcesSelected ? 'btn-accent' : ''}" data-ms-dropdown-toggle="sources" style="width:100%;min-width:0;min-height:32px;justify-content:space-between;padding:4px 8px;font-size:12px;font-weight:800;text-align:left;">
+                    <span id="msSourcesSummaryLbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(sourcesBtnText)}</span>
+                    <span style="flex-shrink:0;margin-left:4px;font-size:12px;">▾</span>
+                  </button>
+                  <button type="button" class="btn btn-sm ${bothOwnersSelected ? 'btn-accent' : 'btn-good'}" data-ms-dropdown-toggle="ownership" style="width:100%;min-width:0;min-height:32px;justify-content:space-between;padding:4px 8px;font-size:12px;font-weight:800;text-align:left;">
+                    <span id="msOwnershipSummaryLbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(ownerBtnText)}</span>
+                    <span style="flex-shrink:0;margin-left:4px;font-size:12px;">▾</span>
+                  </button>
+                  <button type="button" class="btn btn-sm ${allCatsSelected ? 'btn-accent' : ''}" data-ms-dropdown-toggle="categories" style="width:100%;min-width:0;min-height:32px;justify-content:space-between;padding:4px 8px;font-size:12px;font-weight:800;text-align:left;">
+                    <span id="msCategoriesSummaryLbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(catBtnText)}</span>
+                    <span style="flex-shrink:0;margin-left:4px;font-size:12px;">▾</span>
+                  </button>
+                </div>
+
+                <div id="msDropdownPanel_sources" style="display:${visibleMapLayers.openDropdown === 'sources' ? 'flex' : 'none'};flex-direction:column;gap:5px;padding:7px 9px;background:var(--card);border:1px solid var(--accent);border-radius:8px;">
+                  <label style="display:flex;align-items:center;gap:7px;padding:4px;border-bottom:1px dashed var(--border);cursor:pointer;font-size:12px;font-weight:900;color:var(--accent);">
+                    <input type="checkbox" data-ms-source-all="1" ${allSourcesSelected ? 'checked' : ''} style="width:15px;height:15px;flex-shrink:0;">
+                    <span>Все точки и слои на карте (${totalSourcesPts})</span>
+                  </label>
+                  <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
+                    <input type="checkbox" data-ms-source-item="mySpots" ${visibleMapLayers.mySpots ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
+                    <div><div style="font-weight:800;color:var(--text);">Ориентиры водоёма и закладки (${thematicCount})</div></div>
+                  </label>
+                  <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
+                    <input type="checkbox" data-ms-source-item="circleBlur" ${visibleMapLayers.circleBlur ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
+                    <div><div style="font-weight:800;color:var(--text);">Сводки сообщества «Круг» ±5 км (${circleBlurCount})</div></div>
+                  </label>
+                  <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
+                    <input type="checkbox" data-ms-source-item="crewExact" ${visibleMapLayers.crewExact ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
+                    <div><div style="font-weight:800;color:var(--text);">Точные точки закрытого «Экипажа» (${crewExactCount})</div></div>
+                  </label>
+                </div>
+
+                <div id="msDropdownPanel_ownership" style="display:${visibleMapLayers.openDropdown === 'ownership' ? 'flex' : 'none'};flex-direction:column;gap:5px;padding:7px 9px;background:var(--card);border:1px solid var(--accent);border-radius:8px;">
+                  <label style="display:flex;align-items:center;gap:7px;padding:4px;border-bottom:1px dashed var(--border);cursor:pointer;font-size:12px;font-weight:900;color:var(--accent);">
+                    <input type="checkbox" data-ms-owner-all="1" ${bothOwnersSelected ? 'checked' : ''} style="width:15px;height:15px;flex-shrink:0;">
+                    <span>Все точки: Мои и Чужие (${totalOwnerPts})</span>
+                  </label>
+                  <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
+                    <input type="checkbox" data-ms-owner-item="mine" ${visibleMapLayers.showMine ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
+                    <div><div style="font-weight:800;color:var(--text);">Мои личные точки и закладки (${mineMapCount})</div></div>
+                  </label>
+                  <label style="display:flex;align-items:flex-start;gap:7px;padding:3px 4px;cursor:pointer;font-size:12px;">
+                    <input type="checkbox" data-ms-owner-item="foreign" ${visibleMapLayers.showForeign ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
+                    <div><div style="font-weight:800;color:var(--text);">Точки других рыболовов (${foreignMapCount})</div></div>
+                  </label>
+                </div>
+
+                <div id="msDropdownPanel_categories" style="display:${visibleMapLayers.openDropdown === 'categories' ? 'flex' : 'none'};flex-direction:column;gap:5px;padding:7px 9px;background:var(--card);border:1px solid var(--accent);border-radius:8px;">
+                  <label style="display:flex;align-items:center;gap:7px;padding:4px;border-bottom:1px dashed var(--border);cursor:pointer;font-size:12px;font-weight:900;color:var(--accent);">
+                    <input type="checkbox" data-ms-cat-all="1" ${allCatsSelected ? 'checked' : ''} style="width:15px;height:15px;flex-shrink:0;">
+                    <span>Все типы точек водоёма (${thematicCount})</span>
+                  </label>
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px;">
+                    ${allCatsList.map(cat => `
+                      <label style="display:flex;align-items:flex-start;gap:6px;padding:3px 4px;cursor:pointer;font-size:12px;">
+                        <input type="checkbox" data-ms-cat-item="${cat.id}" ${selCats.has(cat.id) ? 'checked' : ''} style="margin-top:2px;width:15px;height:15px;flex-shrink:0;">
+                        <div>
+                          <div style="font-weight:800;color:var(--text);display:flex;align-items:center;gap:4px;">${cat.icon} <span>${escapeHtml(cat.short)}</span></div>
+                          <div style="font-size:12px;color:var(--muted);line-height:1.25;">${escapeHtml(catDescriptions[cat.id] || cat.short)}</div>
+                        </div>
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            `;
+          })()}
+        </div>
+
         ${inspectedPoint ? `
-          <div class="card" id="geoScoutResultCard" style="margin-top:10px;background:var(--card);border:1.5px solid var(--good);padding:10px 12px;">
+          <div class="glass-panel" id="geoScoutResultCard" style="border:1.5px solid var(--good);padding:10px 12px;border-radius:14px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
               <div>
-                <span class="pill pill-good" style="font-size:12px;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"11\" cy=\"11\" r=\"6.5\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M16 16l4.5 4.5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg> Разведка точки (без перезаписи вашей локации)</span>
+                <span class="pill pill-good" style="font-size:12px;">Разведка точки (без перезаписи вашей локации)</span>
                 <div style="font-weight:800;font-size:var(--fs-md);margin-top:4px;">
-                  <svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z\" fill=\"rgba(239,68,68,0.22)\" stroke=\"#ef4444\" stroke-width=\"1.9\"/><circle cx=\"12\" cy=\"11\" r=\"2.3\" fill=\"#ef4444\"/></svg> ${escapeHtml(inspectedPoint.settlementLabel)} • ${escapeHtml(inspectedPoint.primaryWaterName)}
+                  ${escapeHtml(inspectedPoint.settlementLabel)} • ${escapeHtml(inspectedPoint.primaryWaterName)}
                 </div>
                 <div style="font-size:var(--fs-xs);color:var(--muted);">
                   ${escapeHtml(inspectedPoint.basinName)} (${inspectedPoint.lat.toFixed(3)}°N, ${inspectedPoint.lon.toFixed(3)}°E)
                 </div>
               </div>
             </div>
-            <div style="margin-top:8px;font-size:var(--fs-xs);color:var(--accent);font-weight:800;">
-              <svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M2 12s4-6 11-6c4.2 0 7 2.5 9 6-2 3.5-4.8 6-9 6-7 0-11-6-11-6z\" fill=\"rgba(56,189,248,0.28)\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M2 12l-1.5-3.5L5 10.5M2 12l-1.5 3.5L5 13.5\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><circle cx=\"16.5\" cy=\"10.8\" r=\"1.3\" fill=\"currentColor\"/></svg> ТОП-6 АКТИВНЫХ ВИДОВ РЫБ ЗДЕСЬ СЕГОДНЯ:
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px;margin-top:6px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin-top:8px;">
               ${inspectedPoint.topSpecies.map(item => {
                 const tone = item.score >= 60 ? 'var(--good)' : (item.score >= 38 ? 'var(--warn)' : 'var(--bad)');
                 return `
-                  <div style="padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;font-size:var(--fs-xs);">
+                  <div style="padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:8px;font-size:var(--fs-xs);">
                     <div style="display:flex;justify-content:space-between;align-items:center;">
                       <b>${escapeHtml(item.fish.name)}</b>
                       <span style="font-weight:800;color:${tone};">${item.score}%</span>
@@ -13472,11 +13416,42 @@ export function render(container) {
               }).join('')}
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--border);">
-              <button type="button" class="btn btn-sm btn-accent" id="scoutApplyLocationBtn" style="flex:2;min-width:170px;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z\" fill=\"rgba(239,68,68,0.22)\" stroke=\"#ef4444\" stroke-width=\"1.9\"/><circle cx=\"12\" cy=\"11\" r=\"2.3\" fill=\"#ef4444\"/></svg> Сделать основной точкой</button>
-              <button type="button" class="btn btn-sm" id="scoutCloseBtn" style="flex:1;min-width:110px;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M6 6l12 12M18 6L6 18\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg> Закрыть</button>
+              <button type="button" class="btn btn-sm btn-accent" id="scoutApplyLocationBtn" style="flex:2;min-width:170px;">Сделать основной точкой</button>
+              <button type="button" class="btn btn-sm" id="scoutCloseBtn" style="flex:1;min-width:110px;">Закрыть</button>
             </div>
           </div>
         ` : ''}
+      </div>
+
+      <!-- ПРАВАЯ КОЛОНКА (span-4): Сворачиваемый «Паспорт водоёма», выбор локации/водоёма, Ихтиобаза и батиметрия -->
+      <div class="bento-card klev-desktop-map-right-col" id="desktopMapWaterPassportPanel" style="padding:14px 16px;display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <span class="pill pill-ice" style="font-size:12px;font-weight:900;">Паспорт водоёма</span>
+            <div style="font-size:15px;font-weight:900;color:var(--text);margin-top:4px;">
+              ${escapeHtml(s.selectedWaterName || prof.name || 'Водоём региона')}
+            </div>
+            <div style="font-size:12px;color:var(--muted);font-weight:700;">
+              ${getWaterTypeShortTag(s.water)} • Диапазон глубин: ${prof.minD}–${prof.maxD} м
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:12px;">
+          <div class="glass-panel" style="padding:8px 10px;border-radius:12px;">
+            <div style="color:var(--muted);font-weight:700;">Горизонт ловли</div>
+            <div id="geoCurrentHorizonVal" style="font-weight:900;font-size:13.5px;color:var(--accent);margin-top:2px;">${s.depth.toFixed(1)} м (свал / русло)</div>
+          </div>
+          <div class="glass-panel" style="padding:8px 10px;border-radius:12px;">
+            <div style="color:var(--muted);font-weight:700;">Скорость течения</div>
+            <div style="font-weight:800;color:var(--text);margin-top:2px;">${prof.flow > 1.5 ? 'Умеренное (~0.45 м/с)' : (prof.flow > 0.3 ? 'Слабое (~0.2 м/с)' : 'Стоячая вода (0.05 м/с)')}</div>
+          </div>
+          <div class="glass-panel" style="grid-column:1 / -1;padding:8px 10px;border-radius:12px;">
+            <div style="color:var(--muted);font-weight:700;">Характер рельефа и донный грунт</div>
+            <div style="font-weight:800;color:var(--text);margin-top:2px;">${prof.flow > 1.5 ? 'Русловая бровка, песчано-галечный свал' : 'Илисто-глинистое дно, перепады глубин, старичные ямы'}</div>
+          </div>
+        </div>
+
         ${(() => {
           const rawPlaces = (s.nearbyPlaces && s.nearbyPlaces.length) ? [...s.nearbyPlaces] : getNearestRussianSettlements(s.lat, s.lon, 24, 180);
           if (!rawPlaces.length) return '';
@@ -13489,194 +13464,174 @@ export function render(container) {
             return (a.distKm || 0) - (b.distKm || 0);
           });
           return `
-            <div style="margin-top:10px;">
-              <label for="geoNearbyPlaceSelect" style="display:block;font-size:var(--fs-xs);color:var(--muted);font-weight:700;margin-bottom:4px;">
-                <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" fill="rgba(56,189,248,0.18)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-                ГОРОД / НАСЕЛЁННЫЙ ПУНКТ (${rawPlaces.length} в регионе • выберите из раскрывающегося списка):
+            <div class="geo-auth-only-block">
+              <label for="geoNearbyPlaceSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:800;margin-bottom:4px;">
+                ГОРОД / НАСЕЛЁННЫЙ ПУНКТ (${rawPlaces.length} в регионе):
               </label>
-              <select id="geoNearbyPlaceSelect" class="input" style="width:100%;min-height:40px;font-weight:800;">
+              <select id="geoNearbyPlaceSelect" class="input" style="width:100%;min-height:38px;font-weight:800;">
                 ${rawPlaces.map((p, idx) => `
                   <option value="${p.lat},${p.lon},${escapeHtml(p.name)}" ${idx === 0 ? 'selected' : ''}>
-                    ${idx === 0 ? '' : ''}${escapeHtml(p.name)} — ${p.distKm <= 1 ? 'текущая локация' : (p.distKm + ' км')}
+                    ${escapeHtml(p.name)} — ${p.distKm <= 1 ? 'текущая локация' : (p.distKm + ' км')}
                   </option>
                 `).join('')}
               </select>
             </div>
           `;
         })()}
-        ${s.savedSpots.length ? `
-          <div style="margin-top:8px;">
-            <div style="font-size:var(--fs-xs);color:var(--muted);font-weight:700;margin-bottom:4px;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z\" fill=\"rgba(239,68,68,0.22)\" stroke=\"#ef4444\" stroke-width=\"1.9\"/><circle cx=\"12\" cy=\"11\" r=\"2.3\" fill=\"#ef4444\"/></svg> ВАШИ СОХРАНЁННЫЕ ЗАКЛАДКИ (<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2.5\" fill=\"rgba(251,191,36,0.22)\" stroke=\"#fbbf24\" stroke-width=\"1.8\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg> 100% ПРИВАТНО НА УСТРОЙСТВЕ):</div>
-            <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Фильтр ваших закладок по назначению:</div>
-            <div class="chip-scroll-row" style="margin-bottom:6px;padding-bottom:2px;">
-              <button type="button" class="w-chip ${visibleMapLayers.spotCategory === 'all' ? 'active' : ''}" data-spot-cat-filter="all" style="min-height:28px;padding:3px 9px;font-size:12px;"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z\" fill=\"rgba(56,189,248,0.18)\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M9 3v15M15 6v15\" stroke=\"currentColor\" stroke-width=\"1.6\"/><circle cx=\"12\" cy=\"10\" r=\"2.2\" fill=\"#38bdf8\" stroke=\"#fff\" stroke-width=\"1\"/></svg> Все закладки (${s.savedSpots.length})</button>
-              ${Object.values(SPOT_CATEGORIES).map(cat => `
-                <button type="button" class="w-chip ${visibleMapLayers.spotCategory === cat.id ? 'active' : ''}" data-spot-cat-filter="${cat.id}" style="min-height:28px;padding:3px 9px;font-size:12px;">
-                  ${cat.icon} ${cat.label}
-                </button>
-              `).join('')}
+
+        <div class="geo-auth-only-block" style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <label for="geoNearbyWaterSelect" style="font-size:12px;color:var(--muted);font-weight:800;">
+              ВОДОЁМЫ В РАДИУСЕ ДО ${activeRadius} КМ (${(s.nearbyWaters || []).length} шт.):
+            </label>
+            <div style="display:inline-flex;gap:4px;">
+              <button type="button" class="btn btn-sm ${activeRadius === 50 ? 'btn-accent' : ''}" data-water-radius="50" style="min-height:26px;padding:2px 8px;font-size:12px;">До 50 км</button>
+              <button type="button" class="btn btn-sm ${activeRadius === 120 ? 'btn-accent' : ''}" data-water-radius="120" style="min-height:26px;padding:2px 8px;font-size:12px;">До 120 км</button>
             </div>
+          </div>
+          ${(() => {
+            const curatedWaters = getNearestRussianWaters(s.lat, s.lon, s.basinCode, s.isCoastal, 40, activeRadius);
+            const mergedMap = new Map();
+            for (const cw of curatedWaters) mergedMap.set((cw.name || '').toLowerCase(), cw);
+            if (Array.isArray(s.nearbyWaters)) {
+              for (const nw of s.nearbyWaters) {
+                const k = (nw.name || '').toLowerCase();
+                if (k && !mergedMap.has(k)) mergedMap.set(k, nw);
+              }
+            }
+            const rawWaters = Array.from(mergedMap.values());
+            const selNameNorm = String(s.selectedWaterName || '').toLowerCase().trim();
+            rawWaters.sort((a, b) => {
+              const aName = String(a.name || '').toLowerCase().trim();
+              const bName = String(b.name || '').toLowerCase().trim();
+              const aExact = Boolean(selNameNorm && (aName === selNameNorm || aName.includes(selNameNorm) || selNameNorm.includes(aName)));
+              const bExact = Boolean(selNameNorm && (bName === selNameNorm || bName.includes(selNameNorm) || selNameNorm.includes(bName)));
+              if (aExact && !bExact) return -1;
+              if (!aExact && bExact) return 1;
+              const aTypeMatch = a.wType === s.water;
+              const bTypeMatch = b.wType === s.water;
+              if (aTypeMatch && !bTypeMatch) return -1;
+              if (!aTypeMatch && bTypeMatch) return 1;
+              return (a.distKm || 0) - (b.distKm || 0);
+            });
+            return `
+              <select id="geoNearbyWaterSelect" class="input" style="width:100%;min-height:38px;font-weight:800;">
+                ${rawWaters.map((w, idx) => {
+                  const cleanLbl = String(w.label || w.name || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim();
+                  return `<option value="${escapeHtml(w.wType)}|${escapeHtml(w.name || cleanLbl)}|${w.defDepth || ''}|${w.lat || ''}|${w.lon || ''}" ${idx === 0 ? 'selected' : ''}>${escapeHtml(cleanLbl)}</option>`;
+                }).join('')}
+              </select>
+              ${(() => {
+                const activeWaterTitle = s.selectedWaterName || rawWaters[0]?.name || prof.shortName || 'Водоём';
+                const ecoreg = getSpotEcoregion(s.lat, s.lon, s.basinCode, s.water, activeWaterTitle);
+                const basinTitle = ecoreg.displayBasinName || BASIN_CONFIGS[s.basinCode]?.name || 'Бассейн РФ';
+                const dayObj = s.weatherDays?.[s.dayIdx] || s.weatherDays?.[2] || s.weatherDays?.[0] || null;
+                const rTypes = new Set((rawWaters || []).map(w => w.wType).concat([s.water]));
+                const hasCool = s.water === 'cooling_reservoir' || rTypes.has('cooling_reservoir');
+                const isCoastLocal = Boolean(s.isCoastal || s.water.startsWith('sea') || rTypes.has('sea_gulf') || rTypes.has('open_sea'));
+                const waterSpecies = FISH_DB.filter(f => f.legal !== 'redbook' && isSpeciesInGeoRange(f, s.lat, s.lon, s.basinCode, s.water, activeRadius, rTypes, isCoastLocal, hasCool, activeWaterTitle));
+                const sigSet = new Map((ecoreg.signatureSpecies || []).map((id, i) => [id, i]));
+                const ranked = rankSpeciesWithUserPriority(
+                  waterSpecies.map(f => {
+                    const compat = getCompatibleMethods(f, dayObj?.iceState || s.iceState, s.water, dayObj?.waterTemp ?? 10);
+                    const bestM = compat[0]?.val || s.method;
+                    const sc = dayObj ? calcDayBest(f, dayObj, bestM, s.water, s.depth, s.normPress, dayObj.iceState || s.iceState) : 65;
+                    const sIdx = sigSet.has(f.id) ? sigSet.get(f.id) : -1;
+                    const bonus = sIdx >= 0 ? Math.max(6, 24 - sIdx * 2) : 0;
+                    return { fish: f, score: sc, rank: sc + bonus };
+                  }),
+                  s.userProfile?.targetSpecies || [],
+                  s.favorites || []
+                ).slice(0, 6);
+                if (!ranked.length) return '';
+                return `
+                  <div id="geoWaterIchthyoCard" class="glass-panel" style="margin-top:4px;padding:9px 11px;border-radius:12px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;font-size:12px;margin-bottom:6px;">
+                      <span style="font-weight:800;color:var(--accent);">Ихтиобаза (${waterSpecies.length} видов):</span>
+                      <span style="color:var(--muted);font-size:12px;">${escapeHtml(basinTitle)}</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;">
+                      ${ranked.map(item => {
+                        const isCur = item.fish.id === s.fishId;
+                        const col = item.score >= 65 ? 'var(--good)' : (item.score >= 42 ? 'var(--warn)' : 'var(--muted)');
+                        return `<button type="button" class="btn btn-sm ${isCur ? 'btn-accent' : ''}" data-water-ichthyo-fish="${item.fish.id}" style="min-height:32px;padding:3px 8px;font-size:12px;justify-content:space-between;">
+                          <span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.fish.name.split(' ')[0])}</span>
+                          <b style="color:${isCur ? '#fff' : col};margin-left:3px;">${item.score}%</b>
+                        </button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                `;
+              })()}
+            `;
+          })()}
+        </div>
+
+        <div class="geo-auth-only-block" style="display:flex;flex-direction:column;gap:8px;">
+          <div>
+            <label for="geoWaterSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:800;margin-bottom:3px;">ТИП ВОДНОГО ОБЪЕКТА (БИОТОП)</label>
+            <select id="geoWaterSelect" class="input" style="width:100%;min-height:38px;font-weight:800;">
+              ${(() => {
+                const sortedBiotopes = [...availableWaters].sort((a, b) => (a.id === s.water ? -1 : (b.id === s.water ? 1 : 0)));
+                return sortedBiotopes.map((w, idx) => `<option value="${w.id}" ${idx === 0 ? 'selected' : ''}>${String(w.name || '').replace(/<[^>]+>/g, '').trim()}</option>`).join('');
+              })()}
+            </select>
+          </div>
+          <div>
+            <label for="geoMethodSelect" style="display:block;font-size:12px;color:var(--muted);font-weight:800;margin-bottom:3px;">СПОСОБ ЛОВЛИ И РАБОЧАЯ СНАСТЬ</label>
+            <select id="geoMethodSelect" class="input" style="width:100%;min-height:38px;font-weight:800;">
+              ${(() => {
+                const sortedMethods = [...compatibleMethods].sort((a, b) => (a.val === s.method ? -1 : (b.val === s.method ? 1 : 0)));
+                return sortedMethods.map((m, idx) => `<option value="${m.val}" ${idx === 0 ? 'selected' : ''}>${String(m.text || '').replace(/<[^>]+>/g, '').trim()}</option>`).join('');
+              })()}
+            </select>
+          </div>
+          <div>
+            <label for="geoDepthRange" style="display:block;font-size:12px;color:var(--muted);font-weight:800;margin-bottom:2px;">
+              РАБОЧАЯ ГЛУБИНА В ТОЧКЕ: <span id="geoDepthVal" style="color:var(--accent);font-weight:900;">${s.depth.toFixed(1)}</span> м (${prof.minD}–${prof.maxD} м)
+            </label>
+            <input type="range" id="geoDepthRange" min="${prof.minD}" max="${prof.maxD}" step="0.1" value="${s.depth}" style="width:100%;margin-top:4px;">
+          </div>
+        </div>
+
+        <div class="glass-panel geo-auth-only-block" style="padding:9px 11px;border-radius:12px;display:flex;flex-direction:column;gap:6px;font-size:12px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:800;color:var(--text);">
+            <input type="checkbox" id="geoToggleBathymetryLayerChk" ${_bathymetryLayerEnabled ? 'checked' : ''} style="width:15px;height:15px;accent-color:var(--accent);">
+            <span>Цветовой слой глубин (изобаты) на карте</span>
+          </label>
+          <label class="btn btn-sm btn-accent" style="cursor:pointer;margin:0;min-height:30px;padding:3px 10px;font-size:12px;font-weight:800;justify-content:center;">
+            Загрузить лог эхолота (.GPX / .CSV / .KML / .JSON)
+            <input type="file" id="geoBathymetryFileInput" accept=".gpx,.csv,.kml,.xml,.json,*/*" style="display:none;">
+          </label>
+        </div>
+
+        ${s.savedSpots.length ? `
+          <div class="geo-auth-only-block" style="display:flex;flex-direction:column;gap:5px;">
+            <div style="font-size:12px;color:var(--muted);font-weight:800;">ВАШИ ЗАКЛАДКИ (${s.savedSpots.length}):</div>
             <div class="chip-scroll-row">
-              ${s.savedSpots.filter(sp => visibleMapLayers.spotCategory === 'all' || (sp.category || 'bite') === visibleMapLayers.spotCategory).map(sp => `
+              ${s.savedSpots.map(sp => `
                 <span class="w-chip" style="gap:6px;">
                   <button type="button" style="background:none;border:none;cursor:pointer;font-weight:700;color:var(--text);" data-load-spot="${sp.id}">${(SPOT_CATEGORIES[sp.category] || SPOT_CATEGORIES.bite).icon} ${escapeHtml(sp.name)}</button>
-                  <button type="button" style="background:none;border:none;cursor:pointer;color:var(--bad);" data-del-spot="${sp.id}" aria-label="Удалить точку"><svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M6 6l12 12M18 6L6 18\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg></button>
+                  <button type="button" style="background:none;border:none;cursor:pointer;color:var(--bad);" data-del-spot="${sp.id}" aria-label="Удалить точку">×</button>
                 </span>
               `).join('')}
             </div>
           </div>
         ` : ''}
 
- </div>
- </div>
- <div style="margin-bottom:12px;">
- <div class="geo-auth-only-block" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
- <label for="geoNearbyWaterSelect" style="font-size:var(--fs-xs);color:var(--muted);font-weight:700;">
- ВОДОЁМЫ В РАДИУСЕ <b>ДО ${activeRadius} КМ</b> (${(s.nearbyWaters || []).length} шт.)
- ${s.selectedWaterName ? `• выбран: <b style="color:var(--accent);">${escapeHtml(s.selectedWaterName)}</b> [${getWaterTypeShortTag(s.water)}]` : '(выберите из списка)'}:
- </label>
- <div style="display:inline-flex;gap:5px;align-items:center;">
- <button type="button" class="btn btn-sm ${activeRadius === 50 ? 'btn-accent' : ''}" data-water-radius="50" style="min-height:30px;padding:3px 10px;"> До 50 км</button>
- <button type="button" class="btn btn-sm ${activeRadius === 120 ? 'btn-accent' : ''}" data-water-radius="120" style="min-height:30px;padding:3px 10px;"> До 120 км</button>
- </div>
- </div>
- ${(() => {
-   const curatedWaters = getNearestRussianWaters(s.lat, s.lon, s.basinCode, s.isCoastal, 40, activeRadius);
-   const mergedMap = new Map();
-   for (const cw of curatedWaters) {
-     mergedMap.set((cw.name || '').toLowerCase(), cw);
-   }
-   if (Array.isArray(s.nearbyWaters)) {
-     for (const nw of s.nearbyWaters) {
-       const k = (nw.name || '').toLowerCase();
-       if (k && !mergedMap.has(k)) mergedMap.set(k, nw);
-     }
-   }
-   const rawWaters = Array.from(mergedMap.values());
-   const selNameNorm = String(s.selectedWaterName || '').toLowerCase().trim();
-   rawWaters.sort((a, b) => {
-     const aName = String(a.name || '').toLowerCase().trim();
-     const bName = String(b.name || '').toLowerCase().trim();
-     const aExact = Boolean(selNameNorm && (aName === selNameNorm || aName.includes(selNameNorm) || selNameNorm.includes(aName)));
-     const bExact = Boolean(selNameNorm && (bName === selNameNorm || bName.includes(selNameNorm) || selNameNorm.includes(bName)));
-     if (aExact && !bExact) return -1;
-     if (!aExact && bExact) return 1;
-     const aTypeMatch = a.wType === s.water;
-     const bTypeMatch = b.wType === s.water;
-     if (aTypeMatch && !bTypeMatch) return -1;
-     if (!aTypeMatch && bTypeMatch) return 1;
-     return (a.distKm || 0) - (b.distKm || 0);
-   });
-   return `
-           <select id="geoNearbyWaterSelect" class="input geo-auth-only-block" style="width:100%;min-height:42px;font-weight:800;">
-        ${rawWaters.map((w, idx) => {
-          const cleanLbl = String(w.label || w.name || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim();
-          return `<option value="${escapeHtml(w.wType)}|${escapeHtml(w.name || cleanLbl)}|${w.defDepth || ''}|${w.lat || ''}|${w.lon || ''}" ${idx === 0 ? 'selected' : ''}>${idx === 0 ? '' : ''}${escapeHtml(cleanLbl)}</option>`;
-        }).join('')}
-      </select>
-      ${(() => {
-        const activeWaterTitle = s.selectedWaterName || rawWaters[0]?.name || prof.shortName || 'Водоём';
-        const ecoreg = getSpotEcoregion(s.lat, s.lon, s.basinCode, s.water, activeWaterTitle);
-        const basinTitle = ecoreg.displayBasinName || BASIN_CONFIGS[s.basinCode]?.name || 'Бассейн РФ';
-        const dayObj = s.weatherDays?.[s.dayIdx] || s.weatherDays?.[2] || s.weatherDays?.[0] || null;
-        const rTypes = new Set((rawWaters || []).map(w => w.wType).concat([s.water]));
-        const hasCool = s.water === 'cooling_reservoir' || rTypes.has('cooling_reservoir');
-        const isCoastLocal = Boolean(s.isCoastal || s.water.startsWith('sea') || rTypes.has('sea_gulf') || rTypes.has('open_sea'));
-        const waterSpecies = FISH_DB.filter(f => f.legal !== 'redbook' && isSpeciesInGeoRange(f, s.lat, s.lon, s.basinCode, s.water, activeRadius, rTypes, isCoastLocal, hasCool, activeWaterTitle));
-        const sigSet = new Map((ecoreg.signatureSpecies || []).map((id, i) => [id, i]));
-        const ranked = rankSpeciesWithUserPriority(
-          waterSpecies.map(f => {
-            const compat = getCompatibleMethods(f, dayObj?.iceState || s.iceState, s.water, dayObj?.waterTemp ?? 10);
-            const bestM = compat[0]?.val || s.method;
-            const sc = dayObj ? calcDayBest(f, dayObj, bestM, s.water, s.depth, s.normPress, dayObj.iceState || s.iceState) : 65;
-            const sIdx = sigSet.has(f.id) ? sigSet.get(f.id) : -1;
-            const bonus = sIdx >= 0 ? Math.max(6, 24 - sIdx * 2) : 0;
-            return { fish: f, score: sc, rank: sc + bonus };
-          }),
-          s.userProfile?.targetSpecies || [],
-          s.favorites || []
-        ).slice(0, 6);
-        if (!ranked.length) return '';
-        return `
-          <div id="geoWaterIchthyoCard" style="margin-top:8px;padding:9px 11px;background:var(--panel);border:1.5px solid var(--border);border-radius:var(--r-sm);transition:border-color 0.25s ease, box-shadow 0.25s ease;">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;font-size:12px;margin-bottom:6px;">
-              <span style="font-weight:800;color:var(--accent);"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 12s4-6 11-6c4.2 0 7 2.5 9 6-2 3.5-4.8 6-9 6-7 0-11-6-11-6z" fill="rgba(56,189,248,0.28)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="16.5" cy="10.8" r="1.3" fill="currentColor"/></svg> Ихтиобаза водоёма «${escapeHtml(activeWaterTitle)}» (${waterSpecies.length} видов):</span>
-              <span style="color:var(--muted);font-size:12px;">${escapeHtml(basinTitle)}</span>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;">
-              ${ranked.map(item => {
-                const isCur = item.fish.id === s.fishId;
-                const col = item.score >= 65 ? 'var(--good)' : (item.score >= 42 ? 'var(--warn)' : 'var(--muted)');
-                return `<button type="button" class="btn btn-sm ${isCur ? 'btn-accent' : ''}" data-water-ichthyo-fish="${item.fish.id}" style="min-height:32px;padding:3px 6px;font-size:12px;justify-content:space-between;">
-                  <span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.fish.name.split(' ')[0])}</span>
-                  <b style="color:${isCur ? '#fff' : col};margin-left:3px;">${item.score}%</b>
-                </button>`;
-              }).join('')}
-            </div>
-          </div>
-        `;
-      })()}
-    `;
- })()}
- </div>
- <div class="card geo-auth-only-block" style="background:var(--card);margin-bottom:14px;padding:10px 12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
- <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
- <span style="font-size:var(--fs-xs);font-weight:800;color:var(--accent);"> КАРТА ГЛУБИН И ИНТЕГРАЦИЯ С ЭХОЛОТАМИ: ${escapeHtml(s.selectedWaterName || prof.name)} (${getWaterTypeShortTag(s.water)})</span>
- <span class="pill pill-neutral" style="font-size:var(--fs-xs);">Диапазон: ${prof.minD}–${prof.maxD} м</span>
- </div>
- <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;font-size:var(--fs-xs);">
- <div style="background:var(--panel);padding:6px 8px;border-radius:6px;">
- <div style="color:var(--muted);font-size:var(--fs-xs);">ТЕКУЩИЙ ГОРИЗОНТ ЛОВЛИ</div>
- <div id="geoCurrentHorizonVal" style="font-weight:800;font-size:var(--fs-sm);color:var(--accent);">${s.depth.toFixed(1)} м (свал / русло)</div>
- </div>
- <div style="background:var(--panel);padding:6px 8px;border-radius:6px;">
- <div style="color:var(--muted);font-size:var(--fs-xs);">ХАРАКТЕР РЕЛЬЕФА</div>
- <div style="font-weight:700;">${prof.flow > 1.5 ? 'Русловая бровка, песчано-галечный свал' : 'Илистое дно, перепады глубин, старичные ямы'}</div>
- </div>
- <div style="background:var(--panel);padding:6px 8px;border-radius:6px;">
- <div style="color:var(--muted);font-size:var(--fs-xs);">СЛОЙ ГЛУБИН ЭХОЛОТА НА КАРТЕ</div>
- <div style="font-weight:700;color:var(--good);">Изобаты глубин (.GPX, .CSV, .KML, .JSON)</div>
- </div>
- </div>
- <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:1px dashed var(--border);font-size:12px;">
-   <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:800;color:var(--text);">
-     <input type="checkbox" id="geoToggleBathymetryLayerChk" ${_bathymetryLayerEnabled ? 'checked' : ''} style="width:15px;height:15px;accent-color:var(--accent);">
-     <span>Показывать цветовой слой глубин (изобаты) на карте</span>
-   </label>
-   <label class="btn btn-sm btn-accent" style="cursor:pointer;margin:0;min-height:30px;padding:3px 10px;font-size:12px;font-weight:800;">
-     Загрузить лог глубин (.GPX / .CSV / .KML / .JSON)
-     <input type="file" id="geoBathymetryFileInput" accept=".gpx,.csv,.kml,.xml,.json,*/*" style="display:none;">
-   </label>
- </div>
- </div>
- <div class="controls-grid geo-auth-only-block" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:6px;">
- <div>
- <label for="geoWaterSelect" style="display:block;font-size:var(--fs-xs);color:var(--muted);font-weight:700;margin-bottom:4px;">ТИП ВОДНОГО ОБЪЕКТА (БИОТОП)</label>
- <select id="geoWaterSelect" class="input" style="width:100%;min-height:40px;font-weight:800;">
- ${(() => {
-   const sortedBiotopes = [...availableWaters].sort((a, b) => (a.id === s.water ? -1 : (b.id === s.water ? 1 : 0)));
-   return sortedBiotopes.map((w, idx) => `<option value="${w.id}" ${idx === 0 ? 'selected' : ''}>${idx === 0 ? '' : ''}${String(w.name || '').replace(/<[^>]+>/g, '').trim()}</option>`).join('');
- })()}
- </select>
- </div>
- <div>
- <label for="geoMethodSelect" style="display:block;font-size:var(--fs-xs);color:var(--muted);font-weight:700;margin-bottom:4px;">СПОСОБ ЛОВЛИ И РАБОЧАЯ СНАСТЬ</label>
- <select id="geoMethodSelect" class="input" style="width:100%;min-height:40px;font-weight:800;">
- ${(() => {
-   const sortedMethods = [...compatibleMethods].sort((a, b) => (a.val === s.method ? -1 : (b.val === s.method ? 1 : 0)));
-   return sortedMethods.map((m, idx) => `<option value="${m.val}" ${idx === 0 ? 'selected' : ''}>${idx === 0 ? '' : ''}${String(m.text || '').replace(/<[^>]+>/g, '').trim()}</option>`).join('');
- })()}
- </select>
- </div>
- <div>
- <label for="geoDepthRange" style="display:block;font-size:var(--fs-xs);color:var(--muted);font-weight:700;margin-bottom:3px;">
- РАБОЧАЯ ГЛУБИНА В ТОЧКЕ: <span id="geoDepthVal" style="color:var(--accent);font-weight:800;">${s.depth.toFixed(1)}</span> м (${prof.minD}–${prof.maxD} м)
- </label>
- <input type="range" id="geoDepthRange" min="${prof.minD}" max="${prof.maxD}" step="0.1" value="${s.depth}" style="width:100%;margin-top:8px;">
- </div>
- </div>
- </div>
- `;
+        <div class="geo-auth-only-block" style="padding:7px 9px;background:var(--panel);border:1px solid var(--border);border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;">
+          <span style="font-weight:800;color:${isGeoDistributionConsentActive() ? 'var(--good)' : 'var(--muted)'};">
+            ${isGeoDistributionConsentActive() ? '[ВКЛ] Передача геоданных в сеть' : '[Локально] Геоданные на устройстве'}
+          </span>
+          ${isGeoDistributionConsentActive() ? `
+            <button type="button" class="btn btn-sm" id="geoRevokeConsentQuickBtn" style="min-height:26px;padding:2px 8px;font-size:12px;color:var(--bad);">Отозвать</button>
+          ` : `
+            <button type="button" class="btn btn-sm btn-accent" id="geoGrantConsentQuickBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">Дать согласие</button>
+          `}
+        </div>
+      </div>
+    </div>
+  `;
  if (prevLiveMapBox) {
    const newSlot = container.querySelector('#mapBox');
    if (newSlot && newSlot.parentNode) {
@@ -13690,6 +13645,24 @@ export function render(container) {
  });
 }
 function bindGeoEvents(container, showDrawer) {
+  const togglePassportBtn = container.querySelector('#desktopMapTogglePassportBtn');
+  if (togglePassportBtn) {
+    togglePassportBtn.addEventListener('click', () => {
+      if (typeof window !== 'undefined') {
+        window.__KLEV_DESKTOP_MAP_PASSPORT_COLLAPSED__ = !window.__KLEV_DESKTOP_MAP_PASSPORT_COLLAPSED__;
+      }
+      const gridEl = container.querySelector('#desktopBentoMapGrid');
+      const collapsedNow = Boolean(typeof window !== 'undefined' && window.__KLEV_DESKTOP_MAP_PASSPORT_COLLAPSED__);
+      if (gridEl) gridEl.setAttribute('data-passport-collapsed', collapsedNow ? '1' : '0');
+      togglePassportBtn.classList.toggle('active', !collapsedNow);
+      togglePassportBtn.textContent = collapsedNow ? 'Паспорт водоёма ◂' : 'Паспорт водоёма ▸';
+      setTimeout(() => {
+        if (mapInstance && typeof mapInstance.invalidateSize === 'function') {
+          mapInstance.invalidateSize();
+        }
+      }, 60);
+    });
+  }
   const tilt3dBtn = container.querySelector('#desktopMap3DTiltToggleBtn');
   if (tilt3dBtn) {
     tilt3dBtn.addEventListener('click', () => {

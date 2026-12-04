@@ -69,10 +69,10 @@ async function _loadCoreModules() {
 
   _modulesLoadPromise = (async () => {
     try {
-      const wasmMod = await import(/* webpackMode: "eager" */ '../core/wasm-math.js?v=2.9.2-r285').catch(() => null);
-      const gridMod = await import(/* webpackMode: "eager" */ '../modules/geo/grid-router.js?v=2.9.2-r285').catch(() => null);
-      const boatMod = await import(/* webpackMode: "eager" */ '../modules/geo/boat-router.js?v=2.9.2-r285').catch(() => null);
-      const routingMod = await import(/* webpackMode: "eager" */ '../modules/geo/geo.routing.js?v=2.9.2-r285').catch(() => null);
+      const wasmMod = await import(/* webpackMode: "eager" */ '../core/wasm-math.js?v=2.9.2-r286').catch(() => null);
+      const gridMod = await import(/* webpackMode: "eager" */ '../modules/geo/grid-router.js?v=2.9.2-r286').catch(() => null);
+      const boatMod = await import(/* webpackMode: "eager" */ '../modules/geo/boat-router.js?v=2.9.2-r286').catch(() => null);
+      const routingMod = await import(/* webpackMode: "eager" */ '../modules/geo/geo.routing.js?v=2.9.2-r286').catch(() => null);
 
       if (wasmMod?.isWasmMathActive) isWasmMathActive = wasmMod.isWasmMathActive;
       if (wasmMod?.fastHaversineKm) fastHaversineKm = wasmMod.fastHaversineKm;

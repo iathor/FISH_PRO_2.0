@@ -1,7 +1,7 @@
-import { safeModuleRun } from '../../core/events.js?v=2.9.2-r285';
-import { SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r285';
-import { store } from '../../core/store.js?v=2.9.2-r285';
-import { canUserAccessCrewItem, isCircleItemMine, isCircleItemHidden } from '../circle/circle.module.js?v=2.9.2-r285';
+import { safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
+import { SPOT_CATEGORIES } from '../../core/config.js?v=2.9.2-r286';
+import { store } from '../../core/store.js?v=2.9.2-r286';
+import { canUserAccessCrewItem, isCircleItemMine, isCircleItemHidden } from '../circle/circle.module.js?v=2.9.2-r286';
 
 export const USER_BATHY_POINTS_STORAGE_KEY = 'klev_user_bathymetry_points_v1';
 export const BATHY_OVERLAY_SETTINGS_KEY = 'klev_bathy_overlay_settings_v1';
