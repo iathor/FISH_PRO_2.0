@@ -90,12 +90,23 @@ html[data-admin-contour="1"][data-theme="light"] {
 
 html[data-desktop-web="1"][data-theme="contrast"],
 html[data-admin-contour="1"][data-theme="contrast"] {
-  --glass-blur: none;
-  --glass-bg: #070a10;
-  --glass-bg-elevated: #0d131f;
-  --glass-border: rgba(245, 158, 11, 0.46);
+  --glass-blur: blur(var(--lg-blur, 16px)) saturate(190%);
+  --glass-bg: linear-gradient(
+    145deg,
+    rgba(16, 24, 38, 0.24) 0%,
+    rgba(12, 18, 30, 0.16) 100%
+  );
+  --glass-bg-elevated: linear-gradient(
+    145deg,
+    rgba(20, 30, 48, 0.86) 0%,
+    rgba(12, 18, 30, 0.82) 100%
+  );
+  --glass-border: rgba(245, 158, 11, 0.56);
   --glass-border-strong: #fbbf24;
-  --glass-shadow: 0 10px 28px rgba(0, 0, 0, 0.85);
+  --glass-shadow:
+    0 16px 38px -10px rgba(0, 0, 0, 0.72),
+    inset 0 0 var(--lg-depth, 32px) rgba(255, 255, 255, 0.10),
+    inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.34);
 }
 
 html[data-desktop-web="1"][data-liquid-glass="0"],
@@ -120,11 +131,19 @@ html[data-admin-contour="1"] #klevDesktopBackdropStage {
   transition: opacity 320ms ease;
 }
 
-html[data-liquid-glass="0"] #klevDesktopBackdropStage,
-html[data-theme="contrast"] #klevDesktopBackdropStage {
+html[data-liquid-glass="0"] #klevDesktopBackdropStage {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
+}
+
+html:not([data-liquid-glass="0"]) #klevDesktopBackdropStage,
+html:not([data-liquid-glass="0"])[data-theme="dark"] #klevDesktopBackdropStage,
+html:not([data-liquid-glass="0"])[data-theme="light"] #klevDesktopBackdropStage,
+html:not([data-liquid-glass="0"])[data-theme="contrast"] #klevDesktopBackdropStage {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
 }
 
 html #klevDesktopBackdropStage .klev-backdrop-layer,
@@ -914,9 +933,23 @@ html:not([data-desktop-web="1"]) .klev-cal-35-inspector-col {
   transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
-html[data-theme="light"] .klev-cal-35-cell {
-  background: rgba(255, 255, 255, 0.62);
-  border-color: rgba(15, 23, 42, 0.14);
+.klev-cal-inspector-subcard {
+  background: rgba(14, 28, 52, 0.24) !important;
+  border: 1px solid rgba(148, 226, 255, 0.34) !important;
+  border-radius: 12px;
+}
+
+html[data-theme="contrast"] .klev-cal-inspector-subcard {
+  background: rgba(14, 28, 52, 0.24) !important;
+  border: 1px solid rgba(245, 158, 11, 0.48) !important;
+}
+
+html[data-theme="light"] .klev-cal-35-cell,
+html[data-theme="light"] .klev-cal-inspector-subcard,
+html[data-theme="light"] #desktopCalendarDateInspector .klev-cal-inspector-subcard {
+  background: rgba(255, 255, 255, 0.72) !important;
+  border: 1.5px solid rgba(2, 132, 199, 0.38) !important;
+  color: #0f172a !important;
 }
 
 .klev-cal-35-cell:hover {
@@ -925,9 +958,15 @@ html[data-theme="light"] .klev-cal-35-cell {
 }
 
 .klev-cal-35-cell.is-selected {
-  border: 2px solid var(--accent) !important;
-  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 8px 20px rgba(2, 132, 199, 0.22);
-  background: linear-gradient(145deg, rgba(56, 189, 248, 0.22), rgba(14, 165, 233, 0.08)) !important;
+  border: 2px solid var(--lg-accent, #38bdf8) !important;
+  background:
+    radial-gradient(120% 90% at 50% 10%, rgba(255, 255, 255, 0.36) 0%, transparent 60%),
+    rgba(56, 189, 248, 0.24) !important;
+  box-shadow:
+    0 0 0 1.5px rgba(56, 189, 248, 0.45),
+    0 0 18px rgba(56, 189, 248, 0.52),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.85),
+    inset 0 -2px 6px rgba(56, 189, 248, 0.40) !important;
 }
 
 .klev-cal-35-cell.is-today {
@@ -1166,4 +1205,204 @@ html[data-desktop-web="1"] #secGeo #mapBox {
   html[data-desktop-web="1"] .klev-desktop-map-right-col {
     grid-column: 1 / -1 !important;
   }
+}
+
+/* 15. РЕВИЗИЯ r287: УТВЕРЖДЁННЫЙ ПРОФИЛЬ KlevPRO_LiquidGlass_v3 (preset: "ios_bubble", knobShape: "pill_drop", ecoSmartZeroIdleGpu: true, topSpecularCaustic: true) ДЛЯ ВСЕХ КОНТУРОВ И ВСЕХ ТЕМ */
+html:not([data-liquid-glass="0"]) body,
+html[data-liquid-glass="1"] body,
+html[data-theme="contrast"]:not([data-liquid-glass="0"]) body {
+  background: transparent !important;
+}
+
+html[data-arc-map-active="1"]:not([data-liquid-glass="0"]) #klevArcMapStage {
+  background: transparent !important;
+}
+
+html[data-theme="contrast"] #klevDesktopBackdropStage .klev-backdrop-vignette,
+html[data-desktop-web="1"][data-theme="contrast"] #klevDesktopBackdropStage .klev-backdrop-vignette,
+html[data-admin-contour="1"][data-theme="contrast"] #klevDesktopBackdropStage .klev-backdrop-vignette {
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(8, 14, 24, 0.14) 0%, rgba(4, 8, 16, 0.48) 100%),
+    linear-gradient(180deg, rgba(6, 10, 18, 0.28) 0%, rgba(6, 10, 18, 0.14) 45%, rgba(4, 8, 16, 0.54) 100%) !important;
+}
+
+/* Карточки Liquid Glass v3 (ios_bubble) на Мобильном контуре и Десктопе в Тёмной теме */
+html[data-liquid-glass="1"] .bento-card,
+html[data-liquid-glass="1"] .card,
+html[data-liquid-glass="1"] .glass-panel,
+html[data-liquid-glass="1"] .klev-day-row-card,
+html[data-liquid-glass="1"] .day-card,
+html:not([data-liquid-glass="0"]) .bento-card,
+html:not([data-liquid-glass="0"]) .card,
+html:not([data-liquid-glass="0"]) .glass-panel,
+html:not([data-liquid-glass="0"]) .klev-day-row-card,
+html:not([data-liquid-glass="0"]) .day-card {
+  background:
+    radial-gradient(130% 85% at 50% 0%, rgba(255, 255, 255, 0.18) 0%, rgba(148, 226, 255, 0.05) 42%, transparent 72%),
+    linear-gradient(155deg, rgba(14, 28, 52, var(--lg-card-opacity, 0.14)) 0%, rgba(14, 28, 52, 0.22) 100%) !important;
+  border: 1px solid rgba(148, 226, 255, 0.52) !important;
+  border-radius: var(--lg-radius, 24px) !important;
+  box-shadow:
+    0 14px 32px -10px rgba(2, 6, 23, 0.52),
+    inset 0 0 var(--lg-depth, 32px) rgba(255, 255, 255, 0.10),
+    inset 0 1.5px 2px rgba(255, 255, 255, var(--lg-rim-alpha, 0.76)),
+    inset 0 -1.5px 3px rgba(56, 189, 248, 0.24) !important;
+}
+
+/* Карточки Liquid Glass v3 (ios_bubble) в Контрастной теме */
+html[data-theme="contrast"][data-liquid-glass="1"] .bento-card,
+html[data-theme="contrast"][data-liquid-glass="1"] .card,
+html[data-theme="contrast"][data-liquid-glass="1"] .glass-panel,
+html[data-theme="contrast"][data-liquid-glass="1"] .klev-day-row-card,
+html[data-theme="contrast"][data-liquid-glass="1"] .day-card,
+html[data-theme="contrast"]:not([data-liquid-glass="0"]) .bento-card,
+html[data-theme="contrast"]:not([data-liquid-glass="0"]) .card,
+html[data-theme="contrast"]:not([data-liquid-glass="0"]) .glass-panel,
+html[data-theme="contrast"]:not([data-liquid-glass="0"]) .klev-day-row-card,
+html[data-theme="contrast"]:not([data-liquid-glass="0"]) .day-card {
+  background:
+    radial-gradient(130% 85% at 50% 0%, rgba(255, 255, 255, 0.16) 0%, rgba(251, 191, 36, 0.05) 42%, transparent 72%),
+    linear-gradient(155deg, rgba(16, 24, 38, 0.16) 0%, rgba(16, 24, 38, 0.24) 100%) !important;
+  border: 1.5px solid rgba(251, 191, 36, 0.62) !important;
+  border-radius: var(--lg-radius, 24px) !important;
+  box-shadow:
+    0 14px 32px -10px rgba(0, 0, 0, 0.68),
+    inset 0 0 var(--lg-depth, 32px) rgba(255, 255, 255, 0.10),
+    inset 0 1.5px 2px rgba(255, 255, 255, var(--lg-rim-alpha, 0.76)),
+    inset 0 -1.5px 3px rgba(251, 191, 36, 0.22) !important;
+}
+
+/* Карточки Liquid Glass v3 (ios_bubble) в Светлой теме */
+html[data-theme="light"][data-liquid-glass="1"] .bento-card,
+html[data-theme="light"][data-liquid-glass="1"] .card,
+html[data-theme="light"][data-liquid-glass="1"] .glass-panel,
+html[data-theme="light"][data-liquid-glass="1"] .klev-day-row-card,
+html[data-theme="light"][data-liquid-glass="1"] .day-card,
+html[data-theme="light"]:not([data-liquid-glass="0"]) .bento-card,
+html[data-theme="light"]:not([data-liquid-glass="0"]) .card,
+html[data-theme="light"]:not([data-liquid-glass="0"]) .glass-panel,
+html[data-theme="light"]:not([data-liquid-glass="0"]) .klev-day-row-card,
+html[data-theme="light"]:not([data-liquid-glass="0"]) .day-card {
+  background:
+    radial-gradient(130% 85% at 50% 0%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.35) 48%, transparent 75%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.56) 100%) !important;
+  border: 1.5px solid rgba(2, 132, 199, 0.38) !important;
+  border-radius: var(--lg-radius, 24px) !important;
+  box-shadow:
+    0 12px 28px -8px rgba(15, 23, 42, 0.16),
+    inset 0 0 var(--lg-depth, 32px) rgba(255, 255, 255, 0.42),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(2, 132, 199, 0.16) !important;
+}
+
+/* Кнопки Liquid Glass v3 (--lg-btn-opacity: 0.18, купольный блик topSpecularCaustic: true) */
+html[data-liquid-glass="1"] .btn:not(.btn-good):not(.btn-bad):not(.klev-glass-login-submit),
+html[data-liquid-glass="1"] .pill-btn,
+html[data-liquid-glass="1"] .w-chip,
+html:not([data-liquid-glass="0"]) .btn:not(.btn-good):not(.btn-bad):not(.klev-glass-login-submit),
+html:not([data-liquid-glass="0"]) .pill-btn,
+html:not([data-liquid-glass="0"]) .w-chip {
+  background:
+    radial-gradient(120% 90% at 50% 8%, rgba(255, 255, 255, 0.24) 0%, transparent 62%),
+    rgba(14, 28, 52, var(--lg-btn-opacity, 0.18)) !important;
+  border-color: rgba(148, 226, 255, 0.52) !important;
+  box-shadow:
+    inset 0 0 16px rgba(255, 255, 255, 0.08),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.62),
+    inset 0 -1px 2px rgba(56, 189, 248, 0.22) !important;
+}
+
+html[data-liquid-glass="1"] .pill-btn.active,
+html[data-liquid-glass="1"] .w-chip.active,
+html[data-liquid-glass="1"] .seg-btn.active,
+html[data-liquid-glass="1"] .btn.btn-accent,
+html:not([data-liquid-glass="0"]) .pill-btn.active,
+html:not([data-liquid-glass="0"]) .w-chip.active,
+html:not([data-liquid-glass="0"]) .seg-btn.active,
+html:not([data-liquid-glass="0"]) .btn.btn-accent {
+  background:
+    radial-gradient(120% 90% at 50% 8%, rgba(255, 255, 255, 0.36) 0%, transparent 62%),
+    rgba(56, 189, 248, 0.26) !important;
+  border-color: var(--lg-accent, #38bdf8) !important;
+  box-shadow:
+    0 0 14px rgba(56, 189, 248, 0.32),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.82),
+    inset 0 -1.5px 4px rgba(56, 189, 248, 0.35) !important;
+}
+
+html[data-theme="light"][data-liquid-glass="1"] .btn:not(.btn-good):not(.btn-bad):not(.klev-glass-login-submit),
+html[data-theme="light"][data-liquid-glass="1"] .pill-btn:not(.active),
+html[data-theme="light"][data-liquid-glass="1"] .w-chip:not(.active),
+html[data-theme="light"]:not([data-liquid-glass="0"]) .btn:not(.btn-good):not(.btn-bad):not(.klev-glass-login-submit),
+html[data-theme="light"]:not([data-liquid-glass="0"]) .pill-btn:not(.active),
+html[data-theme="light"]:not([data-liquid-glass="0"]) .w-chip:not(.active) {
+  background:
+    radial-gradient(120% 90% at 50% 8%, rgba(255, 255, 255, 0.88) 0%, transparent 65%),
+    rgba(255, 255, 255, 0.72) !important;
+  border-color: rgba(2, 132, 199, 0.38) !important;
+  color: #0f172a !important;
+}
+
+/* ecoSmartZeroIdleGpu: true для мобильного контура (защита текстур Android APK WebView в списке 10 дней) */
+html:not([data-desktop-web="1"]) .card,
+html:not([data-desktop-web="1"]) .bento-card,
+html:not([data-desktop-web="1"]) .glass-panel,
+html:not([data-desktop-web="1"]) .klev-day-row-card,
+html:not([data-desktop-web="1"]) .day-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* На Десктопе оставляем аппаратное преломление blur(var(--lg-blur, 16px)) saturate(190%) */
+html[data-desktop-web="1"][data-liquid-glass="1"] .bento-card,
+html[data-desktop-web="1"][data-liquid-glass="1"] .card,
+html[data-desktop-web="1"]:not([data-liquid-glass="0"]) .bento-card,
+html[data-desktop-web="1"]:not([data-liquid-glass="0"]) .card {
+  backdrop-filter: blur(var(--lg-blur, 16px)) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 16px)) saturate(190%) !important;
+}
+
+/* Межблочный отступ --lg-gap: 16px */
+html[data-desktop-web="1"] .klev-desktop-bento-grid,
+html[data-desktop-web="1"] .klev-desktop-bento-grid-12,
+html:not([data-desktop-web="1"]) .klev-fc-mobile-bento-grid,
+html:not([data-desktop-web="1"]) .klev-fc-bento-hero-col,
+html:not([data-desktop-web="1"]) .klev-fc-bento-right-col,
+html:not([data-desktop-web="1"]) .fc-subtab-pane,
+html:not([data-desktop-web="1"]) #secWeather .bento-dashboard-wrap {
+  gap: var(--lg-gap, 16px) !important;
+}
+
+/* Форма тумблера knobShape: "pill_drop" (вытянутая стеклянная капсула 22x18px со стеклянным бликом) */
+.klev-switch-slider::before {
+  width: 22px !important;
+  height: 18px !important;
+  border-radius: 999px !important;
+  background:
+    radial-gradient(110% 90% at 50% 15%, rgba(255, 255, 255, 0.94) 0%, rgba(226, 232, 240, 0.80) 65%, rgba(186, 230, 253, 0.88) 100%) !important;
+  box-shadow:
+    0 2px 6px rgba(2, 6, 23, 0.42),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(56, 189, 248, 0.35) !important;
+}
+
+.klev-switch input:checked + .klev-switch-slider::before {
+  transform: translateX(16px) !important;
+  background:
+    radial-gradient(110% 90% at 50% 15%, rgba(255, 255, 255, 0.92) 0%, rgba(56, 189, 248, 0.88) 65%, rgba(2, 132, 199, 0.92) 100%) !important;
+}
+
+:root {
+  --lg-card-opacity: 0.14;
+  --lg-btn-opacity: 0.18;
+  --lg-ior: 1.72;
+  --lg-depth: 32px;
+  --lg-blur: 16px;
+  --lg-rim-alpha: 0.76;
+  --lg-dispersion: 0.65;
+  --lg-radius: 24px;
+  --lg-gap: 16px;
+  --lg-accent: #38bdf8;
+  --lg-bubble-w: 118px;
+  --lg-bubble-h: 48px;
 }

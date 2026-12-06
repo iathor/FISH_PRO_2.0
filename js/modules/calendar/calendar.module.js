@@ -300,11 +300,6 @@ export function renderCalendar(container, fishId) {
           <div style="font-size:16px;font-weight:900;letter-spacing:-0.2px;">
             Трёхзонный календарь-планировщик клёва (35 дней)
           </div>
-          <div style="font-size:12px;color:var(--muted);font-weight:700;margin-top:2px;">
-            <span class="zone-archive" style="color:var(--muted);">Зона 1: Архив 4ч + Уловы</span> •
-            <span class="zone-exact" style="color:var(--good);">Зона 2: Точный прогноз (10 дней)</span> •
-            <span class="zone-bio" style="color:var(--accent);">Зона 3: Био-Солунар (до 30 дней)</span>
-          </div>
         </div>
         <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn btn-sm" id="calMonthPrevBtn" style="min-height:32px;padding:4px 10px;font-weight:900;">‹</button>
@@ -351,9 +346,6 @@ export function renderCalendar(container, fishId) {
                     }
                   </div>
                   <div style="font-size:13px;font-weight:900;color:${scCol};line-height:1.1;">${c.score}%</div>
-                  <div style="font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                    ${escapeHtml(c.bestFish.name.split(' ')[0])}
-                  </div>
                 </div>
               `;
             }).join('')}
@@ -375,11 +367,11 @@ export function renderCalendar(container, fishId) {
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <div style="padding:8px 10px;border-radius:12px;background:rgba(15,23,42,0.34);border:1px solid var(--border);">
+            <div class="klev-cal-inspector-subcard" style="padding:8px 10px;border-radius:12px;border:1px solid var(--border);">
               <div style="font-size:12px;color:var(--muted);font-weight:700;">Целевая рыба дня</div>
               <div style="font-size:13.5px;font-weight:900;color:var(--text);margin-top:2px;">${escapeHtml(activeCell.bestFish.name)}</div>
             </div>
-            <div style="padding:8px 10px;border-radius:12px;background:rgba(15,23,42,0.34);border:1px solid var(--border);">
+            <div class="klev-cal-inspector-subcard" style="padding:8px 10px;border-radius:12px;border:1px solid var(--border);">
               <div style="font-size:12px;color:var(--muted);font-weight:700;">Индекс активности</div>
               <div style="font-size:18px;font-weight:900;color:${activeScoreCol};margin-top:1px;">${activeCell.score}%</div>
             </div>
@@ -388,7 +380,7 @@ export function renderCalendar(container, fishId) {
           ${activeCell.weatherEntry && activeCell.weatherEntry.dayObj ? (() => {
             const wd = activeCell.weatherEntry.dayObj;
             return `
-              <div style="padding:9px 11px;border-radius:12px;background:rgba(15,23,42,0.28);border:1px solid var(--border);font-size:12px;line-height:1.45;">
+              <div class="klev-cal-inspector-subcard" style="padding:9px 11px;border-radius:12px;border:1px solid var(--border);font-size:12px;line-height:1.45;">
                 <div style="font-weight:800;color:var(--accent);margin-bottom:2px;">
                   ${activeCell.zone === 'zone-archive' ? 'Фактический метеоархив (шаг 4 часа)' : 'Точная метеомодель (10 суток)'}
                 </div>
@@ -397,7 +389,7 @@ export function renderCalendar(container, fishId) {
               </div>
             `;
           })() : `
-            <div style="padding:9px 11px;border-radius:12px;background:rgba(15,23,42,0.28);border:1px solid var(--border);font-size:12px;line-height:1.42;">
+            <div class="klev-cal-inspector-subcard" style="padding:9px 11px;border-radius:12px;border:1px solid var(--border);font-size:12px;line-height:1.42;">
               <div style="font-weight:800;color:var(--accent);margin-bottom:2px;">Долгосрочный расчёт Био-Солунар</div>
               <div>Фаза Луны: <b>${activeCell.solunar.phaseName}</b> (${activeCell.solunar.moonDay} л.д., освещённость ${activeCell.solunar.illum}%)</div>
               <div>Сезонный биоритм вида + лунные кульминации (бонус +${activeCell.solunar.solunarBonus}%)</div>
@@ -405,7 +397,7 @@ export function renderCalendar(container, fishId) {
           `}
 
           <!-- Суточная кривая 4 пиков Солунара -->
-          <div style="padding:9px 11px;border-radius:12px;background:rgba(15,23,42,0.28);border:1px solid var(--border);">
+          <div class="klev-cal-inspector-subcard" style="padding:9px 11px;border-radius:12px;border:1px solid var(--border);">
             <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;margin-bottom:4px;">
               <span style="color:var(--text);">Суточная кривая Солунара (4 пика)</span>
               <span style="color:var(--accent);">${activeCell.solunar.moonDay} л.д.</span>
@@ -528,14 +520,6 @@ export function renderCalendar(container, fishId) {
   `;
 
   container.innerHTML = `
-    <div class="klev-mobile-subscreen-bar subscreen-nav-bar" style="margin-bottom:12px;">
-      <button type="button" class="pill-btn" data-klev-smart-back="1" style="padding:6px 13px;font-size:12.5px;">
-        <svg class="k-svg" style="width:16px;height:16px;"><use href="#ui-arrow-left"></use></svg>
-        <span>Назад</span>
-      </button>
-      <span style="font-size:15px;font-weight:800;">Календарь клёва</span>
-      <span style="width:36px;"></span>
-    </div>
     ${planner35Html}
     <div class="card">
       <div class="section-head">

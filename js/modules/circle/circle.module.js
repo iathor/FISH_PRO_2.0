@@ -5246,7 +5246,7 @@ export function openShareModalForCurrentContext(initialMode = 'circle', override
         <div style="padding:10px 12px;background:var(--accent-soft-bg);border:1px solid var(--accent);border-radius:var(--r-sm);font-size:var(--fs-xs);line-height:1.45;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
             <b>Автопривязка вашего ID к точке:</b>
-            <span class="fisher-id-copy-badge" data-copy-fisher-id="${ident.fisherId}" title="Нажмите для автокопирования ID"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z" fill="rgba(251,191,36,0.32)" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/></svg> ${ident.fisherId} <svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+            <span class="fisher-id-copy-badge" data-copy-fisher-id="${ident.fisherId}" title="Нажмите для автокопирования ID">${ident.fisherId} <svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
           </div>
           ${currentMode === 'sos'
             ? '<b>Вспомогательный сигнал SOS для рыболовов поблизости:</b> виден на карте и в Круге при наличии связи. <b>Обязательно дублируйте вызов экстренной помощи по номеру 112 или по морской/речной рации!</b>'
@@ -6144,11 +6144,11 @@ export function openAuthAndBackupModal(onBackToHub = null) {
             </span>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn btn-sm ${ident.isRegistered ? 'btn-good' : ''}" data-copy-fisher-id="${ident.fisherId}" style="font-family:var(--font-mono);font-size:13px;font-weight:900;padding:4px 12px;">
-                <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z" fill="rgba(251,191,36,0.32)" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/></svg> ${ident.fisherId} <svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                ${ident.fisherId} <svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
               </button>
               ${ident.isOwner ? `
                 <button type="button" class="btn btn-sm btn-accent" data-copy-fisher-id="${ident.fisherId === OWNER_BOUND_FISHER_ID ? OWNER_SECONDARY_FISHER_ID : OWNER_BOUND_FISHER_ID}" style="font-family:var(--font-mono);font-size:12px;font-weight:900;padding:4px 8px;">
-                  <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z" fill="rgba(251,191,36,0.32)" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/></svg> ${ident.fisherId === OWNER_BOUND_FISHER_ID ? OWNER_SECONDARY_FISHER_ID : OWNER_BOUND_FISHER_ID} <svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  ${ident.fisherId === OWNER_BOUND_FISHER_ID ? OWNER_SECONDARY_FISHER_ID : OWNER_BOUND_FISHER_ID} <svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                 </button>
               ` : ''}
             </div>
@@ -6169,24 +6169,24 @@ export function openAuthAndBackupModal(onBackToHub = null) {
                 ? `ПРОФИЛЬ АВТОРИЗОВАН (${escapeHtml(savedLogin)} • ${ident.fisherId})`
                 : 'РЕГИСТРАЦИЯ ИЛИ ВХОД В ПРОФИЛЬ'}
             </div>
-            <button type="button" class="btn btn-sm btn-accent" id="authOpenStandaloneGlassLoginBtn" style="min-height:28px;padding:3px 10px;font-size:11.5px;font-weight:800;">
-              Окно входа (Стекло)
+            <button type="button" class="btn btn-sm btn-accent" id="authOpenStandaloneGlassLoginBtn" style="${(ident.isRegistered || ident.isOwner) ? 'display:none !important;' : 'min-height:36px;padding:6px 14px;font-size:12.5px;font-weight:800;'}">
+              Регистрация/Вход
             </button>
           </div>
-          <div>
+          <div style="display:none !important;">
             <label style="display:block;font-size:var(--fs-xs);color:var(--muted);font-weight:700;margin-bottom:4px;">ЛОГИН ИЛИ ПОСТОЯННЫЙ ID:</label>
             <input type="text" id="authCallsignInput" class="input" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${escapeHtml(savedLogin)}" placeholder="Логин или постоянный ID">
             <div id="authLoginAvailabilityHint" style="font-size:11px;margin-top:4px;color:var(--muted);"></div>
           </div>
-          <div>
+          <div style="display:none !important;">
             <label style="display:block;font-size:var(--fs-xs);color:var(--muted);font-weight:700;margin-bottom:4px;">ПАРОЛЬ (ОТ 3 СИМВОЛОВ):</label>
             <div style="display:flex;gap:8px;align-items:center;width:100%;">
               <input type="password" id="authPinInput" class="input" autocomplete="current-password" placeholder="${ident.isRegistered ? '•••••••• (пароль для синхронизации)' : 'Введите пароль (от 3 симв.)...'}" style="flex:1;min-width:0;font-size:13.5px;">
-              <button type="button" class="btn btn-sm" id="authTogglePassVisBtn" title="Показать / скрыть пароль" style="min-height:40px;width:42px;min-width:42px;padding:0;flex-shrink:0;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg></button>
+              <button type="button" class="btn btn-sm" id="authTogglePassVisBtn" data-alias="authTogglePinVisBtn" title="Показать / скрыть пароль" style="min-height:40px;width:42px;min-width:42px;padding:0;flex-shrink:0;"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg></button>
             </div>
           </div>
           ${!ident.isRegistered ? `
-            <div style="padding:8px 12px;background:var(--accent-soft-bg);border:1px solid var(--border);border-radius:var(--r-sm);display:flex;flex-direction:column;gap:8px;">
+            <div style="display:none !important;padding:8px 12px;background:var(--accent-soft-bg);border:1px solid var(--border);border-radius:var(--r-sm);flex-direction:column;gap:8px;">
               <div style="font-size:11.5px;font-weight:800;color:var(--accent);">
                 РЕГИОН ПРОФИЛЯ (НЕОБЯЗАТЕЛЬНО):
               </div>
@@ -6201,20 +6201,6 @@ export function openAuthAndBackupModal(onBackToHub = null) {
               </div>
             </div>
           ` : ''}
-          ${ident.isRegistered ? `
-            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;width:100%;">
-              <button type="button" class="btn btn-accent" id="authSaveBtn" style="min-height:40px;padding:8px 12px;font-size:13px;font-weight:800;justify-content:center;">
-                Синхронизировать
-              </button>
-              <button type="button" class="btn btn-sm" id="authLogoutBtn" style="min-height:40px;padding:8px 12px;color:var(--bad);border-color:rgba(239,68,68,0.4);font-weight:800;justify-content:center;">
-                Выйти
-              </button>
-            </div>
-          ` : `
-            <button type="button" class="btn btn-accent" id="authSaveBtn" style="width:100%;min-height:42px;padding:8px 12px;font-size:13.5px;font-weight:800;justify-content:center;">
-              Войти / Зарегистрировать ID
-            </button>
-          `}
           <!-- Привязка постоянного ID к Telegram -->
           <div style="padding:12px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r-sm);display:flex;flex-direction:column;gap:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -6268,13 +6254,27 @@ export function openAuthAndBackupModal(onBackToHub = null) {
             Резервный архив данных
           </div>
           <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;">
-            <button type="button" class="btn btn-sm btn-good" id="backupExportBtn" style="min-height:38px;font-weight:800;justify-content:center;">Сохранить архив</button>
-            <label class="btn btn-sm btn-accent" style="cursor:pointer;margin:0;min-height:38px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">
+            <button type="button" class="btn btn-sm btn-good" id="backupExportBtn" data-alias="profileExportBackupBtn" style="min-height:38px;font-weight:800;justify-content:center;">Сохранить архив</button>
+            <label class="btn btn-sm btn-accent" data-alias="profileImportBackupBtn" style="cursor:pointer;margin:0;min-height:38px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">
               Загрузить архив
               <input type="file" id="backupImportFileInput" accept=".json,application/json,*/*" style="display:none;">
             </label>
           </div>
         </div>
+        ${ident.isRegistered ? `
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;width:100%;">
+            <button type="button" class="btn btn-accent" id="authSaveBtn" data-alias="authLoginSyncBtn" style="min-height:40px;padding:8px 12px;font-size:13px;font-weight:800;justify-content:center;">
+              Синхронизировать
+            </button>
+            <button type="button" class="btn btn-sm" id="authLogoutBtn" style="min-height:40px;padding:8px 12px;color:var(--bad);border-color:rgba(239,68,68,0.4);font-weight:800;justify-content:center;">
+              Выйти
+            </button>
+          </div>
+        ` : `
+          <button type="button" class="btn btn-accent" id="authSaveBtn" data-alias="authLoginSyncBtn" style="display:none !important;width:100%;min-height:42px;padding:8px 12px;font-size:13.5px;font-weight:800;justify-content:center;">
+            Войти / Зарегистрировать ID
+          </button>
+        `}
         <!-- Полное удаление учётной записи («Удалить УЗ») -->
         ${!ident.isOwner ? `
           <div class="card" style="background:rgba(239,68,68,0.08);padding:12px;border:1.5px solid rgba(239,68,68,0.45);display:flex;flex-direction:column;gap:8px;">
@@ -6741,12 +6741,7 @@ export function renderCircleChatsHubBar(activeMode = 'radar') {
   const totalSpotsCount = visibleSpotCircleItems.length + uniquePersonalSpots.length;
   return `
     <div class="klev-mobile-subscreen-bar subscreen-nav-bar" style="margin-bottom:8px;">
-      <button type="button" class="pill-btn" data-klev-smart-back="1" style="padding:6px 13px;font-size:12.5px;">
-        <svg class="k-svg" style="width:16px;height:16px;"><use href="#ui-arrow-left"></use></svg>
-        <span>Назад</span>
-      </button>
       <span style="font-size:15px;font-weight:800;">Круг (±5 км) и Чаты</span>
-      <span aria-hidden="true" style="width:1px;"></span>
     </div>
     <div class="circle-chats-hub-bar" role="tablist" aria-label="Единый центр связи: Чаты, Круг и Точки">
       <button type="button" class="btn circle-chats-hub-btn ${activeMode === 'chats' ? 'btn-accent' : ''}" data-hub-switch="chats" role="tab" aria-selected="${activeMode === 'chats' ? 'true' : 'false'}">

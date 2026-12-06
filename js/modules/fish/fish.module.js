@@ -220,12 +220,12 @@ export function openFishDetail(fishId) {
           ${aliasesText ? `<div style="font-size:var(--fs-xs);color:var(--accent);margin-top:2px;">Народные названия: <b>${aliasesText}</b></div>` : ""}
           <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
             ${isRed
-              ? createPill({ text: "<svg class=\"k-ico\" style=\"color:var(--bad);\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"rgba(239,68,68,0.22)\" stroke=\"#ef4444\" stroke-width=\"1.9\"/><path d=\"M6 6l12 12\" stroke=\"#ef4444\" stroke-width=\"2.1\" stroke-linecap=\"round\"/></svg> Красная книга • Поймал — отпусти", tone: "bad" })
+              ? createPill({ text: "Красная книга • Поймал — отпусти", tone: "bad" })
               : (isLic
-                  ? createPill({ text: "<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z\" fill=\"rgba(251,191,36,0.32)\" stroke=\"#fbbf24\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg> По путёвке / Лицензионный вид", tone: "warn" })
+                  ? createPill({ text: "По путёвке / Лицензионный вид", tone: "warn" })
                   : (f.legal === "introduced"
-                      ? createPill({ text: "<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><polygon points=\"13,2 4,14 11,14 10,22 20,10 13,10\" fill=\"#fbbf24\" stroke=\"#f59e0b\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/></svg> Вселенец / Аквакультура", tone: "purple" })
-                      : createPill({ text: "<svg class=\"k-ico\" style=\"color:var(--good);\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"rgba(16,185,129,0.24)\" stroke=\"#10b981\" stroke-width=\"1.9\"/><path d=\"M8 12.5l2.7 2.7L16.5 9.5\" stroke=\"#10b981\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> Свободный любительский лов", tone: "good" })))}
+                      ? createPill({ text: "Вселенец / Аквакультура", tone: "purple" })
+                      : createPill({ text: "Свободный любительский лов", tone: "good" })))}
           </div>
         </div>
       </div>
@@ -233,7 +233,7 @@ export function openFishDetail(fishId) {
       ${f.handlingAdvice ? `
         <div class="card" style="padding:12px;border-radius:var(--r-sm);background:${isRed ? "var(--pill-bad-bg)" : (isLic ? "var(--pill-warn-bg)" : "var(--accent-soft-bg)")};border:1.5px solid ${isRed ? "var(--bad)" : (isLic ? "var(--warn)" : "var(--accent)")};color:${isRed ? "var(--pill-bad-text)" : "var(--text)"};font-size:var(--fs-sm);line-height:1.45;">
           <div style="font-weight:800;margin-bottom:4px;">
-            ${isRed ? "<svg class=\"k-ico\" style=\"color:var(--bad);\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"12\" cy=\"12\" r=\"9.5\" fill=\"#dc2626\" stroke=\"#fca5a5\" stroke-width=\"1.8\"/><text x=\"12\" y=\"15\" text-anchor=\"middle\" fill=\"#fff\" font-size=\"7.5\" font-weight=\"900\" font-family=\"sans-serif\">SOS</text></svg> ВНИМАНИЕ! КРАСНАЯ КНИГА — ЧТО ДЕЛАТЬ ПРИ ПОИМКЕ:" : (isLic ? "<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 3v18M5 7h14M5 7l-3 6h6l-3-6zm14 0l-3 6h6l-3-6zM8 21h8\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> ПРАВИЛА ЛИЦЕНЗИОННОГО ЛОВА И ОБРАЩЕНИЯ С РЫБОЙ:" : "<svg class=\"k-ico\" style=\"color:#fbbf24;\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z\" fill=\"rgba(251,191,36,0.32)\" stroke=\"#fbbf24\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg> ПРАКТИЧЕСКАЯ ПАМЯТКА РЫБОЛОВУ:")}
+            ${isRed ? "ЗАПРЕТ ВЫЛОВА (КРАСНАЯ КНИГА РФ):" : (isLic ? "ПРАВИЛА ЛИЦЕНЗИОННОГО ЛОВА И ОБРАЩЕНИЯ С РЫБОЙ:" : "ПРАКТИЧЕСКАЯ ПАМЯТКА РЫБОЛОВУ:")}
           </div>
           <div>${f.handlingAdvice}</div>
         </div>
@@ -1299,7 +1299,7 @@ export function openProfileHubModal() {
             <svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" fill="rgba(56,189,248,0.22)" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> ${savedLogin || ident.callsign} ${ownerMode ? '• Владелец' : (adminMode ? '• Админ' : '')}
           </div>
           <button type="button" class="btn btn-sm btn-good fisher-id-copy-badge" data-copy-fisher-id="${ident.fisherId}" title="Нажмите для автокопирования вашего ID рыбака" style="min-height:30px;padding:3px 10px;font-family:var(--font-mono);font-weight:900;">
-            <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z" fill="rgba(251,191,36,0.32)" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/></svg> ${ident.fisherId} Копировать ID
+            ${ident.fisherId} Копировать ID
           </button>
         </div>
         <div style="font-size:var(--fs-xs);color:var(--muted);margin-top:4px;line-height:1.4;">
@@ -1623,12 +1623,7 @@ export function renderFishStrip(container, state) {
   container.innerHTML = `
     <div class="card">
       <div class="klev-mobile-subscreen-bar subscreen-nav-bar" style="margin-bottom:8px;">
-        <button type="button" class="pill-btn" data-klev-smart-back="1" style="padding:6px 13px;font-size:12.5px;">
-          <svg class="k-svg" style="width:16px;height:16px;"><use href="#ui-arrow-left"></use></svg>
-          <span>Назад</span>
-        </button>
-        <span class="section-title" id="fishSectionTitleText" style="font-size:15px;font-weight:800;">Ихтиобаза (115 видов РФ)</span>
-        <span style="width:36px;"></span>
+        <span class="section-title" id="fishSectionTitleText" style="font-size:15px;font-weight:800;">Рыбы в выбранной локации/по GPS</span>
       </div>
       <!-- Кнопки По фото (ИИ), объединённая кнопка Избранное (открывает список с чекбоксом) и широкая кнопка переключения ихтиобазы -->
       <div class="fish-toolbar-onerow">

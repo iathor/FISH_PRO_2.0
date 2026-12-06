@@ -44,7 +44,7 @@ export const BROADCAST_TEXT_SINCE_280 = [
 export const RELEASE_NOTES_HISTORY = [
   {
     version: '2.9.2',
-    revision: 'r286',
+    revision: 'r287',
     buildNumber: 276,
     date: '02.12.2026',
     title: 'Клёв ПРО 2.0 (v2.9.2 r286)',
@@ -58,9 +58,9 @@ export const RELEASE_NOTES_HISTORY = [
   },
   {
     version: '2.9.2',
-    revision: 'r286',
+    revision: 'r287',
     buildNumber: 272,
-    versionCode: 293286,
+    versionCode: 293287,
     date: '2026-12-01',
     title: 'Карты глубин, маршруты для квадроцикла, кнопка Чаты в нижнем меню и фоновые уведомления',
     changes: [
@@ -73,9 +73,9 @@ export const RELEASE_NOTES_HISTORY = [
   },
   {
     version: '2.9.2',
-    revision: 'r286',
+    revision: 'r287',
     buildNumber: 271,
-    versionCode: 293286,
+    versionCode: 293287,
     date: '2026-12-01',
     title: 'Обновление Клёв ПРО 2.0 (v2.9.2 r286)',
     changes: [

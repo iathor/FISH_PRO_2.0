@@ -1655,12 +1655,7 @@ export function render(container) {
       <div class="weather-sticky-back-bar weather-sticky-header" style="position:sticky;top:0;z-index:940;background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
         ${!isInsideArcModal ? `
           <div class="subscreen-nav-bar" style="display:flex;align-items:center;justify-content:space-between;padding:6px 0 2px;">
-            <button type="button" class="pill-btn" id="weatherStickyBackToMapBtn" data-klev-smart-back="1" style="height:36px;padding:0 14px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:12.5px;cursor:pointer;">
-              <svg class="k-ico" viewBox="0 0 24 24" fill="none"><polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Назад</span>
-            </button>
             <span style="font-size:14.5px;font-weight:800;">Погода и Гидрология</span>
-            <span style="width:36px;"></span>
           </div>
         ` : ''}
         <!-- Горизонтальная лента быстрого выбора дня прямо в закреплённой шапке Погоды -->
