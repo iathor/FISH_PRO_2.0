@@ -4348,14 +4348,21 @@ async function identifyFishPhotoForBot(env, ctx, botToken, fileId, city, caption
   `Рассуждай максимально кратко (1–2 фразы) и сразу верни ТОЛЬКО короткий JSON без текста вокруг:\n` +
   `{"fishNameRu":"название рыбы на русском","lengthCm":22,"weightGrams":140,"sizeText":"~22 см • ~140 г","species":[{"fishNameRu":"название вида 1","lengthCm":22,"weightGrams":140}]}`;
  let rawAiText = '';
+ const botShaKey = await _computeVisionSha256Hex(`${pureB64.slice(0, 4096)}|${pureB64.slice(-4096)}|${pureB64.length}|${city.basinCode || ''}|${captionText.slice(0, 40)}`);
+ const botShaHit = _getVisionShaCacheHit(botShaKey);
+ if (botShaHit && typeof botShaHit === 'string') {
+  rawAiText = botShaHit;
+ }
  await syncFreshGeminiConfigFromD1(env);
  const geminiKeys = getEffectiveGeminiKeys(env, '');
- if (geminiKeys.length === 0) {
-  const noKeyMsg = "В базе сервера D1 не заданы API-ключи Gemini. Сохраните ключ в Админ-панели (раздел 3. ИИ Gemini).";
+ const groqKeyBot = getEffectiveGroqKey(env);
+ const orKeyBot = getEffectiveOpenRouterKey(env);
+ if (!rawAiText && geminiKeys.length === 0 && !groqKeyBot && !orKeyBot) {
+  const noKeyMsg = "В базе сервера D1 не заданы API-ключи Gemini/Groq/OpenRouter. Сохраните ключ в Админ-панели (раздел 1.6 Vision ИИ).";
   return { ok: false, errorCode: "NO_KEYS_CONFIGURED", replyText: noKeyMsg, error: noKeyMsg };
  }
  let lastBotSmartRes = null;
- if (geminiKeys.length > 0) {
+ if (!rawAiText && geminiKeys.length > 0) {
   const perKey = Array.isArray(geminiConfigStore.perKeyUsed) ? geminiConfigStore.perKeyUsed : [0, 0, 0];
   const orderedIndices = geminiKeys.map((_, idx) => idx).sort((a, b) => (perKey[a] || 0) - (perKey[b] || 0));
   for (let attempt = 0; attempt < orderedIndices.length; attempt++) {
@@ -4379,11 +4386,97 @@ async function identifyFishPhotoForBot(env, ctx, botToken, fileId, city, caption
     lastBotSmartRes = smartRes;
     if (smartRes && smartRes.ok && smartRes.text) {
      rawAiText = smartRes.text;
-     await recordGeminiRequestUsed(env, kSlotIdx, 'bot');
+     _setVisionShaCacheHit(botShaKey, rawAiText);
+     await recordGeminiRequestUsed(env, kSlotIdx, 'bot', {
+      model: smartRes.model || 'gemini-3.1-flash-lite-preview',
+      httpStatus: 200,
+      latencyMs: smartRes.latencyMs || 0,
+      action: 'Бот: скан фото рыбы'
+     });
      persistSystemMeta(env, ctx).catch(() => {});
      break;
+    } else if (smartRes && !smartRes.ok) {
+     if (!Array.isArray(geminiConfigStore.recentCalls)) geminiConfigStore.recentCalls = [];
+     const failTs = Date.now();
+     const failStatus = smartRes.status || 502;
+     geminiConfigStore.lastHttpStatus = failStatus;
+     geminiConfigStore.lastLatencyMs = smartRes.latencyMs || 0;
+     geminiConfigStore.recentCalls.unshift({
+      id: `GAPI_${failTs.toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+      ts: failTs,
+      source: 'bot',
+      fisherId: 'TG_BOT',
+      callsign: 'Telegram Бот',
+      env: 'BOT',
+      keySlot: kSlotIdx + 1,
+      model: smartRes.model || geminiConfigStore.activeModel || 'gemini-3.1-flash-lite-preview',
+      httpStatus: failStatus,
+      latencyMs: smartRes.latencyMs || 0,
+      action: "Бот сбой Vision (" + (smartRes.errorCode || "ERR") + ")",
+      verifiedHttp200: false
+     });
+     if (geminiConfigStore.recentCalls.length > 30) geminiConfigStore.recentCalls.length = 30;
+     persistFreshGeminiConfigToD1(env).catch(() => {});
     }
    } catch (_) {}
+  }
+ }
+ if (!rawAiText && groqKeyBot) {
+  const groqRes = await _callGroqVisionFallback(groqKeyBot, prompt, mimeType, pureB64, 10000);
+  if (groqRes.ok && groqRes.text) {
+   rawAiText = groqRes.text;
+   _setVisionShaCacheHit(botShaKey, rawAiText);
+   await recordGeminiRequestUsed(env, 0, 'bot', {
+    provider: 'groq',
+    model: groqRes.model,
+    httpStatus: 200,
+    latencyMs: groqRes.latencyMs || 0,
+    action: 'Бот (Groq): скан фото рыбы'
+   });
+   persistSystemMeta(env, ctx).catch(() => {});
+  } else if (groqRes.status) {
+   _pushVisionRecentCallLog({
+    source: 'bot',
+    provider: 'groq',
+    fisherId: 'TG_BOT',
+    callsign: 'Telegram Бот',
+    env: 'BOT',
+    keySlot: 4,
+    model: groqRes.model,
+    httpStatus: groqRes.status,
+    latencyMs: groqRes.latencyMs || 0,
+    action: `Бот сбой Groq (${groqRes.errorCode || 'ERR'})`
+   });
+   persistFreshGeminiConfigToD1(env).catch(() => {});
+  }
+ }
+ if (!rawAiText && orKeyBot) {
+  const orRes = await _callOpenRouterVisionFallback(orKeyBot, prompt, mimeType, pureB64, 11000);
+  if (orRes.ok && orRes.text) {
+   rawAiText = orRes.text;
+   _setVisionShaCacheHit(botShaKey, rawAiText);
+   await recordGeminiRequestUsed(env, 0, 'bot', {
+    provider: 'openrouter',
+    model: orRes.model,
+    httpStatus: 200,
+    latencyMs: orRes.latencyMs || 0,
+    action: 'Бот (OpenRouter): скан фото рыбы'
+   });
+   persistSystemMeta(env, ctx).catch(() => {});
+  } else if (orRes.status) {
+   _pushVisionRecentCallLog({
+    source: 'bot',
+    provider: 'openrouter',
+    fisherId: 'TG_BOT',
+    callsign: 'Telegram Бот',
+    env: 'BOT',
+    keySlot: 5,
+    model: orRes.model,
+    httpStatus: orRes.status,
+    latencyMs: orRes.latencyMs || 0,
+    action: `Бот сбой OpenRouter (${orRes.errorCode || 'ERR'})`
+   });
+   persistFreshGeminiConfigToD1(env).catch(() => {});
   }
  }
  if (!rawAiText) {
@@ -7457,10 +7550,14 @@ function purgeExpiredServerCirclePoints() {
 const geminiConfigStore = {
  apiKey: "",
  apiKeys: ["", "", ""],
+ groqApiKey: "",
+ openRouterApiKey: "",
  perKeyUsed: [0, 0, 0],
+ groqUsedToday: 0,
+ openRouterUsedToday: 0,
  limitPerDay: 1500,
  relayUrl: "",
- activeModel: "gemini-2.5-flash",
+ activeModel: "gemini-3.1-flash-lite-preview",
  usedToday: 0,
  usedAppToday: 0,
  usedBotToday: 0,
@@ -7474,7 +7571,7 @@ const geminiConfigStore = {
  recentCalls: []
 };
 function extractNormalizedGeminiKeys(obj) {
- if (!obj || typeof obj !== "object") return { apiKeys: ["", "", ""], apiKey: "", firstKey: "", hasValid: false };
+ if (!obj || typeof obj !== "object") return { apiKeys: ["", "", ""], apiKey: "", firstKey: "", groqApiKey: "", openRouterApiKey: "", hasValid: false, hasAnyProviderKey: false };
  let slots = ["", "", ""];
  if (Array.isArray(obj.apiKeys)) {
   slots = [
@@ -7494,11 +7591,17 @@ function extractNormalizedGeminiKeys(obj) {
   slots[0] = firstValid;
  }
  const primaryKey = validSlots.length > 0 ? validSlots.join(",") : firstValid;
+ const groqK = typeof obj.groqApiKey === "string" ? obj.groqApiKey.trim().replace(/^["'\s]+|["'\s]+$/g, "") : "";
+ const orK = typeof obj.openRouterApiKey === "string" ? obj.openRouterApiKey.trim().replace(/^["'\s]+|["'\s]+$/g, "") : "";
+ const hasGem = Boolean(firstValid && firstValid.length >= 16);
  return {
   apiKeys: slots,
   apiKey: primaryKey || "",
   firstKey: firstValid || "",
-  hasValid: Boolean(firstValid && firstValid.length >= 16)
+  groqApiKey: groqK.length >= 16 ? groqK : "",
+  openRouterApiKey: orK.length >= 16 ? orK : "",
+  hasValid: hasGem,
+  hasAnyProviderKey: Boolean(hasGem || groqK.length >= 16 || orK.length >= 16)
  };
 }
 function applyParsedGeminiConfigToStore(parsed) {
@@ -7507,6 +7610,12 @@ function applyParsedGeminiConfigToStore(parsed) {
  if (norm.hasValid) {
   geminiConfigStore.apiKeys = norm.apiKeys;
   geminiConfigStore.apiKey = norm.apiKey || norm.firstKey;
+ }
+ if (norm.groqApiKey) {
+  geminiConfigStore.groqApiKey = norm.groqApiKey;
+ }
+ if (norm.openRouterApiKey) {
+  geminiConfigStore.openRouterApiKey = norm.openRouterApiKey;
  }
  if (typeof parsed.activeModel === "string" && parsed.activeModel.trim()) {
   geminiConfigStore.activeModel = parsed.activeModel.trim();
@@ -7547,6 +7656,12 @@ function applyParsedGeminiConfigToStore(parsed) {
   if (Number.isFinite(Number(parsed.usedBotToday))) {
    geminiConfigStore.usedBotToday = Math.max(geminiConfigStore.usedBotToday || 0, Number(parsed.usedBotToday));
   }
+  if (Number.isFinite(Number(parsed.groqUsedToday))) {
+   geminiConfigStore.groqUsedToday = Math.max(geminiConfigStore.groqUsedToday || 0, Number(parsed.groqUsedToday));
+  }
+  if (Number.isFinite(Number(parsed.openRouterUsedToday))) {
+   geminiConfigStore.openRouterUsedToday = Math.max(geminiConfigStore.openRouterUsedToday || 0, Number(parsed.openRouterUsedToday));
+  }
   if (Array.isArray(parsed.perKeyUsed)) {
    const curPer = Array.isArray(geminiConfigStore.perKeyUsed) ? geminiConfigStore.perKeyUsed : [0, 0, 0];
    geminiConfigStore.perKeyUsed = [
@@ -7578,6 +7693,14 @@ function getEffectiveGeminiKeys(env = null, extraClientKey = "") {
  }
  return unique;
 }
+function getEffectiveGroqKey(env = null) {
+ const k = String(geminiConfigStore.groqApiKey || (env && env.GROQ_API_KEY) || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
+ return k.length >= 16 ? k : "";
+}
+function getEffectiveOpenRouterKey(env = null) {
+ const k = String(geminiConfigStore.openRouterApiKey || (env && env.OPENROUTER_API_KEY) || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
+ return k.length >= 16 ? k : "";
+}
 async function syncFreshGeminiConfigFromD1(env) {
  const d1 = getD1(env)?.db;
  if (!d1) return;
@@ -7598,6 +7721,14 @@ async function syncFreshGeminiConfigFromD1(env) {
   if (parsedGem && typeof parsedGem === 'object') {
    applyParsedGeminiConfigToStore(parsedGem);
   }
+  if (parsedVault && typeof parsedVault === 'object') {
+   if (typeof parsedVault.groqApiKey === 'string' && parsedVault.groqApiKey.trim().length >= 16 && !geminiConfigStore.groqApiKey) {
+    geminiConfigStore.groqApiKey = parsedVault.groqApiKey.trim();
+   }
+   if (typeof parsedVault.openRouterApiKey === 'string' && parsedVault.openRouterApiKey.trim().length >= 16 && !geminiConfigStore.openRouterApiKey) {
+    geminiConfigStore.openRouterApiKey = parsedVault.openRouterApiKey.trim();
+   }
+  }
   const gemNorm = extractNormalizedGeminiKeys(parsedGem);
   const vaultNorm = extractNormalizedGeminiKeys(parsedVault);
   const sysNorm = extractNormalizedGeminiKeys(parsedSys?.geminiConfig);
@@ -7608,6 +7739,8 @@ async function syncFreshGeminiConfigFromD1(env) {
    if (fallbackSource && fallbackSource.hasValid) {
     geminiConfigStore.apiKeys = fallbackSource.apiKeys;
     geminiConfigStore.apiKey = fallbackSource.apiKey || fallbackSource.firstKey;
+    if (!geminiConfigStore.groqApiKey && fallbackSource.groqApiKey) geminiConfigStore.groqApiKey = fallbackSource.groqApiKey;
+    if (!geminiConfigStore.openRouterApiKey && fallbackSource.openRouterApiKey) geminiConfigStore.openRouterApiKey = fallbackSource.openRouterApiKey;
     const validCnt = geminiConfigStore.apiKeys.filter(k => String(k || '').trim().length >= 16).length;
     geminiConfigStore.limitPerDay = Math.max(1500, validCnt * 1500);
     const nowTs = Date.now();
@@ -7618,6 +7751,8 @@ async function syncFreshGeminiConfigFromD1(env) {
      .bind('GEMINI_KEYS_VAULT_V2', JSON.stringify({
       apiKey: geminiConfigStore.apiKey,
       apiKeys: geminiConfigStore.apiKeys,
+      groqApiKey: geminiConfigStore.groqApiKey || "",
+      openRouterApiKey: geminiConfigStore.openRouterApiKey || "",
       updatedAt: nowTs
      }), nowTs)
      .run().catch(() => {});
@@ -7628,6 +7763,8 @@ async function syncFreshGeminiConfigFromD1(env) {
     .bind('GEMINI_KEYS_VAULT_V2', JSON.stringify({
      apiKey: geminiConfigStore.apiKey,
      apiKeys: geminiConfigStore.apiKeys,
+     groqApiKey: geminiConfigStore.groqApiKey || "",
+     openRouterApiKey: geminiConfigStore.openRouterApiKey || "",
      updatedAt: nowTs
     }), nowTs)
     .run().catch(() => {});
@@ -7640,7 +7777,9 @@ async function persistFreshGeminiConfigToD1(env) {
  try {
   const hasValid = Boolean(
    (typeof geminiConfigStore.apiKey === 'string' && geminiConfigStore.apiKey.trim().length >= 16) ||
-   (Array.isArray(geminiConfigStore.apiKeys) && geminiConfigStore.apiKeys.some(k => String(k || '').trim().length >= 16))
+   (Array.isArray(geminiConfigStore.apiKeys) && geminiConfigStore.apiKeys.some(k => String(k || '').trim().length >= 16)) ||
+   (typeof geminiConfigStore.groqApiKey === 'string' && geminiConfigStore.groqApiKey.trim().length >= 16) ||
+   (typeof geminiConfigStore.openRouterApiKey === 'string' && geminiConfigStore.openRouterApiKey.trim().length >= 16)
   );
   if (!hasValid) {
    await syncFreshGeminiConfigFromD1(env);
@@ -7651,12 +7790,16 @@ async function persistFreshGeminiConfigToD1(env) {
    .run();
   if (
    (typeof geminiConfigStore.apiKey === 'string' && geminiConfigStore.apiKey.trim().length >= 16) ||
-   (Array.isArray(geminiConfigStore.apiKeys) && geminiConfigStore.apiKeys.some(k => String(k || '').trim().length >= 16))
+   (Array.isArray(geminiConfigStore.apiKeys) && geminiConfigStore.apiKeys.some(k => String(k || '').trim().length >= 16)) ||
+   (typeof geminiConfigStore.groqApiKey === 'string' && geminiConfigStore.groqApiKey.trim().length >= 16) ||
+   (typeof geminiConfigStore.openRouterApiKey === 'string' && geminiConfigStore.openRouterApiKey.trim().length >= 16)
   ) {
    await d1.prepare('INSERT OR REPLACE INTO klev_kv (k, v, updated_at) VALUES (?, ?, ?)')
     .bind('GEMINI_KEYS_VAULT_V2', JSON.stringify({
      apiKey: geminiConfigStore.apiKey,
      apiKeys: geminiConfigStore.apiKeys,
+     groqApiKey: geminiConfigStore.groqApiKey || "",
+     openRouterApiKey: geminiConfigStore.openRouterApiKey || "",
      updatedAt: nowTs
     }), nowTs)
     .run().catch(() => {});
@@ -7670,13 +7813,18 @@ function getGeminiQuotaStatus(env = null, includeRawKeyForOwner = false) {
   geminiConfigStore.usedToday = 0;
   geminiConfigStore.usedAppToday = 0;
   geminiConfigStore.usedBotToday = 0;
+  geminiConfigStore.groqUsedToday = 0;
+  geminiConfigStore.openRouterUsedToday = 0;
   geminiConfigStore.perKeyUsed = [0, 0, 0];
  }
  const keys = getEffectiveGeminiKeys(env);
+ const groqKey = getEffectiveGroqKey(env);
+ const orKey = getEffectiveOpenRouterKey(env);
  const keyCount = keys.length;
- const limitPerDay = Math.max(1500, keyCount * 1500);
+ const extraProvidersCount = (groqKey ? 1 : 0) + (orKey ? 1 : 0);
+ const limitPerDay = Math.max(1500, keyCount * 1500) + (groqKey ? 1000 : 0) + (orKey ? 50 : 0);
  const perKeyUsed = Array.isArray(geminiConfigStore.perKeyUsed) ? geminiConfigStore.perKeyUsed.slice(0, 3) : [0, 0, 0];
- const sumPerKey = (perKeyUsed[0] || 0) + (perKeyUsed[1] || 0) + (perKeyUsed[2] || 0);
+ const sumPerKey = (perKeyUsed[0] || 0) + (perKeyUsed[1] || 0) + (perKeyUsed[2] || 0) + (Number(geminiConfigStore.groqUsedToday) || 0) + (Number(geminiConfigStore.openRouterUsedToday) || 0);
  const usedToday = Math.max(0, Number(geminiConfigStore.usedToday) || 0, sumPerKey);
  geminiConfigStore.usedToday = usedToday;
  if (usedToday > sumPerKey) {
@@ -7698,12 +7846,19 @@ function getGeminiQuotaStatus(env = null, includeRawKeyForOwner = false) {
   (geminiConfigStore.apiKeys && geminiConfigStore.apiKeys[2]) || keys[2] || ""
  ];
  return {
-  hasKey: keyCount > 0,
+  hasKey: keyCount > 0 || Boolean(groqKey || orKey),
   keyCount,
+  extraProvidersCount,
+  hasGroqKey: Boolean(groqKey),
+  hasOpenRouterKey: Boolean(orKey),
   maskedKey,
-  rawApiKey: undefined,
-  rawApiKeys: undefined,
+  rawApiKey: includeRawKeyForOwner ? keys.join(",") : undefined,
+  rawApiKeys: includeRawKeyForOwner ? rawSlots : undefined,
+  rawGroqApiKey: includeRawKeyForOwner ? groqKey : undefined,
+  rawOpenRouterApiKey: includeRawKeyForOwner ? orKey : undefined,
   perKeyUsed,
+  groqUsedToday: Number(geminiConfigStore.groqUsedToday) || 0,
+  openRouterUsedToday: Number(geminiConfigStore.openRouterUsedToday) || 0,
   limitPerDay,
   usedToday,
   usedAppToday,
@@ -7713,7 +7868,7 @@ function getGeminiQuotaStatus(env = null, includeRawKeyForOwner = false) {
   remainingToday,
   pctRemaining: Math.round((remainingToday / limitPerDay) * 100),
   dateKey: todayStr,
-  activeModel: geminiConfigStore.activeModel || "gemini-2.5-flash",
+  activeModel: geminiConfigStore.activeModel || "gemini-3.1-flash-lite-preview",
   lastTestedAt: geminiConfigStore.lastTestedAt || 0,
   lastTestOk: geminiConfigStore.lastTestOk,
   lastHttpStatus: geminiConfigStore.lastHttpStatus || 200,
@@ -7722,14 +7877,69 @@ function getGeminiQuotaStatus(env = null, includeRawKeyForOwner = false) {
  };
 }
 const GEMINI_FALLBACK_MODELS = [
- "gemini-2.5-flash",
- "gemini-3-flash-preview",
- "gemini-2.5-pro",
- "gemini-2.5-flash-lite",
  "gemini-3.1-flash-lite-preview",
- "gemini-2.0-flash"
+ "gemini-3.1-flash-lite",
+ "gemini-3-flash-preview",
+ "gemini-2.5-flash"
 ];
 const _workerDiscoveredModelsCache = new Map();
+const _workerGeminiModelCooldownMap = new Map();
+function _getGeminiCooldownKey(cleanKey, modelId) {
+ return `${String(cleanKey || "").slice(-10)}:${modelId}`;
+}
+function _isGeminiModelCoolingDown(cleanKey, modelId) {
+ const k = _getGeminiCooldownKey(cleanKey, modelId);
+ const until = _workerGeminiModelCooldownMap.get(k);
+ if (!until) return false;
+ if (Date.now() >= until) {
+  _workerGeminiModelCooldownMap.delete(k);
+  return false;
+ }
+ return true;
+}
+function _setGeminiModelCooldown(cleanKey, modelId, durationMs) {
+ if (_workerGeminiModelCooldownMap.size > 300) {
+  const now = Date.now();
+  for (const [ck, cv] of _workerGeminiModelCooldownMap.entries()) {
+   if (now >= cv) _workerGeminiModelCooldownMap.delete(ck);
+  }
+ }
+ _workerGeminiModelCooldownMap.set(_getGeminiCooldownKey(cleanKey, modelId), Date.now() + durationMs);
+}
+async function _computeVisionSha256Hex(rawStr) {
+ try {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(rawStr || '')));
+  return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+ } catch (_) {
+  return '';
+ }
+}
+function _getVisionShaCacheMap() {
+ if (!globalThis.__klevVisionShaCacheMap) {
+  globalThis.__klevVisionShaCacheMap = new Map();
+ }
+ return globalThis.__klevVisionShaCacheMap;
+}
+function _getVisionShaCacheHit(key) {
+ if (!key) return null;
+ const m = _getVisionShaCacheMap();
+ const entry = m.get(key);
+ if (!entry) return null;
+ if (Date.now() - entry.ts > 600000) {
+  m.delete(key);
+  return null;
+ }
+ return entry.value;
+}
+function _setVisionShaCacheHit(key, value) {
+ if (!key || !value) return;
+ const m = _getVisionShaCacheMap();
+ if (m.size >= 50) {
+  const firstKey = m.keys().next().value;
+  if (firstKey !== undefined) m.delete(firstKey);
+ }
+ m.set(key, { ts: Date.now(), value });
+}
 let _workerEdgeNeedsGeoRelay = false;
 async function _fetchGeminiListModelsWithGeoFallback(listUrl, timeoutMs = 4500, forceRelay = false, env = null) {
  const tryGetUrl = async (targetUrl, ms, extraHeaders = {}) => {
@@ -7821,12 +8031,13 @@ async function discoverGeminiModelsForWorker(apiKey, env = null) {
      if (!id.startsWith("gemini-")) continue;
      if (/embedding|imagen|veo|tts|audio|aqa|bisect|learnlm|robotics|computer-use|-image$|1\.0/i.test(id)) continue;
      let score = 100;
-     if (id === "gemini-2.5-flash") score += 960;
+     if (id === "gemini-3.1-flash-lite-preview") score += 980;
+     else if (id === "gemini-3.1-flash-lite") score += 970;
      else if (id === "gemini-3-flash-preview") score += 950;
-     else if (id === "gemini-2.5-pro") score += 930;
-     else if (id === "gemini-2.5-flash-lite") score += 910;
-     else if (id === "gemini-3.1-flash-lite-preview") score += 890;
-     else if (id === "gemini-2.0-flash") score += 860;
+     else if (id === "gemini-2.5-flash") score += 940;
+     else if (id === "gemini-2.5-flash-lite") score += 880;
+     else if (id === "gemini-2.5-pro") score += 840;
+     else if (id === "gemini-2.0-flash") score += 700;
      else if (id === "gemini-1.5-pro") score += 820;
      else if (id === "gemini-1.5-flash") score += 800;
      else if (id.includes("flash")) score += 500;
@@ -7938,34 +8149,49 @@ async function _callGeminiSingleKeySmart(apiKey, contentsPayload, genConfig = {}
  const tStart = Date.now();
  const cleanKey = String(apiKey || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
  if (!cleanKey) {
-  return { ok: false, status: 400, errorCode: "NO_KEYS_CONFIGURED", errorText: "NO_KEYS_CONFIGURED: API-ключи Gemini не заданы в базе D1" };
+  return { ok: false, model: geminiConfigStore.activeModel || "gemini-3.1-flash-lite-preview", status: 400, latencyMs: 0, errorCode: "NO_KEYS_CONFIGURED", errorText: "NO_KEYS_CONFIGURED: API-ключи Gemini не заданы в базе D1" };
  }
  const candidates = [
-  "gemini-2.5-flash",
-  "gemini-3-flash-preview",
-  "gemini-2.5-pro",
-  "gemini-2.5-flash-lite",
   "gemini-3.1-flash-lite-preview",
-  "gemini-2.0-flash"
+  "gemini-3.1-flash-lite",
+  "gemini-3-flash-preview",
+  "gemini-2.5-flash"
  ];
  const prefMod = (typeof preferredModel === "string" && preferredModel.startsWith("gemini-")) ? preferredModel.trim() : "";
- if (prefMod && !candidates.includes(prefMod)) {
-  candidates.unshift(prefMod);
- } else if (geminiConfigStore.activeModel && geminiConfigStore.activeModel.startsWith("gemini-") && !/lite/i.test(geminiConfigStore.activeModel)) {
-  if (!candidates.includes(geminiConfigStore.activeModel)) candidates.unshift(geminiConfigStore.activeModel);
+ if (prefMod) {
+  const existIdx = candidates.indexOf(prefMod);
+  if (existIdx > 0) candidates.splice(existIdx, 1);
+  if (existIdx !== 0) candidates.unshift(prefMod);
+ } else if (
+  geminiConfigStore.activeModel &&
+  geminiConfigStore.activeModel.startsWith("gemini-") &&
+  !/gemini-(2\.0|2\.5-pro)/i.test(geminiConfigStore.activeModel) &&
+  !_isGeminiModelCoolingDown(cleanKey, geminiConfigStore.activeModel)
+ ) {
+  const existIdx = candidates.indexOf(geminiConfigStore.activeModel);
+  if (existIdx > 0) candidates.splice(existIdx, 1);
+  if (existIdx !== 0) candidates.unshift(geminiConfigStore.activeModel);
  }
  const cachedDiscovered = _workerDiscoveredModelsCache.get(cleanKey);
  if (cachedDiscovered && Array.isArray(cachedDiscovered.models)) {
   for (const m of cachedDiscovered.models) {
-   if (!candidates.includes(m)) candidates.push(m);
+   if (!candidates.includes(m) && !/gemini-2\.0/i.test(m)) candidates.push(m);
   }
  }
  let discoveredOn404 = false;
  let lastStatus = 0;
  let lastErrorText = "";
- for (let i = 0; i < Math.min(7, candidates.length); i++) {
+ let lastTriedModel = "";
+ let primaryErrStatus = 0;
+ let primaryErrText = "";
+ let primaryErrModel = "";
+ for (let i = 0; i < Math.min(6, candidates.length); i++) {
   const modelId = candidates[i];
-  const isThinkingCapable = /gemini-(2\.5|3)/i.test(modelId);
+  if (_isGeminiModelCoolingDown(cleanKey, modelId)) {
+   continue;
+  }
+  lastTriedModel = modelId;
+  const isThinkingCapable = /gemini-(2\.5|3)/i.test(modelId) && !/lite/i.test(modelId);
   const tryConfigs = [];
   if (isThinkingCapable) {
    tryConfigs.push({
@@ -7996,6 +8222,10 @@ async function _callGeminiSingleKeySmart(apiKey, contentsPayload, genConfig = {}
     const { res, errTxt } = await _fetchGeminiWithGeoFallback(gUrl, bodyStr, timeoutMs, forceRelay, env);
     if (!res) {
      if (errTxt) lastErrorText = errTxt;
+     if (!primaryErrStatus && errTxt) {
+      primaryErrText = errTxt;
+      primaryErrModel = modelId;
+     }
      break;
     }
     lastStatus = res.status;
@@ -8022,21 +8252,43 @@ async function _callGeminiSingleKeySmart(apiKey, contentsPayload, genConfig = {}
     if (res.status === 400 || res.status === 403) {
      if (/API_KEY_INVALID|PERMISSION_DENIED/i.test(errTxt)) {
       const errCode = classifyGeminiErrorCode(res.status, errTxt);
-      return { ok: false, status: res.status, errorCode: errCode, errorText: errTxt };
+      return { ok: false, model: modelId, status: res.status, latencyMs: Math.max(12, Date.now() - tStart), errorCode: errCode, errorText: errTxt };
      }
     }
+    if (res.status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(errTxt)) {
+     const cooldownMs = /per_day|daily|PerDay/i.test(errTxt) ? 900000 : 65000;
+     _setGeminiModelCooldown(cleanKey, modelId, cooldownMs);
+     if (!primaryErrStatus || primaryErrStatus === 404) {
+      primaryErrStatus = 429;
+      primaryErrText = errTxt;
+      primaryErrModel = modelId;
+     }
+     break;
+    }
     if (res.status === 404) {
+     _setGeminiModelCooldown(cleanKey, modelId, 3600000);
+     if (!primaryErrStatus) {
+      primaryErrStatus = 404;
+      primaryErrText = errTxt;
+      primaryErrModel = modelId;
+     }
      if (!discoveredOn404) {
       discoveredOn404 = true;
       const discovered = await discoverGeminiModelsForWorker(cleanKey, env);
       for (const m of discovered) {
-       if (!candidates.includes(m)) candidates.push(m);
+       if (!candidates.includes(m) && !/gemini-2\.0/i.test(m)) candidates.push(m);
       }
      }
      const suggested = errTxt.match(/models\/(gemini-[a-z0-9.-]+)/i);
      if (suggested && suggested[1] && !candidates.includes(suggested[1])) {
       candidates.splice(i + 1, 0, suggested[1]);
      }
+     break;
+    }
+    if (!primaryErrStatus || primaryErrStatus === 404) {
+     primaryErrStatus = res.status;
+     primaryErrText = errTxt;
+     primaryErrModel = modelId;
     }
     break;
    } catch (e) {
@@ -8044,20 +8296,24 @@ async function _callGeminiSingleKeySmart(apiKey, contentsPayload, genConfig = {}
    }
   }
  }
- const finalErrorCode = classifyGeminiErrorCode(lastStatus, lastErrorText);
+ const finalLatencyMs = Math.max(12, Date.now() - tStart);
+ const repStatus = primaryErrStatus || lastStatus || (lastTriedModel ? 503 : 429);
+ const repText = primaryErrText || lastErrorText || (lastTriedModel ? "" : "RESOURCE_EXHAUSTED: Все модели Gemini на временном охлаждении после 429");
+ const repModel = primaryErrModel || lastTriedModel || geminiConfigStore.activeModel || "gemini-3.1-flash-lite-preview";
+ const finalErrorCode = classifyGeminiErrorCode(repStatus, repText);
  const cached = _workerDiscoveredModelsCache.get(cleanKey);
  if (cached && cached.listOk && cached.models.length > 0) {
-  geminiConfigStore.activeModel = cached.models[0];
   return {
    ok: false,
    keyVerifiedByModelsList: true,
-   model: cached.models[0],
-   status: lastStatus,
+   model: repModel,
+   status: repStatus,
+   latencyMs: finalLatencyMs,
    errorCode: finalErrorCode,
-   errorText: lastErrorText
+   errorText: repText
   };
  }
- return { ok: false, status: lastStatus, errorCode: finalErrorCode, errorText: lastErrorText };
+ return { ok: false, model: repModel, status: repStatus, latencyMs: finalLatencyMs, errorCode: finalErrorCode, errorText: repText };
 }
 async function callGeminiGenerateContentSmart(apiKeyOrKeys, contentsPayload, genConfig = {}, timeoutMs = 15000, preferredModel = "", forceRelay = false, maybeEnv = null) {
  let env = maybeEnv;
@@ -8108,6 +8364,168 @@ async function callGeminiGenerateContentSmart(apiKeyOrKeys, contentsPayload, gen
   errorText: "Резервный облачный шлюз не ответил"
  };
 }
+async function _callGroqVisionFallback(groqKey, promptText, mimeType, pureB64, timeoutMs = 10000) {
+ const cleanKey = String(groqKey || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
+ if (!cleanKey || cleanKey.length < 16) {
+  return { ok: false, provider: "groq", model: "groq/llama-4-scout", status: 0, latencyMs: 0, errorCode: "NO_GROQ_KEY", errorText: "" };
+ }
+ const modelId = "meta-llama/llama-4-scout-17b-16e-instruct";
+ const shortModel = "groq/llama-4-scout";
+ if (_isGeminiModelCoolingDown(cleanKey, modelId)) {
+  return { ok: false, provider: "groq", model: shortModel, status: 429, latencyMs: 0, errorCode: "GROQ_COOLDOWN_429", errorText: "Groq model cooling down" };
+ }
+ const tStart = Date.now();
+ const ctrl = new AbortController();
+ const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+ try {
+  const dataUri = `data:${mimeType || "image/jpeg"};base64,${pureB64}`;
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+   method: "POST",
+   headers: {
+    "Content-Type": "application/json",
+    "Authorization": `Bearer ${cleanKey}`
+   },
+   body: JSON.stringify({
+    model: modelId,
+    temperature: 0.15,
+    max_tokens: 1024,
+    messages: [{
+     role: "user",
+     content: [
+      { type: "text", text: promptText },
+      { type: "image_url", image_url: { url: dataUri } }
+     ]
+    }]
+   }),
+   signal: ctrl.signal
+  }).catch(() => null);
+  clearTimeout(timer);
+  const latMs = Math.max(12, Date.now() - tStart);
+  if (!res) {
+   return { ok: false, provider: "groq", model: shortModel, status: 502, latencyMs: latMs, errorCode: "GROQ_UNREACHABLE", errorText: "Groq network timeout" };
+  }
+  if (res.ok) {
+   const j = await res.json().catch(() => null);
+   const txt = String(j?.choices?.[0]?.message?.content || "").trim();
+   if (txt) {
+    return { ok: true, provider: "groq", model: shortModel, status: 200, latencyMs: latMs, text: txt, errorCode: "" };
+   }
+  }
+  const errTxt = await res.text().catch(() => "");
+  if (res.status === 429) {
+   _setGeminiModelCooldown(cleanKey, modelId, 65000);
+  }
+  return {
+   ok: false,
+   provider: "groq",
+   model: shortModel,
+   status: res.status || 502,
+   latencyMs: latMs,
+   errorCode: res.status === 401 || res.status === 403 ? "GROQ_KEY_INVALID" : (res.status === 429 ? "GROQ_QUOTA_429" : `GROQ_HTTP_${res.status || 502}`),
+   errorText: errTxt
+  };
+ } catch (e) {
+  clearTimeout(timer);
+  return { ok: false, provider: "groq", model: shortModel, status: 502, latencyMs: Math.max(12, Date.now() - tStart), errorCode: "GROQ_ERROR", errorText: "" };
+ }
+}
+async function _callOpenRouterVisionFallback(orKey, promptText, mimeType, pureB64, timeoutMs = 11000) {
+ const cleanKey = String(orKey || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
+ if (!cleanKey || cleanKey.length < 16) {
+  return { ok: false, provider: "openrouter", model: "openrouter/free", status: 0, latencyMs: 0, errorCode: "NO_OPENROUTER_KEY", errorText: "" };
+ }
+ const orModels = ["openrouter/free", "nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-26b-a4b-it:free"];
+ const tStart = Date.now();
+ let lastStat = 0;
+ let lastErr = "";
+ let lastMod = "openrouter/free";
+ const dataUri = `data:${mimeType || "image/jpeg"};base64,${pureB64}`;
+ for (const mod of orModels) {
+  if (_isGeminiModelCoolingDown(cleanKey, mod)) continue;
+  lastMod = mod;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+     "Content-Type": "application/json",
+     "Authorization": `Bearer ${cleanKey}`,
+     "HTTP-Referer": "https://klevpro.ru",
+     "X-Title": "Klev PRO 2.0"
+    },
+    body: JSON.stringify({
+     model: mod,
+     temperature: 0.15,
+     max_tokens: 1024,
+     messages: [{
+      role: "user",
+      content: [
+       { type: "text", text: promptText },
+       { type: "image_url", image_url: { url: dataUri } }
+      ]
+     }]
+    }),
+    signal: ctrl.signal
+   }).catch(() => null);
+   clearTimeout(timer);
+   if (!res) continue;
+   lastStat = res.status;
+   if (res.ok) {
+    const j = await res.json().catch(() => null);
+    const txt = String(j?.choices?.[0]?.message?.content || "").trim();
+    const resolvedMod = String(j?.model || mod).slice(0, 38);
+    if (txt) {
+     return { ok: true, provider: "openrouter", model: resolvedMod, status: 200, latencyMs: Math.max(12, Date.now() - tStart), text: txt, errorCode: "" };
+    }
+   }
+   lastErr = await res.text().catch(() => "");
+   if (res.status === 401 || res.status === 403) {
+    return { ok: false, provider: "openrouter", model: mod, status: res.status, latencyMs: Math.max(12, Date.now() - tStart), errorCode: "OPENROUTER_KEY_INVALID", errorText: lastErr };
+   }
+   if (res.status === 429) {
+    _setGeminiModelCooldown(cleanKey, mod, 65000);
+   }
+  } catch (e) {
+   clearTimeout(timer);
+  }
+ }
+ return {
+  ok: false,
+  provider: "openrouter",
+  model: lastMod,
+  status: lastStat || 502,
+  latencyMs: Math.max(12, Date.now() - tStart),
+  errorCode: lastStat === 429 ? "OPENROUTER_QUOTA_429" : `OPENROUTER_HTTP_${lastStat || 502}`,
+  errorText: lastErr
+ };
+}
+function _pushVisionRecentCallLog(entry) {
+ if (!Array.isArray(geminiConfigStore.recentCalls)) {
+  geminiConfigStore.recentCalls = [];
+ }
+ const nowTs = Date.now();
+ const httpStat = Number(entry?.httpStatus) || 200;
+ const latMs = Number(entry?.latencyMs) || 0;
+ geminiConfigStore.lastHttpStatus = httpStat;
+ if (latMs > 0) geminiConfigStore.lastLatencyMs = latMs;
+ geminiConfigStore.recentCalls.unshift({
+  id: `GAPI_${nowTs.toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+  ts: nowTs,
+  source: entry?.source || "app",
+  provider: String(entry?.provider || "gemini").slice(0, 16),
+  fisherId: String(entry?.fisherId || "FP_USER").slice(0, 24),
+  callsign: String(entry?.callsign || "Рыболов").slice(0, 32),
+  env: String(entry?.env || "APP").slice(0, 16),
+  keySlot: Number(entry?.keySlot) || 1,
+  model: String(entry?.model || geminiConfigStore.activeModel || "gemini-3.1-flash-lite-preview").slice(0, 44),
+  httpStatus: httpStat,
+  latencyMs: latMs,
+  action: String(entry?.action || "Скан фото").slice(0, 96),
+  verifiedHttp200: httpStat === 200
+ });
+ if (geminiConfigStore.recentCalls.length > 30) geminiConfigStore.recentCalls.length = 30;
+}
 async function recordGeminiRequestUsed(env = null, keySlotIndexOrKey = 0, source = "app", meta = {}) {
  const todayStr = new Date().toISOString().slice(0, 10);
  if (geminiConfigStore.dateKey !== todayStr) {
@@ -8115,6 +8533,8 @@ async function recordGeminiRequestUsed(env = null, keySlotIndexOrKey = 0, source
   geminiConfigStore.usedToday = 0;
   geminiConfigStore.usedAppToday = 0;
   geminiConfigStore.usedBotToday = 0;
+  geminiConfigStore.groqUsedToday = 0;
+  geminiConfigStore.openRouterUsedToday = 0;
   geminiConfigStore.perKeyUsed = [0, 0, 0];
  }
  if (!Array.isArray(geminiConfigStore.perKeyUsed)) {
@@ -8129,7 +8549,13 @@ async function recordGeminiRequestUsed(env = null, keySlotIndexOrKey = 0, source
   if (foundIdx >= 0 && foundIdx < 3) slotIdx = foundIdx;
  }
  const nowTs = Date.now();
- geminiConfigStore.perKeyUsed[slotIdx] = (Number(geminiConfigStore.perKeyUsed[slotIdx]) || 0) + 1;
+ if (meta?.provider === "groq") {
+  geminiConfigStore.groqUsedToday = (Number(geminiConfigStore.groqUsedToday) || 0) + 1;
+ } else if (meta?.provider === "openrouter") {
+  geminiConfigStore.openRouterUsedToday = (Number(geminiConfigStore.openRouterUsedToday) || 0) + 1;
+ } else {
+  geminiConfigStore.perKeyUsed[slotIdx] = (Number(geminiConfigStore.perKeyUsed[slotIdx]) || 0) + 1;
+ }
  geminiConfigStore.usedToday = (Number(geminiConfigStore.usedToday) || 0) + 1;
  if (source === "bot") {
   geminiConfigStore.usedBotToday = (Number(geminiConfigStore.usedBotToday) || 0) + 1;
@@ -9736,14 +10162,25 @@ async function _handleCoreFetch(request, env, ctx) {
      const parts = geminiConfigStore.apiKey.split(',').map(s => s.trim());
      geminiConfigStore.apiKeys = [parts[0] || '', parts[1] || '', parts[2] || ''];
     }
+    if (typeof body.groqApiKey === 'string') {
+     geminiConfigStore.groqApiKey = body.groqApiKey.trim().replace(/^["'\s]+|["'\s]+$/g, '');
+    }
+    if (typeof body.openRouterApiKey === 'string') {
+     geminiConfigStore.openRouterApiKey = body.openRouterApiKey.trim().replace(/^["'\s]+|["'\s]+$/g, '');
+    }
     const validSlotsNow = Array.isArray(geminiConfigStore.apiKeys) ? geminiConfigStore.apiKeys.filter(k => String(k || '').trim().length >= 16) : [];
-    const hasValidKeys = Boolean(validSlotsNow.length > 0 || (typeof geminiConfigStore.apiKey === 'string' && geminiConfigStore.apiKey.trim().length >= 16));
+    const hasValidKeys = Boolean(
+     validSlotsNow.length > 0 ||
+     (typeof geminiConfigStore.apiKey === 'string' && geminiConfigStore.apiKey.trim().length >= 16) ||
+     (typeof geminiConfigStore.groqApiKey === 'string' && geminiConfigStore.groqApiKey.trim().length >= 16) ||
+     (typeof geminiConfigStore.openRouterApiKey === 'string' && geminiConfigStore.openRouterApiKey.trim().length >= 16)
+    );
     if (hasValidKeys) {
-     geminiConfigStore.limitPerDay = Math.max(1500, Math.max(1, validSlotsNow.length) * 1500);
+     geminiConfigStore.limitPerDay = Math.max(1500, Math.max(1, validSlotsNow.length) * 1500) + (geminiConfigStore.groqApiKey ? 1000 : 0) + (geminiConfigStore.openRouterApiKey ? 50 : 0);
     }
     const d1Vault = getD1(env)?.db;
     if (d1Vault) {
-     if (rawInput === '') {
+     if (rawInput === '' && !geminiConfigStore.groqApiKey && !geminiConfigStore.openRouterApiKey) {
       geminiConfigStore.apiKey = '';
       geminiConfigStore.apiKeys = ['', '', ''];
       await d1Vault.prepare('DELETE FROM klev_kv WHERE k = ?').bind('GEMINI_KEYS_VAULT_V2').run().catch(() => {});
@@ -9753,6 +10190,8 @@ async function _handleCoreFetch(request, env, ctx) {
       await d1Vault.prepare('INSERT OR REPLACE INTO klev_kv (k, v, updated_at) VALUES (?, ?, ?)').bind('GEMINI_KEYS_VAULT_V2', JSON.stringify({
        apiKey: geminiConfigStore.apiKey,
        apiKeys: geminiConfigStore.apiKeys,
+       groqApiKey: geminiConfigStore.groqApiKey || '',
+       openRouterApiKey: geminiConfigStore.openRouterApiKey || '',
        updatedAt: nowVaultTs
       }), nowVaultTs).run().catch(() => {});
      }
@@ -9761,6 +10200,8 @@ async function _handleCoreFetch(request, env, ctx) {
      geminiConfigStore.usedToday = 0;
      geminiConfigStore.usedAppToday = 0;
      geminiConfigStore.usedBotToday = 0;
+     geminiConfigStore.groqUsedToday = 0;
+     geminiConfigStore.openRouterUsedToday = 0;
      geminiConfigStore.perKeyUsed = [0, 0, 0];
      geminiConfigStore.dateKey = new Date().toISOString().slice(0, 10);
     } else if (Number.isFinite(Number(body.setUsedToday)) && Number(body.setUsedToday) > (geminiConfigStore.usedToday || 0)) {
@@ -9774,61 +10215,156 @@ async function _handleCoreFetch(request, env, ctx) {
     let testResult = null;
     if (body.testConnection) {
      const keys = getEffectiveGeminiKeys(env, body.geminiApiKey || '');
-     if (keys.length === 0) {
-      testResult = { ok: false, message: 'Ключи Gemini API не заданы. Вставьте хотя бы 1 ключ из Google AI Studio.' };
+     const groqKeyCfg = getEffectiveGroqKey(env);
+     const orKeyCfg = getEffectiveOpenRouterKey(env);
+     if (keys.length === 0 && !groqKeyCfg && !orKeyCfg) {
+      testResult = { ok: false, message: 'Ключи Vision API не заданы. Вставьте ключ Gemini, Groq или OpenRouter.' };
      } else {
       try {
        let workingMod = '';
        let okKeysCount = 0;
-       let realTested = false;
+       const providerBadges = [];
        for (let ki = 0; ki < keys.length; ki++) {
-        if (!realTested) {
-         const smartRes = await callGeminiGenerateContentSmart(
-          keys[ki],
-          [{ parts: [{ text: 'Ответь одним словом: ОК' }] }],
-          { temperature: 0.1, maxOutputTokens: 64 },
-          6000,
-          env
-         );
-         if (smartRes.ok || smartRes.keyVerifiedByModelsList) {
-          if (smartRes.ok) {
-           await recordGeminiRequestUsed(env, ki, 'app', {
-             fisherId: body.fisherId || OWNER_FISHER_ID,
-             callsign: body.callsign || 'iAthor',
-             env: body.env || 'ADMIN',
-             model: smartRes.model || 'gemini-2.5-flash',
-             httpStatus: smartRes.status || 200,
-             latencyMs: smartRes.latencyMs || 0,
-             action: 'Проверка связи с Google Gemini API (HTTP 200 OK)'
-            });
-           realTested = true;
-          }
+        const smartRes = await callGeminiGenerateContentSmart(
+         keys[ki],
+         [{ parts: [{ text: 'Ответь одним словом: ОК' }] }],
+         { temperature: 0.1, maxOutputTokens: 64 },
+         6000,
+         env
+        );
+        if (smartRes.ok) {
+         await recordGeminiRequestUsed(env, ki, 'app', {
+          fisherId: body.fisherId || OWNER_FISHER_ID,
+          callsign: body.callsign || 'iAthor',
+          env: body.env || 'ADMIN',
+          model: smartRes.model || 'gemini-3.1-flash-lite-preview',
+          httpStatus: smartRes.status || 200,
+          latencyMs: smartRes.latencyMs || 0,
+          action: `Проверка Gemini #${ki + 1} (HTTP 200 OK)`
+         });
+         okKeysCount++;
+         if (!workingMod && smartRes.model) workingMod = smartRes.model;
+         providerBadges.push(`Gemini#${ki + 1}: OK (${smartRes.model})`);
+        } else {
+         _pushVisionRecentCallLog({
+          source: 'app',
+          provider: 'gemini',
+          fisherId: body.fisherId || OWNER_FISHER_ID,
+          callsign: body.callsign || 'iAthor',
+          env: body.env || 'ADMIN',
+          keySlot: ki + 1,
+          model: smartRes.model || 'gemini-3.1-flash-lite-preview',
+          httpStatus: smartRes.status || 502,
+          latencyMs: smartRes.latencyMs || 0,
+          action: `Сбой проверки Gemini #${ki + 1} (${smartRes.errorCode || 'ERR'})`
+         });
+         if (smartRes.keyVerifiedByModelsList) {
           okKeysCount++;
-          if (!workingMod && smartRes.model) workingMod = smartRes.model;
-          continue;
+          providerBadges.push(`Gemini#${ki + 1}: квота 429`);
+         } else {
+          providerBadges.push(`Gemini#${ki + 1}: ${smartRes.errorCode || 'ERR'}`);
          }
         }
-        if (/^AQ\./i.test(keys[ki]) || /^AIza/i.test(keys[ki])) {
+       }
+       if (groqKeyCfg) {
+        const tGroq0 = Date.now();
+        const gTestRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+         method: 'POST',
+         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${groqKeyCfg}` },
+         body: JSON.stringify({ model: 'meta-llama/llama-4-scout-17b-16e-instruct', max_tokens: 16, messages: [{ role: 'user', content: 'OK' }] })
+        }).catch(() => null);
+        const gLat = Math.max(12, Date.now() - tGroq0);
+        if (gTestRes && gTestRes.ok) {
          okKeysCount++;
+         if (!workingMod) workingMod = 'groq/llama-4-scout';
+         providerBadges.push('Groq: OK (llama-4-scout)');
+         _pushVisionRecentCallLog({
+          source: 'app',
+          provider: 'groq',
+          fisherId: body.fisherId || OWNER_FISHER_ID,
+          callsign: body.callsign || 'iAthor',
+          env: 'ADMIN',
+          keySlot: 4,
+          model: 'groq/llama-4-scout',
+          httpStatus: 200,
+          latencyMs: gLat,
+          action: 'Проверка связи с Groq Vision (HTTP 200 OK)'
+         });
+        } else {
+         const gSt = gTestRes ? gTestRes.status : 502;
+         providerBadges.push(`Groq: HTTP ${gSt}`);
+         _pushVisionRecentCallLog({
+          source: 'app',
+          provider: 'groq',
+          fisherId: body.fisherId || OWNER_FISHER_ID,
+          callsign: body.callsign || 'iAthor',
+          env: 'ADMIN',
+          keySlot: 4,
+          model: 'groq/llama-4-scout',
+          httpStatus: gSt,
+          latencyMs: gLat,
+          action: `Сбой проверки Groq (HTTP ${gSt})`
+         });
+        }
+       }
+       if (orKeyCfg) {
+        const tOr0 = Date.now();
+        const oTestRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+         method: 'POST',
+         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${orKeyCfg}`, 'HTTP-Referer': 'https://klevpro.ru', 'X-Title': 'Klev PRO 2.0' },
+         body: JSON.stringify({ model: 'openrouter/free', max_tokens: 16, messages: [{ role: 'user', content: 'OK' }] })
+        }).catch(() => null);
+        const oLat = Math.max(12, Date.now() - tOr0);
+        if (oTestRes && oTestRes.ok) {
+         okKeysCount++;
+         if (!workingMod) workingMod = 'openrouter/free';
+         providerBadges.push('OpenRouter: OK (free)');
+         _pushVisionRecentCallLog({
+          source: 'app',
+          provider: 'openrouter',
+          fisherId: body.fisherId || OWNER_FISHER_ID,
+          callsign: body.callsign || 'iAthor',
+          env: 'ADMIN',
+          keySlot: 5,
+          model: 'openrouter/free',
+          httpStatus: 200,
+          latencyMs: oLat,
+          action: 'Проверка связи с OpenRouter Vision (HTTP 200 OK)'
+         });
+        } else {
+         const oSt = oTestRes ? oTestRes.status : 502;
+         providerBadges.push(`OpenRouter: HTTP ${oSt}`);
+         _pushVisionRecentCallLog({
+          source: 'app',
+          provider: 'openrouter',
+          fisherId: body.fisherId || OWNER_FISHER_ID,
+          callsign: body.callsign || 'iAthor',
+          env: 'ADMIN',
+          keySlot: 5,
+          model: 'openrouter/free',
+          httpStatus: oSt,
+          latencyMs: oLat,
+          action: `Сбой проверки OpenRouter (HTTP ${oSt})`
+         });
         }
        }
        if (okKeysCount > 0) {
         geminiConfigStore.lastTestedAt = Date.now();
         geminiConfigStore.lastTestOk = true;
-        const activeMod = workingMod || geminiConfigStore.activeModel || 'gemini-2.5-flash';
+        const activeMod = workingMod || geminiConfigStore.activeModel || 'gemini-3.1-flash-lite-preview';
         geminiConfigStore.activeModel = activeMod;
         testResult = {
          ok: true,
          model: activeMod,
-         message: `Проверено ключей: ${okKeysCount} (общий лимит ${okKeysCount * 1500} запр./сут) • Модель: ${activeMod}`
+         message: `Активных каналов: ${okKeysCount} • ${providerBadges.join(' • ')}`
         };
        } else {
         geminiConfigStore.lastTestedAt = Date.now();
         geminiConfigStore.lastTestOk = false;
-        testResult = { ok: false, message: 'Проверьте формат ключей Google AI Studio (AIzaSy... или AQ.Ab8...)' };
+        testResult = { ok: false, message: `Ни один канал не ответил HTTP 200 (${providerBadges.join(' • ') || 'проверьте ключи'})` };
        }
       } catch (err) {
-       testResult = { ok: false, message: 'Сетевая ошибка при проверке Gemini API' };
+       testResult = { ok: false, message: 'Сетевая ошибка при проверке Vision API' };
       }
      }
     }
@@ -10124,6 +10660,15 @@ async function _handleCoreFetch(request, env, ctx) {
     }
     const withinRateLimit = checkWorkerRateLimit(`vision_${clientIp}`, false, 30);
     const pureB64 = rawImgB64.includes(',') ? rawImgB64.split(',')[1] : rawImgB64;
+    const apiShaKey = (!bypassCache && pureB64 && pureB64.length > 200)
+     ? await _computeVisionSha256Hex(`${pureB64.slice(0, 4096)}|${pureB64.slice(-4096)}|${pureB64.length}|${basinCode}|${String(b?.locLabel || '').slice(0, 40)}`)
+     : '';
+    const apiShaHit = _getVisionShaCacheHit(apiShaKey);
+    if (apiShaHit && apiShaHit.ok) {
+     return new Response(JSON.stringify({ ...apiShaHit, cached: true, aiQuota: getGeminiQuotaStatus(env, false) }), {
+      headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
+     });
+    }
     if (!globalThis.__klevVisionInFlightMap) {
      globalThis.__klevVisionInFlightMap = new Map();
     }
@@ -10155,7 +10700,9 @@ async function _handleCoreFetch(request, env, ctx) {
     if (withinRateLimit && pureB64 && pureB64.length > 200) {
      await syncFreshGeminiConfigFromD1(env);
      const geminiKeys = getEffectiveGeminiKeys(env, clientGeminiKey);
-     if (geminiKeys.length === 0) {
+     const groqKeyApi = getEffectiveGroqKey(env);
+     const orKeyApi = getEffectiveOpenRouterKey(env);
+     if (geminiKeys.length === 0 && !groqKeyApi && !orKeyApi) {
       if (!Array.isArray(geminiConfigStore.recentCalls)) geminiConfigStore.recentCalls = [];
       const nowNoKeyTs = Date.now();
       geminiConfigStore.lastHttpStatus = 400;
@@ -10238,6 +10785,7 @@ async function _handleCoreFetch(request, env, ctx) {
            if (visionCache.size > 1000) visionCache.clear();
            visionCache.set(dhash, outPayload);
           }
+          if (apiShaKey) _setVisionShaCacheHit(apiShaKey, outPayload);
           return outPayload;
          } else if (smartRes && !smartRes.ok) {
           if (!Array.isArray(geminiConfigStore.recentCalls)) geminiConfigStore.recentCalls = [];
@@ -10276,6 +10824,110 @@ async function _handleCoreFetch(request, env, ctx) {
        return new Response(JSON.stringify(outPayload), {
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
        });
+      }
+     }
+     if (groqKeyApi) {
+      const groqRes = await _callGroqVisionFallback(groqKeyApi, DIRECT_VISION_PROMPT, 'image/jpeg', pureB64, 10000);
+      if (groqRes.ok && groqRes.text) {
+       let fishShort = 'Фото рыбы (Groq)';
+       try {
+        const mFish = groqRes.text.match(/"fishNameRu"\s*:\s*"([^"]+)"/);
+        if (mFish && mFish[1]) fishShort = `Groq скан: ${mFish[1]}`;
+       } catch (_e) {}
+       await recordGeminiRequestUsed(env, 0, 'app', {
+        provider: 'groq',
+        fisherId: b?.fisherId || authFid || 'FP_USER',
+        callsign: b?.callsign || 'Рыболов',
+        env: b?.env || 'APP',
+        model: groqRes.model,
+        httpStatus: 200,
+        latencyMs: groqRes.latencyMs || 0,
+        action: fishShort
+       });
+       persistSystemMeta(env, ctx).catch(() => {});
+       const qStatG = getGeminiQuotaStatus(env, false);
+       const outPayload = {
+        ok: true,
+        engine: `Groq ${groqRes.model} Vision ИИ`,
+        basinCode,
+        rawGeminiText: groqRes.text,
+        aiQuota: qStatG
+       };
+       if (dhash && dhash.length === 16 && dhash !== '0000000000000000') {
+        if (visionCache.size > 1000) visionCache.clear();
+        visionCache.set(dhash, outPayload);
+       }
+       if (apiShaKey) _setVisionShaCacheHit(apiShaKey, outPayload);
+       if (reqScanId) globalThis.__klevVisionScanResultCache.set(`${authFid}_${reqScanId}`, outPayload);
+       return new Response(JSON.stringify(outPayload), {
+        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
+       });
+      } else if (groqRes.status) {
+       _pushVisionRecentCallLog({
+        source: 'app',
+        provider: 'groq',
+        fisherId: b?.fisherId || authFid || 'FP_USER',
+        callsign: b?.callsign || 'Рыболов',
+        env: b?.env || 'APP',
+        keySlot: 4,
+        model: groqRes.model,
+        httpStatus: groqRes.status,
+        latencyMs: groqRes.latencyMs || 0,
+        action: `Сбой Groq Vision (${groqRes.errorCode || 'ERR'})`
+       });
+       persistFreshGeminiConfigToD1(env).catch(() => {});
+      }
+     }
+     if (orKeyApi) {
+      const orRes = await _callOpenRouterVisionFallback(orKeyApi, DIRECT_VISION_PROMPT, 'image/jpeg', pureB64, 11000);
+      if (orRes.ok && orRes.text) {
+       let fishShort = 'Фото рыбы (OpenRouter)';
+       try {
+        const mFish = orRes.text.match(/"fishNameRu"\s*:\s*"([^"]+)"/);
+        if (mFish && mFish[1]) fishShort = `OpenRouter скан: ${mFish[1]}`;
+       } catch (_e) {}
+       await recordGeminiRequestUsed(env, 0, 'app', {
+        provider: 'openrouter',
+        fisherId: b?.fisherId || authFid || 'FP_USER',
+        callsign: b?.callsign || 'Рыболов',
+        env: b?.env || 'APP',
+        model: orRes.model,
+        httpStatus: 200,
+        latencyMs: orRes.latencyMs || 0,
+        action: fishShort
+       });
+       persistSystemMeta(env, ctx).catch(() => {});
+       const qStatO = getGeminiQuotaStatus(env, false);
+       const outPayload = {
+        ok: true,
+        engine: `OpenRouter ${orRes.model} Vision ИИ`,
+        basinCode,
+        rawGeminiText: orRes.text,
+        aiQuota: qStatO
+       };
+       if (dhash && dhash.length === 16 && dhash !== '0000000000000000') {
+        if (visionCache.size > 1000) visionCache.clear();
+        visionCache.set(dhash, outPayload);
+       }
+       if (apiShaKey) _setVisionShaCacheHit(apiShaKey, outPayload);
+       if (reqScanId) globalThis.__klevVisionScanResultCache.set(`${authFid}_${reqScanId}`, outPayload);
+       return new Response(JSON.stringify(outPayload), {
+        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
+       });
+      } else if (orRes.status) {
+       _pushVisionRecentCallLog({
+        source: 'app',
+        provider: 'openrouter',
+        fisherId: b?.fisherId || authFid || 'FP_USER',
+        callsign: b?.callsign || 'Рыболов',
+        env: b?.env || 'APP',
+        keySlot: 5,
+        model: orRes.model,
+        httpStatus: orRes.status,
+        latencyMs: orRes.latencyMs || 0,
+        action: `Сбой OpenRouter Vision (${orRes.errorCode || 'ERR'})`
+       });
+       persistFreshGeminiConfigToD1(env).catch(() => {});
       }
      }
      try {

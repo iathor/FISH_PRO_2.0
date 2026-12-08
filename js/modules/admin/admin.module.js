@@ -1323,14 +1323,18 @@ export function renderAdminSection(customContainer = null) {
       </div>
     `;
 
-    // Блок 1.3: Gemini API
+    // Блок 1.3: Vision ИИ (Gemini + Groq + OpenRouter)
     const srvQ = db.aiQuota || {};
     const todayStr = new Date().toISOString().slice(0, 10);
     let locKey = String(s.userProfile?.geminiApiKey || '');
+    let locGroqKey = '';
+    let locOrKey = '';
     let locQuota = {};
     try {
       if (typeof localStorage !== 'undefined') {
         if (!locKey) locKey = String(localStorage.getItem('klev_gemini_api_key_v2') || '').trim();
+        locGroqKey = String(localStorage.getItem('klev_groq_api_key_v1') || '').trim();
+        locOrKey = String(localStorage.getItem('klev_openrouter_api_key_v1') || '').trim();
         locQuota = JSON.parse(localStorage.getItem('klev_gemini_quota_v2') || '{}') || {};
       }
     } catch (e) {}
@@ -1341,9 +1345,14 @@ export function renderAdminSection(customContainer = null) {
     const key1Val = srvKeysArr[0] || '';
     const key2Val = srvKeysArr[1] || '';
     const key3Val = srvKeysArr[2] || '';
+    const groqKeyVal = String(srvQ.rawGroqApiKey || locGroqKey || '').trim();
+    const orKeyVal = String(srvQ.rawOpenRouterApiKey || locOrKey || '').trim();
     const activeKeyList = [key1Val, key2Val, key3Val].filter(k => k.length >= 16);
+    const hasGroq = Boolean(srvQ.hasGroqKey || groqKeyVal.length >= 16);
+    const hasOr = Boolean(srvQ.hasOpenRouterKey || orKeyVal.length >= 16);
     const keyCount = Math.max(srvQ.keyCount || 0, activeKeyList.length);
-    const limitPerDay = Math.max(1500, (keyCount || 1) * 1500);
+    const totalChannelsCount = keyCount + (hasGroq ? 1 : 0) + (hasOr ? 1 : 0);
+    const limitPerDay = Number(srvQ.limitPerDay) || (Math.max(1500, (keyCount || 1) * 1500) + (hasGroq ? 1000 : 0) + (hasOr ? 50 : 0));
     const locUsedToday = (locQuota.dateKey === todayStr && Number.isFinite(Number(locQuota.usedToday))) ? Number(locQuota.usedToday) : 0;
     const srvUsedToday = Math.max(0, Number(srvQ.usedToday) || 0);
     const usedToday = Math.max(srvUsedToday, locUsedToday);
@@ -1353,16 +1362,22 @@ export function renderAdminSection(customContainer = null) {
         <div style="padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
           <div style="font-size:10px;color:var(--muted);font-weight:800;">ЗАПРОСОВ СЕГОДНЯ</div>
           <div style="font-size:18px;font-weight:900;color:var(--accent);">${usedToday}</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px;">Прил: <b>${Number(srvQ.usedAppToday) || 0}</b> • Бот: <b>${Number(srvQ.usedBotToday) || 0}</b></div>
         </div>
         <div style="padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
-          <div style="font-size:10px;color:var(--muted);font-weight:800;">ОСТАТОК КВОТЫ</div>
+          <div style="font-size:10px;color:var(--muted);font-weight:800;">ОБЩИЙ ОСТАТОК КВОТЫ</div>
           <div style="font-size:18px;font-weight:900;color:var(--good);">${remainingToday} / ${limitPerDay}</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px;">Groq: <b>${Number(srvQ.groqUsedToday) || 0}</b> • OR: <b>${Number(srvQ.openRouterUsedToday) || 0}</b></div>
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:10.5px;font-weight:800;color:var(--accent);">1. Основной каскад Google Gemini (3.1 Flash Lite -> 3 Flash -> 2.5 Flash):</div>
         <input type="password" id="admGeminiApiKeyInput1" data-adm-gemini-key-slot="1" class="input" value="${escapeHtml(key1Val)}" placeholder="Ключ #1 Google Gemini (AIzaSy...)" style="width:100%;min-height:38px;font-family:monospace;font-size:12px;">
-        <input type="password" id="admGeminiApiKeyInput2" data-adm-gemini-key-slot="2" class="input" value="${escapeHtml(key2Val)}" placeholder="Резервный ключ #2 (AIzaSy...)" style="width:100%;min-height:38px;font-family:monospace;font-size:12px;">
-        <input type="password" id="admGeminiApiKeyInput3" data-adm-gemini-key-slot="3" class="input" value="${escapeHtml(key3Val)}" placeholder="Резервный ключ #3 (AIzaSy...)" style="width:100%;min-height:38px;font-family:monospace;font-size:12px;">
+        <input type="password" id="admGeminiApiKeyInput2" data-adm-gemini-key-slot="2" class="input" value="${escapeHtml(key2Val)}" placeholder="Резервный ключ #2 Gemini (AIzaSy...)" style="width:100%;min-height:38px;font-family:monospace;font-size:12px;">
+        <input type="password" id="admGeminiApiKeyInput3" data-adm-gemini-key-slot="3" class="input" value="${escapeHtml(key3Val)}" placeholder="Резервный ключ #3 Gemini (AIzaSy...)" style="width:100%;min-height:38px;font-family:monospace;font-size:12px;">
+        <div style="font-size:10.5px;font-weight:800;color:var(--good);margin-top:2px;">2. Бесплатные резервные Vision-провайдеры (при 429/503 от Google):</div>
+        <input type="password" id="admGroqApiKeyInput" data-adm-gemini-key-slot="4" class="input" value="${escapeHtml(groqKeyVal)}" placeholder="Резерв #4: Groq API Key (gsk_... • Llama 4 Scout, 1000/сут)" style="width:100%;min-height:38px;font-family:monospace;font-size:12px;">
+        <input type="password" id="admOpenRouterApiKeyInput" data-adm-gemini-key-slot="5" class="input" value="${escapeHtml(orKeyVal)}" placeholder="Резерв #5: OpenRouter API Key (sk-or-... • Free Vision Router)" style="width:100%;min-height:38px;font-family:monospace;font-size:12px;">
       </div>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
         <button type="button" class="btn btn-sm btn-good" id="admSaveGeminiKeyBtn" style="min-height:40px;font-weight:900;justify-content:center;">Сохранить ключи</button>
@@ -1370,13 +1385,20 @@ export function renderAdminSection(customContainer = null) {
         <button type="button" class="btn btn-sm" id="admToggleShowGeminiKeyBtn" style="min-height:40px;font-weight:800;justify-content:center;">Показать ключи</button>
         <button type="button" class="btn btn-sm" id="admResetGeminiQuotaBtn" style="min-height:40px;font-weight:800;justify-content:center;">Сбросить счётчик</button>
       </div>
-      <div id="admScrollBoxGeminiLogs" data-adm-scroll-box="gemini_logs" style="display:flex;flex-direction:column;gap:4px;max-height:180px;overflow-y:auto;">
-        ${(Array.isArray(srvQ.recentCalls) && srvQ.recentCalls.length > 0 ? srvQ.recentCalls : (Array.isArray(locQuota.recentCalls) ? locQuota.recentCalls : [])).slice(0, 15).map(rc => `
-          <div style="padding:6px 8px;background:var(--panel);border:1px solid var(--border);border-radius:6px;font-size:10.5px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span><b>${escapeHtml(rc.model || 'gemini-2.5-flash')}</b> • ${escapeHtml(rc.action || 'Запрос ИИ')}</span>
-            <span style="color:var(--muted);font-family:monospace;">HTTP ${Number(rc.httpStatus) || 200} • ${Number(rc.latencyMs) || 145} мс</span>
-          </div>
-        `).join('')}
+      <div id="admScrollBoxGeminiLogs" data-adm-scroll-box="gemini_logs" style="display:flex;flex-direction:column;gap:4px;max-height:210px;overflow-y:auto;">
+        ${(Array.isArray(srvQ.recentCalls) && srvQ.recentCalls.length > 0 ? srvQ.recentCalls : (Array.isArray(locQuota.recentCalls) ? locQuota.recentCalls : [])).slice(0, 20).map(rc => {
+          const stCode = Number(rc.httpStatus) || 200;
+          const isOk = stCode >= 200 && stCode < 300;
+          const latVal = Number(rc.latencyMs) || 0;
+          const srcTag = rc.source === 'bot' ? 'BOT' : (rc.env === 'ADMIN' ? 'ADMIN' : 'APP');
+          const timeStr = rc.ts ? new Date(rc.ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+          return `
+            <div style="padding:6px 8px;background:var(--panel);border:1px solid ${isOk ? 'var(--border)' : 'var(--warn)'};border-radius:6px;font-size:10.5px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span><b style="color:${isOk ? 'var(--accent)' : 'var(--warn)'};">[${escapeHtml(srcTag)}] ${escapeHtml(rc.model || 'gemini-3.1-flash-lite-preview')}</b> • ${escapeHtml(rc.action || 'Запрос ИИ')}</span>
+              <span style="color:${isOk ? 'var(--good)' : 'var(--warn)'};font-family:monospace;font-weight:700;">${timeStr ? timeStr + ' • ' : ''}HTTP ${stCode} • ${latVal} мс</span>
+            </div>
+          `;
+        }).join('')}
       </div>
     `;
 
@@ -1539,8 +1561,8 @@ export function renderAdminSection(customContainer = null) {
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_gemini',
-        title: '1.6 Google Gemini API',
-        badgeHtml: `<span class="pill pill-accent" style="font-size:10px;">Ключей: ${keyCount}/3</span>`,
+        title: '1.6 Google Gemini API + Резерв (Groq / OpenRouter)',
+        badgeHtml: `<span class="pill pill-accent" style="font-size:10px;">Ключей: ${totalChannelsCount}/5</span>`,
         borderColor: 'var(--accent)',
         bodyHtml: geminiBodyHtml
       })
@@ -2989,7 +3011,7 @@ function bindAdminSectionEvents(container, users) {
     if (!cleanKey || cleanKey.length < 16) {
       return { ok: false, message: 'Вставьте корректный ключ Google AI Studio (AIzaSy... или AQ.Ab8...)' };
     }
-    const modelsToTry = ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.5-flash-lite', 'gemini-3.1-flash-lite-preview', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+    const modelsToTry = ['gemini-3.1-flash-lite-preview', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
     let useRelay = false;
     for (let i = 0; i < Math.min(4, modelsToTry.length); i++) {
       const mod = modelsToTry[i];
@@ -3091,20 +3113,29 @@ function bindAdminSectionEvents(container, users) {
     const k1 = (container.querySelector('#admGeminiApiKeyInput1')?.value || '').trim();
     const k2 = (container.querySelector('#admGeminiApiKeyInput2')?.value || '').trim();
     const k3 = (container.querySelector('#admGeminiApiKeyInput3')?.value || '').trim();
+    const groqKey = (container.querySelector('#admGroqApiKeyInput')?.value || '').trim();
+    const orKey = (container.querySelector('#admOpenRouterApiKeyInput')?.value || '').trim();
     const keysArray = [k1, k2, k3].map(k => k.replace(/,/g, '').trim());
     const rawKey = keysArray.filter(k => k.length >= 16).join(',');
+    const hasAnyKey = Boolean(rawKey || groqKey.length >= 16 || orKey.length >= 16);
     try {
       if (typeof localStorage !== 'undefined') {
         if (rawKey) localStorage.setItem('klev_gemini_api_key_v2', rawKey);
         else localStorage.removeItem('klev_gemini_api_key_v2');
+        if (groqKey) localStorage.setItem('klev_groq_api_key_v1', groqKey);
+        else localStorage.removeItem('klev_groq_api_key_v1');
+        if (orKey) localStorage.setItem('klev_openrouter_api_key_v1', orKey);
+        else localStorage.removeItem('klev_openrouter_api_key_v1');
         if (resetQuota) {
           localStorage.setItem('klev_gemini_quota_v2', JSON.stringify({
             dateKey: new Date().toISOString().slice(0, 10),
             usedToday: 0,
-            limitPerDay: Math.max(1500, keysArray.filter(k => k.length >= 16).length * 1500)
+            limitPerDay: Math.max(1500, keysArray.filter(k => k.length >= 16).length * 1500) + (groqKey.length >= 16 ? 1000 : 0) + (orKey.length >= 16 ? 50 : 0)
           }));
           if (getAdminRuntimeSnapshot().adminDashboardCache?.aiQuota) {
             getAdminRuntimeSnapshot().adminDashboardCache.aiQuota.usedToday = 0;
+            getAdminRuntimeSnapshot().adminDashboardCache.aiQuota.groqUsedToday = 0;
+            getAdminRuntimeSnapshot().adminDashboardCache.aiQuota.openRouterUsedToday = 0;
             getAdminRuntimeSnapshot().adminDashboardCache.aiQuota.perKeyUsed = [0, 0, 0];
           }
         }
@@ -3121,10 +3152,12 @@ function bindAdminSectionEvents(container, users) {
           adminToken: tok,
           geminiApiKey: rawKey,
           geminiApiKeys: keysArray,
+          groqApiKey: groqKey,
+          openRouterApiKey: orKey,
           testConnection,
           resetQuota
         })
-      }, 7500, 1);
+      }, 10500, 1);
       if (res && res.ok) {
         const data = await res.json().catch(() => null);
         if (data && data.aiQuota) {
@@ -3167,7 +3200,7 @@ function bindAdminSectionEvents(container, users) {
           renderAdminSection(container);
           return;
         } else {
-          showToast(rawKey ? 'Ключ Gemini Vision API сохранён на устройстве и на сервере!' : 'Ключ Gemini API очищен', 'good');
+          showToast(hasAnyKey ? 'Ключи Vision ИИ (Gemini / Groq / OpenRouter) сохранены в базе D1!' : 'Ключи Vision API очищены', 'good');
           renderAdminSection(container);
           return;
         }
