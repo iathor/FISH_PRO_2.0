@@ -5974,6 +5974,11 @@ export function openGlassAuthModal(options = {}) {
       </button>
 
       ${ident.isRegistered ? `
+        <div id="glassAuthVipSlot" style="display:flex;flex-direction:column;gap:6px;margin-top:2px;">
+          <button type="button" id="glassAuthOpenVipReqBtn" style="width:100%;min-height:38px;border-radius:12px;border:1px solid rgba(245,158,11,0.55);background:rgba(245,158,11,0.16);color:#fde68a;font-size:12.5px;font-weight:900;cursor:pointer;">
+            Запросить VIP ID / статус
+          </button>
+        </div>
         <button type="button" id="glassAuthLogoutBtn" style="width:100%;height:38px;border-radius:12px;border:1px solid rgba(239,68,68,0.55);background:rgba(239,68,68,0.16);color:#fecaca;font-size:13px;font-weight:800;cursor:pointer;">
           Выйти из профиля (${escapeHtml(ident.fisherId)})
         </button>
@@ -6007,6 +6012,42 @@ export function openGlassAuthModal(options = {}) {
     closeGlassAuthModal();
     openAuthAndBackupModal();
   });
+  backdrop.querySelector('#glassAuthOpenVipReqBtn')?.addEventListener('click', () => {
+    closeGlassAuthModal();
+    openVipRequestModal();
+  });
+  if (ident.isRegistered) {
+    syncUserVipStatusOnBoot(false).then((vip) => {
+      const slot = backdrop.querySelector('#glassAuthVipSlot');
+      if (!slot || !vip) return;
+      const parts = [];
+      if (vip.isVip) {
+        const untilTxt = vip.plan === 'forever' ? 'Навсегда' : (vip.vipUntil ? new Date(vip.vipUntil).toLocaleDateString('ru-RU') : '');
+        parts.push(`<div style="padding:8px 10px;border-radius:10px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.5);font-size:11.5px;font-weight:800;color:#fde68a;">VIP активен: ${escapeHtml(vip.activeFisherId)}${untilTxt ? ' • до ' + escapeHtml(untilTxt) : ''} • Сканов: ${vip.usedToday}/${vip.dailyLimit}</div>`);
+        if (vip.vipStatus === 'grace_7d') {
+          parts.push(`<div style="padding:7px 9px;border-radius:8px;background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.55);font-size:11px;font-weight:800;color:#fecaca;">Срок VIP истёк. Льготный период: осталось ${vip.graceDaysLeft} дн. Продлите VIP или скачайте данные.</div>`);
+        }
+      } else {
+        parts.push(`<div style="font-size:11px;opacity:0.85;font-weight:700;">Сканов ИИ сегодня: <b>${vip.usedToday} из ${vip.dailyLimit}</b>${vip.betaPermanent ? ' • Бета-тест (навсегда)' : ''}</div>`);
+        if (vip.vipStatus === 'expired_reserved_30d' && vip.vipFisherId) {
+          parts.push(`<div style="padding:7px 9px;border-radius:8px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);font-size:11px;font-weight:700;color:#fde68a;">Ваш VIP ID <b>${escapeHtml(vip.vipFisherId)}</b> в резерве ещё <b>${vip.reserveDaysLeft} дн.</b></div>`);
+        }
+      }
+      if (vip.canExportServerData) {
+        const daysTxt = vip.exportDaysLeft > 0 ? ` (доступно ещё ${vip.exportDaysLeft} дн.)` : '';
+        parts.push(`<button type="button" id="glassAuthExportVipDataBtn" style="width:100%;min-height:36px;border-radius:10px;border:1px solid rgba(56,189,248,0.55);background:rgba(56,189,248,0.16);color:#bae6fd;font-size:12px;font-weight:800;cursor:pointer;">Получить мои данные с сервера${daysTxt}</button>`);
+      }
+      parts.push(`<button type="button" id="glassAuthOpenVipReqBtn" style="width:100%;min-height:38px;border-radius:12px;border:1px solid rgba(245,158,11,0.55);background:rgba(245,158,11,0.16);color:#fde68a;font-size:12.5px;font-weight:900;cursor:pointer;">${vip.isVip || vip.vipStatus === 'expired_reserved_30d' ? 'Продлить / изменить VIP ID' : 'Запросить VIP ID / статус'}</button>`);
+      slot.innerHTML = parts.join('');
+      slot.querySelector('#glassAuthOpenVipReqBtn')?.addEventListener('click', () => {
+        closeGlassAuthModal();
+        openVipRequestModal(vip);
+      });
+      slot.querySelector('#glassAuthExportVipDataBtn')?.addEventListener('click', () => {
+        exportUserServerDataToFile(vip.activeFisherId);
+      });
+    }).catch(() => {});
+  }
 
   if (togglePassBtn && pinInp) {
     togglePassBtn.addEventListener('click', () => {
@@ -10975,6 +11016,242 @@ export const circleModule = {
   render,
   destroy
 };
+// ============================================================================
+// КЛИЕНТСКИЙ МОДУЛЬ VIP: ЗАЯВКА, АНИМАЦИЯ РАСПАДА ID, ВЫГРУЗКА ДАННЫХ (v2.9.3 r288)
+// ============================================================================
+let _cachedUserVipSnap = null;
+
+async function exportUserServerDataToFile(fisherIdRaw = '') {
+  const ident = getUserIdentity();
+  const fid = String(fisherIdRaw || ident.fisherId || '').trim().toUpperCase();
+  if (!fid || isTemporaryGuestFisherId(fid)) {
+    showToast('Выгрузка доступна для постоянного ID рыбака', 'warn');
+    return;
+  }
+  showToast('Загружаю данные с сервера...', 'good');
+  let serverData = null;
+  try {
+    const res = await workerFetch(`/api/vip/export-my-data?fisherId=${encodeURIComponent(fid)}`, { method: 'GET' }, 9000, 1);
+    if (res && res.ok) {
+      const j = await res.json().catch(() => null);
+      if (j && j.ok && j.data) serverData = j.data;
+    }
+  } catch (_) {}
+  const st = store.getState();
+  const combinedBackup = {
+    format: 'klev-pro-full-backup-v2',
+    exportedAt: new Date().toISOString(),
+    fisherId: fid,
+    localProfile: st.userProfile || {},
+    localJournal: Array.isArray(st.journal) ? st.journal : [],
+    localPoints: Array.isArray(st.savedPoints) ? st.savedPoints : [],
+    localRoutes: Array.isArray(st.savedRoutes) ? st.savedRoutes : [],
+    serverSnapshot: serverData
+  };
+  const fname = `klev-pro-my-data-${fid}-${new Date().toISOString().slice(0, 10)}.json`;
+  try {
+    downloadFileCrossPlatform(fname, JSON.stringify(combinedBackup, null, 2), 'application/json;charset=utf-8');
+    showToast(`Данные сохранены в файл: ${fname}`, 'good');
+  } catch (_) {
+    showToast('Не удалось сохранить файл на устройство', 'warn');
+  }
+}
+
+function openVipDissolveModal(vipSnap) {
+  if (!vipSnap || document.getElementById('klevVipDissolveBackdrop')) return;
+  if (!document.getElementById('klevVipDissolveStyle')) {
+    const st = document.createElement('style');
+    st.id = 'klevVipDissolveStyle';
+    st.textContent = `
+      @keyframes klevVipBlurOut {
+        0% { opacity: 1; filter: blur(0px); transform: scale(1); }
+        45% { opacity: 1; filter: blur(0px); transform: scale(1.04); }
+        70% { opacity: 0.15; filter: blur(12px); transform: scale(0.92); }
+        100% { opacity: 0; filter: blur(16px); transform: scale(0.85); }
+      }
+      @keyframes klevBaseFadeIn {
+        0%, 55% { opacity: 0; filter: blur(10px); transform: scale(0.9); }
+        100% { opacity: 1; filter: blur(0px); transform: scale(1); }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+  const bd = document.createElement('div');
+  bd.id = 'klevVipDissolveBackdrop';
+  bd.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(6,11,22,0.84);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:16px;';
+  bd.innerHTML = `
+    <div style="width:100%;max-width:400px;background:var(--card,#0f172a);border:1px solid rgba(245,158,11,0.5);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;color:var(--text,#f8fafc);box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+      <div style="font-size:16px;font-weight:900;text-align:center;">Срок действия VIP-статуса завершён</div>
+      <div style="position:relative;height:56px;display:flex;align-items:center;justify-content:center;background:var(--panel,rgba(255,255,255,0.05));border-radius:14px;overflow:hidden;">
+        <div style="position:absolute;font-family:monospace;font-size:20px;font-weight:900;color:#fbbf24;animation:klevVipBlurOut 2.8s ease forwards;">${escapeHtml(vipSnap.vipFisherId || 'VIP')}</div>
+        <div style="position:absolute;font-family:monospace;font-size:20px;font-weight:900;color:#38bdf8;animation:klevBaseFadeIn 2.8s ease forwards;">${escapeHtml(vipSnap.baseFisherId || vipSnap.activeFisherId)}</div>
+      </div>
+      <div style="font-size:12.5px;line-height:1.45;color:var(--muted,#cbd5e1);display:flex;flex-direction:column;gap:6px;">
+        <div>Ваш красивый номер <b>${escapeHtml(vipSnap.vipFisherId)}</b> зарезервирован за вами на <b>${vipSnap.reserveDaysLeft || 30} дн.</b> При продлении вы вернёте его без потерь.</div>
+        ${vipSnap.betaPermanent ? '<div style="color:#4ade80;font-weight:700;">Доступ к Бета-тесту сохранён за вами навсегда.</div>' : ''}
+        <div>Локальные данные в приложении не удаляются. Облачная копия на сервере будет удалена через ${vipSnap.reserveDaysLeft || 30} дн. — вы можете скачать файл резервной копии в любое время из Профиля.</div>
+      </div>
+      <button type="button" id="klevVipDissolveExportBtn" class="btn btn-accent" style="width:100%;min-height:42px;font-weight:900;justify-content:center;">Получить мои данные (.json)</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" id="klevVipDissolveRenewBtn" class="btn btn-good" style="min-height:38px;font-weight:800;justify-content:center;">Продлить VIP</button>
+        <button type="button" id="klevVipDissolveCloseBtn" class="btn" style="min-height:38px;font-weight:800;justify-content:center;">Понятно</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(bd);
+  const ack = () => {
+    bd.remove();
+    workerFetch('/api/vip/ack-dissolve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fisherId: vipSnap.activeFisherId })
+    }, 5000, 0).catch(() => {});
+  };
+  bd.querySelector('#klevVipDissolveExportBtn')?.addEventListener('click', () => exportUserServerDataToFile(vipSnap.activeFisherId));
+  bd.querySelector('#klevVipDissolveRenewBtn')?.addEventListener('click', () => {
+    ack();
+    openVipRequestModal(vipSnap);
+  });
+  bd.querySelector('#klevVipDissolveCloseBtn')?.addEventListener('click', ack);
+}
+
+function openVipRequestModal(vipSnap = null) {
+  const ident = getUserIdentity();
+  if (!ident.isRegistered || isTemporaryGuestFisherId(ident.fisherId)) {
+    showToast('Форма заявки на VIP откроется после регистрации постоянного ID', 'warn');
+    return;
+  }
+  const old = document.getElementById('klevVipReqBackdrop');
+  if (old) old.remove();
+  const regCode = String(ident.fisherId || '').slice(3, 5).replace(/[^0-9]/g, '') || '89';
+  const defDigits = (vipSnap?.vipFisherId && /VIP(\d{3})$/.test(vipSnap.vipFisherId))
+    ? vipSnap.vipFisherId.slice(-3)
+    : '007';
+  const bd = document.createElement('div');
+  bd.id = 'klevVipReqBackdrop';
+  bd.style.cssText = 'position:fixed;inset:0;z-index:99985;background:rgba(6,11,22,0.82);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:16px;';
+  bd.innerHTML = `
+    <div style="width:100%;max-width:400px;background:var(--card,#0f172a);border:1px solid rgba(245,158,11,0.45);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;color:var(--text,#f8fafc);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:16px;font-weight:900;">Заявка на VIP-статус</div>
+        <button type="button" id="klevVipReqCloseBtn" class="btn btn-sm" style="min-height:30px;padding:0 10px;">Закрыть</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);">Ваш текущий ID: <b>${escapeHtml(ident.fisherId)}</b>. Заявка придёт администратору в ЛС приложения и в Telegram.</div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;">
+        <div style="display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:0 10px;min-height:40px;">
+          <span style="font-family:monospace;font-weight:900;color:#fbbf24;">FP_${escapeHtml(regCode)}VIP</span>
+          <input type="text" id="klevVipDigitsInp" maxlength="3" inputmode="numeric" value="${escapeHtml(defDigits)}" style="width:54px;background:transparent;border:none;outline:none;color:var(--text);font-family:monospace;font-size:15px;font-weight:900;">
+        </div>
+        <button type="button" id="klevVipCheckBtn" class="btn btn-sm btn-accent" style="min-height:40px;font-weight:800;">Проверить</button>
+      </div>
+      <div id="klevVipCheckHint" style="font-size:11.5px;font-weight:700;min-height:16px;"></div>
+      <select id="klevVipPlanSel" class="input" style="width:100%;min-height:38px;font-size:13px;">
+        <option value="month">Срок: 1 месяц</option>
+        <option value="year">Срок: 1 год</option>
+        <option value="forever">Срок: Навсегда</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;cursor:pointer;">
+        <input type="checkbox" id="klevVipBetaChk" checked style="width:18px;height:18px;">
+        <span>Подключить Бета-тест (остаётся навсегда)</span>
+      </label>
+      <textarea id="klevVipMsgInp" class="input" rows="3" placeholder="Сообщение администратору (контакт, вопрос, пожелание)..." style="width:100%;font-size:12.5px;resize:vertical;"></textarea>
+      <button type="button" id="klevVipSendBtn" class="btn btn-good" style="width:100%;min-height:42px;font-weight:900;justify-content:center;">Отправить заявку администратору</button>
+    </div>
+  `;
+  document.body.appendChild(bd);
+  bd.addEventListener('click', (e) => { if (e.target === bd) bd.remove(); });
+  bd.querySelector('#klevVipReqCloseBtn')?.addEventListener('click', () => bd.remove());
+  const digitsInp = bd.querySelector('#klevVipDigitsInp');
+  const hintEl = bd.querySelector('#klevVipCheckHint');
+  const getFullVipId = () => `FP_${regCode}VIP${String(digitsInp?.value || '').replace(/[^0-9]/g, '').padStart(3, '0').slice(0, 3)}`;
+  bd.querySelector('#klevVipCheckBtn')?.addEventListener('click', async () => {
+    const vid = getFullVipId();
+    if (hintEl) { hintEl.style.color = 'var(--muted)'; hintEl.textContent = 'Проверяю...'; }
+    try {
+      const r = await workerFetch(`/api/vip/check-id?id=${encodeURIComponent(vid)}&fisherId=${encodeURIComponent(ident.fisherId)}`, { method: 'GET' }, 7000, 0);
+      const j = r ? await r.json().catch(() => null) : null;
+      if (hintEl && j) {
+        hintEl.style.color = j.ok ? 'var(--good)' : 'var(--warn)';
+        hintEl.textContent = `${vid}: ${j.message || (j.ok ? 'Свободен' : 'Занят')}`;
+      }
+    } catch (_) {
+      if (hintEl) { hintEl.style.color = 'var(--warn)'; hintEl.textContent = 'Ошибка связи с сервером'; }
+    }
+  });
+  bd.querySelector('#klevVipSendBtn')?.addEventListener('click', async () => {
+    const vid = getFullVipId();
+    const plan = bd.querySelector('#klevVipPlanSel')?.value || 'month';
+    const wantBeta = Boolean(bd.querySelector('#klevVipBetaChk')?.checked);
+    const message = (bd.querySelector('#klevVipMsgInp')?.value || '').trim();
+    const sendBtn = bd.querySelector('#klevVipSendBtn');
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Отправка...'; }
+    try {
+      const r = await workerFetch('/api/vip/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fisherId: ident.fisherId,
+          callsign: ident.callsign || ident.login || 'Рыболов',
+          desiredVipId: vid,
+          plan,
+          wantBeta,
+          message
+        })
+      }, 9000, 1);
+      const j = r ? await r.json().catch(() => null) : null;
+      if (r && r.ok && j && j.ok) {
+        showToast(`Заявка на ${vid} отправлена администратору`, 'good');
+        bd.remove();
+      } else {
+        showToast(j?.error || 'Не удалось отправить заявку', 'warn');
+        if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Отправить заявку администратору'; }
+      }
+    } catch (_) {
+      showToast('Нет связи с сервером', 'warn');
+      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Отправить заявку администратору'; }
+    }
+  });
+}
+
+async function syncUserVipStatusOnBoot(showAlerts = true) {
+  const ident = getUserIdentity();
+  if (!ident.isRegistered || isTemporaryGuestFisherId(ident.fisherId)) return null;
+  try {
+    const res = await workerFetch(`/api/vip/status?fisherId=${encodeURIComponent(ident.fisherId)}`, { method: 'GET' }, 7000, 0);
+    if (!res || !res.ok) return _cachedUserVipSnap;
+    const j = await res.json().catch(() => null);
+    if (!j || !j.ok || !j.vip) return _cachedUserVipSnap;
+    const vip = j.vip;
+    _cachedUserVipSnap = vip;
+    if (typeof window !== 'undefined') window.__klevUserVipSnap = vip;
+    // Seamless ID migration on client if server reassigned base -> VIP or VIP -> base
+    if (vip.migrated && vip.activeFisherId && vip.activeFisherId !== ident.fisherId) {
+      store.dispatch({ type: 'UPDATE_USER_PROFILE', payload: { fisherId: vip.activeFisherId, isVip: vip.isVip, isBetaTester: vip.betaPermanent } });
+      storage.saveSettings(store.getState());
+      if (vip.isVip) {
+        showToast(`Вам присвоен VIP ID: ${vip.activeFisherId}`, 'good');
+      }
+    }
+    if (showAlerts) {
+      if (vip.triggerVipDissolveModal) {
+        openVipDissolveModal(vip);
+      } else if (vip.vipStatus === 'grace_7d') {
+        showToast(`Срок VIP истёк. Льготный период: осталось ${vip.graceDaysLeft} дн. Откройте Профиль для продления или сохранения данных.`, 'warn');
+      }
+    }
+    return vip;
+  } catch (_) {
+    return _cachedUserVipSnap;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.__klevOpenVipRequestModal = openVipRequestModal;
+  window.__klevExportUserServerData = exportUserServerDataToFile;
+  window.__klevSyncUserVipStatus = syncUserVipStatusOnBoot;
+  setTimeout(() => { syncUserVipStatusOnBoot(true).catch(() => {}); }, 4500);
+}
+
 export {
   isCircleItemHidden,
   canUserAccessCrewItem,

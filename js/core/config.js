@@ -3,12 +3,12 @@
  * @description Конфигурация приложения (Релиз 2.9.2 r281), картографические слои и адаптивные справочники снастей и сезонных наживок
  */
 export const APP_VERSION = '2.9.2';
-export const APP_BUILD_NUMBER = 283;
-export const APP_REVISION = 'r287';
-export const APP_FULL_VERSION = '2.9.2-r287';
+export const APP_BUILD_NUMBER = 288;
+export const APP_REVISION = 'r288';
+export const APP_FULL_VERSION = '2.9.3-r288';
 export const APP_DISPLAY_VERSION = 'v2.9.2 r287';
 export const APP_RELEASE_LABEL = 'v2.9.2 (r287)';
-export const APP_VERSION_CODE = 293287;
+export const APP_VERSION_CODE = 293288;
 export const STATE_CACHE_KEY = 'klev_pro_state_v2.0';
 export const WEATHER_CACHE_KEY = 'klev_pro_weather_v2.0';
 export const RELEASE_CACHE_KEY = 'klev_pro_release_v2.0';
@@ -16,7 +16,7 @@ export const WEATHER_TTL_MS = 2 * 60 * 60 * 1000;
 export const CURRENT_RELEASE_INFO = {
   "version": "2.9.2",
   "versionCode": 293287,
-  "buildNumber": 286,
+  "buildNumber": 288,
   "revision": "r281",
   "displayVersion": "v2.9.2 r287",
   "releaseLabel": "v2.9.2 (r287)",

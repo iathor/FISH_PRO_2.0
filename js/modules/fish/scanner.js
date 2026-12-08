@@ -1354,15 +1354,23 @@ export async function analyzeFishPhotoHybrid(imgSrc, bypassCache = false) {
       }
       if (!wRes || !wRes.ok) {
         const err = new Error(wJson?.error || ("Direct HTTP " + (wRes?.status || 0)));
+        if (wJson?.userAiQuota && typeof window !== 'undefined') {
+          window.__klevUserVipSnap = wJson.userAiQuota;
+        }
         if (
           wJson?.errorCode === "NO_KEYS_CONFIGURED" ||
           wJson?.errorCode === "API_KEY_INVALID" ||
           wJson?.errorCode === "BETA_RESTRICTED" ||
+          wJson?.errorCode === "USER_DAILY_LIMIT_REACHED" ||
+          wJson?.errorCode === "USER_COOLDOWN" ||
           wRes?.status === 403
         ) {
           err.isTerminalWorkerError = true;
         }
         throw err;
+      }
+      if (wJson?.userAiQuota && typeof window !== 'undefined') {
+        window.__klevUserVipSnap = wJson.userAiQuota;
       }
       return parseWorkerResponseObj(wJson);
     };
