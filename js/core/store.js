@@ -622,8 +622,13 @@ function reducer(state, action) {
     }
     case 'SET_WEATHER_DATA': {
       const prevSeason = getActiveDaySeasonContext(state);
+      const incomingDays = Array.isArray(action.payload.days) ? action.payload.days : [];
+      const safeDayIdx = (incomingDays.length > 0 && state.dayIdx >= incomingDays.length)
+        ? Math.min(2, incomingDays.length - 1)
+        : state.dayIdx;
       const nextBase = {
         ...state,
+        dayIdx: safeDayIdx,
         weatherDays: action.payload.days,
         weatherArchive5Days: Array.isArray(action.payload.archive5Days)
           ? action.payload.archive5Days

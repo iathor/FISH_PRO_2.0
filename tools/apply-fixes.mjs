@@ -32,24 +32,23 @@ function writeTextIfChanged(relPath, nextContent) {
 }
 
 // ============================================================================
-// 0. Целевые константы релиза v2.9.2 r287 и чтение единого источника VERSION
+// 0. Целевые константы релиза v2.9.3 r289 и чтение единого источника VERSION
 // ============================================================================
 const TARGET_VERSION = '2.9.3';
-const TARGET_REVISION = 'r288';
-const TARGET_BUILD_NUMBER = 288;
-const TARGET_VERSION_CODE = 293288;
-const MIGRATION_KEY = 'klev_pro_migrated_v293_r288_clean';
+const TARGET_REVISION = 'r289';
+const TARGET_BUILD_NUMBER = 289;
+const TARGET_VERSION_CODE = 293289;
+const MIGRATION_KEY = 'klev_pro_migrated_v293_r289_clean';
 const TARGET_APK_URL = 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk';
 const TARGET_APK_FALLBACK_URLS = [
-  'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
-  'https://klevpro.ru/apk/klev-pro-v2.9.2.apk'
+  'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk'
 ];
 
 let RELEASE_NOTES_DATA = {
   apkUrl: TARGET_APK_URL,
   apkFallbackUrls: TARGET_APK_FALLBACK_URLS,
   cumulativeSince250: [
-    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r288).',
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r289).',
     '',
     'Главные дополнения и новые функции начиная с версии 2.5.0:',
     '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -61,10 +60,10 @@ let RELEASE_NOTES_DATA = {
     '',
     'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
     '',
-    'Скачать актуальный установочный файл APK (v2.9.3 r288): ' + TARGET_APK_URL
+    'Скачать актуальный установочный файл APK (v2.9.3 r289): ' + TARGET_APK_URL
   ].join('\n'),
   cumulativeSince283: [
-    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r288).',
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r289).',
     '',
     'Новые функции и дополнения начиная с версии 2.8.0:',
     '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -74,16 +73,16 @@ let RELEASE_NOTES_DATA = {
     '',
     'Исправлены ошибки в работе карты, компаса, журнала уловов и синхронизации прогноза.',
     '',
-    'Скачать актуальный установочный файл APK (v2.9.3 r288): ' + TARGET_APK_URL
+    'Скачать актуальный установочный файл APK (v2.9.3 r289): ' + TARGET_APK_URL
   ].join('\n'),
   releases: [
     {
       version: '2.9.3',
-      revision: 'r288',
-      buildNumber: 288,
-      versionCode: 293288,
+      revision: 'r289',
+      buildNumber: 289,
+      versionCode: 293289,
       date: '2026-12-08',
-      title: 'Обновление Клёв ПРО 2.0 (v2.9.3 r288)',
+      title: 'Обновление Клёв ПРО 2.0 (v2.9.3 r289)',
       changes: [
         'Персональный список изменений: приложение показывает только те новые функции, которые вышли после вашей установленной версии и ревизии.',
         'Прямое получение обновлений: добавлена поддержка уведомлений о выходе новой сборки с быстрой загрузкой установочного файла APK.',
@@ -127,6 +126,8 @@ VER.fullVersion = `${TARGET_VERSION}-${TARGET_REVISION}`;
 VER.releaseLabel = `v${TARGET_VERSION} (${TARGET_REVISION})`;
 VER.apkUrl = RELEASE_NOTES_DATA.apkUrl;
 VER.apkFallbackUrls = RELEASE_NOTES_DATA.apkFallbackUrls;
+VER.apkFileName = 'klev-pro-v2.9.2.apk';
+VER.adminApkFileName = 'klev-pro-admin-v2.9.2.apk';
 writeTextIfChanged('VERSION', JSON.stringify(VER, null, 2) + '\n');
 
 const V_NUM = TARGET_VERSION;
@@ -136,8 +137,8 @@ const V_CODE = TARGET_VERSION_CODE;
 const V_DISPLAY = String(VER.displayVersion || `v${V_NUM} ${V_REV}`).trim();
 const V_FULL = String(VER.fullVersion || `${V_NUM}-${V_REV}`).trim();
 const V_POLICY = String(VER.policyVersion || '2026.12.01-v2.9.2-rustore').trim();
-const V_APK_FILE = String(VER.apkFileName || `klev-pro-v${V_NUM}.apk`).trim();
-const V_ADMIN_APK_FILE = String(VER.adminApkFileName || `klev-pro-admin-v${V_NUM}.apk`).trim();
+const V_APK_FILE = 'klev-pro-v2.9.2.apk';
+const V_ADMIN_APK_FILE = 'klev-pro-admin-v2.9.2.apk';
 const V_APK_URL = RELEASE_NOTES_DATA.apkUrl;
 const V_BRANCH_NOTE = String(
   VER.versionBranchNote ||
@@ -755,7 +756,7 @@ function patchVersionAndAndroidFiles() {
   const apkDir = path.join(ROOT, 'apk');
   if (fs.existsSync(apkDir)) {
     const apkEntries = fs.readdirSync(apkDir);
-    const expectedSet = new Set([V_APK_FILE, V_ADMIN_APK_FILE, 'klev-pro-latest.apk', 'klev-pro-admin-latest.apk', 'apk-version.json']);
+    const expectedSet = new Set([V_APK_FILE, V_ADMIN_APK_FILE, 'klev-pro-rustore.apk', 'klev-pro-latest.apk', 'klev-pro-admin-latest.apk', 'apk-version.json']);
     // Если есть старый пользовательский APK другого номера, но ещё нет klev-pro-v2.9.0.apk — переименовываем
     const targetUserApkPath = path.join(apkDir, V_APK_FILE);
     if (!fs.existsSync(targetUserApkPath)) {

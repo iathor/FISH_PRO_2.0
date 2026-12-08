@@ -1298,12 +1298,36 @@ export function initReleaseUpdater() {
     const revMatch = searchStr.match(/[?&]rev=r?(\d+)/i);
     if (revMatch && revMatch[1]) {
       const urlRevNum = Math.max(APP_BUILD_NUMBER, parseInt(revMatch[1], 10) || APP_BUILD_NUMBER);
-      const urlRevKey = `${APP_VERSION}_r${urlRevNum}`;
-      saveInstalledReleaseRecord({ version: APP_VERSION, buildNumber: urlRevNum, revision: `r${urlRevNum}` });
-      localStorage.setItem('klev_pro_dismissed_rev', urlRevKey);
-      localStorage.setItem('klev_pro_dismissed_ver', urlRevKey);
-      localStorage.setItem(WEB_CACHE_SYNCED_VER_KEY, urlRevKey);
-      _bootInitialInstalledRecord = { version: APP_VERSION, buildNumber: urlRevNum, revision: `r${urlRevNum}` };
+      const urlRevStr = `r${urlRevNum}`;
+      const urlRevKey = `${APP_VERSION}_${urlRevStr}`;
+      const isNewerOrEqualKey = (existingKey) => {
+        const sKey = String(existingKey || '').trim();
+        if (!sKey) return true;
+        const existingVer = sKey.includes('_') ? sKey.split('_')[0] : APP_VERSION;
+        return compareReleaseVersions(APP_VERSION, urlRevStr, existingVer || APP_VERSION, sKey) >= 0;
+      };
+      const canUpdateInstalled = !_bootInitialInstalledRecord ||
+        compareReleaseVersions(
+          APP_VERSION,
+          urlRevStr,
+          _bootInitialInstalledRecord.version || APP_VERSION,
+          _bootInitialInstalledRecord.revision || _bootInitialInstalledRecord.buildNumber
+        ) >= 0;
+      if (canUpdateInstalled) {
+        saveInstalledReleaseRecord({ version: APP_VERSION, buildNumber: urlRevNum, revision: urlRevStr });
+        _bootInitialInstalledRecord = { version: APP_VERSION, buildNumber: urlRevNum, revision: urlRevStr };
+      }
+      if (typeof localStorage !== 'undefined') {
+        if (isNewerOrEqualKey(localStorage.getItem('klev_pro_dismissed_rev'))) {
+          localStorage.setItem('klev_pro_dismissed_rev', urlRevKey);
+        }
+        if (isNewerOrEqualKey(localStorage.getItem('klev_pro_dismissed_ver'))) {
+          localStorage.setItem('klev_pro_dismissed_ver', urlRevKey);
+        }
+        if (isNewerOrEqualKey(localStorage.getItem(WEB_CACHE_SYNCED_VER_KEY))) {
+          localStorage.setItem(WEB_CACHE_SYNCED_VER_KEY, urlRevKey);
+        }
+      }
     }
   } catch (e) {}
 

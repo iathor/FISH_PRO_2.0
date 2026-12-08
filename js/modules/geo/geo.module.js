@@ -3432,20 +3432,111 @@ export async function setLocation(lat, lon, skipReverseGeo = false, targetZoomOv
     await fetchWeather(rLat, rLon, false);
   }
 }
+const GEO_DENIED_LS_KEY = 'klev_pro_geo_denied_v1';
+const GEO_AUTO_PROMPTED_SS_KEY = 'klev_pro_geo_auto_prompted_v1';
+
+function _isGeoCoordsInsideRu(latVal, lonVal) {
+  const la = Number(latVal), lo = Number(lonVal);
+  return Number.isFinite(la) && Number.isFinite(lo) && la >= 41.0 && la <= 82.5 && (lo >= 19.0 || lo <= -168.5);
+}
+
+function _isGeoPermissionDeniedStored() {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(GEO_DENIED_LS_KEY) === '1') return true;
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(GEO_DENIED_LS_KEY) === '1') return true;
+  } catch (_e) {}
+  return false;
+}
+
+function _markGeoPermissionDenied() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(GEO_DENIED_LS_KEY, '1');
+  } catch (_e) {}
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(GEO_DENIED_LS_KEY, '1');
+  } catch (_e) {}
+}
+
+function _clearGeoPermissionDenied() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(GEO_DENIED_LS_KEY);
+  } catch (_e) {}
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(GEO_DENIED_LS_KEY);
+  } catch (_e) {}
+}
+
+async function _isGeolocationPermissionDeniedAsync() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.permissions && typeof navigator.permissions.query === 'function') {
+      const status = await navigator.permissions.query({ name: 'geolocation' });
+      if (status && status.state === 'denied') {
+        _markGeoPermissionDenied();
+        return true;
+      }
+    }
+  } catch (_e) {}
+  return false;
+}
+
+function _hasSavedUserLocation(stateObj) {
+  const st = stateObj || store.getState();
+  if (st && st.hasUserLocation && _isGeoCoordsInsideRu(st.lat, st.lon)) {
+    return true;
+  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem('klev_pro_state_v2.0');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.hasUserLocation && _isGeoCoordsInsideRu(parsed.lat, parsed.lon)) {
+          return true;
+        }
+      }
+    }
+  } catch (_e) {}
+  return false;
+}
+
 export async function autoDetectStartupLocation() {
   if (typeof window !== 'undefined' && window.__KLEV_MANUAL_LOC_SESSION__) return;
   const s = store.getState();
-  const isInsideRu = (latVal, lonVal) => {
-    const la = Number(latVal), lo = Number(lonVal);
-    return Number.isFinite(la) && Number.isFinite(lo) && la >= 41.0 && la <= 82.5 && (lo >= 19.0 || lo <= -168.5);
-  };
+  const isInsideRu = _isGeoCoordsInsideRu;
   if (!isInsideRu(s.lat, s.lon) || /glenview|chicago|illinois|frankfurt|amsterdam|helsinki/i.test(String(s.locLabel || ''))) {
     const fid = String(s?.userProfile?.fisherId || '').toUpperCase();
     const isReg89 = fid.startsWith('FP_89') || !fid;
     setLocation(isReg89 ? 66.0833 : 55.7558, isReg89 ? 76.6800 : 37.6173, { fallbackCity: isReg89 ? 'Новый Уренгой' : 'Москва' });
   }
-  const weatherStale = !Array.isArray(s.weatherDays) || s.weatherDays.length === 0 || (Date.now() - (Number(s.lastWeatherSyncTs) || 0)) > 1800000;
-  if (typeof navigator !== 'undefined' && navigator.geolocation) {
+  const stCur = store.getState();
+  const weatherStale = !Array.isArray(stCur.weatherDays) || stCur.weatherDays.length === 0 || (Date.now() - (Number(stCur.lastWeatherSyncTs) || 0)) > 1800000;
+  const hasSavedLoc = _hasSavedUserLocation(s);
+
+  // Если локация пользователя уже сохранена — не вызываем системный GPS автоматически при старте
+  if (hasSavedLoc) {
+    if (weatherStale && Number.isFinite(stCur.lat) && Number.isFinite(stCur.lon)) {
+      fetchWeather(stCur.lat, stCur.lon, true);
+    }
+    return;
+  }
+
+  const isTma = _isInsideTelegramMiniAppEnv();
+  let alreadyPromptedThisSession = false;
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      alreadyPromptedThisSession = sessionStorage.getItem(GEO_AUTO_PROMPTED_SS_KEY) === '1';
+    }
+  } catch (_e) {}
+
+  const deniedStored = _isGeoPermissionDeniedStored();
+  const deniedPerm = !deniedStored ? await _isGeolocationPermissionDeniedAsync() : true;
+  const skipAutoGps = deniedStored || deniedPerm || (isTma && alreadyPromptedThisSession);
+
+  if (typeof navigator !== 'undefined' && navigator.geolocation && !skipAutoGps) {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(GEO_AUTO_PROMPTED_SS_KEY, '1');
+      }
+    } catch (_e) {}
     navigator.geolocation.getCurrentPosition(
       pos => {
         const gLat = Number(pos.coords.latitude);
@@ -3470,7 +3561,10 @@ export async function autoDetectStartupLocation() {
           fetchWeather(stNow.lat, stNow.lon, true);
         }
       },
-      async () => {
+      async (err) => {
+        if (err && err.code === 1) {
+          _markGeoPermissionDenied();
+        }
         if (typeof window !== 'undefined' && window.__KLEV_MANUAL_LOC_SESSION__) return;
         const stNow = store.getState();
         if (!stNow.hasUserLocation) {
@@ -3487,15 +3581,15 @@ export async function autoDetectStartupLocation() {
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
     );
   } else {
-    if (!s.hasUserLocation) {
+    if (!stCur.hasUserLocation) {
       const ipLoc = await locateByIpFallback().catch(() => null);
       if (ipLoc && Number.isFinite(ipLoc.lat) && Number.isFinite(ipLoc.lon)) {
         await setLocation(ipLoc.lat, ipLoc.lon);
         return;
       }
     }
-    if (weatherStale && Number.isFinite(s.lat) && Number.isFinite(s.lon)) {
-      fetchWeather(s.lat, s.lon, true);
+    if (weatherStale && Number.isFinite(stCur.lat) && Number.isFinite(stCur.lon)) {
+      fetchWeather(stCur.lat, stCur.lon, true);
     }
   }
 }
@@ -3932,6 +4026,7 @@ export async function searchPlaceByQuery(query) {
   }
 }
 export function requestGPS(container) {
+  _clearGeoPermissionDenied();
   if (!navigator.geolocation) {
     inlineGpsHint = 'Геолокация не поддерживается браузером. Определяем регион по сети...';
     if (store.getState().route !== 'geo') mapOpen = true;
@@ -3948,6 +4043,9 @@ export function requestGPS(container) {
   inlineGpsHint = 'Опрос спутников GPS и датчиков геолокации...';
   render(container);
   const handleDeniedOrFailed = async (isPermissionDenied) => {
+    if (isPermissionDenied) {
+      _markGeoPermissionDenied();
+    }
     const ipGeo = await locateByIpFallback();
     if (ipGeo) {
       const near = findNearestRussianSettlement(ipGeo.lat, ipGeo.lon);
@@ -12349,7 +12447,13 @@ function bindArcMobileMapEvents(container) {
     if (distStoreKm > 0.25) {
       setLocation(realPos.lat, realPos.lon, false, targetInitialZoom);
     }
-    if (typeof navigator !== 'undefined' && navigator.geolocation && (!_liveGpsFix?.hasRealFix || (Date.now() - (_liveGpsFix.ts || 0)) > 15000)) {
+    const isManualTap = Boolean(e && e.isTrusted);
+    if (isManualTap) {
+      _clearGeoPermissionDenied();
+    }
+    const permDeniedNow = await _isGeolocationPermissionDeniedAsync();
+    const skipArcAutoGps = permDeniedNow || (!isManualTap && (_hasSavedUserLocation(s) || _isGeoPermissionDeniedStored() || _isInsideTelegramMiniAppEnv()));
+    if (!skipArcAutoGps && typeof navigator !== 'undefined' && navigator.geolocation && (!_liveGpsFix?.hasRealFix || (Date.now() - (_liveGpsFix.ts || 0)) > 15000)) {
       navigator.geolocation.getCurrentPosition(pos => {
         _updateLiveGpsTelemetryFromPosition(pos);
         const gLat = Number(pos.coords.latitude);
@@ -12367,7 +12471,11 @@ function bindArcMobileMapEvents(container) {
             }
           }
         }
-      }, () => {}, { enableHighAccuracy: true, timeout: 7000, maximumAge: 10000 });
+      }, (err) => {
+        if (err && err.code === 1) {
+          _markGeoPermissionDenied();
+        }
+      }, { enableHighAccuracy: true, timeout: 7000, maximumAge: 10000 });
     }
     // Утверждённый алгоритм r243/r244:
     // 1) Если карта была сдвинута (!_isMapCenteredOnUser) — нажатие на GPS только центрирует карту (с авто-зумом Z17 при curZoom < 15; если компас был включён, возобновляет вращение вокруг пользователя).

@@ -1071,9 +1071,10 @@ export async function fetchWeather(lat, lon, forceNetwork = false) {
   const st = store.getState();
   const cached = storage.loadWeatherCache(lat, lon);
   const localArchiveInfo = storage.getArchiveDaysForLocation(lat, lon, 5);
-  if (cached && cached.days && cached.days.length === 12) {
+  if (cached && cached.days && cached.days.length >= 3) {
     const mins = cached.ageMinutes || 1;
-    const label = mins >= 60 ? `${RU.cachedPrefix} 10 км (${Math.round(mins / 60)} ч назад)` : `${RU.cachedPrefix} 10 км (${mins} мин назад)`;
+    const agePart = mins >= 1440 ? `${Math.round(mins / 1440)} дн. назад` : (mins >= 60 ? `${Math.round(mins / 60)} ч назад` : `${mins} мин назад`);
+    const label = cached.isPartialOfflineCache ? `${RU.cachedPrefix} 10 км (офлайн, ${agePart}, запас ${cached.remainingFutureDays || (cached.days.length - 2)} дн.)` : `${RU.cachedPrefix} 10 км (${agePart})`;
     const recalc = recalculateIceForWaterType(cached.days, st.water, cached.archive5Days || localArchiveInfo.days);
     store.dispatch({
       type: 'SET_WEATHER_DATA',
@@ -2112,7 +2113,7 @@ export function init(container) {
   }
   render(container);
   unsub = subscribeWeather((next, prev) => {
-    if (prev && next.water !== prev.water && Array.isArray(next.days) && next.days.length === 12) {
+    if (prev && next.water !== prev.water && Array.isArray(next.days) && next.days.length >= 3) {
       const recalc = recalculateIceForWaterType(next.days, next.water, next.archive5Days);
       if (recalc) {
         store.dispatch({

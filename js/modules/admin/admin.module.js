@@ -6,7 +6,7 @@ import { safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
 import { store } from '../../core/store.js?v=2.9.2-r286';
 import { storage } from '../../core/storage.js?v=2.9.2-r286';
 import { router } from '../../core/router.js?v=2.9.2-r286';
-import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION } from '../../core/config.js?v=2.9.2-r286';
+import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION, APP_VERSION_CODE, CURRENT_RELEASE_INFO } from '../../core/config.js?v=2.9.2-r286';
 import {
   BROADCAST_TEXT_SINCE_250,
   BROADCAST_TEXT_SINCE_280,
@@ -90,9 +90,122 @@ import {
 
 const SECURITY_AUDIT_LOCAL_KEY = 'klev_pro_security_audit_v1';
 let _adminSecurityFactorFilter = 'all';
+const ADMIN_CUR_VERSION = String(CURRENT_RELEASE_INFO?.version || APP_VERSION || '2.9.3');
+const ADMIN_CUR_REVISION = String(APP_REVISION || CURRENT_RELEASE_INFO?.revision || 'r289');
+const ADMIN_CUR_DISPLAY_VERSION = String(APP_DISPLAY_VERSION || CURRENT_RELEASE_INFO?.displayVersion || `v${ADMIN_CUR_VERSION} ${ADMIN_CUR_REVISION}`);
+const ADMIN_CUR_BUILD_NUM = Number(APP_BUILD_NUMBER || CURRENT_RELEASE_INFO?.buildNumber || 289);
+const ADMIN_CUR_VERSION_CODE = Number(APP_VERSION_CODE || CURRENT_RELEASE_INFO?.versionCode || 293289);
+const ADMIN_DEFAULT_APK_URL = String(CURRENT_RELEASE_INFO?.apkUrl || 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk');
+
 let _adminReleaseBroadcastPreset = 'since250';
 let _adminReleaseBroadcastText = BROADCAST_TEXT_SINCE_250;
-let _adminReleaseBroadcastApkUrl = DEFAULT_APK_GITHUB_URL;
+let _adminReleaseBroadcastApkUrl = ADMIN_DEFAULT_APK_URL;
+
+function formatBetaAddedAt(raw) {
+  if (raw === null || raw === undefined || raw === '') return '';
+  const str = String(raw).trim();
+  if (!str) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  if (/^\d{10,13}$/.test(str)) {
+    const num = Number(str);
+    const ms = str.length === 10 ? num * 1000 : num;
+    const d = new Date(ms);
+    if (!Number.isNaN(d.getTime())) {
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+  }
+  return str;
+}
+
+function openVipActionModal(opts = {}) {
+  const {
+    title = 'Управление VIP',
+    subtitle = '',
+    vipId = '',
+    plan = 'month',
+    wantBeta = true,
+    adminNote = '',
+    showVipId = true,
+    showPlan = true,
+    showBeta = true,
+    showNote = true,
+    noteLabel = 'Комментарий (необязательно)',
+    notePlaceholder = 'Заметка администратора',
+    confirmText = 'Сохранить',
+    confirmBtnClass = 'btn-good',
+    onConfirm = null
+  } = opts;
+  const safePlan = (plan === 'year' || plan === 'forever') ? plan : 'month';
+  const bodyHtml = `
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      ${subtitle ? `<div style="font-size:12px;line-height:1.45;color:var(--muted);padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">${escapeHtml(subtitle)}</div>` : ''}
+      ${showVipId ? `
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label for="admVipModalIdInput" style="font-size:11px;font-weight:800;color:var(--muted);">КРАСИВЫЙ VIP ID:</label>
+          <input type="text" id="admVipModalIdInput" class="input" value="${escapeHtml(vipId)}" placeholder="FP_89VIP007" style="width:100%;min-height:42px;font-family:monospace;font-size:13.5px;font-weight:900;text-transform:uppercase;">
+        </div>
+      ` : ''}
+      ${showPlan ? `
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label for="admVipModalPlanSelect" style="font-size:11px;font-weight:800;color:var(--muted);">ТАРИФ / СРОК:</label>
+          <select id="admVipModalPlanSelect" class="input" style="width:100%;min-height:42px;font-size:13px;font-weight:800;">
+            <option value="month" ${safePlan === 'month' ? 'selected' : ''}>Месяц (month)</option>
+            <option value="year" ${safePlan === 'year' ? 'selected' : ''}>Год (year)</option>
+            <option value="forever" ${safePlan === 'forever' ? 'selected' : ''}>Навсегда (forever)</option>
+          </select>
+        </div>
+      ` : ''}
+      ${showBeta ? `
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;font-weight:800;cursor:pointer;padding:9px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
+          <span style="min-width:0;flex:1;">Доступ к бета-тесту (навсегда)</span>
+          <span class="klev-switch"><input type="checkbox" id="admVipModalBetaChk" ${wantBeta ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
+        </label>
+      ` : ''}
+      ${showNote ? `
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label for="admVipModalNoteInput" style="font-size:11px;font-weight:800;color:var(--muted);">${escapeHtml(noteLabel.toUpperCase())}:</label>
+          <input type="text" id="admVipModalNoteInput" class="input" value="${escapeHtml(adminNote)}" placeholder="${escapeHtml(notePlaceholder)}" style="width:100%;min-height:40px;font-size:12.5px;">
+        </div>
+      ` : ''}
+    </div>
+  `;
+  const footerHtml = `
+    <button type="button" class="btn" id="admVipModalCancelBtn" data-modal-close style="min-width:0;min-height:44px;width:100%;font-weight:800;justify-content:center;">Отмена</button>
+    <button type="button" class="btn ${confirmBtnClass}" id="admVipModalConfirmBtn" style="min-width:0;min-height:44px;width:100%;font-weight:900;justify-content:center;">${escapeHtml(confirmText)}</button>
+  `;
+  openModal(title, bodyHtml, (bodyEl, footerEl) => {
+    const confirmBtn = footerEl?.querySelector('#admVipModalConfirmBtn');
+    const idInp = bodyEl?.querySelector('#admVipModalIdInput');
+    const planSel = bodyEl?.querySelector('#admVipModalPlanSelect');
+    const betaChk = bodyEl?.querySelector('#admVipModalBetaChk');
+    const noteInp = bodyEl?.querySelector('#admVipModalNoteInput');
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', () => {
+        const desiredVipId = idInp ? String(idInp.value || '').trim().toUpperCase() : String(vipId || '').trim().toUpperCase();
+        if (showVipId && !desiredVipId) {
+          showToast('Укажите VIP ID', 'warn');
+          if (idInp) idInp.focus();
+          return;
+        }
+        const selectedPlan = planSel ? String(planSel.value || 'month').trim().toLowerCase() : safePlan;
+        const betaVal = betaChk ? Boolean(betaChk.checked) : Boolean(wantBeta);
+        const noteVal = noteInp ? String(noteInp.value || '').trim() : String(adminNote || '').trim();
+        closeModal();
+        if (typeof onConfirm === 'function') {
+          onConfirm({
+            desiredVipId,
+            plan: selectedPlan,
+            wantBeta: betaVal,
+            adminNote: noteVal
+          });
+        }
+      });
+    }
+  }, true, { footerHtml });
+}
 let _adminReleaseBroadcastOnlyOutdated = true;
 let _adminReleaseBroadcastExcludeDesktop = true;
 let _adminReleaseBroadcastDiffAppend = true;
@@ -581,7 +694,7 @@ export function buildClientReferenceD1DatabaseJson() {
 
   return {
     schema: 'KlevProD1Database_v1',
-    version: '2.9.2-r266',
+    version: `${ADMIN_CUR_VERSION}-${ADMIN_CUR_REVISION}`,
     generatedAt: new Date().toISOString(),
     counts: {
       regions: regions.length,
@@ -1181,15 +1294,17 @@ export function renderAdminSection(customContainer = null) {
     `;
 
     // Блок 1.1-Б: Рассылка информации по обновлению и контроль версий
-    const latestRelObj = RELEASE_NOTES_HISTORY[0] || { version: '2.9.2', revision: 'r267', buildNumber: 267, changes: [] };
-    const latestBuildNum = Number(latestRelObj.buildNumber) || 267;
+    const latestRelObj = RELEASE_NOTES_HISTORY[0] || { version: ADMIN_CUR_VERSION, revision: ADMIN_CUR_REVISION, buildNumber: ADMIN_CUR_BUILD_NUM, changes: [] };
+    const latestBuildNum = Number(latestRelObj.buildNumber) || ADMIN_CUR_BUILD_NUM;
+    const latestRevLabel = String(APP_REVISION || latestRelObj.revision || ADMIN_CUR_REVISION);
+    const latestDisplayLabel = ADMIN_CUR_DISPLAY_VERSION;
     const latestPresetText = [
-      `Вышло обновление приложения Клёв ПРО 2.0 (версия v${latestRelObj.version} ${latestRelObj.revision}).`,
+      `Вышло обновление приложения Клёв ПРО 2.0 (версия ${latestDisplayLabel}).`,
       '',
       'Что нового в этом релизе:',
       ...(Array.isArray(latestRelObj.changes) ? latestRelObj.changes.map((c, idx) => `${idx + 1}. ${c}`) : []),
       '',
-      `Скачать актуальный установочный файл APK (v${latestRelObj.version} ${latestRelObj.revision}): ${_adminReleaseBroadcastApkUrl || DEFAULT_APK_GITHUB_URL}`
+      `Скачать актуальный установочный файл APK (${latestDisplayLabel}): ${_adminReleaseBroadcastApkUrl || ADMIN_DEFAULT_APK_URL}`
     ].join('\n');
 
     const extractUserBuildNum = (u) => {
@@ -1213,7 +1328,7 @@ export function renderAdminSection(customContainer = null) {
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:center;">
         <div style="padding:8px 6px;background:var(--panel);border:1px solid var(--good);border-radius:8px;">
           <div style="font-size:17px;font-weight:900;color:var(--good);">${onLatestBuildCount}</div>
-          <div style="font-size:10px;color:var(--muted);font-weight:700;">На актуальной сборке r267</div>
+          <div style="font-size:10px;color:var(--muted);font-weight:700;">На актуальной сборке ${escapeHtml(latestRevLabel)}</div>
         </div>
         <div style="padding:8px 6px;background:var(--panel);border:1px solid var(--warn);border-radius:8px;">
           <div style="font-size:17px;font-weight:900;color:var(--warn);">${outdatedMobileUsersCount}</div>
@@ -1232,13 +1347,13 @@ export function renderAdminSection(customContainer = null) {
         <div style="font-size:11px;font-weight:800;color:var(--accent);">ШАБЛОН ТЕКСТА РАССЫЛКИ ОБНОВЛЕНИЯ:</div>
         <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
           <button type="button" class="btn btn-sm ${_adminReleaseBroadcastPreset === 'since250' ? 'btn-good' : ''}" data-adm-rel-preset="since250" style="min-height:38px;font-size:11px;font-weight:900;justify-content:center;">
-            С версии 2.5.0 по 2.9.2 r267
+            С версии 2.5.0 по ${escapeHtml(latestDisplayLabel)}
           </button>
           <button type="button" class="btn btn-sm ${_adminReleaseBroadcastPreset === 'since280' ? 'btn-good' : ''}" data-adm-rel-preset="since280" style="min-height:38px;font-size:11px;font-weight:900;justify-content:center;">
-            С версии 2.8.0 по 2.9.2 r267
+            С версии 2.8.0 по ${escapeHtml(latestDisplayLabel)}
           </button>
           <button type="button" class="btn btn-sm ${_adminReleaseBroadcastPreset === 'latest' ? 'btn-good' : ''}" data-adm-rel-preset="latest" style="min-height:38px;font-size:11px;font-weight:800;justify-content:center;">
-            Текущий релиз r267
+            Текущий релиз ${escapeHtml(latestRevLabel)}
           </button>
           <button type="button" class="btn btn-sm ${_adminReleaseBroadcastPreset === 'custom' ? 'btn-good' : ''}" data-adm-rel-preset="custom" style="min-height:38px;font-size:11px;font-weight:800;justify-content:center;">
             Свой текст + дифф. блок
@@ -1251,11 +1366,11 @@ export function renderAdminSection(customContainer = null) {
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;">
         <label for="admBroadcastApkUrlInput" style="font-size:10.5px;font-weight:800;color:var(--muted);">ССЫЛКА НА УСТАНОВОЧНЫЙ ФАЙЛ APK В GIT-РЕПОЗИТОРИИ:</label>
-        <input type="url" id="admBroadcastApkUrlInput" class="input" value="${escapeHtml(_adminReleaseBroadcastApkUrl || DEFAULT_APK_GITHUB_URL)}" style="width:100%;min-height:38px;font-size:11.5px;font-family:monospace;">
+        <input type="url" id="admBroadcastApkUrlInput" class="input" value="${escapeHtml(_adminReleaseBroadcastApkUrl || ADMIN_DEFAULT_APK_URL)}" style="width:100%;min-height:38px;font-size:11.5px;font-family:monospace;">
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;">
         <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;cursor:pointer;padding:7px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
-          <span style="min-width:0;flex:1;"><b>Только пользователям с устаревшей версией / ревизией</b> (ниже r267)</span>
+          <span style="min-width:0;flex:1;"><b>Только пользователям с устаревшей версией / ревизией</b> (ниже ${escapeHtml(latestRevLabel)})</span>
           <span class="klev-switch"><input type="checkbox" id="admBroadcastOnlyOutdatedChk" ${_adminReleaseBroadcastOnlyOutdated ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
         </label>
         <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11.5px;cursor:pointer;padding:7px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
@@ -1550,14 +1665,14 @@ export function renderAdminSection(customContainer = null) {
       renderAdminAccordionCard({
         id: 'adm_blk_summary',
         title: `1.1 Сервер и база D1 (${escapeHtml(ident.fisherId)})`,
-        badgeHtml: `<span class="pill pill-good" style="font-size:10px;">${escapeHtml(APP_DISPLAY_VERSION)}</span>`,
+        badgeHtml: `<span class="pill pill-good" style="font-size:10px;">${escapeHtml(ADMIN_CUR_DISPLAY_VERSION)}</span>`,
         borderColor: 'var(--good)',
         bodyHtml: summaryBodyHtml
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_release_broadcast',
         title: '1.2 Рассылка обновлений',
-        badgeHtml: `<span class="pill pill-good" style="font-size:10px;">v2.9.2 r267</span>`,
+        badgeHtml: `<span class="pill pill-good" style="font-size:10px;">${escapeHtml(ADMIN_CUR_DISPLAY_VERSION)}</span>`,
         borderColor: 'var(--good)',
         bodyHtml: releaseBroadcastBodyHtml
       }),
@@ -1593,6 +1708,63 @@ export function renderAdminSection(customContainer = null) {
 
   } else if (getAdminRuntimeSnapshot().activeAdminSubTab === 'users_beta') {
     // ВКЛАДКА 2: РЫБАКИ, БЕТА-ТЕСТ И УДАЛЕНИЕ УЗ
+    const vipData = db.vipData || {};
+    const vipCfg = vipData.config || { vipDailyLimit: 30, standardDailyLimit: 3 };
+    const vipRequests = Array.isArray(vipData.requests) ? vipData.requests : [];
+    const pendingVipReqs = vipRequests.filter(r => r && r.status === 'pending');
+    const vipRecords = Array.isArray(vipData.records) ? vipData.records.filter(r => r && r.status !== 'released') : [];
+    const activeVipByFidMap = new Map();
+    const vipBaseToVipMap = new Map();
+    for (const rec of vipRecords) {
+      if (!rec) continue;
+      const baseUp = String(rec.baseFisherId || '').trim().toUpperCase();
+      const vipUp = String(rec.vipFisherId || '').trim().toUpperCase();
+      if (rec.status === 'active' || rec.status === 'grace_7d') {
+        if (vipUp) activeVipByFidMap.set(vipUp, rec);
+        if (baseUp) activeVipByFidMap.set(baseUp, rec);
+        if (baseUp && vipUp && baseUp !== vipUp) {
+          vipBaseToVipMap.set(baseUp, vipUp);
+        }
+      }
+    }
+    const userNameByFidMap = new Map();
+    for (const u of users) {
+      if (!u || !u.fisherId) continue;
+      userNameByFidMap.set(String(u.fisherId).trim().toUpperCase(), u.login || u.callsign || 'Рыболов');
+    }
+
+    // Дедупликация списка Бета-тестеров: при наличии baseFisherId и актуального vipFisherId оставляем только vipFisherId
+    const betaUniqueById = [];
+    const seenBetaIds = new Set();
+    for (const bt of betaList) {
+      if (!bt || !bt.id) continue;
+      const up = String(bt.id).trim().toUpperCase();
+      if (!up || seenBetaIds.has(up)) continue;
+      seenBetaIds.add(up);
+      betaUniqueById.push(bt);
+    }
+    const vipBetaLabels = new Set();
+    const genericBetaLabels = new Set(['', 'бета-тестер', 'рыболов', 'гость']);
+    for (const bt of betaUniqueById) {
+      const up = String(bt.id).trim().toUpperCase();
+      const isVipId = activeVipByFidMap.has(up) && String(activeVipByFidMap.get(up)?.vipFisherId || '').trim().toUpperCase() === up;
+      if (isVipId || /VIP/i.test(up)) {
+        const lblNorm = String(bt.label || userNameByFidMap.get(up) || '').trim().toLowerCase();
+        if (!genericBetaLabels.has(lblNorm)) vipBetaLabels.add(lblNorm);
+      }
+    }
+    const displayBetaList = betaUniqueById.filter(bt => {
+      const up = String(bt.id).trim().toUpperCase();
+      const mappedVip = vipBaseToVipMap.get(up);
+      if (mappedVip && seenBetaIds.has(mappedVip)) return false;
+      const isVipEntry = /VIP/i.test(up) || (activeVipByFidMap.has(up) && String(activeVipByFidMap.get(up)?.vipFisherId || '').trim().toUpperCase() === up);
+      if (!isVipEntry) {
+        const lblNorm = String(bt.label || userNameByFidMap.get(up) || '').trim().toLowerCase();
+        if (!genericBetaLabels.has(lblNorm) && vipBetaLabels.has(lblNorm)) return false;
+      }
+      return true;
+    });
+
     const betaBodyHtml = `
       <div style="display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
         <div style="font-size:11.5px;font-weight:800;color:var(--accent);">Режим доступа к Фазе 2 (Автономная связь):</div>
@@ -1632,12 +1804,14 @@ export function renderAdminSection(customContainer = null) {
       </div>
 
       <div id="admScrollBoxBetaList" data-adm-scroll-box="beta_list" style="display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;">
-        <div style="font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;">Активные Бета-тестеры (${betaList.length}):</div>
-        ${betaList.map(bt => `
+        <div style="font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;">Активные Бета-тестеры (${displayBetaList.length}):</div>
+        ${displayBetaList.map(bt => {
+          const addedAtFmt = formatBetaAddedAt(bt.addedAt);
+          return `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;font-size:12px;">
             <div style="min-width:0;flex:1;">
               <b style="font-family:monospace;color:var(--good);font-size:13px;">${escapeHtml(bt.id)}</b>
-              <div style="font-size:11px;color:var(--text);">${escapeHtml(bt.label || 'Бета-тестер')} <span style="color:var(--muted);">(${escapeHtml(bt.addedAt || '')})</span></div>
+              <div style="font-size:11px;color:var(--text);">${escapeHtml(bt.label || 'Бета-тестер')}${addedAtFmt ? ` <span style="color:var(--muted);">(${escapeHtml(addedAtFmt)})</span>` : ''}</div>
             </div>
             ${!isOwnerFisherId(bt.id) ? `
               <button type="button" class="btn btn-sm" data-adm-remove-beta="${escapeHtml(bt.id)}" style="min-height:32px;padding:4px 10px;font-size:11.5px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);">
@@ -1645,7 +1819,8 @@ export function renderAdminSection(customContainer = null) {
               </button>
             ` : `<span class="pill pill-good" style="font-size:10.5px;">Владелец</span>`}
           </div>
-        `).join('')}
+        `;
+        }).join('')}
       </div>
     `;
 
@@ -1659,15 +1834,19 @@ export function renderAdminSection(customContainer = null) {
         ` : filteredUsers.map(u => {
           const isRz = isTemporaryReserveId(u.fisherId);
           const isOwn = isOwnerFisherId(u.fisherId);
-          const isBeta = betaIdsSet.has(String(u.fisherId || '').toUpperCase()) || Boolean(u.isBetaTester);
+          const uFidUpper = String(u.fisherId || '').trim().toUpperCase();
+          const activeVipRec = activeVipByFidMap.get(uFidUpper) || null;
+          const isVipUser = Boolean(activeVipRec || u.isVip || u.vipActive || u.vipStatus === 'active');
+          const isBeta = betaIdsSet.has(uFidUpper) || Boolean(u.isBetaTester) || Boolean(activeVipRec && activeVipRec.betaPermanent);
           const timeStr = u.lastSeen ? new Date(u.lastSeen).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
           return `
-            <div style="padding:10px;background:var(--panel);border:1px solid ${isBeta ? 'var(--good)' : 'var(--border)'};border-radius:8px;display:flex;flex-direction:column;gap:6px;">
+            <div style="padding:10px;background:var(--panel);border:1px solid ${isVipUser ? 'rgba(245,158,11,0.65)' : (isBeta ? 'var(--good)' : 'var(--border)')};border-radius:8px;display:flex;flex-direction:column;gap:6px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span class="fisher-id-copy-badge" data-copy-fisher-id="${escapeHtml(u.fisherId)}" style="font-family:monospace;font-weight:900;font-size:13.5px;color:${isOwn ? 'var(--good)' : (isRz ? 'var(--warn)' : 'var(--accent)')};cursor:pointer;">
+                <span class="fisher-id-copy-badge" data-copy-fisher-id="${escapeHtml(u.fisherId)}" style="font-family:monospace;font-weight:900;font-size:13.5px;color:${isOwn ? 'var(--good)' : (isVipUser ? '#fbbf24' : (isRz ? 'var(--warn)' : 'var(--accent)'))};cursor:pointer;">
                   ${escapeHtml(u.fisherId)}
                 </span>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                  ${isVipUser ? '<span class="pill" style="font-size:10px;border-color:rgba(245,158,11,0.65);color:#fbbf24;font-weight:900;">VIP</span>' : ''}
                   ${isBeta ? '<span class="pill pill-good" style="font-size:10px;">БЕТА-ТЕСТЕР</span>' : ''}
                   <span class="pill ${isOwn ? 'pill-good' : (isRz ? 'pill-warn' : 'pill-accent')}" style="font-size:10px;">
                     ${isOwn ? 'ВЛАДЕЛЕЦ' : (isRz ? 'Резерв RZ' : 'Постоянный')}
@@ -1683,11 +1862,15 @@ export function renderAdminSection(customContainer = null) {
               </div>
               ${!isOwn ? `
                 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:2px;">
-                  ${!isRz ? `
+                  ${!isRz ? (isVipUser ? `
+                    <button type="button" class="btn btn-sm" data-adm-vip-extend="${escapeHtml(activeVipRec?.baseFisherId || u.fisherId)}" data-adm-vip-vid="${escapeHtml(activeVipRec?.vipFisherId || u.fisherId)}" data-adm-vip-plan="${escapeHtml(activeVipRec?.plan || 'month')}" data-adm-vip-beta="${(activeVipRec?.betaPermanent || isBeta) ? '1' : '0'}" style="min-height:34px;font-size:11px;font-weight:900;color:#fbbf24;border-color:rgba(245,158,11,0.5);justify-content:center;">
+                      Продлить VIP
+                    </button>
+                  ` : `
                     <button type="button" class="btn btn-sm" data-adm-quick-vip="${escapeHtml(u.fisherId)}" data-adm-quick-vip-reg="${escapeHtml(u.regionCode || String(u.fisherId || '').slice(3, 5) || '89')}" style="min-height:34px;font-size:11px;font-weight:900;color:#fbbf24;border-color:rgba(245,158,11,0.5);justify-content:center;">
                       Выдать VIP
                     </button>
-                  ` : ''}
+                  `) : ''}
                   <button type="button" class="btn btn-sm ${isBeta ? '' : 'btn-good'}" data-adm-quick-beta="${escapeHtml(u.fisherId)}" data-adm-quick-beta-name="${escapeHtml(u.login || u.callsign || 'Рыболов')}" data-adm-quick-beta-mode="${isBeta ? 'remove' : 'add'}" style="min-height:34px;font-size:11px;font-weight:800;justify-content:center;">
                     ${isBeta ? 'Снять Бета' : '+ В Бета'}
                   </button>
@@ -1714,11 +1897,6 @@ export function renderAdminSection(customContainer = null) {
       </div>
     `;
 
-    const vipData = db.vipData || {};
-    const vipCfg = vipData.config || { vipDailyLimit: 30, standardDailyLimit: 3 };
-    const vipRequests = Array.isArray(vipData.requests) ? vipData.requests : [];
-    const pendingVipReqs = vipRequests.filter(r => r && r.status === 'pending');
-    const vipRecords = Array.isArray(vipData.records) ? vipData.records.filter(r => r && r.status !== 'released') : [];
     const planLabelRu = (p) => p === 'forever' ? 'Навсегда' : (p === 'year' ? 'Год' : 'Месяц');
     const statusLabelRu = (st) => st === 'active' ? 'Активен' : (st === 'grace_7d' ? 'Льгота 7д' : (st === 'expired_reserved_30d' ? 'Резерв 30д' : st));
     const vipBodyHtml = `
@@ -1739,10 +1917,11 @@ export function renderAdminSection(customContainer = null) {
             </div>
             <div style="font-size:11px;color:var(--muted);">${escapeHtml(rq.callsign || 'Рыболов')}${rq.tgUsername ? ' • @' + escapeHtml(String(rq.tgUsername).replace(/^@/, '')) : ''}${rq.message ? ' • «' + escapeHtml(rq.message) + '»' : ''}</div>
             ${rq.adminNote ? `<div style="font-size:10.5px;color:var(--accent);">Заметка: ${escapeHtml(rq.adminNote)}</div>` : ''}
-            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;">
-              <button type="button" class="btn btn-sm btn-good" data-adm-vip-approve="${escapeHtml(rq.id)}" style="min-height:32px;font-size:11px;font-weight:900;justify-content:center;">Одобрить</button>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;">
+              <button type="button" class="btn btn-sm btn-good" data-adm-vip-approve="${escapeHtml(rq.id)}" data-adm-vip-fid="${escapeHtml(rq.fisherId)}" data-adm-vip-id="${escapeHtml(rq.desiredVipId)}" data-adm-vip-plan="${escapeHtml(rq.plan)}" data-adm-vip-beta="${rq.wantBeta ? '1' : '0'}" style="min-height:32px;font-size:11px;font-weight:900;justify-content:center;">Одобрить</button>
               <button type="button" class="btn btn-sm btn-accent" data-adm-vip-edit="${escapeHtml(rq.id)}" data-adm-vip-id="${escapeHtml(rq.desiredVipId)}" data-adm-vip-plan="${escapeHtml(rq.plan)}" data-adm-vip-beta="${rq.wantBeta ? '1' : '0'}" data-adm-vip-note="${escapeHtml(rq.adminNote || '')}" style="min-height:32px;font-size:11px;font-weight:800;justify-content:center;">Править</button>
-              <button type="button" class="btn btn-sm" data-adm-vip-reject="${escapeHtml(rq.id)}" style="min-height:32px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">Отклонить</button>
+              <button type="button" class="btn btn-sm btn-accent" data-adm-reply-err-user="${escapeHtml(rq.fisherId)}" data-adm-reply-err-name="${escapeHtml(rq.callsign || rq.login || 'Рыболов')}" style="min-height:32px;font-size:11px;font-weight:800;justify-content:center;">Написать</button>
+              <button type="button" class="btn btn-sm" data-adm-vip-reject="${escapeHtml(rq.id)}" data-adm-vip-fid="${escapeHtml(rq.fisherId)}" data-adm-vip-id="${escapeHtml(rq.desiredVipId)}" style="min-height:32px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">Отклонить</button>
             </div>
           </div>
         `).join('')}
@@ -1750,16 +1929,25 @@ export function renderAdminSection(customContainer = null) {
       <div style="font-size:11px;font-weight:800;color:var(--good);text-transform:uppercase;margin-top:4px;">Активные VIP и резерв номеров (${vipRecords.length}):</div>
       <div style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;">
         ${vipRecords.length === 0 ? '<div style="font-size:11.5px;color:var(--muted);">Активных VIP пока нет.</div>' : vipRecords.map(rec => {
-          const untilTxt = rec.plan === 'forever' ? 'Навсегда' : (rec.vipUntil ? new Date(rec.vipUntil).toLocaleDateString('ru-RU') : '—');
+          const untilPart = rec.plan === 'forever'
+            ? 'Навсегда'
+            : `до ${rec.vipUntil ? new Date(rec.vipUntil).toLocaleDateString('ru-RU') : '—'}`;
+          const msgFid = rec.status === 'expired_reserved_30d' ? rec.baseFisherId : (rec.vipFisherId || rec.baseFisherId);
+          const vipUserName = userNameByFidMap.get(String(rec.vipFisherId || '').trim().toUpperCase())
+            || userNameByFidMap.get(String(rec.baseFisherId || '').trim().toUpperCase())
+            || rec.callsign
+            || rec.login
+            || 'Рыболов';
           return `
             <div style="padding:7px 9px;background:var(--panel);border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
               <div>
                 <b style="font-family:monospace;font-size:12px;color:#fbbf24;">${escapeHtml(rec.vipFisherId)}</b>
-                <span style="font-size:10.5px;color:var(--muted);"> (баз: ${escapeHtml(rec.baseFisherId)}) • ${escapeHtml(statusLabelRu(rec.status))} • до ${escapeHtml(untilTxt)}${rec.betaPermanent ? ' • Бета∞' : ''}</span>
+                <span style="font-size:10.5px;color:var(--muted);"> (баз: ${escapeHtml(rec.baseFisherId)}) • ${escapeHtml(statusLabelRu(rec.status))} • ${escapeHtml(untilPart)}${rec.betaPermanent ? ' • Бета∞' : ''}</span>
               </div>
-              <div style="display:flex;gap:5px;">
-                <button type="button" class="btn btn-sm btn-good" data-adm-vip-extend="${escapeHtml(rec.baseFisherId)}" data-adm-vip-vid="${escapeHtml(rec.vipFisherId)}" data-adm-vip-beta="${rec.betaPermanent ? '1' : '0'}" style="min-height:28px;font-size:10.5px;font-weight:800;">Продлить</button>
-                <button type="button" class="btn btn-sm" data-adm-vip-revoke="${escapeHtml(rec.baseFisherId)}" style="min-height:28px;font-size:10.5px;font-weight:800;color:var(--bad);">Снять</button>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-accent" data-adm-reply-err-user="${escapeHtml(msgFid)}" data-adm-reply-err-name="${escapeHtml(vipUserName)}" style="min-height:28px;font-size:10.5px;font-weight:800;">Написать</button>
+                <button type="button" class="btn btn-sm btn-good" data-adm-vip-extend="${escapeHtml(rec.baseFisherId)}" data-adm-vip-vid="${escapeHtml(rec.vipFisherId)}" data-adm-vip-plan="${escapeHtml(rec.plan || 'month')}" data-adm-vip-beta="${rec.betaPermanent ? '1' : '0'}" style="min-height:28px;font-size:10.5px;font-weight:800;">Продлить</button>
+                <button type="button" class="btn btn-sm" data-adm-vip-revoke="${escapeHtml(rec.baseFisherId)}" data-adm-vip-vid="${escapeHtml(rec.vipFisherId)}" style="min-height:28px;font-size:10.5px;font-weight:800;color:var(--bad);">Снять</button>
               </div>
             </div>
           `;
@@ -1778,7 +1966,7 @@ export function renderAdminSection(customContainer = null) {
       renderAdminAccordionCard({
         id: 'adm_blk_beta',
         title: '2.1 Бета-тестеры (Фазы 2 и 3)',
-        badgeHtml: `<span class="pill pill-good" style="font-size:10px;">Активно: ${betaList.length}</span>`,
+        badgeHtml: `<span class="pill pill-good" style="font-size:10px;">Активно: ${displayBetaList.length}</span>`,
         borderColor: 'var(--good)',
         bodyHtml: betaBodyHtml
       }),
@@ -2626,26 +2814,26 @@ function bindAdminSectionEvents(container, users) {
     btn.addEventListener('click', () => {
       const preset = btn.getAttribute('data-adm-rel-preset') || 'since250';
       _adminReleaseBroadcastPreset = preset;
-      const curApk = (container.querySelector('#admBroadcastApkUrlInput')?.value || _adminReleaseBroadcastApkUrl || DEFAULT_APK_GITHUB_URL).trim();
+      const curApk = (container.querySelector('#admBroadcastApkUrlInput')?.value || _adminReleaseBroadcastApkUrl || ADMIN_DEFAULT_APK_URL).trim();
       _adminReleaseBroadcastApkUrl = curApk;
       if (preset === 'since250') {
         _adminReleaseBroadcastText = BROADCAST_TEXT_SINCE_250;
       } else if (preset === 'since280') {
         _adminReleaseBroadcastText = BROADCAST_TEXT_SINCE_280;
       } else if (preset === 'latest') {
-        const latestRel = RELEASE_NOTES_HISTORY[0] || { version: '2.9.2', revision: 'r267', changes: [] };
+        const latestRel = RELEASE_NOTES_HISTORY[0] || { version: ADMIN_CUR_VERSION, revision: ADMIN_CUR_REVISION, changes: [] };
         _adminReleaseBroadcastText = [
-          `Вышло обновление приложения Клёв ПРО 2.0 (версия v${latestRel.version} ${latestRel.revision}).`,
+          `Вышло обновление приложения Клёв ПРО 2.0 (версия ${ADMIN_CUR_DISPLAY_VERSION}).`,
           '',
           'Что нового в этом релизе:',
           ...(Array.isArray(latestRel.changes) ? latestRel.changes.map((c, idx) => `${idx + 1}. ${c}`) : []),
           '',
-          `Скачать актуальный установочный файл APK (v${latestRel.version} ${latestRel.revision}): ${curApk}`
+          `Скачать актуальный установочный файл APK (${ADMIN_CUR_DISPLAY_VERSION}): ${curApk}`
         ].join('\n');
       } else {
         const diffSample = getDifferentialReleaseNotes('2.8.3', 'r230');
         _adminReleaseBroadcastText = [
-          'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.2 r267).',
+          `Вышло обновление приложения Клёв ПРО 2.0 (версия ${ADMIN_CUR_DISPLAY_VERSION}).`,
           '',
           'Для вашей версии подготовлен персональный список новых функций и дополнений:',
           ...(diffSample.flatChanges.map((c, idx) => `${idx + 1}. ${c}`)),
@@ -2675,21 +2863,21 @@ function bindAdminSectionEvents(container, users) {
 
   container.querySelector('#admPreviewUpdateModalBtn')?.addEventListener('click', () => {
     const msgVal = (container.querySelector('#admBroadcastMessageTextarea')?.value ?? _adminReleaseBroadcastText ?? BROADCAST_TEXT_SINCE_250).trim();
-    const apkVal = (container.querySelector('#admBroadcastApkUrlInput')?.value ?? _adminReleaseBroadcastApkUrl ?? DEFAULT_APK_GITHUB_URL).trim();
+    const apkVal = (container.querySelector('#admBroadcastApkUrlInput')?.value ?? _adminReleaseBroadcastApkUrl ?? ADMIN_DEFAULT_APK_URL).trim();
     openDifferentialUpdatePreviewModal({
       preset: _adminReleaseBroadcastPreset,
       message: msgVal,
       apkUrl: apkVal,
-      targetVersion: APP_VERSION || '2.9.2',
-      targetRevision: APP_REVISION || 'r267',
-      targetBuildNumber: Number(APP_BUILD_NUMBER) || 267
+      targetVersion: ADMIN_CUR_VERSION,
+      targetRevision: ADMIN_CUR_REVISION,
+      targetBuildNumber: ADMIN_CUR_BUILD_NUM
     });
   });
 
   container.querySelector('#admSendUpdateBroadcastBtn')?.addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
     const msgVal = (container.querySelector('#admBroadcastMessageTextarea')?.value ?? _adminReleaseBroadcastText ?? BROADCAST_TEXT_SINCE_250).trim();
-    const apkVal = (container.querySelector('#admBroadcastApkUrlInput')?.value ?? _adminReleaseBroadcastApkUrl ?? DEFAULT_APK_GITHUB_URL).trim() || DEFAULT_APK_GITHUB_URL;
+    const apkVal = (container.querySelector('#admBroadcastApkUrlInput')?.value ?? _adminReleaseBroadcastApkUrl ?? ADMIN_DEFAULT_APK_URL).trim() || ADMIN_DEFAULT_APK_URL;
     const onlyOutdated = Boolean(container.querySelector('#admBroadcastOnlyOutdatedChk')?.checked ?? _adminReleaseBroadcastOnlyOutdated);
     const excludeDesktop = Boolean(container.querySelector('#admBroadcastExcludeDesktopChk')?.checked ?? _adminReleaseBroadcastExcludeDesktop);
     const appendDifferential = Boolean(container.querySelector('#admBroadcastDiffAppendChk')?.checked ?? _adminReleaseBroadcastDiffAppend);
@@ -2718,11 +2906,11 @@ function bindAdminSectionEvents(container, users) {
       token: tok,
       broadcastId,
       preset: _adminReleaseBroadcastPreset,
-      targetVersion: APP_VERSION || '2.9.2',
-      targetRevision: APP_REVISION || 'r267',
-      targetBuildNumber: Number(APP_BUILD_NUMBER) || 267,
-      versionCode: 293267,
-      title: `Обновление Клёв ПРО 2.0 (v${APP_VERSION || '2.9.2'} ${APP_REVISION || 'r267'})`,
+      targetVersion: ADMIN_CUR_VERSION,
+      targetRevision: ADMIN_CUR_REVISION,
+      targetBuildNumber: ADMIN_CUR_BUILD_NUM,
+      versionCode: ADMIN_CUR_VERSION_CODE,
+      title: `Обновление Клёв ПРО 2.0 (${ADMIN_CUR_DISPLAY_VERSION})`,
       message: msgVal,
       textSince250: BROADCAST_TEXT_SINCE_250,
       textSince280: BROADCAST_TEXT_SINCE_280,
@@ -2754,9 +2942,9 @@ function bindAdminSectionEvents(container, users) {
     _adminReleaseBroadcastSending = false;
     renderAdminSection(container);
     if (sentOk) {
-      showToast(`Рассылка информации по обновлению v2.9.2 r267 выполнена${sentCount > 0 ? ` (охвачено: ${sentCount})` : ''}.`, 'good');
+      showToast(`Рассылка информации по обновлению ${ADMIN_CUR_DISPLAY_VERSION} выполнена${sentCount > 0 ? ` (охвачено: ${sentCount})` : ''}.`, 'good');
     } else {
-      showToast('Рассылка по обновлению v2.9.2 r267 сохранена и поставлена в очередь доставки.', 'info');
+      showToast(`Рассылка по обновлению ${ADMIN_CUR_DISPLAY_VERSION} сохранена и поставлена в очередь доставки.`, 'info');
     }
   });
 
@@ -3340,14 +3528,48 @@ function bindAdminSectionEvents(container, users) {
   container.querySelectorAll('[data-adm-vip-approve]').forEach(btn => {
     btn.addEventListener('click', () => {
       const reqId = btn.getAttribute('data-adm-vip-approve');
-      callAdminVipManage({ action: 'approve', requestId: reqId }, 'Заявка одобрена, ID перепривязан на VIP');
+      const fid = btn.getAttribute('data-adm-vip-fid') || '';
+      const vid = btn.getAttribute('data-adm-vip-id') || '';
+      const plan = btn.getAttribute('data-adm-vip-plan') || 'month';
+      const wantBeta = btn.getAttribute('data-adm-vip-beta') === '1';
+      openVipActionModal({
+        title: 'Одобрить заявку VIP',
+        subtitle: `Перепривязать ID ${fid} -> ${vid} и активировать VIP-статус.`,
+        vipId: vid,
+        plan,
+        wantBeta,
+        showVipId: false,
+        showPlan: false,
+        showBeta: false,
+        showNote: false,
+        confirmText: 'Одобрить VIP',
+        confirmBtnClass: 'btn-good',
+        onConfirm: () => {
+          callAdminVipManage({ action: 'approve', requestId: reqId }, 'Заявка одобрена, ID перепривязан на VIP');
+        }
+      });
     });
   });
   container.querySelectorAll('[data-adm-vip-reject]').forEach(btn => {
     btn.addEventListener('click', () => {
       const reqId = btn.getAttribute('data-adm-vip-reject');
-      const note = typeof prompt === 'function' ? (prompt('Причина отклонения (необязательно):', '') || '') : '';
-      callAdminVipManage({ action: 'reject', requestId: reqId, adminNote: note }, 'Заявка отклонена');
+      const fid = btn.getAttribute('data-adm-vip-fid') || '';
+      const vid = btn.getAttribute('data-adm-vip-id') || '';
+      openVipActionModal({
+        title: 'Отклонить заявку VIP',
+        subtitle: `Заявка ${fid}${vid ? ` -> ${vid}` : ''} будет отклонена.`,
+        showVipId: false,
+        showPlan: false,
+        showBeta: false,
+        showNote: true,
+        noteLabel: 'Причина отклонения (необязательно)',
+        notePlaceholder: 'Укажите причину отклонения',
+        confirmText: 'Отклонить',
+        confirmBtnClass: 'btn-bad',
+        onConfirm: ({ adminNote }) => {
+          callAdminVipManage({ action: 'reject', requestId: reqId, adminNote }, 'Заявка отклонена');
+        }
+      });
     });
   });
   container.querySelectorAll('[data-adm-vip-edit]').forEach(btn => {
@@ -3357,53 +3579,119 @@ function bindAdminSectionEvents(container, users) {
       const curPlan = btn.getAttribute('data-adm-vip-plan') || 'month';
       const curBeta = btn.getAttribute('data-adm-vip-beta') === '1';
       const curNote = btn.getAttribute('data-adm-vip-note') || '';
-      const nextVid = prompt('Желаемый VIP ID (например FP_89VIP007):', curVid);
-      if (!nextVid) return;
-      const nextPlan = prompt('Срок (month / year / forever):', curPlan) || curPlan;
-      const nextBetaStr = prompt('Бета-тест навсегда? (да / нет):', curBeta ? 'да' : 'нет') || (curBeta ? 'да' : 'нет');
-      const nextNote = prompt('Заметка админа:', curNote) ?? curNote;
-      callAdminVipManage({
-        action: 'edit_request',
-        requestId: reqId,
-        desiredVipId: nextVid.trim().toUpperCase(),
-        plan: nextPlan.trim().toLowerCase(),
-        wantBeta: /^(да|yes|1|true)$/i.test(nextBetaStr.trim()),
-        adminNote: nextNote
-      }, 'Заявка VIP обновлена');
+      openVipActionModal({
+        title: 'Правка заявки VIP',
+        subtitle: 'Измените параметры заявки перед одобрением.',
+        vipId: curVid,
+        plan: curPlan,
+        wantBeta: curBeta,
+        adminNote: curNote,
+        showVipId: true,
+        showPlan: true,
+        showBeta: true,
+        showNote: true,
+        noteLabel: 'Комментарий / заметка админа',
+        notePlaceholder: 'Заметка по заявке',
+        confirmText: 'Сохранить заявку',
+        confirmBtnClass: 'btn-accent',
+        onConfirm: ({ desiredVipId, plan, wantBeta, adminNote }) => {
+          callAdminVipManage({
+            action: 'edit_request',
+            requestId: reqId,
+            desiredVipId,
+            plan,
+            wantBeta,
+            adminNote
+          }, 'Заявка VIP обновлена');
+        }
+      });
     });
   });
   container.querySelectorAll('[data-adm-quick-vip]').forEach(btn => {
     btn.addEventListener('click', () => {
       const fid = btn.getAttribute('data-adm-quick-vip');
       const reg = btn.getAttribute('data-adm-quick-vip-reg') || '89';
-      const desired = prompt(`Выдать VIP для ${fid}. Введите VIP ID:`, `FP_${reg}VIP001`);
-      if (!desired) return;
-      const plan = prompt('Срок (month / year / forever):', 'month') || 'month';
-      const betaStr = prompt('Включить Бета-тест навсегда? (да / нет):', 'да') || 'да';
-      callAdminVipManage({
-        action: 'assign',
-        fisherId: fid,
-        desiredVipId: desired.trim().toUpperCase(),
-        plan: plan.trim().toLowerCase(),
-        wantBeta: /^(да|yes|1|true)$/i.test(betaStr.trim())
-      }, `VIP ${desired.trim().toUpperCase()} выдан пользователю ${fid}`);
+      openVipActionModal({
+        title: `Выдать VIP для ${fid}`,
+        subtitle: `Назначьте красивый VIP ID, срок действия и доступ к бета-тесту для пользователя ${fid}.`,
+        vipId: `FP_${reg}VIP001`,
+        plan: 'month',
+        wantBeta: true,
+        adminNote: '',
+        showVipId: true,
+        showPlan: true,
+        showBeta: true,
+        showNote: true,
+        noteLabel: 'Комментарий (необязательно)',
+        notePlaceholder: 'Заметка о выдаче VIP',
+        confirmText: 'Выдать VIP',
+        confirmBtnClass: 'btn-good',
+        onConfirm: ({ desiredVipId, plan, wantBeta, adminNote }) => {
+          callAdminVipManage({
+            action: 'assign',
+            fisherId: fid,
+            desiredVipId,
+            plan,
+            wantBeta,
+            adminNote
+          }, `VIP ${desiredVipId} выдан пользователю ${fid}`);
+        }
+      });
     });
   });
   container.querySelectorAll('[data-adm-vip-extend]').forEach(btn => {
     btn.addEventListener('click', () => {
       const baseFid = btn.getAttribute('data-adm-vip-extend');
-      const vid = btn.getAttribute('data-adm-vip-vid');
+      const vid = btn.getAttribute('data-adm-vip-vid') || baseFid;
+      const curPlan = btn.getAttribute('data-adm-vip-plan') || 'month';
       const hasBeta = btn.getAttribute('data-adm-vip-beta') === '1';
-      const plan = prompt(`Продлить ${vid} (month / year / forever):`, 'month');
-      if (!plan) return;
-      callAdminVipManage({ action: 'extend', fisherId: baseFid, desiredVipId: vid, plan: plan.trim().toLowerCase(), wantBeta: hasBeta }, `VIP ${vid} продлён`);
+      openVipActionModal({
+        title: `Продление / правка VIP (${vid})`,
+        subtitle: `Базовый ID: ${baseFid}. Выберите новый срок, при необходимости измените VIP ID или бета-доступ.`,
+        vipId: vid,
+        plan: curPlan,
+        wantBeta: hasBeta,
+        adminNote: '',
+        showVipId: true,
+        showPlan: true,
+        showBeta: true,
+        showNote: true,
+        noteLabel: 'Комментарий (необязательно)',
+        notePlaceholder: 'Причина продления или смены тарифа',
+        confirmText: 'Продлить VIP',
+        confirmBtnClass: 'btn-good',
+        onConfirm: ({ desiredVipId, plan, wantBeta, adminNote }) => {
+          callAdminVipManage({
+            action: 'extend',
+            fisherId: baseFid,
+            desiredVipId,
+            plan,
+            wantBeta,
+            adminNote
+          }, `VIP ${desiredVipId} продлён`);
+        }
+      });
     });
   });
   container.querySelectorAll('[data-adm-vip-revoke]').forEach(btn => {
     btn.addEventListener('click', () => {
       const baseFid = btn.getAttribute('data-adm-vip-revoke');
-      if (!confirm(`Снять VIP и вернуть базовый ID ${baseFid}? (Бета-доступ сохранится навсегда, номер уйдёт в резерв на 30 дней)`)) return;
-      callAdminVipManage({ action: 'revoke', fisherId: baseFid }, 'VIP снят, номер переведён в 30-дневный резерв');
+      const vid = btn.getAttribute('data-adm-vip-vid') || '';
+      openVipActionModal({
+        title: `Снять VIP${vid ? ` (${vid})` : ''}`,
+        subtitle: `Снять VIP и вернуть базовый ID ${baseFid}? Бета-доступ сохранится навсегда, номер уйдёт в резерв на 30 дней.`,
+        showVipId: false,
+        showPlan: false,
+        showBeta: false,
+        showNote: true,
+        noteLabel: 'Комментарий (необязательно)',
+        notePlaceholder: 'Причина отзыва VIP',
+        confirmText: 'Снять VIP',
+        confirmBtnClass: 'btn-bad',
+        onConfirm: ({ adminNote }) => {
+          callAdminVipManage({ action: 'revoke', fisherId: baseFid, adminNote }, 'VIP снят, номер переведён в 30-дневный резерв');
+        }
+      });
     });
   });
   container.querySelector('#admOpenFullConsoleBtn')?.addEventListener('click', async () => {

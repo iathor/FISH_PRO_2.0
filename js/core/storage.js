@@ -865,34 +865,69 @@ export const storage = {
     } catch (e) {}
     return targetCluster;
   },
+  _reanchorDaysMapToToday(daysByDate, todayStr) {
+    if (!daysByDate || typeof daysByDate !== 'object') return null;
+    const todayDt = new Date(todayStr + 'T00:00:00');
+    const isValidDay = (d) => Boolean(d && Array.isArray(d.hours) && d.hours.length >= 24);
+    const makeRelTitle = (rel) => {
+      if (rel === -2) return 'Позавчера';
+      if (rel === -1) return 'Вчера';
+      if (rel === 0) return 'Сегодня';
+      if (rel === 1) return 'Завтра';
+      if (rel === 2) return 'Послезавтра';
+      if (rel < -2) return `${Math.abs(rel)} дн. назад`;
+      return '';
+    };
+    const todayDay = daysByDate[todayStr];
+    if (isValidDay(todayDay)) {
+      const out = [];
+      for (let idx = 0; idx < 12; idx++) {
+        const rel = idx - 2; // -2..+9
+        const curDt = new Date(todayDt.getTime() + rel * 86400000);
+        const dStr = formatLocalYYYYMMDD(curDt);
+        const storedDay = daysByDate[dStr];
+        if (isValidDay(storedDay)) {
+          out.push({
+            ...storedDay,
+            relOffset: rel,
+            isArchive: rel < 0,
+            relTitle: makeRelTitle(rel)
+          });
+        } else if (rel < 0) {
+          // Если в частичном офлайн-кэше нет 1-2 архивных дней до Сегодня, сохраняем инвариант days[2] === Сегодня
+          out.push({
+            ...todayDay,
+            date: dStr,
+            dateStr: dStr,
+            relOffset: rel,
+            isArchive: true,
+            relTitle: makeRelTitle(rel)
+          });
+        } else {
+          // Будущие дни за пределами горизонта кэша (например, 6-й день в тайге без сети)
+          break;
+        }
+      }
+      if (out.length >= 3) {
+        return {
+          days: out,
+          isPartialOfflineCache: out.length < 12,
+          remainingFutureDays: Math.max(1, out.length - 2)
+        };
+      }
+    }
+    return null;
+  },
   loadWeatherCache(lat, lon) {
     const todayStr = formatLocalYYYYMMDD(new Date());
     const found = this.findGeoWeatherCluster(lat, lon, GEO_CLUSTER_RADIUS_KM);
     if (found && found.cluster && found.cluster.daysByDate) {
       const c = found.cluster;
       const ageMs = Date.now() - (c.updatedAt || 0);
-      const todayDt = new Date(todayStr + 'T00:00:00');
-      const reconstructedDays = [];
-      let allPresent = true;
-      for (let idx = 0; idx < 12; idx++) {
-        const rel = idx - 2; // -2..+9
-        const curDt = new Date(todayDt.getTime() + rel * 86400000);
-        const dStr = formatLocalYYYYMMDD(curDt);
-        const storedDay = c.daysByDate[dStr];
-        if (!storedDay || !Array.isArray(storedDay.hours) || storedDay.hours.length < 24) {
-          allPresent = false;
-          break;
-        }
-        reconstructedDays.push({
-          ...storedDay,
-          relOffset: rel,
-          isArchive: rel < 0,
-          relTitle: rel === -2 ? 'Позавчера' : (rel === -1 ? 'Вчера' : (rel === 0 ? 'Сегодня' : (rel === 1 ? 'Завтра' : (rel === 2 ? 'Послезавтра' : ''))))
-        });
-      }
+      const reanchored = this._reanchorDaysMapToToday(c.daysByDate, todayStr);
       const past5Archive = this.getArchiveDaysForLocation(lat, lon, 5, todayStr);
-      if (allPresent && reconstructedDays.length === 12) {
-        const todayObj = reconstructedDays[2] || reconstructedDays[0];
+      if (reanchored && reanchored.days.length >= 3) {
+        const todayObj = reanchored.days[2] || reanchored.days[0];
         return {
           lat: c.lat,
           lon: c.lon,
@@ -903,10 +938,12 @@ export const storage = {
           iceSubState: todayObj.iceSubState || 'open_water',
           iceThickness: todayObj.iceThickness || 0,
           iceNote: todayObj.iceNote || '',
-          days: reconstructedDays,
+          days: reanchored.days,
           archive5Days: past5Archive.days,
           hasRealArchive: past5Archive.hasRealArchive,
-          isExpired: ageMs > WEATHER_TTL_MS,
+          isPartialOfflineCache: reanchored.isPartialOfflineCache,
+          remainingFutureDays: reanchored.remainingFutureDays,
+          isExpired: ageMs > WEATHER_TTL_MS || reanchored.isPartialOfflineCache,
           ageMinutes: Math.max(1, Math.round(ageMs / 60000)),
           clusterDistKm: found.distKm
         };
@@ -917,11 +954,49 @@ export const storage = {
       if (!raw) return null;
       const parsed = safeJsonParse(raw);
       const distKm = calcGeoDistanceKm(parsed.lat || 0, parsed.lon || 0, lat, lon);
-      if (distKm > GEO_CLUSTER_RADIUS_KM || !parsed.days || parsed.days.length !== 12) return null;
+      if (distKm > GEO_CLUSTER_RADIUS_KM || !Array.isArray(parsed.days) || parsed.days.length < 3) return null;
       const ageMs = Date.now() - (parsed.timestamp || 0);
+      const mapByDate = {};
+      for (const d of parsed.days) {
+        const k = String(d?.dateStr || d?.isoDate || d?.date || '').slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k)) mapByDate[k] = d;
+      }
+      const reanchored = this._reanchorDaysMapToToday(mapByDate, todayStr);
+      if (reanchored && reanchored.days.length >= 3) {
+        const todayObj = reanchored.days[2] || reanchored.days[0];
+        return {
+          ...parsed,
+          iceState: todayObj.iceState || parsed.iceState || 'open_water',
+          iceSubState: todayObj.iceSubState || parsed.iceSubState || 'open_water',
+          iceThickness: todayObj.iceThickness ?? parsed.iceThickness ?? 0,
+          iceNote: todayObj.iceNote || parsed.iceNote || '',
+          days: reanchored.days,
+          isPartialOfflineCache: reanchored.isPartialOfflineCache,
+          remainingFutureDays: reanchored.remainingFutureDays,
+          isExpired: ageMs > WEATHER_TTL_MS || reanchored.isPartialOfflineCache,
+          ageMinutes: Math.max(1, Math.round(ageMs / 60000))
+        };
+      }
+      // Кэш старше 10 дней (даже последний день прогноза в прошлом) — честно обновляем подписи дат без ложного «Сегодня»
+      const todayMs = new Date(todayStr + 'T00:00:00').getTime();
+      const honestDays = parsed.days.map((d) => {
+        const k = String(d?.dateStr || d?.isoDate || d?.date || '').slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
+          const diff = Math.round((new Date(k + 'T00:00:00').getTime() - todayMs) / 86400000);
+          return {
+            ...d,
+            relOffset: diff,
+            isArchive: diff < 0,
+            relTitle: diff < -2 ? `${Math.abs(diff)} дн. назад` : (diff === -2 ? 'Позавчера' : (diff === -1 ? 'Вчера' : (diff === 0 ? 'Сегодня' : (diff === 1 ? 'Завтра' : ''))))
+          };
+        }
+        return d;
+      });
       return {
         ...parsed,
-        isExpired: ageMs > WEATHER_TTL_MS,
+        days: honestDays,
+        isCacheStaleBeyondHorizon: true,
+        isExpired: true,
         ageMinutes: Math.max(1, Math.round(ageMs / 60000))
       };
     } catch (e) {

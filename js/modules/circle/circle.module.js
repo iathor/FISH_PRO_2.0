@@ -6022,8 +6022,10 @@ export function openGlassAuthModal(options = {}) {
       if (!slot || !vip) return;
       const parts = [];
       if (vip.isVip) {
-        const untilTxt = vip.plan === 'forever' ? 'Навсегда' : (vip.vipUntil ? new Date(vip.vipUntil).toLocaleDateString('ru-RU') : '');
-        parts.push(`<div style="padding:8px 10px;border-radius:10px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.5);font-size:11.5px;font-weight:800;color:#fde68a;">VIP активен: ${escapeHtml(vip.activeFisherId)}${untilTxt ? ' • до ' + escapeHtml(untilTxt) : ''} • Сканов: ${vip.usedToday}/${vip.dailyLimit}</div>`);
+        const untilTxt = (vip.plan === 'forever' || vip.isOwner)
+          ? 'Навсегда'
+          : (vip.vipUntil ? ('до ' + new Date(vip.vipUntil).toLocaleDateString('ru-RU')) : '');
+        parts.push(`<div style="padding:8px 10px;border-radius:10px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.5);font-size:11.5px;font-weight:800;color:#fde68a;">VIP активен: ${escapeHtml(vip.activeFisherId)}${untilTxt ? ' • ' + escapeHtml(untilTxt) : ''} • Сканов: ${vip.usedToday}/${vip.dailyLimit}</div>`);
         if (vip.vipStatus === 'grace_7d') {
           parts.push(`<div style="padding:7px 9px;border-radius:8px;background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.55);font-size:11px;font-weight:800;color:#fecaca;">Срок VIP истёк. Льготный период: осталось ${vip.graceDaysLeft} дн. Продлите VIP или скачайте данные.</div>`);
         }
@@ -6202,6 +6204,8 @@ export function openAuthAndBackupModal(onBackToHub = null) {
             </div>
           ` : ''}
         </div>
+        <!-- Блок VIP-статуса и лимита ИИ-сканера -->
+        <div id="profileAuthVipSlot" class="card" style="background:var(--card);padding:12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;"></div>
         <!-- Форма регистрации / входа по Логину и Паролю -->
         <div class="card" style="background:var(--card);padding:12px;border:1.5px solid var(--accent);display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -6330,6 +6334,17 @@ export function openAuthAndBackupModal(onBackToHub = null) {
       </div>
     `;
     bindSettingsZoneTabs(bodyEl);
+    const profileVipSlot = bodyEl.querySelector('#profileAuthVipSlot');
+    if (profileVipSlot) {
+      renderProfileVipSlot(profileVipSlot, ident, _cachedUserVipSnap);
+      if (ident.isRegistered && !ident.isTemporaryReserve && !isTemporaryGuestFisherId(ident.fisherId)) {
+        syncUserVipStatusOnBoot(false).then((freshVip) => {
+          if (!profileVipSlot.isConnected) return;
+          const curIdent = getCurrentFisherIdentity(store.getState());
+          renderProfileVipSlot(profileVipSlot, curIdent, freshVip || _cachedUserVipSnap);
+        }).catch(() => {});
+      }
+    }
     bodyEl.querySelector('#authOpenStandaloneGlassLoginBtn')?.addEventListener('click', () => {
       closeModal();
       openGlassAuthModal();
@@ -6618,6 +6633,16 @@ export function openAuthAndBackupModal(onBackToHub = null) {
   }
   openModal('Регистрация, Вход и Постоянный ID', '<div id="authModalMount"></div>', (bodyEl) => {
     renderAuthBody(bodyEl);
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      const onVipMigrated = () => {
+        if (!bodyEl || !bodyEl.isConnected) {
+          window.removeEventListener('klev:vip-id-migrated', onVipMigrated);
+          return;
+        }
+        renderAuthBody(bodyEl);
+      };
+      window.addEventListener('klev:vip-id-migrated', onVipMigrated);
+    }
   }, true, { onBack: backFn });
 }
 function formatRemainingHours(expiresAt) {
@@ -11017,13 +11042,114 @@ export const circleModule = {
   destroy
 };
 // ============================================================================
-// КЛИЕНТСКИЙ МОДУЛЬ VIP: ЗАЯВКА, АНИМАЦИЯ РАСПАДА ID, ВЫГРУЗКА ДАННЫХ (v2.9.3 r288)
+// КЛИЕНТСКИЙ МОДУЛЬ VIP: ЗАЯВКА, АНИМАЦИЯ РАСПАДА ID, ВЫГРУЗКА ДАННЫХ (v2.9.3 r289)
 // ============================================================================
 let _cachedUserVipSnap = null;
 
+function buildVipRequestAuthMeta(stateObj = null, overrideFid = '') {
+  const st = stateObj || store.getState();
+  const ident = getCurrentFisherIdentity(st);
+  const up = st?.userProfile || {};
+  const fid = String(overrideFid || ident.fisherId || '').trim().toUpperCase();
+  const authToken = String(up.authTokenHash || up.sessionToken || '').trim();
+  const headers = buildAuthHeadersForProfile({ ...up, fisherId: fid }, fid ? { 'X-Fisher-Id': fid } : {});
+  return { st, ident, up, fid, authToken, headers };
+}
+
+function renderProfileVipSlot(slotEl, ident, vipSnap = null) {
+  if (!slotEl) return;
+  const isGuest = !ident || !ident.isRegistered || ident.isTemporaryReserve || isTemporaryGuestFisherId(ident.fisherId);
+  if (isGuest) {
+    slotEl.style.borderColor = 'var(--border)';
+    slotEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span style="font-weight:900;font-size:var(--fs-xs);color:var(--accent);">VIP-СТАТУС</span>
+        <span class="pill" style="font-size:11px;">Гость</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.4;">
+        Заявка на VIP-статус и красивый ID доступна после регистрации постоянного ID рыбака.
+      </div>
+    `;
+    return;
+  }
+
+  const vip = vipSnap && typeof vipSnap === 'object' ? vipSnap : null;
+  const status = String(vip?.vipStatus || 'none');
+  const isGrace = status === 'grace_7d';
+  const isReserved = status === 'expired_reserved_30d';
+  const isVipActive = Boolean(vip && vip.isVip && !isGrace);
+  const hasBeta = Boolean(vip?.betaAccess || vip?.betaPermanent || isCurrentUserBetaTester(store.getState()));
+  const usedToday = Number(vip?.usedToday ?? 0);
+  const dailyLimit = Number(vip?.dailyLimit ?? (isVipActive ? 30 : 3));
+
+  if (isVipActive) {
+    const isForever = Boolean(vip.plan === 'forever' || vip.isOwner);
+    const termText = isForever
+      ? 'Навсегда'
+      : (vip.vipUntil ? `до ${new Date(vip.vipUntil).toLocaleDateString('ru-RU')}` : 'Активен');
+    slotEl.style.borderColor = 'rgba(245,158,11,0.6)';
+    slotEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="pill" style="background:rgba(245,158,11,0.2);border:1px solid rgba(245,158,11,0.65);color:#fbbf24;font-weight:900;font-size:11.5px;">VIP</span>
+          <span style="font-weight:900;font-size:var(--fs-xs);color:var(--text);font-family:var(--font-mono);">${escapeHtml(vip.activeFisherId || ident.fisherId)}</span>
+        </div>
+        <span style="font-size:11.5px;font-weight:800;color:#fbbf24;">${escapeHtml(termText)}</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:11.5px;color:var(--muted);">
+        <span>Бета-доступ: <b style="color:${hasBeta ? 'var(--good)' : 'var(--text)'};">${hasBeta ? 'активен' : 'не подключён'}</b></span>
+        <span>•</span>
+        <span>Сканов ИИ: <b>${vip.isOwner ? 'без лимита' : `${usedToday} из ${dailyLimit}`}</b></span>
+      </div>
+      <button type="button" class="btn btn-sm" id="profileVipRenewBtn" style="width:100%;min-height:38px;font-weight:800;justify-content:center;border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.14);color:#fde68a;">
+        Продлить VIP
+      </button>
+    `;
+    slotEl.querySelector('#profileVipRenewBtn')?.addEventListener('click', () => openVipRequestModal(vip));
+    return;
+  }
+
+  if (isGrace || isReserved) {
+    slotEl.style.borderColor = isGrace ? 'rgba(239,68,68,0.6)' : 'rgba(245,158,11,0.6)';
+    const warnMsg = isGrace
+      ? `Срок VIP истёк. Льготный период: осталось ${vip.graceDaysLeft || 7} дн. После этого номер и данные сохранятся в резерве 30 дн.`
+      : `Срок VIP завершён. Номер ${escapeHtml(vip.vipFisherId || '')} и серверные данные в резерве ещё ${vip.reserveDaysLeft || 30} дн.`;
+    slotEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span style="font-weight:900;font-size:var(--fs-xs);color:${isGrace ? 'var(--bad)' : 'var(--warn)'};">VIP: ${isGrace ? 'ЛЬГОТНЫЙ ПЕРИОД' : 'РЕЗЕРВ 30 ДН.'}</span>
+        ${hasBeta ? '<span class="pill pill-good" style="font-size:11px;">Бета-доступ сохранён</span>' : ''}
+      </div>
+      <div style="font-size:12px;line-height:1.4;color:var(--text);">${warnMsg}</div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+        <button type="button" class="btn btn-sm btn-good" id="profileVipRenewBtn" style="min-height:38px;font-weight:800;justify-content:center;">
+          Продлить VIP
+        </button>
+        <button type="button" class="btn btn-sm btn-accent" id="profileVipExportBtn" style="min-height:38px;font-weight:800;justify-content:center;">
+          Получить мои данные (30 дн.)
+        </button>
+      </div>
+    `;
+    slotEl.querySelector('#profileVipRenewBtn')?.addEventListener('click', () => openVipRequestModal(vip));
+    slotEl.querySelector('#profileVipExportBtn')?.addEventListener('click', () => exportUserServerDataToFile(vip.activeFisherId || ident.fisherId));
+    return;
+  }
+
+  slotEl.style.borderColor = 'var(--border)';
+  slotEl.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <span style="font-weight:900;font-size:var(--fs-xs);color:var(--accent);">VIP-СТАТУС И ЛИМИТ ИИ</span>
+      ${hasBeta ? '<span class="pill pill-good" style="font-size:11px;">Бета-доступ активен</span>' : ''}
+    </div>
+    ${vip ? `<div style="font-size:12px;color:var(--muted);">Сканов ИИ сегодня: <b>${usedToday} из ${dailyLimit}</b></div>` : ''}
+    <button type="button" class="btn btn-sm" id="profileVipApplyBtn" style="width:100%;min-height:38px;font-weight:800;justify-content:center;border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.14);color:#fde68a;">
+      Оформить VIP
+    </button>
+  `;
+  slotEl.querySelector('#profileVipApplyBtn')?.addEventListener('click', () => openVipRequestModal(vip));
+}
+
 async function exportUserServerDataToFile(fisherIdRaw = '') {
-  const ident = getUserIdentity();
-  const fid = String(fisherIdRaw || ident.fisherId || '').trim().toUpperCase();
+  const { st, ident, fid, headers } = buildVipRequestAuthMeta(store.getState(), fisherIdRaw);
   if (!fid || isTemporaryGuestFisherId(fid)) {
     showToast('Выгрузка доступна для постоянного ID рыбака', 'warn');
     return;
@@ -11031,13 +11157,16 @@ async function exportUserServerDataToFile(fisherIdRaw = '') {
   showToast('Загружаю данные с сервера...', 'good');
   let serverData = null;
   try {
-    const res = await workerFetch(`/api/vip/export-my-data?fisherId=${encodeURIComponent(fid)}`, { method: 'GET' }, 9000, 1);
+    const qDev = ident.deviceId ? `&deviceId=${encodeURIComponent(ident.deviceId)}` : '';
+    const res = await workerFetch(`/api/vip/export-my-data?fisherId=${encodeURIComponent(fid)}${qDev}`, {
+      method: 'GET',
+      headers
+    }, 9000, 1);
     if (res && res.ok) {
       const j = await res.json().catch(() => null);
       if (j && j.ok && j.data) serverData = j.data;
     }
   } catch (_) {}
-  const st = store.getState();
   const combinedBackup = {
     format: 'klev-pro-full-backup-v2',
     exportedAt: new Date().toISOString(),
@@ -11101,10 +11230,15 @@ function openVipDissolveModal(vipSnap) {
   document.body.appendChild(bd);
   const ack = () => {
     bd.remove();
+    const { ident, fid, authToken, headers } = buildVipRequestAuthMeta(store.getState(), vipSnap.activeFisherId);
     workerFetch('/api/vip/ack-dissolve', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fisherId: vipSnap.activeFisherId })
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fisherId: fid,
+        authTokenHash: authToken,
+        deviceId: ident.deviceId || ''
+      })
     }, 5000, 0).catch(() => {});
   };
   bd.querySelector('#klevVipDissolveExportBtn')?.addEventListener('click', () => exportUserServerDataToFile(vipSnap.activeFisherId));
@@ -11116,14 +11250,14 @@ function openVipDissolveModal(vipSnap) {
 }
 
 function openVipRequestModal(vipSnap = null) {
-  const ident = getUserIdentity();
-  if (!ident.isRegistered || isTemporaryGuestFisherId(ident.fisherId)) {
+  const { st, ident, fid, authToken, headers } = buildVipRequestAuthMeta(store.getState());
+  if (!ident.isRegistered || isTemporaryGuestFisherId(fid)) {
     showToast('Форма заявки на VIP откроется после регистрации постоянного ID', 'warn');
     return;
   }
   const old = document.getElementById('klevVipReqBackdrop');
   if (old) old.remove();
-  const regCode = String(ident.fisherId || '').slice(3, 5).replace(/[^0-9]/g, '') || '89';
+  const regCode = String(fid || '').slice(3, 5).replace(/[^0-9]/g, '') || resolveRussianRegionCode(st) || '89';
   const defDigits = (vipSnap?.vipFisherId && /VIP(\d{3})$/.test(vipSnap.vipFisherId))
     ? vipSnap.vipFisherId.slice(-3)
     : '007';
@@ -11136,7 +11270,7 @@ function openVipRequestModal(vipSnap = null) {
         <div style="font-size:16px;font-weight:900;">Заявка на VIP-статус</div>
         <button type="button" id="klevVipReqCloseBtn" class="btn btn-sm" style="min-height:30px;padding:0 10px;">Закрыть</button>
       </div>
-      <div style="font-size:11.5px;color:var(--muted);">Ваш текущий ID: <b>${escapeHtml(ident.fisherId)}</b>. Заявка придёт администратору в ЛС приложения и в Telegram.</div>
+      <div style="font-size:11.5px;color:var(--muted);">Ваш текущий ID: <b>${escapeHtml(fid)}</b>. Заявка придёт администратору в ЛС приложения и в Telegram.</div>
       <div style="display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;">
         <div style="display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:0 10px;min-height:40px;">
           <span style="font-family:monospace;font-weight:900;color:#fbbf24;">FP_${escapeHtml(regCode)}VIP</span>
@@ -11168,7 +11302,10 @@ function openVipRequestModal(vipSnap = null) {
     const vid = getFullVipId();
     if (hintEl) { hintEl.style.color = 'var(--muted)'; hintEl.textContent = 'Проверяю...'; }
     try {
-      const r = await workerFetch(`/api/vip/check-id?id=${encodeURIComponent(vid)}&fisherId=${encodeURIComponent(ident.fisherId)}`, { method: 'GET' }, 7000, 0);
+      const r = await workerFetch(`/api/vip/check-id?id=${encodeURIComponent(vid)}&fisherId=${encodeURIComponent(fid)}`, {
+        method: 'GET',
+        headers
+      }, 7000, 0);
       const j = r ? await r.json().catch(() => null) : null;
       if (hintEl && j) {
         hintEl.style.color = j.ok ? 'var(--good)' : 'var(--warn)';
@@ -11188,10 +11325,13 @@ function openVipRequestModal(vipSnap = null) {
     try {
       const r = await workerFetch('/api/vip/request', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          fisherId: ident.fisherId,
+          fisherId: fid,
           callsign: ident.callsign || ident.login || 'Рыболов',
+          tgUsername: ident.tgUsername || '',
+          authTokenHash: authToken,
+          deviceId: ident.deviceId || '',
           desiredVipId: vid,
           plan,
           wantBeta,
@@ -11214,22 +11354,78 @@ function openVipRequestModal(vipSnap = null) {
 }
 
 async function syncUserVipStatusOnBoot(showAlerts = true) {
-  const ident = getUserIdentity();
-  if (!ident.isRegistered || isTemporaryGuestFisherId(ident.fisherId)) return null;
+  const { st, ident, fid, headers } = buildVipRequestAuthMeta(store.getState());
+  if (!ident.isRegistered || isTemporaryGuestFisherId(fid)) return null;
   try {
-    const res = await workerFetch(`/api/vip/status?fisherId=${encodeURIComponent(ident.fisherId)}`, { method: 'GET' }, 7000, 0);
+    const res = await workerFetch(`/api/vip/status?fisherId=${encodeURIComponent(fid)}`, {
+      method: 'GET',
+      headers
+    }, 7000, 0);
     if (!res || !res.ok) return _cachedUserVipSnap;
     const j = await res.json().catch(() => null);
     if (!j || !j.ok || !j.vip) return _cachedUserVipSnap;
     const vip = j.vip;
     _cachedUserVipSnap = vip;
     if (typeof window !== 'undefined') window.__klevUserVipSnap = vip;
-    // Seamless ID migration on client if server reassigned base -> VIP or VIP -> base
-    if (vip.migrated && vip.activeFisherId && vip.activeFisherId !== ident.fisherId) {
-      store.dispatch({ type: 'UPDATE_USER_PROFILE', payload: { fisherId: vip.activeFisherId, isVip: vip.isVip, isBetaTester: vip.betaPermanent } });
-      storage.saveSettings(store.getState());
+
+    const hasBeta = Boolean(vip.betaAccess || vip.betaPermanent);
+    if (hasBeta) {
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('klev_pro_beta_tester_granted_v1', '1');
+        }
+      } catch (_e) {}
+    }
+
+    // Атомарная миграция ID на клиенте при переназначении сервером (base -> VIP или VIP -> base)
+    const newId = String(vip.activeFisherId || '').trim().toUpperCase();
+    if (vip.migrated && newId && newId !== fid) {
+      const oldId = fid;
+      store.dispatch({
+        type: 'UPDATE_USER_PROFILE',
+        payload: {
+          fisherId: newId,
+          isVip: Boolean(vip.isVip),
+          isBetaTester: hasBeta
+        }
+      });
+      const updatedState = store.getState();
+      if (updatedState && updatedState.settings && typeof updatedState.settings === 'object') {
+        updatedState.settings.fisherId = newId;
+        if ('fisherPermanentId' in updatedState.settings) {
+          updatedState.settings.fisherPermanentId = newId;
+        }
+      }
+      if (typeof storage.saveState === 'function') {
+        storage.saveState(updatedState);
+      } else {
+        storage.saveSettings(updatedState);
+      }
+      if (!isTemporaryGuestFisherId(newId)) {
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.removeItem(DEVICE_RESERVE_ID_STORAGE_KEY);
+          }
+        } catch (_e) {}
+      }
+      try {
+        syncBackgroundChatStateWithWorkers();
+      } catch (_e) {}
+      try {
+        const regCode = resolveRussianRegionCode(updatedState);
+        window.KlevAndroidNav?.setBackgroundChatIdentity?.(newId, regCode, RELAY_WORKER_URL);
+        window.AndroidBridge?.setBackgroundChatIdentity?.(newId, regCode, RELAY_WORKER_URL);
+      } catch (_e) {}
+      try {
+        syncMobileGuestDomState(updatedState);
+      } catch (_e) {}
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('klev:vip-id-migrated', {
+          detail: { oldId, newId, vip }
+        }));
+      }
       if (vip.isVip) {
-        showToast(`Вам присвоен VIP ID: ${vip.activeFisherId}`, 'good');
+        showToast(`Вам присвоен VIP ID: ${newId}`, 'good');
       }
     }
     if (showAlerts) {
@@ -11249,6 +11445,28 @@ if (typeof window !== 'undefined') {
   window.__klevOpenVipRequestModal = openVipRequestModal;
   window.__klevExportUserServerData = exportUserServerDataToFile;
   window.__klevSyncUserVipStatus = syncUserVipStatusOnBoot;
+  window.__klevSyncVipStatus = syncUserVipStatusOnBoot;
+  if (!window.__klevVipMigrationListenerInstalled) {
+    window.__klevVipMigrationListenerInstalled = true;
+    window.addEventListener('klev:vip-id-migrated', (ev) => {
+      try {
+        const { oldId, newId } = ev?.detail || {};
+        syncMobileGuestDomState(store.getState());
+        if (typeof document !== 'undefined' && oldId && newId) {
+          document.querySelectorAll(`[data-copy-fisher-id="${oldId}"]`).forEach((el) => {
+            el.setAttribute('data-copy-fisher-id', newId);
+            if (el.textContent && el.textContent.includes(oldId)) {
+              el.textContent = el.textContent.replaceAll(oldId, newId);
+            }
+          });
+          const secCir = document.getElementById('secCircle');
+          if (secCir && secCir.offsetParent !== null) render(secCir);
+          const secChats = document.getElementById('secChats');
+          if (secChats && secChats.offsetParent !== null) renderChatsSection(secChats);
+        }
+      } catch (_e) {}
+    });
+  }
   setTimeout(() => { syncUserVipStatusOnBoot(true).catch(() => {}); }, 4500);
 }
 

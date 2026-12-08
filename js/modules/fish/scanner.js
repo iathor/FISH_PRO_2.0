@@ -1252,6 +1252,7 @@ export async function analyzeFishPhotoHybrid(imgSrc, bypassCache = false) {
     '{"fishNameRu":"точное название рыбы","fishNameLat":"латинское название","confidence":96,"lengthCm":25,"weightGrams":220,"sizeText":"Длина ~25 см • Вес ~220 г","isMultipleFish":false,"fishCount":1,"traits":"ключевые морфологические признаки на снимке","fullText":"развёрнутое заключение ихтиолога по виду, пропорциям и весу","detectedFish":[{"fishNameRu":"название","positionLabel":"по центру","lengthCm":25,"weightGrams":220,"traits":"признаки"}]}';
 
   let lastWorkerErrorMsg = "";
+  let lastWorkerErrorCode = "";
 
   if (typeof fetch === "function" && pureB64 && pureB64.length > 100) {
     const geminiQuota = getLocalGeminiQuotaState();
@@ -1288,10 +1289,34 @@ export async function analyzeFishPhotoHybrid(imgSrc, bypassCache = false) {
     };
     const workerBodyStr = JSON.stringify(payload);
 
+    const TERMINAL_WORKER_ERROR_CODES = new Set([
+      "NO_KEYS_CONFIGURED",
+      "API_KEY_INVALID",
+      "BETA_RESTRICTED",
+      "USER_DAILY_LIMIT_REACHED",
+      "USER_COOLDOWN"
+    ]);
     const recordWorkerErrorDiagnostic = (wRes, wJson) => {
-      if ((!wRes || !wRes.ok || !wJson?.ok) && typeof wJson?.error === "string" && wJson.error.trim()) {
-        lastWorkerErrorMsg = wJson.error.trim();
+      if (wJson?.userAiQuota && typeof window !== "undefined") {
+        window.__klevUserVipSnap = wJson.userAiQuota;
       }
+      if (!wRes || !wRes.ok || !wJson?.ok) {
+        if (typeof wJson?.errorCode === "string" && wJson.errorCode.trim()) {
+          lastWorkerErrorCode = wJson.errorCode.trim();
+        }
+        if (typeof wJson?.error === "string" && wJson.error.trim()) {
+          lastWorkerErrorMsg = wJson.error.trim();
+        }
+      }
+    };
+    const buildWorkerHttpError = (wRes, wJson, fallbackLabel) => {
+      const errCode = String(wJson?.errorCode || "").trim();
+      const err = new Error(wJson?.error || (fallbackLabel + (wRes?.status || 0)));
+      if (errCode) err.errorCode = errCode;
+      if (TERMINAL_WORKER_ERROR_CODES.has(errCode) || Number(wRes?.status) === 403) {
+        err.isTerminalWorkerError = true;
+      }
+      return err;
     };
 
     const parseWorkerResponseObj = (data) => {
@@ -1353,21 +1378,7 @@ export async function analyzeFishPhotoHybrid(imgSrc, bypassCache = false) {
         }
       }
       if (!wRes || !wRes.ok) {
-        const err = new Error(wJson?.error || ("Direct HTTP " + (wRes?.status || 0)));
-        if (wJson?.userAiQuota && typeof window !== 'undefined') {
-          window.__klevUserVipSnap = wJson.userAiQuota;
-        }
-        if (
-          wJson?.errorCode === "NO_KEYS_CONFIGURED" ||
-          wJson?.errorCode === "API_KEY_INVALID" ||
-          wJson?.errorCode === "BETA_RESTRICTED" ||
-          wJson?.errorCode === "USER_DAILY_LIMIT_REACHED" ||
-          wJson?.errorCode === "USER_COOLDOWN" ||
-          wRes?.status === 403
-        ) {
-          err.isTerminalWorkerError = true;
-        }
-        throw err;
+        throw buildWorkerHttpError(wRes, wJson, "Direct HTTP ");
       }
       if (wJson?.userAiQuota && typeof window !== 'undefined') {
         window.__klevUserVipSnap = wJson.userAiQuota;
@@ -1392,7 +1403,7 @@ export async function analyzeFishPhotoHybrid(imgSrc, bypassCache = false) {
       }, 18000, 1);
       const sData = sRes ? await sRes.json().catch(() => null) : null;
       recordWorkerErrorDiagnostic(sRes, sData);
-      if (!sRes || !sRes.ok) throw new Error(sData?.error || ('Single-shot GET relay HTTP ' + (sRes?.status || 0)));
+      if (!sRes || !sRes.ok) throw buildWorkerHttpError(sRes, sData, 'Single-shot GET relay HTTP ');
       return parseWorkerResponseObj(sData);
     };
 
@@ -1412,7 +1423,7 @@ export async function analyzeFishPhotoHybrid(imgSrc, bypassCache = false) {
         if (timer) clearTimeout(timer);
         const pData = pRes ? await pRes.json().catch(() => null) : null;
         recordWorkerErrorDiagnostic(pRes, pData);
-        if (!pRes || !pRes.ok) throw new Error(pData?.error || ('PostRelay HTTP ' + (pRes?.status || 0)));
+        if (!pRes || !pRes.ok) throw buildWorkerHttpError(pRes, pData, 'PostRelay HTTP ');
         return parseWorkerResponseObj(pData);
       } catch (e) {
         if (timer) clearTimeout(timer);
@@ -1490,9 +1501,12 @@ export async function analyzeFishPhotoHybrid(imgSrc, bypassCache = false) {
         }, 20000, 1);
         const execData = execRes ? await execRes.json().catch(() => null) : null;
         recordWorkerErrorDiagnostic(execRes, execData);
-        if (!execRes || !execRes.ok) throw new Error(execData?.error || ('Chunked exec HTTP ' + (execRes?.status || 0)));
+        if (!execRes || !execRes.ok) throw buildWorkerHttpError(execRes, execData, 'Chunked exec HTTP ');
         return parseWorkerResponseObj(execData);
       } catch (_chunkErr) {
+        if (_chunkErr?.isTerminalWorkerError || _chunkErr?.errorCode === "USER_DAILY_LIMIT_REACHED") {
+          throw _chunkErr;
+        }
         // Если воркер ещё не обновлён или чанки не прошли — пробуем параллельно одиночный компактный E2E GET-пакет и POST-ретранслятор
         return await Promise.any([
           callSingleShotCompactGetRelay(),
@@ -1506,9 +1520,10 @@ export async function analyzeFishPhotoHybrid(imgSrc, bypassCache = false) {
       try {
         workerWinner = await callDirectPostFast(12000);
       } catch (_directErr) {
-        if (!_directErr?.isTerminalWorkerError) {
-          workerWinner = await callChunkedCloudRelay();
+        if (_directErr?.isTerminalWorkerError || _directErr?.errorCode === "USER_DAILY_LIMIT_REACHED") {
+          throw _directErr;
         }
+        workerWinner = await callChunkedCloudRelay();
       }
       if (workerWinner && workerWinner.parsed) {
         const { data: cloudData, parsed: parsedFromRaw } = workerWinner;
@@ -1539,7 +1554,24 @@ export async function analyzeFishPhotoHybrid(imgSrc, bypassCache = false) {
           roiDataUrl: feat.thumbDataUrl || imgSrc
         };
       }
-    } catch (e) {}
+    } catch (e) {
+      const innerErrs = Array.isArray(e?.errors) ? e.errors : [];
+      const terminalInner = innerErrs.find((it) => it?.isTerminalWorkerError || it?.errorCode === "USER_DAILY_LIMIT_REACHED");
+      const termErr = (e?.isTerminalWorkerError || e?.errorCode === "USER_DAILY_LIMIT_REACHED") ? e : terminalInner;
+      if (termErr || lastWorkerErrorCode === "USER_DAILY_LIMIT_REACHED") {
+        const errCode = termErr?.errorCode || lastWorkerErrorCode || "USER_DAILY_LIMIT_REACHED";
+        const defaultLimitMsg = errCode === "USER_DAILY_LIMIT_REACHED"
+          ? "Суточный лимит сканирований исчерпан. Обновится в 00:00 МСК."
+          : "Запрос отклонён сервером.";
+        return {
+          ok: false,
+          errorCode: errCode,
+          error: termErr?.message || lastWorkerErrorMsg || defaultLimitMsg,
+          thumbDataUrl: feat.thumbDataUrl || imgSrc,
+          roiDataUrl: feat.thumbDataUrl || imgSrc
+        };
+      }
+    }
 
     // 2Б. Вызов Google Gemini Pro/Flash Vision API с ключом пользователя (через резервный облачный канал)
     if (geminiQuota.hasKey && geminiQuota.remainingToday > 0) {
@@ -1666,6 +1698,7 @@ export async function analyzeFishPhotoHybrid(imgSrc, bypassCache = false) {
 
   return {
     ok: false,
+    errorCode: lastWorkerErrorCode || "",
     error: lastWorkerErrorMsg || "Не удалось получить ответ от нейросети Vision ИИ. Проверьте подключение к интернету или нажмите «Повторить».",
     thumbDataUrl: feat.thumbDataUrl || imgSrc,
     roiDataUrl: feat.thumbDataUrl || imgSrc
@@ -1692,6 +1725,32 @@ export function openFishPhotoScannerModal(options = {}) {
   let currentImgSrc = options.initialImageSrc || "";
   let activeVideoStream = null;
   let cameraFacingMode = "environment";
+  let isAnalyzingNow = false;
+  let onVipQuotaUpdated = null;
+
+  const syncScannerVipQuota = async () => {
+    try {
+      let snap = null;
+      if (typeof window !== "undefined" && typeof window.__klevSyncVipStatus === "function") {
+        snap = await window.__klevSyncVipStatus(false);
+      } else if (typeof window !== "undefined" && typeof window.__klevSyncUserVipStatus === "function") {
+        snap = await window.__klevSyncUserVipStatus(false);
+      } else if (fid) {
+        const res = await workerFetch(`/api/vip/status?fisherId=${encodeURIComponent(fid)}`, { method: "GET" }, 7000, 0);
+        if (res && res.ok) {
+          const j = await res.json().catch(() => null);
+          if (j && j.ok && j.vip) {
+            snap = j.vip;
+            if (typeof window !== "undefined") window.__klevUserVipSnap = snap;
+          }
+        }
+      }
+      if (snap && typeof onVipQuotaUpdated === "function") {
+        onVipQuotaUpdated(snap);
+      }
+    } catch (_e) {}
+  };
+  syncScannerVipQuota();
 
   const stopCameraStream = () => {
     if (activeVideoStream) {
@@ -1735,7 +1794,12 @@ export function openFishPhotoScannerModal(options = {}) {
             ${createSkeleton(3)}
           </div>
         `;
-        activeResult = await analyzeFishPhotoHybrid(currentImgSrc, forceFresh);
+        isAnalyzingNow = true;
+        try {
+          activeResult = await analyzeFishPhotoHybrid(currentImgSrc, forceFresh);
+        } finally {
+          isAnalyzingNow = false;
+        }
         selectedMatchIdx = 0;
         if (activeResult && activeResult.ok && activeResult.topMatches?.length > 0) {
           triggerHaptic("success");
@@ -1782,10 +1846,41 @@ export function openFishPhotoScannerModal(options = {}) {
         const sizeSummaryText = activeMatch?.sizeSummaryText || activeResult?.sizeText || `Длина: ~${curLen} см • Вес: ${formatWeightHuman(curWeight)}`;
         const fullAnalysisText = activeMatch?.fullAnalysisText || activeResult?.fullText || activeMatch?.reason || "";
         const qState = getLocalGeminiQuotaState();
+        const vipSnap = (typeof window !== "undefined" && window.__klevUserVipSnap) ? window.__klevUserVipSnap : null;
+        const usedToday = Math.max(0, Number(vipSnap?.usedToday ?? 0));
+        const dailyLimit = Math.max(1, Number(vipSnap?.dailyLimit ?? (vipSnap?.isVip ? 30 : 3)));
+        const remainingToday = vipSnap
+          ? Math.max(0, Number(vipSnap.remainingToday ?? (dailyLimit - usedToday)))
+          : null;
+        const isLimitReached = Boolean(
+          activeResult?.errorCode === "USER_DAILY_LIMIT_REACHED" ||
+          (vipSnap && !vipSnap.isOwner && remainingToday !== null && remainingToday <= 0)
+        );
+        const quotaBadgeText = vipSnap
+          ? (vipSnap.isOwner
+              ? "Владелец: без лимита"
+              : (vipSnap.isVip ? `VIP: ${usedToday} из ${dailyLimit}` : `Сканов сегодня: ${usedToday} из ${dailyLimit}`))
+          : "";
+        const vipLimitBannerHtml = isLimitReached ? `
+          <div class="glass-panel" style="padding:10px 12px;border-radius:12px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.55);display:flex;flex-direction:column;gap:8px;text-align:left;">
+            <div style="font-size:12px;font-weight:800;color:#fde68a;line-height:1.35;">
+              ${escapeHtml(activeResult?.error || `Суточный лимит сканов (${dailyLimit} из ${dailyLimit}) исчерпан. Обновится в 00:00 МСК.`)}
+            </div>
+            <button type="button" class="pill-btn" id="scannerOpenVipReqBtn" style="width:100%;min-height:40px;font-weight:900;justify-content:center;border-color:rgba(245,158,11,0.65);background:rgba(245,158,11,0.2);color:#fde68a;">
+              Оформить VIP
+            </button>
+          </div>
+        ` : "";
 
         root.innerHTML = `
           <input type="file" id="scannerFileInput" accept="image/*" style="display:none;">
           <input type="file" id="scannerCameraCaptureInput" accept="image/*" capture="environment" style="display:none;">
+          ${quotaBadgeText ? `
+            <div id="scannerVipQuotaBar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:var(--panel);border:1px solid ${isLimitReached ? "rgba(245,158,11,0.55)" : "var(--border)"};font-size:12px;font-weight:800;">
+              <span style="color:${isLimitReached ? "#fbbf24" : (vipSnap?.isVip ? "#fde68a" : "var(--muted)")};">${escapeHtml(quotaBadgeText)}</span>
+              ${!vipSnap?.isVip && !vipSnap?.isOwner ? `<button type="button" class="btn btn-sm" id="scannerQuotaVipLinkBtn" style="min-height:26px;padding:2px 8px;font-size:12px;font-weight:800;border-color:rgba(245,158,11,0.5);color:#fde68a;">VIP</button>` : ""}
+            </div>
+          ` : ""}
 
           ${!hasPhoto ? `
             <!-- Единая стартовая карточка без дублирования -->
@@ -1810,7 +1905,7 @@ export function openFishPhotoScannerModal(options = {}) {
                   <span>Из галереи</span>
                 </button>
               </div>
-
+              ${vipLimitBannerHtml}
             </div>
           ` : `
             <!-- Компактная карточка загруженного снимка + кнопки управления в одну строку -->
@@ -1829,7 +1924,7 @@ export function openFishPhotoScannerModal(options = {}) {
                 <img src="${currentImgSrc}" alt="Фото улова" style="max-width:100%;max-height:230px;object-fit:contain;display:block;">
               </div>
 
-              ${!hasValidResult ? `
+              ${!hasValidResult ? (isLimitReached ? vipLimitBannerHtml : `
                 <div class="glass-panel" style="padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--border);text-align:center;display:flex;flex-direction:column;gap:8px;">
                   <div style="font-weight:800;font-size:12.5px;color:var(--warn);">
                     ${escapeHtml(activeResult?.error || "Не удалось получить ответ от нейросети Vision ИИ")}
@@ -1838,7 +1933,7 @@ export function openFishPhotoScannerModal(options = {}) {
                     Повторить анализ снимка
                   </button>
                 </div>
-              ` : ""}
+              `) : ""}
             </div>
           `}
 
@@ -2004,6 +2099,17 @@ ${escapeHtml(fullAnalysisText || activeMatch.reason || fish.idTraits || "")}
         };
         root.querySelector("#scannerRetryBtn")?.addEventListener("click", retryHandler);
         root.querySelector("#scannerRetryMainBtn")?.addEventListener("click", retryHandler);
+        const openVipFromScanner = () => {
+          stopCameraStream();
+          closeModal();
+          if (typeof window !== "undefined" && typeof window.__klevOpenVipRequestModal === "function") {
+            window.__klevOpenVipRequestModal(vipSnap);
+          } else if (typeof window !== "undefined" && typeof window.__KLEV_OPEN_SETTINGS_ZONE__ === "function") {
+            window.__KLEV_OPEN_SETTINGS_ZONE__("auth");
+          }
+        };
+        root.querySelector("#scannerOpenVipReqBtn")?.addEventListener("click", openVipFromScanner);
+        root.querySelector("#scannerQuotaVipLinkBtn")?.addEventListener("click", openVipFromScanner);
         root.querySelector("#scannerInlineSaveKeyBtn")?.addEventListener("click", () => {
           const val = (root.querySelector("#scannerInlineGeminiKeyInp")?.value || "").trim();
           if (!val || val.length < 16) {
@@ -2091,6 +2197,10 @@ ${escapeHtml(fullAnalysisText || activeMatch.reason || fish.idTraits || "")}
         });
       };
 
+      onVipQuotaUpdated = () => {
+        if (!root.isConnected || isAnalyzingNow) return;
+        renderScannerView();
+      };
       if (currentImgSrc) {
         await runAnalysisAndRender(currentImgSrc);
       } else {
