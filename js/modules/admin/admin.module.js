@@ -1323,18 +1323,18 @@ export function renderAdminSection(customContainer = null) {
       </div>
     `;
 
-    // Блок 1.3: Vision ИИ (Gemini + Groq + OpenRouter)
+    // Блок 1.6: Vision ИИ (Google Gemini + резерв ProxyAPI.ru)
     const srvQ = db.aiQuota || {};
     const todayStr = new Date().toISOString().slice(0, 10);
     let locKey = String(s.userProfile?.geminiApiKey || '');
-    let locGroqKey = '';
-    let locOrKey = '';
+    let locProxyKey = '';
+    let locProxyModel = 'qwen/qwen4-35b-a3b';
     let locQuota = {};
     try {
       if (typeof localStorage !== 'undefined') {
         if (!locKey) locKey = String(localStorage.getItem('klev_gemini_api_key_v2') || '').trim();
-        locGroqKey = String(localStorage.getItem('klev_groq_api_key_v1') || '').trim();
-        locOrKey = String(localStorage.getItem('klev_openrouter_api_key_v1') || '').trim();
+        locProxyKey = String(localStorage.getItem('klev_proxyapi_key_v1') || '').trim();
+        locProxyModel = String(localStorage.getItem('klev_proxyapi_model_v1') || 'qwen/qwen4-35b-a3b').trim();
         locQuota = JSON.parse(localStorage.getItem('klev_gemini_quota_v2') || '{}') || {};
       }
     } catch (e) {}
@@ -1345,39 +1345,58 @@ export function renderAdminSection(customContainer = null) {
     const key1Val = srvKeysArr[0] || '';
     const key2Val = srvKeysArr[1] || '';
     const key3Val = srvKeysArr[2] || '';
-    const groqKeyVal = String(srvQ.rawGroqApiKey || locGroqKey || '').trim();
-    const orKeyVal = String(srvQ.rawOpenRouterApiKey || locOrKey || '').trim();
+    const proxyKeyVal = String(srvQ.rawProxyApiKey || locProxyKey || '').trim();
+    const proxyModelVal = String(srvQ.proxyApiModel || locProxyModel || 'qwen/qwen4-35b-a3b').trim();
     const activeKeyList = [key1Val, key2Val, key3Val].filter(k => k.length >= 16);
-    const hasGroq = Boolean(srvQ.hasGroqKey || groqKeyVal.length >= 16);
-    const hasOr = Boolean(srvQ.hasOpenRouterKey || orKeyVal.length >= 16);
+    const hasProxy = Boolean(srvQ.hasProxyApiKey || proxyKeyVal.length >= 16);
     const keyCount = Math.max(srvQ.keyCount || 0, activeKeyList.length);
-    const totalChannelsCount = keyCount + (hasGroq ? 1 : 0) + (hasOr ? 1 : 0);
-    const limitPerDay = Number(srvQ.limitPerDay) || (Math.max(1500, (keyCount || 1) * 1500) + (hasGroq ? 1000 : 0) + (hasOr ? 50 : 0));
-    const locUsedToday = (locQuota.dateKey === todayStr && Number.isFinite(Number(locQuota.usedToday))) ? Number(locQuota.usedToday) : 0;
-    const srvUsedToday = Math.max(0, Number(srvQ.usedToday) || 0);
-    const usedToday = Math.max(srvUsedToday, locUsedToday);
-    const remainingToday = Math.max(0, limitPerDay - usedToday);
+    const totalChannelsCount = keyCount + (hasProxy ? 1 : 0);
+    const limitPerDay = Number(srvQ.limitPerDay) || Math.max(1500, (keyCount || 1) * 1500);
+    const perKeyArr = Array.isArray(srvQ.perKeyUsed) ? srvQ.perKeyUsed : [0, 0, 0];
+    const geminiUsedToday = Number.isFinite(Number(srvQ.geminiUsedToday))
+      ? Number(srvQ.geminiUsedToday)
+      : ((Number(perKeyArr[0]) || 0) + (Number(perKeyArr[1]) || 0) + (Number(perKeyArr[2]) || 0));
+    const proxyUsedToday = Math.max(0, Number(srvQ.proxyApiUsedToday) || 0);
+    const proxyBalNum = (srvQ.proxyApiBalanceRub !== null && srvQ.proxyApiBalanceRub !== undefined && Number.isFinite(Number(srvQ.proxyApiBalanceRub)))
+      ? Number(srvQ.proxyApiBalanceRub)
+      : null;
+    const proxyBalStr = proxyBalNum !== null
+      ? `${proxyBalNum.toFixed(2)} ₽`
+      : (hasProxy ? (srvQ.proxyApiBalanceError ? 'Нет права' : 'Ожидание...') : 'Не задан');
+    const proxyBalBadge = proxyBalNum !== null
+      ? `Баланс: ${proxyBalNum.toFixed(2)} ₽`
+      : `Ключей: ${totalChannelsCount}/4`;
+    const remainingGemini = Math.max(0, limitPerDay - geminiUsedToday);
+    const proxyModelsList = [
+      { id: 'qwen/qwen4-35b-a3b', label: 'Qwen4 35B A3B — 10/60 ₽ за 1M (~2 коп/фото, рекомендуется)' },
+      { id: 'qwen/qwen3.8-omni-flash', label: 'Qwen3.8 Omni Flash — 21/63 ₽ за 1M (~3 коп/фото)' },
+      { id: 'qwen/qwen3.8-flash', label: 'Qwen3.8 Flash — 25/85 ₽ за 1M (~4 коп/фото)' },
+      { id: 'google/gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite — 91 ₽ за 1M (~9 коп/фото)' }
+    ];
     const geminiBodyHtml = `
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
         <div style="padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
-          <div style="font-size:10px;color:var(--muted);font-weight:800;">ЗАПРОСОВ СЕГОДНЯ</div>
-          <div style="font-size:18px;font-weight:900;color:var(--accent);">${usedToday}</div>
-          <div style="font-size:10px;color:var(--muted);margin-top:2px;">Прил: <b>${Number(srvQ.usedAppToday) || 0}</b> • Бот: <b>${Number(srvQ.usedBotToday) || 0}</b></div>
+          <div style="font-size:10px;color:var(--muted);font-weight:800;">GEMINI (ОСНОВНОЙ)</div>
+          <div style="font-size:18px;font-weight:900;color:var(--accent);">${geminiUsedToday} <span style="font-size:11px;color:var(--muted);font-weight:700;">запр.</span></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px;">Ост: <b>${remainingGemini}/${limitPerDay}</b> • Прил: <b>${Number(srvQ.usedAppToday) || 0}</b> • Бот: <b>${Number(srvQ.usedBotToday) || 0}</b></div>
         </div>
-        <div style="padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
-          <div style="font-size:10px;color:var(--muted);font-weight:800;">ОБЩИЙ ОСТАТОК КВОТЫ</div>
-          <div style="font-size:18px;font-weight:900;color:var(--good);">${remainingToday} / ${limitPerDay}</div>
-          <div style="font-size:10px;color:var(--muted);margin-top:2px;">Groq: <b>${Number(srvQ.groqUsedToday) || 0}</b> • OR: <b>${Number(srvQ.openRouterUsedToday) || 0}</b></div>
+        <div style="padding:8px 10px;background:var(--panel);border:1px solid ${proxyBalNum !== null && proxyBalNum < 20 ? 'var(--warn)' : 'var(--border)'};border-radius:8px;">
+          <div style="font-size:10px;color:var(--muted);font-weight:800;">PROXYAPI (РЕЗЕРВ)</div>
+          <div style="font-size:18px;font-weight:900;color:${proxyBalNum !== null && proxyBalNum < 20 ? 'var(--warn)' : 'var(--good)'};">${escapeHtml(proxyBalStr)}</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px;">Запр. сегодня: <b>${proxyUsedToday}</b> • Всего: <b>${Number(srvQ.proxyApiTotalAllTime) || proxyUsedToday}</b></div>
         </div>
       </div>
+      ${srvQ.proxyApiBalanceError ? `<div style="font-size:10.5px;color:var(--warn);background:var(--panel);border:1px solid var(--warn);border-radius:6px;padding:6px 8px;">Баланс ProxyAPI: ${escapeHtml(srvQ.proxyApiBalanceError)}</div>` : ''}
       <div style="display:flex;flex-direction:column;gap:6px;">
-        <div style="font-size:10.5px;font-weight:800;color:var(--accent);">1. Основной каскад Google Gemini (3.1 Flash Lite -> 3 Flash -> 2.5 Flash):</div>
+        <div style="font-size:10.5px;font-weight:800;color:var(--accent);">1. Основной каскад Google Gemini (бесплатно):</div>
         <input type="password" id="admGeminiApiKeyInput1" data-adm-gemini-key-slot="1" class="input" value="${escapeHtml(key1Val)}" placeholder="Ключ #1 Google Gemini (AIzaSy...)" style="width:100%;min-height:38px;font-family:monospace;font-size:12px;">
         <input type="password" id="admGeminiApiKeyInput2" data-adm-gemini-key-slot="2" class="input" value="${escapeHtml(key2Val)}" placeholder="Резервный ключ #2 Gemini (AIzaSy...)" style="width:100%;min-height:38px;font-family:monospace;font-size:12px;">
         <input type="password" id="admGeminiApiKeyInput3" data-adm-gemini-key-slot="3" class="input" value="${escapeHtml(key3Val)}" placeholder="Резервный ключ #3 Gemini (AIzaSy...)" style="width:100%;min-height:38px;font-family:monospace;font-size:12px;">
-        <div style="font-size:10.5px;font-weight:800;color:var(--good);margin-top:2px;">2. Бесплатные резервные Vision-провайдеры (при 429/503 от Google):</div>
-        <input type="password" id="admGroqApiKeyInput" data-adm-gemini-key-slot="4" class="input" value="${escapeHtml(groqKeyVal)}" placeholder="Резерв #4: Groq API Key (gsk_... • Llama 4 Scout, 1000/сут)" style="width:100%;min-height:38px;font-family:monospace;font-size:12px;">
-        <input type="password" id="admOpenRouterApiKeyInput" data-adm-gemini-key-slot="5" class="input" value="${escapeHtml(orKeyVal)}" placeholder="Резерв #5: OpenRouter API Key (sk-or-... • Free Vision Router)" style="width:100%;min-height:38px;font-family:monospace;font-size:12px;">
+        <div style="font-size:10.5px;font-weight:800;color:var(--good);margin-top:2px;">2. Резерв ProxyAPI.ru (срабатывает только при отвале Gemini):</div>
+        <input type="password" id="admProxyApiKeyInput" data-adm-gemini-key-slot="4" class="input" value="${escapeHtml(proxyKeyVal)}" placeholder="ProxyAPI Key (sk-... • оплата в рублях, без VPN)" style="width:100%;min-height:38px;font-family:monospace;font-size:12px;">
+        <select id="admProxyApiModelSelect" class="input" style="width:100%;min-height:38px;font-size:11.5px;">
+          ${proxyModelsList.map(m => `<option value="${escapeHtml(m.id)}" ${m.id === proxyModelVal ? 'selected' : ''}>${escapeHtml(m.label)}</option>`).join('')}
+        </select>
       </div>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
         <button type="button" class="btn btn-sm btn-good" id="admSaveGeminiKeyBtn" style="min-height:40px;font-weight:900;justify-content:center;">Сохранить ключи</button>
@@ -1561,8 +1580,8 @@ export function renderAdminSection(customContainer = null) {
       }),
       renderAdminAccordionCard({
         id: 'adm_blk_gemini',
-        title: '1.6 Google Gemini API + Резерв (Groq / OpenRouter)',
-        badgeHtml: `<span class="pill pill-accent" style="font-size:10px;">Ключей: ${totalChannelsCount}/5</span>`,
+        title: '1.6 Vision ИИ: Gemini + ProxyAPI.ru',
+        badgeHtml: `<span class="pill pill-accent" style="font-size:10px;">${escapeHtml(proxyBalBadge)}</span>`,
         borderColor: 'var(--accent)',
         bodyHtml: geminiBodyHtml
       })
@@ -3113,29 +3132,28 @@ function bindAdminSectionEvents(container, users) {
     const k1 = (container.querySelector('#admGeminiApiKeyInput1')?.value || '').trim();
     const k2 = (container.querySelector('#admGeminiApiKeyInput2')?.value || '').trim();
     const k3 = (container.querySelector('#admGeminiApiKeyInput3')?.value || '').trim();
-    const groqKey = (container.querySelector('#admGroqApiKeyInput')?.value || '').trim();
-    const orKey = (container.querySelector('#admOpenRouterApiKeyInput')?.value || '').trim();
+    const proxyKey = (container.querySelector('#admProxyApiKeyInput')?.value || '').trim();
+    const proxyModel = (container.querySelector('#admProxyApiModelSelect')?.value || 'qwen/qwen4-35b-a3b').trim();
     const keysArray = [k1, k2, k3].map(k => k.replace(/,/g, '').trim());
     const rawKey = keysArray.filter(k => k.length >= 16).join(',');
-    const hasAnyKey = Boolean(rawKey || groqKey.length >= 16 || orKey.length >= 16);
+    const hasAnyKey = Boolean(rawKey || proxyKey.length >= 16);
     try {
       if (typeof localStorage !== 'undefined') {
         if (rawKey) localStorage.setItem('klev_gemini_api_key_v2', rawKey);
         else localStorage.removeItem('klev_gemini_api_key_v2');
-        if (groqKey) localStorage.setItem('klev_groq_api_key_v1', groqKey);
-        else localStorage.removeItem('klev_groq_api_key_v1');
-        if (orKey) localStorage.setItem('klev_openrouter_api_key_v1', orKey);
-        else localStorage.removeItem('klev_openrouter_api_key_v1');
+        if (proxyKey) localStorage.setItem('klev_proxyapi_key_v1', proxyKey);
+        else localStorage.removeItem('klev_proxyapi_key_v1');
+        localStorage.setItem('klev_proxyapi_model_v1', proxyModel);
         if (resetQuota) {
           localStorage.setItem('klev_gemini_quota_v2', JSON.stringify({
             dateKey: new Date().toISOString().slice(0, 10),
             usedToday: 0,
-            limitPerDay: Math.max(1500, keysArray.filter(k => k.length >= 16).length * 1500) + (groqKey.length >= 16 ? 1000 : 0) + (orKey.length >= 16 ? 50 : 0)
+            limitPerDay: Math.max(1500, keysArray.filter(k => k.length >= 16).length * 1500)
           }));
           if (getAdminRuntimeSnapshot().adminDashboardCache?.aiQuota) {
             getAdminRuntimeSnapshot().adminDashboardCache.aiQuota.usedToday = 0;
-            getAdminRuntimeSnapshot().adminDashboardCache.aiQuota.groqUsedToday = 0;
-            getAdminRuntimeSnapshot().adminDashboardCache.aiQuota.openRouterUsedToday = 0;
+            getAdminRuntimeSnapshot().adminDashboardCache.aiQuota.geminiUsedToday = 0;
+            getAdminRuntimeSnapshot().adminDashboardCache.aiQuota.proxyApiUsedToday = 0;
             getAdminRuntimeSnapshot().adminDashboardCache.aiQuota.perKeyUsed = [0, 0, 0];
           }
         }
@@ -3152,8 +3170,8 @@ function bindAdminSectionEvents(container, users) {
           adminToken: tok,
           geminiApiKey: rawKey,
           geminiApiKeys: keysArray,
-          groqApiKey: groqKey,
-          openRouterApiKey: orKey,
+          proxyApiKey: proxyKey,
+          proxyApiModel: proxyModel,
           testConnection,
           resetQuota
         })
@@ -3200,7 +3218,7 @@ function bindAdminSectionEvents(container, users) {
           renderAdminSection(container);
           return;
         } else {
-          showToast(hasAnyKey ? 'Ключи Vision ИИ (Gemini / Groq / OpenRouter) сохранены в базе D1!' : 'Ключи Vision API очищены', 'good');
+          showToast(hasAnyKey ? 'Ключи Vision ИИ (Gemini + ProxyAPI.ru) сохранены в базе D1' : 'Ключи Vision API очищены', 'good');
           renderAdminSection(container);
           return;
         }

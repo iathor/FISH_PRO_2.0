@@ -4355,10 +4355,9 @@ async function identifyFishPhotoForBot(env, ctx, botToken, fileId, city, caption
  }
  await syncFreshGeminiConfigFromD1(env);
  const geminiKeys = getEffectiveGeminiKeys(env, '');
- const groqKeyBot = getEffectiveGroqKey(env);
- const orKeyBot = getEffectiveOpenRouterKey(env);
- if (!rawAiText && geminiKeys.length === 0 && !groqKeyBot && !orKeyBot) {
-  const noKeyMsg = "В базе сервера D1 не заданы API-ключи Gemini/Groq/OpenRouter. Сохраните ключ в Админ-панели (раздел 1.6 Vision ИИ).";
+ const proxyKeyBot = getEffectiveProxyApiKey(env);
+ if (!rawAiText && geminiKeys.length === 0 && !proxyKeyBot) {
+  const noKeyMsg = "В базе сервера D1 не заданы API-ключи Gemini или ProxyAPI.ru. Сохраните ключ в Админ-панели (раздел 1.6 Vision ИИ).";
   return { ok: false, errorCode: "NO_KEYS_CONFIGURED", replyText: noKeyMsg, error: noKeyMsg };
  }
  let lastBotSmartRes = null;
@@ -4421,91 +4420,40 @@ async function identifyFishPhotoForBot(env, ctx, botToken, fileId, city, caption
    } catch (_) {}
   }
  }
- if (!rawAiText && groqKeyBot) {
-  const groqRes = await _callGroqVisionFallback(groqKeyBot, prompt, mimeType, pureB64, 10000);
-  if (groqRes.ok && groqRes.text) {
-   rawAiText = groqRes.text;
+ if (!rawAiText && proxyKeyBot) {
+  const proxyRes = await _callProxyApiVisionFallback(proxyKeyBot, prompt, mimeType, pureB64, 13000, geminiConfigStore.proxyApiModel);
+  if (proxyRes.ok && proxyRes.text) {
+   rawAiText = proxyRes.text;
    _setVisionShaCacheHit(botShaKey, rawAiText);
    await recordGeminiRequestUsed(env, 0, 'bot', {
-    provider: 'groq',
-    model: groqRes.model,
+    provider: 'proxyapi',
+    model: proxyRes.model,
     httpStatus: 200,
-    latencyMs: groqRes.latencyMs || 0,
-    action: 'Бот (Groq): скан фото рыбы'
+    latencyMs: proxyRes.latencyMs || 0,
+    action: 'Бот (ProxyAPI): скан фото рыбы'
    });
+   if (ctx && typeof ctx.waitUntil === 'function') {
+    ctx.waitUntil(_fetchProxyApiBalance(proxyKeyBot, 4000).then(() => persistFreshGeminiConfigToD1(env)).catch(() => {}));
+   } else {
+    _fetchProxyApiBalance(proxyKeyBot, 4000).catch(() => {});
+   }
    persistSystemMeta(env, ctx).catch(() => {});
-  } else if (groqRes.status) {
+  } else if (proxyRes.status) {
+   lastBotSmartRes = proxyRes;
    _pushVisionRecentCallLog({
     source: 'bot',
-    provider: 'groq',
+    provider: 'proxyapi',
     fisherId: 'TG_BOT',
     callsign: 'Telegram Бот',
     env: 'BOT',
     keySlot: 4,
-    model: groqRes.model,
-    httpStatus: groqRes.status,
-    latencyMs: groqRes.latencyMs || 0,
-    action: `Бот сбой Groq (${groqRes.errorCode || 'ERR'})`
+    model: proxyRes.model,
+    httpStatus: proxyRes.status,
+    latencyMs: proxyRes.latencyMs || 0,
+    action: `Бот сбой ProxyAPI (${proxyRes.errorCode || 'ERR'})`
    });
    persistFreshGeminiConfigToD1(env).catch(() => {});
   }
- }
- if (!rawAiText && orKeyBot) {
-  const orRes = await _callOpenRouterVisionFallback(orKeyBot, prompt, mimeType, pureB64, 11000);
-  if (orRes.ok && orRes.text) {
-   rawAiText = orRes.text;
-   _setVisionShaCacheHit(botShaKey, rawAiText);
-   await recordGeminiRequestUsed(env, 0, 'bot', {
-    provider: 'openrouter',
-    model: orRes.model,
-    httpStatus: 200,
-    latencyMs: orRes.latencyMs || 0,
-    action: 'Бот (OpenRouter): скан фото рыбы'
-   });
-   persistSystemMeta(env, ctx).catch(() => {});
-  } else if (orRes.status) {
-   _pushVisionRecentCallLog({
-    source: 'bot',
-    provider: 'openrouter',
-    fisherId: 'TG_BOT',
-    callsign: 'Telegram Бот',
-    env: 'BOT',
-    keySlot: 5,
-    model: orRes.model,
-    httpStatus: orRes.status,
-    latencyMs: orRes.latencyMs || 0,
-    action: `Бот сбой OpenRouter (${orRes.errorCode || 'ERR'})`
-   });
-   persistFreshGeminiConfigToD1(env).catch(() => {});
-  }
- }
- if (!rawAiText) {
-  try {
-   const pCtrl = new AbortController();
-   const pTimer = setTimeout(() => pCtrl.abort(), 8500);
-   const dataUri = `data:${mimeType};base64,${pureB64}`;
-   const pRes = await fetch('https://text.pollinations.ai/openai', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-     model: 'openai',
-     temperature: 0.1,
-     messages: [{
-      role: 'user',
-      content: [
-       { type: 'text', text: prompt },
-       { type: 'image_url', image_url: { url: dataUri } }
-      ]
-     }]
-    }),
-    signal: pCtrl.signal
-   }).catch(() => null);
-   clearTimeout(pTimer);
-   if (pRes && pRes.ok) {
-    const pJson = await pRes.json().catch(() => null);
-    rawAiText = String(pJson?.choices?.[0]?.message?.content || '').trim();
-   }
-  } catch (_) {}
  }
  if (!rawAiText) {
   const errCode = lastBotSmartRes?.errorCode || "VISION_FAILED";
@@ -7547,14 +7495,24 @@ function purgeExpiredServerCirclePoints() {
   for (const pt of kept) circlePointsStore.set(pt.id, pt);
  }
 }
+const PROXYAPI_DEFAULT_MODEL = "qwen/qwen4-35b-a3b";
+const PROXYAPI_ALLOWED_MODELS = [
+ "qwen/qwen4-35b-a3b",
+ "qwen/qwen3.8-omni-flash",
+ "qwen/qwen3.8-flash",
+ "google/gemini-3.5-flash-lite"
+];
 const geminiConfigStore = {
  apiKey: "",
  apiKeys: ["", "", ""],
- groqApiKey: "",
- openRouterApiKey: "",
+ proxyApiKey: "",
+ proxyApiModel: PROXYAPI_DEFAULT_MODEL,
  perKeyUsed: [0, 0, 0],
- groqUsedToday: 0,
- openRouterUsedToday: 0,
+ proxyApiUsedToday: 0,
+ proxyApiTotalAllTime: 0,
+ proxyApiBalanceRub: null,
+ proxyApiBalanceUpdatedAt: 0,
+ proxyApiBalanceError: "",
  limitPerDay: 1500,
  relayUrl: "",
  activeModel: "gemini-3.1-flash-lite-preview",
@@ -7570,8 +7528,14 @@ const geminiConfigStore = {
  lastLatencyMs: 0,
  recentCalls: []
 };
+function normalizeProxyApiModel(rawModel) {
+ const m = String(rawModel || "").trim();
+ if (!m) return PROXYAPI_DEFAULT_MODEL;
+ if (/^[a-z0-9._-]+\/[a-z0-9._-]+$/i.test(m)) return m;
+ return PROXYAPI_DEFAULT_MODEL;
+}
 function extractNormalizedGeminiKeys(obj) {
- if (!obj || typeof obj !== "object") return { apiKeys: ["", "", ""], apiKey: "", firstKey: "", groqApiKey: "", openRouterApiKey: "", hasValid: false, hasAnyProviderKey: false };
+ if (!obj || typeof obj !== "object") return { apiKeys: ["", "", ""], apiKey: "", firstKey: "", proxyApiKey: "", proxyApiModel: PROXYAPI_DEFAULT_MODEL, hasValid: false, hasAnyProviderKey: false };
  let slots = ["", "", ""];
  if (Array.isArray(obj.apiKeys)) {
   slots = [
@@ -7591,17 +7555,17 @@ function extractNormalizedGeminiKeys(obj) {
   slots[0] = firstValid;
  }
  const primaryKey = validSlots.length > 0 ? validSlots.join(",") : firstValid;
- const groqK = typeof obj.groqApiKey === "string" ? obj.groqApiKey.trim().replace(/^["'\s]+|["'\s]+$/g, "") : "";
- const orK = typeof obj.openRouterApiKey === "string" ? obj.openRouterApiKey.trim().replace(/^["'\s]+|["'\s]+$/g, "") : "";
+ const proxyK = typeof obj.proxyApiKey === "string" ? obj.proxyApiKey.trim().replace(/^["'\s]+|["'\s]+$/g, "") : "";
+ const proxyMod = normalizeProxyApiModel(obj.proxyApiModel);
  const hasGem = Boolean(firstValid && firstValid.length >= 16);
  return {
   apiKeys: slots,
   apiKey: primaryKey || "",
   firstKey: firstValid || "",
-  groqApiKey: groqK.length >= 16 ? groqK : "",
-  openRouterApiKey: orK.length >= 16 ? orK : "",
+  proxyApiKey: proxyK.length >= 16 ? proxyK : "",
+  proxyApiModel: proxyMod,
   hasValid: hasGem,
-  hasAnyProviderKey: Boolean(hasGem || groqK.length >= 16 || orK.length >= 16)
+  hasAnyProviderKey: Boolean(hasGem || proxyK.length >= 16)
  };
 }
 function applyParsedGeminiConfigToStore(parsed) {
@@ -7611,11 +7575,23 @@ function applyParsedGeminiConfigToStore(parsed) {
   geminiConfigStore.apiKeys = norm.apiKeys;
   geminiConfigStore.apiKey = norm.apiKey || norm.firstKey;
  }
- if (norm.groqApiKey) {
-  geminiConfigStore.groqApiKey = norm.groqApiKey;
+ if (norm.proxyApiKey) {
+  geminiConfigStore.proxyApiKey = norm.proxyApiKey;
  }
- if (norm.openRouterApiKey) {
-  geminiConfigStore.openRouterApiKey = norm.openRouterApiKey;
+ if (typeof parsed.proxyApiModel === "string" && parsed.proxyApiModel.trim()) {
+  geminiConfigStore.proxyApiModel = normalizeProxyApiModel(parsed.proxyApiModel);
+ }
+ if (parsed.proxyApiBalanceRub !== null && parsed.proxyApiBalanceRub !== undefined && Number.isFinite(Number(parsed.proxyApiBalanceRub))) {
+  geminiConfigStore.proxyApiBalanceRub = Number(parsed.proxyApiBalanceRub);
+ }
+ if (Number.isFinite(Number(parsed.proxyApiBalanceUpdatedAt)) && Number(parsed.proxyApiBalanceUpdatedAt) > 0) {
+  geminiConfigStore.proxyApiBalanceUpdatedAt = Math.max(geminiConfigStore.proxyApiBalanceUpdatedAt || 0, Number(parsed.proxyApiBalanceUpdatedAt));
+ }
+ if (typeof parsed.proxyApiBalanceError === "string") {
+  geminiConfigStore.proxyApiBalanceError = parsed.proxyApiBalanceError;
+ }
+ if (Number.isFinite(Number(parsed.proxyApiTotalAllTime))) {
+  geminiConfigStore.proxyApiTotalAllTime = Math.max(geminiConfigStore.proxyApiTotalAllTime || 0, Number(parsed.proxyApiTotalAllTime));
  }
  if (typeof parsed.activeModel === "string" && parsed.activeModel.trim()) {
   geminiConfigStore.activeModel = parsed.activeModel.trim();
@@ -7656,11 +7632,8 @@ function applyParsedGeminiConfigToStore(parsed) {
   if (Number.isFinite(Number(parsed.usedBotToday))) {
    geminiConfigStore.usedBotToday = Math.max(geminiConfigStore.usedBotToday || 0, Number(parsed.usedBotToday));
   }
-  if (Number.isFinite(Number(parsed.groqUsedToday))) {
-   geminiConfigStore.groqUsedToday = Math.max(geminiConfigStore.groqUsedToday || 0, Number(parsed.groqUsedToday));
-  }
-  if (Number.isFinite(Number(parsed.openRouterUsedToday))) {
-   geminiConfigStore.openRouterUsedToday = Math.max(geminiConfigStore.openRouterUsedToday || 0, Number(parsed.openRouterUsedToday));
+  if (Number.isFinite(Number(parsed.proxyApiUsedToday))) {
+   geminiConfigStore.proxyApiUsedToday = Math.max(geminiConfigStore.proxyApiUsedToday || 0, Number(parsed.proxyApiUsedToday));
   }
   if (Array.isArray(parsed.perKeyUsed)) {
    const curPer = Array.isArray(geminiConfigStore.perKeyUsed) ? geminiConfigStore.perKeyUsed : [0, 0, 0];
@@ -7693,12 +7666,8 @@ function getEffectiveGeminiKeys(env = null, extraClientKey = "") {
  }
  return unique;
 }
-function getEffectiveGroqKey(env = null) {
- const k = String(geminiConfigStore.groqApiKey || (env && env.GROQ_API_KEY) || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
- return k.length >= 16 ? k : "";
-}
-function getEffectiveOpenRouterKey(env = null) {
- const k = String(geminiConfigStore.openRouterApiKey || (env && env.OPENROUTER_API_KEY) || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
+function getEffectiveProxyApiKey(env = null) {
+ const k = String(geminiConfigStore.proxyApiKey || (env && (env.PROXYAPI_KEY || env.PROXY_API_KEY)) || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
  return k.length >= 16 ? k : "";
 }
 async function syncFreshGeminiConfigFromD1(env) {
@@ -7722,11 +7691,11 @@ async function syncFreshGeminiConfigFromD1(env) {
    applyParsedGeminiConfigToStore(parsedGem);
   }
   if (parsedVault && typeof parsedVault === 'object') {
-   if (typeof parsedVault.groqApiKey === 'string' && parsedVault.groqApiKey.trim().length >= 16 && !geminiConfigStore.groqApiKey) {
-    geminiConfigStore.groqApiKey = parsedVault.groqApiKey.trim();
+   if (typeof parsedVault.proxyApiKey === 'string' && parsedVault.proxyApiKey.trim().length >= 16 && !geminiConfigStore.proxyApiKey) {
+    geminiConfigStore.proxyApiKey = parsedVault.proxyApiKey.trim();
    }
-   if (typeof parsedVault.openRouterApiKey === 'string' && parsedVault.openRouterApiKey.trim().length >= 16 && !geminiConfigStore.openRouterApiKey) {
-    geminiConfigStore.openRouterApiKey = parsedVault.openRouterApiKey.trim();
+   if (typeof parsedVault.proxyApiModel === 'string' && parsedVault.proxyApiModel.trim() && !geminiConfigStore.proxyApiModel) {
+    geminiConfigStore.proxyApiModel = normalizeProxyApiModel(parsedVault.proxyApiModel);
    }
   }
   const gemNorm = extractNormalizedGeminiKeys(parsedGem);
@@ -7739,8 +7708,7 @@ async function syncFreshGeminiConfigFromD1(env) {
    if (fallbackSource && fallbackSource.hasValid) {
     geminiConfigStore.apiKeys = fallbackSource.apiKeys;
     geminiConfigStore.apiKey = fallbackSource.apiKey || fallbackSource.firstKey;
-    if (!geminiConfigStore.groqApiKey && fallbackSource.groqApiKey) geminiConfigStore.groqApiKey = fallbackSource.groqApiKey;
-    if (!geminiConfigStore.openRouterApiKey && fallbackSource.openRouterApiKey) geminiConfigStore.openRouterApiKey = fallbackSource.openRouterApiKey;
+    if (!geminiConfigStore.proxyApiKey && fallbackSource.proxyApiKey) geminiConfigStore.proxyApiKey = fallbackSource.proxyApiKey;
     const validCnt = geminiConfigStore.apiKeys.filter(k => String(k || '').trim().length >= 16).length;
     geminiConfigStore.limitPerDay = Math.max(1500, validCnt * 1500);
     const nowTs = Date.now();
@@ -7751,8 +7719,8 @@ async function syncFreshGeminiConfigFromD1(env) {
      .bind('GEMINI_KEYS_VAULT_V2', JSON.stringify({
       apiKey: geminiConfigStore.apiKey,
       apiKeys: geminiConfigStore.apiKeys,
-      groqApiKey: geminiConfigStore.groqApiKey || "",
-      openRouterApiKey: geminiConfigStore.openRouterApiKey || "",
+      proxyApiKey: geminiConfigStore.proxyApiKey || "",
+      proxyApiModel: geminiConfigStore.proxyApiModel || PROXYAPI_DEFAULT_MODEL,
       updatedAt: nowTs
      }), nowTs)
      .run().catch(() => {});
@@ -7763,8 +7731,8 @@ async function syncFreshGeminiConfigFromD1(env) {
     .bind('GEMINI_KEYS_VAULT_V2', JSON.stringify({
      apiKey: geminiConfigStore.apiKey,
      apiKeys: geminiConfigStore.apiKeys,
-     groqApiKey: geminiConfigStore.groqApiKey || "",
-     openRouterApiKey: geminiConfigStore.openRouterApiKey || "",
+     proxyApiKey: geminiConfigStore.proxyApiKey || "",
+     proxyApiModel: geminiConfigStore.proxyApiModel || PROXYAPI_DEFAULT_MODEL,
      updatedAt: nowTs
     }), nowTs)
     .run().catch(() => {});
@@ -7778,8 +7746,7 @@ async function persistFreshGeminiConfigToD1(env) {
   const hasValid = Boolean(
    (typeof geminiConfigStore.apiKey === 'string' && geminiConfigStore.apiKey.trim().length >= 16) ||
    (Array.isArray(geminiConfigStore.apiKeys) && geminiConfigStore.apiKeys.some(k => String(k || '').trim().length >= 16)) ||
-   (typeof geminiConfigStore.groqApiKey === 'string' && geminiConfigStore.groqApiKey.trim().length >= 16) ||
-   (typeof geminiConfigStore.openRouterApiKey === 'string' && geminiConfigStore.openRouterApiKey.trim().length >= 16)
+   (typeof geminiConfigStore.proxyApiKey === 'string' && geminiConfigStore.proxyApiKey.trim().length >= 16)
   );
   if (!hasValid) {
    await syncFreshGeminiConfigFromD1(env);
@@ -7791,15 +7758,14 @@ async function persistFreshGeminiConfigToD1(env) {
   if (
    (typeof geminiConfigStore.apiKey === 'string' && geminiConfigStore.apiKey.trim().length >= 16) ||
    (Array.isArray(geminiConfigStore.apiKeys) && geminiConfigStore.apiKeys.some(k => String(k || '').trim().length >= 16)) ||
-   (typeof geminiConfigStore.groqApiKey === 'string' && geminiConfigStore.groqApiKey.trim().length >= 16) ||
-   (typeof geminiConfigStore.openRouterApiKey === 'string' && geminiConfigStore.openRouterApiKey.trim().length >= 16)
+   (typeof geminiConfigStore.proxyApiKey === 'string' && geminiConfigStore.proxyApiKey.trim().length >= 16)
   ) {
    await d1.prepare('INSERT OR REPLACE INTO klev_kv (k, v, updated_at) VALUES (?, ?, ?)')
     .bind('GEMINI_KEYS_VAULT_V2', JSON.stringify({
      apiKey: geminiConfigStore.apiKey,
      apiKeys: geminiConfigStore.apiKeys,
-     groqApiKey: geminiConfigStore.groqApiKey || "",
-     openRouterApiKey: geminiConfigStore.openRouterApiKey || "",
+     proxyApiKey: geminiConfigStore.proxyApiKey || "",
+     proxyApiModel: geminiConfigStore.proxyApiModel || PROXYAPI_DEFAULT_MODEL,
      updatedAt: nowTs
     }), nowTs)
     .run().catch(() => {});
@@ -7813,29 +7779,29 @@ function getGeminiQuotaStatus(env = null, includeRawKeyForOwner = false) {
   geminiConfigStore.usedToday = 0;
   geminiConfigStore.usedAppToday = 0;
   geminiConfigStore.usedBotToday = 0;
-  geminiConfigStore.groqUsedToday = 0;
-  geminiConfigStore.openRouterUsedToday = 0;
+  geminiConfigStore.proxyApiUsedToday = 0;
   geminiConfigStore.perKeyUsed = [0, 0, 0];
  }
  const keys = getEffectiveGeminiKeys(env);
- const groqKey = getEffectiveGroqKey(env);
- const orKey = getEffectiveOpenRouterKey(env);
+ const proxyKey = getEffectiveProxyApiKey(env);
  const keyCount = keys.length;
- const extraProvidersCount = (groqKey ? 1 : 0) + (orKey ? 1 : 0);
- const limitPerDay = Math.max(1500, keyCount * 1500) + (groqKey ? 1000 : 0) + (orKey ? 50 : 0);
+ const limitPerDay = Math.max(1500, Math.max(1, keyCount) * 1500);
  const perKeyUsed = Array.isArray(geminiConfigStore.perKeyUsed) ? geminiConfigStore.perKeyUsed.slice(0, 3) : [0, 0, 0];
- const sumPerKey = (perKeyUsed[0] || 0) + (perKeyUsed[1] || 0) + (perKeyUsed[2] || 0) + (Number(geminiConfigStore.groqUsedToday) || 0) + (Number(geminiConfigStore.openRouterUsedToday) || 0);
- const usedToday = Math.max(0, Number(geminiConfigStore.usedToday) || 0, sumPerKey);
+ const geminiUsedToday = (Number(perKeyUsed[0]) || 0) + (Number(perKeyUsed[1]) || 0) + (Number(perKeyUsed[2]) || 0);
+ const proxyApiUsedToday = Math.max(0, Number(geminiConfigStore.proxyApiUsedToday) || 0);
+ const sumAllProviders = geminiUsedToday + proxyApiUsedToday;
+ const usedToday = Math.max(0, Number(geminiConfigStore.usedToday) || 0, sumAllProviders);
  geminiConfigStore.usedToday = usedToday;
- if (usedToday > sumPerKey) {
-  perKeyUsed[0] = (perKeyUsed[0] || 0) + (usedToday - sumPerKey);
+ if (usedToday > sumAllProviders) {
+  perKeyUsed[0] = (Number(perKeyUsed[0]) || 0) + (usedToday - sumAllProviders);
   geminiConfigStore.perKeyUsed = perKeyUsed;
  }
+ const finalGeminiUsedToday = (Number(perKeyUsed[0]) || 0) + (Number(perKeyUsed[1]) || 0) + (Number(perKeyUsed[2]) || 0);
  const usedBotToday = Math.max(0, Number(geminiConfigStore.usedBotToday) || 0);
  const usedAppToday = Math.max(0, usedToday - usedBotToday, Number(geminiConfigStore.usedAppToday) || 0);
  const totalAllTime = Math.max(usedToday, Number(geminiConfigStore.totalAllTime) || 0);
  geminiConfigStore.totalAllTime = totalAllTime;
- const remainingToday = Math.max(0, limitPerDay - usedToday);
+ const remainingToday = Math.max(0, limitPerDay - finalGeminiUsedToday);
  const firstKey = keys[0] || "";
  const maskedKey = firstKey.length >= 12
   ? (firstKey.slice(0, 6) + "••••" + firstKey.slice(-4))
@@ -7846,19 +7812,21 @@ function getGeminiQuotaStatus(env = null, includeRawKeyForOwner = false) {
   (geminiConfigStore.apiKeys && geminiConfigStore.apiKeys[2]) || keys[2] || ""
  ];
  return {
-  hasKey: keyCount > 0 || Boolean(groqKey || orKey),
+  hasKey: keyCount > 0 || Boolean(proxyKey),
   keyCount,
-  extraProvidersCount,
-  hasGroqKey: Boolean(groqKey),
-  hasOpenRouterKey: Boolean(orKey),
+  hasProxyApiKey: Boolean(proxyKey),
+  proxyApiModel: normalizeProxyApiModel(geminiConfigStore.proxyApiModel),
+  proxyApiBalanceRub: Number.isFinite(Number(geminiConfigStore.proxyApiBalanceRub)) && geminiConfigStore.proxyApiBalanceRub !== null ? Number(geminiConfigStore.proxyApiBalanceRub) : null,
+  proxyApiBalanceUpdatedAt: Number(geminiConfigStore.proxyApiBalanceUpdatedAt) || 0,
+  proxyApiBalanceError: String(geminiConfigStore.proxyApiBalanceError || ""),
   maskedKey,
   rawApiKey: includeRawKeyForOwner ? keys.join(",") : undefined,
   rawApiKeys: includeRawKeyForOwner ? rawSlots : undefined,
-  rawGroqApiKey: includeRawKeyForOwner ? groqKey : undefined,
-  rawOpenRouterApiKey: includeRawKeyForOwner ? orKey : undefined,
+  rawProxyApiKey: includeRawKeyForOwner ? proxyKey : undefined,
   perKeyUsed,
-  groqUsedToday: Number(geminiConfigStore.groqUsedToday) || 0,
-  openRouterUsedToday: Number(geminiConfigStore.openRouterUsedToday) || 0,
+  geminiUsedToday: finalGeminiUsedToday,
+  proxyApiUsedToday,
+  proxyApiTotalAllTime: Math.max(proxyApiUsedToday, Number(geminiConfigStore.proxyApiTotalAllTime) || 0),
   limitPerDay,
   usedToday,
   usedAppToday,
@@ -8364,141 +8332,186 @@ async function callGeminiGenerateContentSmart(apiKeyOrKeys, contentsPayload, gen
   errorText: "Резервный облачный шлюз не ответил"
  };
 }
-async function _callGroqVisionFallback(groqKey, promptText, mimeType, pureB64, timeoutMs = 10000) {
- const cleanKey = String(groqKey || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
+function _extractShortApiErrSnippet(rawTxt, maxLen = 64) {
+ const s = String(rawTxt || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+ if (!s) return "";
+ try {
+  const j = JSON.parse(s);
+  const msg = j?.error?.message || j?.error?.code || j?.message || "";
+  if (msg) return String(msg).replace(/\s+/g, " ").trim().slice(0, maxLen);
+ } catch (_) {}
+ return s.slice(0, maxLen);
+}
+function _parseProxyApiBalanceValue(payload) {
+ if (typeof payload === "number" && Number.isFinite(payload)) return Math.round(payload * 100) / 100;
+ if (!payload || typeof payload !== "object") return null;
+ const candidates = [payload.balance, payload.amount, payload.remaining, payload.rub, payload.data?.balance, payload.data?.amount];
+ for (const c of candidates) {
+  if (c !== null && c !== undefined && c !== "" && Number.isFinite(Number(c))) {
+   return Math.round(Number(c) * 100) / 100;
+  }
+ }
+ return null;
+}
+async function _fetchProxyApiBalance(proxyKey, timeoutMs = 4500, forceRefresh = true) {
+ const cleanKey = String(proxyKey || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
  if (!cleanKey || cleanKey.length < 16) {
-  return { ok: false, provider: "groq", model: "groq/llama-4-scout", status: 0, latencyMs: 0, errorCode: "NO_GROQ_KEY", errorText: "" };
+  geminiConfigStore.proxyApiBalanceRub = null;
+  geminiConfigStore.proxyApiBalanceError = "";
+  return { ok: false, balanceRub: null, status: 0, error: "NO_PROXYAPI_KEY" };
  }
- const modelId = "meta-llama/llama-4-scout-17b-16e-instruct";
- const shortModel = "groq/llama-4-scout";
- if (_isGeminiModelCoolingDown(cleanKey, modelId)) {
-  return { ok: false, provider: "groq", model: shortModel, status: 429, latencyMs: 0, errorCode: "GROQ_COOLDOWN_429", errorText: "Groq model cooling down" };
+ const nowTs = Date.now();
+ if (!forceRefresh && geminiConfigStore.proxyApiBalanceUpdatedAt > 0 && (nowTs - geminiConfigStore.proxyApiBalanceUpdatedAt) < 30000) {
+  return {
+   ok: geminiConfigStore.proxyApiBalanceRub !== null,
+   balanceRub: geminiConfigStore.proxyApiBalanceRub,
+   status: 200,
+   error: geminiConfigStore.proxyApiBalanceError || ""
+  };
  }
- const tStart = Date.now();
  const ctrl = new AbortController();
  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
  try {
-  const dataUri = `data:${mimeType || "image/jpeg"};base64,${pureB64}`;
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-   method: "POST",
+  const res = await fetch("https://api.proxyapi.ru/proxyapi/balance", {
+   method: "GET",
    headers: {
-    "Content-Type": "application/json",
+    "Accept": "application/json",
     "Authorization": `Bearer ${cleanKey}`
    },
-   body: JSON.stringify({
-    model: modelId,
-    temperature: 0.15,
-    max_tokens: 1024,
-    messages: [{
-     role: "user",
-     content: [
-      { type: "text", text: promptText },
-      { type: "image_url", image_url: { url: dataUri } }
-     ]
-    }]
-   }),
    signal: ctrl.signal
   }).catch(() => null);
   clearTimeout(timer);
-  const latMs = Math.max(12, Date.now() - tStart);
   if (!res) {
-   return { ok: false, provider: "groq", model: shortModel, status: 502, latencyMs: latMs, errorCode: "GROQ_UNREACHABLE", errorText: "Groq network timeout" };
+   geminiConfigStore.proxyApiBalanceError = "Нет ответа от api.proxyapi.ru";
+   return { ok: false, balanceRub: geminiConfigStore.proxyApiBalanceRub, status: 502, error: geminiConfigStore.proxyApiBalanceError };
   }
+  const rawTxt = await res.text().catch(() => "");
   if (res.ok) {
-   const j = await res.json().catch(() => null);
-   const txt = String(j?.choices?.[0]?.message?.content || "").trim();
-   if (txt) {
-    return { ok: true, provider: "groq", model: shortModel, status: 200, latencyMs: latMs, text: txt, errorCode: "" };
+   let parsed = null;
+   try { parsed = JSON.parse(rawTxt); } catch (_) { parsed = Number(rawTxt); }
+   const val = _parseProxyApiBalanceValue(parsed);
+   if (val !== null) {
+    geminiConfigStore.proxyApiBalanceRub = val;
+    geminiConfigStore.proxyApiBalanceUpdatedAt = Date.now();
+    geminiConfigStore.proxyApiBalanceError = "";
+    return { ok: true, balanceRub: val, status: 200, error: "" };
    }
+   geminiConfigStore.proxyApiBalanceError = "Неизвестный формат баланса";
+   return { ok: false, balanceRub: geminiConfigStore.proxyApiBalanceRub, status: 200, error: geminiConfigStore.proxyApiBalanceError };
   }
-  const errTxt = await res.text().catch(() => "");
-  if (res.status === 429) {
-   _setGeminiModelCooldown(cleanKey, modelId, 65000);
+  if (res.status === 403) {
+   geminiConfigStore.proxyApiBalanceError = "Включите «Запрос баланса» в правах ключа ProxyAPI";
+  } else if (res.status === 401) {
+   geminiConfigStore.proxyApiBalanceError = "Неверный ключ ProxyAPI (401)";
+  } else {
+   const snip = _extractShortApiErrSnippet(rawTxt, 48);
+   geminiConfigStore.proxyApiBalanceError = `HTTP ${res.status}${snip ? ": " + snip : ""}`;
   }
-  return {
-   ok: false,
-   provider: "groq",
-   model: shortModel,
-   status: res.status || 502,
-   latencyMs: latMs,
-   errorCode: res.status === 401 || res.status === 403 ? "GROQ_KEY_INVALID" : (res.status === 429 ? "GROQ_QUOTA_429" : `GROQ_HTTP_${res.status || 502}`),
-   errorText: errTxt
-  };
+  geminiConfigStore.proxyApiBalanceUpdatedAt = Date.now();
+  return { ok: false, balanceRub: geminiConfigStore.proxyApiBalanceRub, status: res.status, error: geminiConfigStore.proxyApiBalanceError };
  } catch (e) {
   clearTimeout(timer);
-  return { ok: false, provider: "groq", model: shortModel, status: 502, latencyMs: Math.max(12, Date.now() - tStart), errorCode: "GROQ_ERROR", errorText: "" };
+  geminiConfigStore.proxyApiBalanceError = "Таймаут запроса баланса";
+  return { ok: false, balanceRub: geminiConfigStore.proxyApiBalanceRub, status: 502, error: geminiConfigStore.proxyApiBalanceError };
  }
 }
-async function _callOpenRouterVisionFallback(orKey, promptText, mimeType, pureB64, timeoutMs = 11000) {
- const cleanKey = String(orKey || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
+async function _callProxyApiVisionFallback(proxyKey, promptText, mimeType, pureB64, timeoutMs = 13000, preferredModel = "") {
+ const cleanKey = String(proxyKey || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
+ const primaryMod = normalizeProxyApiModel(preferredModel || geminiConfigStore.proxyApiModel);
  if (!cleanKey || cleanKey.length < 16) {
-  return { ok: false, provider: "openrouter", model: "openrouter/free", status: 0, latencyMs: 0, errorCode: "NO_OPENROUTER_KEY", errorText: "" };
+  return { ok: false, provider: "proxyapi", model: primaryMod, status: 0, latencyMs: 0, errorCode: "NO_PROXYAPI_KEY", errorText: "" };
  }
- const orModels = ["openrouter/free", "nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-26b-a4b-it:free"];
+ const cascade = [];
+ for (const m of [primaryMod, "qwen/qwen4-35b-a3b", "qwen/qwen3.8-omni-flash", "google/gemini-3.5-flash-lite"]) {
+  if (m && !cascade.includes(m)) cascade.push(m);
+ }
  const tStart = Date.now();
- let lastStat = 0;
- let lastErr = "";
- let lastMod = "openrouter/free";
  const dataUri = `data:${mimeType || "image/jpeg"};base64,${pureB64}`;
- for (const mod of orModels) {
-  if (_isGeminiModelCoolingDown(cleanKey, mod)) continue;
-  lastMod = mod;
+ let lastResObj = null;
+ const postProxy = async (payloadObj, ms) => {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const timer = setTimeout(() => ctrl.abort(), ms);
   try {
-   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+   const r = await fetch("https://api.proxyapi.ru/v1/chat/completions", {
     method: "POST",
     headers: {
      "Content-Type": "application/json",
-     "Authorization": `Bearer ${cleanKey}`,
-     "HTTP-Referer": "https://klevpro.ru",
-     "X-Title": "Klev PRO 2.0"
+     "Accept": "application/json",
+     "Authorization": `Bearer ${cleanKey}`
     },
-    body: JSON.stringify({
-     model: mod,
-     temperature: 0.15,
-     max_tokens: 1024,
-     messages: [{
-      role: "user",
-      content: [
-       { type: "text", text: promptText },
-       { type: "image_url", image_url: { url: dataUri } }
-      ]
-     }]
-    }),
+    body: JSON.stringify(payloadObj),
     signal: ctrl.signal
    }).catch(() => null);
    clearTimeout(timer);
-   if (!res) continue;
-   lastStat = res.status;
+   return r;
+  } catch (e) {
+   clearTimeout(timer);
+   return null;
+  }
+ };
+ for (const mod of cascade) {
+  if (_isGeminiModelCoolingDown(cleanKey, mod)) continue;
+  const baseBody = {
+   model: mod,
+   temperature: 0.15,
+   max_tokens: 450,
+   messages: [{
+    role: "user",
+    content: [
+     { type: "text", text: promptText },
+     { type: "image_url", image_url: { url: dataUri } }
+    ]
+   }]
+  };
+  try {
+   let res = await postProxy({ ...baseBody, reasoning_effort: "none" }, timeoutMs);
+   let errTxt = "";
+   if (res && res.status === 400) {
+    errTxt = await res.text().catch(() => "");
+    if (/reason|effort|unsupported|unknown|invalid_request/i.test(errTxt)) {
+     res = await postProxy(baseBody, timeoutMs);
+     errTxt = "";
+    }
+   }
+   const latMs = Math.max(12, Date.now() - tStart);
+   if (!res) {
+    lastResObj = { ok: false, provider: "proxyapi", model: mod, status: 502, latencyMs: latMs, errorCode: "PROXYAPI_UNREACHABLE", errorText: "ProxyAPI network timeout" };
+    continue;
+   }
    if (res.ok) {
     const j = await res.json().catch(() => null);
     const txt = String(j?.choices?.[0]?.message?.content || "").trim();
-    const resolvedMod = String(j?.model || mod).slice(0, 38);
     if (txt) {
-     return { ok: true, provider: "openrouter", model: resolvedMod, status: 200, latencyMs: Math.max(12, Date.now() - tStart), text: txt, errorCode: "" };
+     return { ok: true, provider: "proxyapi", model: String(j?.model || mod).slice(0, 44), status: 200, latencyMs: latMs, text: txt, errorCode: "" };
     }
    }
-   lastErr = await res.text().catch(() => "");
-   if (res.status === 401 || res.status === 403) {
-    return { ok: false, provider: "openrouter", model: mod, status: res.status, latencyMs: Math.max(12, Date.now() - tStart), errorCode: "OPENROUTER_KEY_INVALID", errorText: lastErr };
-   }
+   if (!errTxt) errTxt = await res.text().catch(() => "");
+   const shortErr = _extractShortApiErrSnippet(errTxt, 56);
    if (res.status === 429) {
     _setGeminiModelCooldown(cleanKey, mod, 65000);
    }
+   const errCode = res.status === 401
+    ? "PROXYAPI_KEY_401"
+    : (res.status === 402
+     ? "PROXYAPI_BALANCE_402"
+     : (res.status === 403
+      ? `PROXYAPI_403${shortErr ? ": " + shortErr : ""}`
+      : (res.status === 429 ? "PROXYAPI_QUOTA_429" : `PROXYAPI_HTTP_${res.status || 502}`)));
+   lastResObj = {
+    ok: false,
+    provider: "proxyapi",
+    model: mod,
+    status: res.status || 502,
+    latencyMs: latMs,
+    errorCode: errCode,
+    errorText: errTxt
+   };
+   if (res.status === 401 || res.status === 402) break;
   } catch (e) {
-   clearTimeout(timer);
+   lastResObj = { ok: false, provider: "proxyapi", model: mod, status: 502, latencyMs: Math.max(12, Date.now() - tStart), errorCode: "PROXYAPI_ERROR", errorText: "" };
   }
  }
- return {
-  ok: false,
-  provider: "openrouter",
-  model: lastMod,
-  status: lastStat || 502,
-  latencyMs: Math.max(12, Date.now() - tStart),
-  errorCode: lastStat === 429 ? "OPENROUTER_QUOTA_429" : `OPENROUTER_HTTP_${lastStat || 502}`,
-  errorText: lastErr
- };
+ return lastResObj || { ok: false, provider: "proxyapi", model: primaryMod, status: 429, latencyMs: Math.max(12, Date.now() - tStart), errorCode: "PROXYAPI_COOLDOWN_429", errorText: "" };
 }
 function _pushVisionRecentCallLog(entry) {
  if (!Array.isArray(geminiConfigStore.recentCalls)) {
@@ -8533,8 +8546,7 @@ async function recordGeminiRequestUsed(env = null, keySlotIndexOrKey = 0, source
   geminiConfigStore.usedToday = 0;
   geminiConfigStore.usedAppToday = 0;
   geminiConfigStore.usedBotToday = 0;
-  geminiConfigStore.groqUsedToday = 0;
-  geminiConfigStore.openRouterUsedToday = 0;
+  geminiConfigStore.proxyApiUsedToday = 0;
   geminiConfigStore.perKeyUsed = [0, 0, 0];
  }
  if (!Array.isArray(geminiConfigStore.perKeyUsed)) {
@@ -8549,10 +8561,9 @@ async function recordGeminiRequestUsed(env = null, keySlotIndexOrKey = 0, source
   if (foundIdx >= 0 && foundIdx < 3) slotIdx = foundIdx;
  }
  const nowTs = Date.now();
- if (meta?.provider === "groq") {
-  geminiConfigStore.groqUsedToday = (Number(geminiConfigStore.groqUsedToday) || 0) + 1;
- } else if (meta?.provider === "openrouter") {
-  geminiConfigStore.openRouterUsedToday = (Number(geminiConfigStore.openRouterUsedToday) || 0) + 1;
+ if (meta?.provider === "proxyapi") {
+  geminiConfigStore.proxyApiUsedToday = (Number(geminiConfigStore.proxyApiUsedToday) || 0) + 1;
+  geminiConfigStore.proxyApiTotalAllTime = Math.max(geminiConfigStore.proxyApiUsedToday, (Number(geminiConfigStore.proxyApiTotalAllTime) || 0) + 1);
  } else {
   geminiConfigStore.perKeyUsed[slotIdx] = (Number(geminiConfigStore.perKeyUsed[slotIdx]) || 0) + 1;
  }
@@ -10132,6 +10143,10 @@ async function _handleCoreFetch(request, env, ctx) {
    await syncFreshGeminiConfigFromD1(env);
    const tok = extractAdminTokenFromRequest(request, reqUrl, {});
    const isOwner = await isValidOwnerAdminToken(tok, env);
+   const pKeyStatus = getEffectiveProxyApiKey(env);
+   if (isOwner && pKeyStatus) {
+    await _fetchProxyApiBalance(pKeyStatus, 3500, false).catch(() => {});
+   }
    return new Response(JSON.stringify({
     ok: true,
     aiQuota: getGeminiQuotaStatus(env, isOwner)
@@ -10162,25 +10177,28 @@ async function _handleCoreFetch(request, env, ctx) {
      const parts = geminiConfigStore.apiKey.split(',').map(s => s.trim());
      geminiConfigStore.apiKeys = [parts[0] || '', parts[1] || '', parts[2] || ''];
     }
-    if (typeof body.groqApiKey === 'string') {
-     geminiConfigStore.groqApiKey = body.groqApiKey.trim().replace(/^["'\s]+|["'\s]+$/g, '');
+    if (typeof body.proxyApiKey === 'string') {
+     geminiConfigStore.proxyApiKey = body.proxyApiKey.trim().replace(/^["'\s]+|["'\s]+$/g, '');
+     if (!geminiConfigStore.proxyApiKey) {
+      geminiConfigStore.proxyApiBalanceRub = null;
+      geminiConfigStore.proxyApiBalanceError = '';
+     }
     }
-    if (typeof body.openRouterApiKey === 'string') {
-     geminiConfigStore.openRouterApiKey = body.openRouterApiKey.trim().replace(/^["'\s]+|["'\s]+$/g, '');
+    if (typeof body.proxyApiModel === 'string' && body.proxyApiModel.trim()) {
+     geminiConfigStore.proxyApiModel = normalizeProxyApiModel(body.proxyApiModel);
     }
     const validSlotsNow = Array.isArray(geminiConfigStore.apiKeys) ? geminiConfigStore.apiKeys.filter(k => String(k || '').trim().length >= 16) : [];
     const hasValidKeys = Boolean(
      validSlotsNow.length > 0 ||
      (typeof geminiConfigStore.apiKey === 'string' && geminiConfigStore.apiKey.trim().length >= 16) ||
-     (typeof geminiConfigStore.groqApiKey === 'string' && geminiConfigStore.groqApiKey.trim().length >= 16) ||
-     (typeof geminiConfigStore.openRouterApiKey === 'string' && geminiConfigStore.openRouterApiKey.trim().length >= 16)
+     (typeof geminiConfigStore.proxyApiKey === 'string' && geminiConfigStore.proxyApiKey.trim().length >= 16)
     );
     if (hasValidKeys) {
-     geminiConfigStore.limitPerDay = Math.max(1500, Math.max(1, validSlotsNow.length) * 1500) + (geminiConfigStore.groqApiKey ? 1000 : 0) + (geminiConfigStore.openRouterApiKey ? 50 : 0);
+     geminiConfigStore.limitPerDay = Math.max(1500, Math.max(1, validSlotsNow.length) * 1500);
     }
     const d1Vault = getD1(env)?.db;
     if (d1Vault) {
-     if (rawInput === '' && !geminiConfigStore.groqApiKey && !geminiConfigStore.openRouterApiKey) {
+     if (rawInput === '' && !geminiConfigStore.proxyApiKey) {
       geminiConfigStore.apiKey = '';
       geminiConfigStore.apiKeys = ['', '', ''];
       await d1Vault.prepare('DELETE FROM klev_kv WHERE k = ?').bind('GEMINI_KEYS_VAULT_V2').run().catch(() => {});
@@ -10190,8 +10208,8 @@ async function _handleCoreFetch(request, env, ctx) {
       await d1Vault.prepare('INSERT OR REPLACE INTO klev_kv (k, v, updated_at) VALUES (?, ?, ?)').bind('GEMINI_KEYS_VAULT_V2', JSON.stringify({
        apiKey: geminiConfigStore.apiKey,
        apiKeys: geminiConfigStore.apiKeys,
-       groqApiKey: geminiConfigStore.groqApiKey || '',
-       openRouterApiKey: geminiConfigStore.openRouterApiKey || '',
+       proxyApiKey: geminiConfigStore.proxyApiKey || '',
+       proxyApiModel: geminiConfigStore.proxyApiModel || PROXYAPI_DEFAULT_MODEL,
        updatedAt: nowVaultTs
       }), nowVaultTs).run().catch(() => {});
      }
@@ -10200,8 +10218,7 @@ async function _handleCoreFetch(request, env, ctx) {
      geminiConfigStore.usedToday = 0;
      geminiConfigStore.usedAppToday = 0;
      geminiConfigStore.usedBotToday = 0;
-     geminiConfigStore.groqUsedToday = 0;
-     geminiConfigStore.openRouterUsedToday = 0;
+     geminiConfigStore.proxyApiUsedToday = 0;
      geminiConfigStore.perKeyUsed = [0, 0, 0];
      geminiConfigStore.dateKey = new Date().toISOString().slice(0, 10);
     } else if (Number.isFinite(Number(body.setUsedToday)) && Number(body.setUsedToday) > (geminiConfigStore.usedToday || 0)) {
@@ -10212,13 +10229,16 @@ async function _handleCoreFetch(request, env, ctx) {
      geminiConfigStore.totalAllTime = Math.max(geminiConfigStore.usedToday, (geminiConfigStore.totalAllTime || 0) + diff);
      geminiConfigStore.lastRequestAt = Date.now();
     }
+    const proxyKeyActive = getEffectiveProxyApiKey(env);
+    if (proxyKeyActive && !body.testConnection) {
+     await _fetchProxyApiBalance(proxyKeyActive, 4000, true).catch(() => {});
+    }
     let testResult = null;
     if (body.testConnection) {
      const keys = getEffectiveGeminiKeys(env, body.geminiApiKey || '');
-     const groqKeyCfg = getEffectiveGroqKey(env);
-     const orKeyCfg = getEffectiveOpenRouterKey(env);
-     if (keys.length === 0 && !groqKeyCfg && !orKeyCfg) {
-      testResult = { ok: false, message: 'Ключи Vision API не заданы. Вставьте ключ Gemini, Groq или OpenRouter.' };
+     const proxyKeyCfg = getEffectiveProxyApiKey(env);
+     if (keys.length === 0 && !proxyKeyCfg) {
+      testResult = { ok: false, message: 'Ключи Vision API не заданы. Вставьте ключ Gemini или ProxyAPI.ru.' };
      } else {
       try {
        let workingMod = '';
@@ -10266,85 +10286,52 @@ async function _handleCoreFetch(request, env, ctx) {
          }
         }
        }
-       if (groqKeyCfg) {
-        const tGroq0 = Date.now();
-        const gTestRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-         method: 'POST',
-         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${groqKeyCfg}` },
-         body: JSON.stringify({ model: 'meta-llama/llama-4-scout-17b-16e-instruct', max_tokens: 16, messages: [{ role: 'user', content: 'OK' }] })
+       if (proxyKeyCfg) {
+        const tProxy0 = Date.now();
+        const balRes = await _fetchProxyApiBalance(proxyKeyCfg, 4500, true);
+        const modCtrl = new AbortController();
+        const modTimer = setTimeout(() => modCtrl.abort(), 5000);
+        const modRes = await fetch('https://api.proxyapi.ru/v1/models', {
+         method: 'GET',
+         headers: { 'Accept': 'application/json', 'Authorization': `Bearer ${proxyKeyCfg}` },
+         signal: modCtrl.signal
         }).catch(() => null);
-        const gLat = Math.max(12, Date.now() - tGroq0);
-        if (gTestRes && gTestRes.ok) {
+        clearTimeout(modTimer);
+        const pLat = Math.max(12, Date.now() - tProxy0);
+        const selMod = normalizeProxyApiModel(geminiConfigStore.proxyApiModel);
+        if (modRes && modRes.ok) {
          okKeysCount++;
-         if (!workingMod) workingMod = 'groq/llama-4-scout';
-         providerBadges.push('Groq: OK (llama-4-scout)');
+         if (!workingMod) workingMod = selMod;
+         const balLabel = balRes.ok && balRes.balanceRub !== null ? `${balRes.balanceRub.toFixed(2)} ₽` : (balRes.error || 'баланс скрыт');
+         providerBadges.push(`ProxyAPI: OK (${selMod} • ${balLabel})`);
          _pushVisionRecentCallLog({
           source: 'app',
-          provider: 'groq',
+          provider: 'proxyapi',
           fisherId: body.fisherId || OWNER_FISHER_ID,
           callsign: body.callsign || 'iAthor',
           env: 'ADMIN',
           keySlot: 4,
-          model: 'groq/llama-4-scout',
+          model: selMod,
           httpStatus: 200,
-          latencyMs: gLat,
-          action: 'Проверка связи с Groq Vision (HTTP 200 OK)'
+          latencyMs: pLat,
+          action: `Проверка ProxyAPI (0 ₽, каталог OK • ${balLabel})`
          });
         } else {
-         const gSt = gTestRes ? gTestRes.status : 502;
-         providerBadges.push(`Groq: HTTP ${gSt}`);
+         const pSt = modRes ? modRes.status : 502;
+         const pErrTxt = modRes ? await modRes.text().catch(() => '') : '';
+         const pSnip = _extractShortApiErrSnippet(pErrTxt, 48);
+         providerBadges.push(`ProxyAPI: HTTP ${pSt}${pSnip ? ' (' + pSnip + ')' : ''}`);
          _pushVisionRecentCallLog({
           source: 'app',
-          provider: 'groq',
+          provider: 'proxyapi',
           fisherId: body.fisherId || OWNER_FISHER_ID,
           callsign: body.callsign || 'iAthor',
           env: 'ADMIN',
           keySlot: 4,
-          model: 'groq/llama-4-scout',
-          httpStatus: gSt,
-          latencyMs: gLat,
-          action: `Сбой проверки Groq (HTTP ${gSt})`
-         });
-        }
-       }
-       if (orKeyCfg) {
-        const tOr0 = Date.now();
-        const oTestRes = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-         method: 'POST',
-         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${orKeyCfg}`, 'HTTP-Referer': 'https://klevpro.ru', 'X-Title': 'Klev PRO 2.0' },
-         body: JSON.stringify({ model: 'openrouter/free', max_tokens: 16, messages: [{ role: 'user', content: 'OK' }] })
-        }).catch(() => null);
-        const oLat = Math.max(12, Date.now() - tOr0);
-        if (oTestRes && oTestRes.ok) {
-         okKeysCount++;
-         if (!workingMod) workingMod = 'openrouter/free';
-         providerBadges.push('OpenRouter: OK (free)');
-         _pushVisionRecentCallLog({
-          source: 'app',
-          provider: 'openrouter',
-          fisherId: body.fisherId || OWNER_FISHER_ID,
-          callsign: body.callsign || 'iAthor',
-          env: 'ADMIN',
-          keySlot: 5,
-          model: 'openrouter/free',
-          httpStatus: 200,
-          latencyMs: oLat,
-          action: 'Проверка связи с OpenRouter Vision (HTTP 200 OK)'
-         });
-        } else {
-         const oSt = oTestRes ? oTestRes.status : 502;
-         providerBadges.push(`OpenRouter: HTTP ${oSt}`);
-         _pushVisionRecentCallLog({
-          source: 'app',
-          provider: 'openrouter',
-          fisherId: body.fisherId || OWNER_FISHER_ID,
-          callsign: body.callsign || 'iAthor',
-          env: 'ADMIN',
-          keySlot: 5,
-          model: 'openrouter/free',
-          httpStatus: oSt,
-          latencyMs: oLat,
-          action: `Сбой проверки OpenRouter (HTTP ${oSt})`
+          model: selMod,
+          httpStatus: pSt,
+          latencyMs: pLat,
+          action: `Сбой ProxyAPI (HTTP ${pSt}${pSnip ? ': ' + pSnip : ''})`
          });
         }
        }
@@ -10700,9 +10687,8 @@ async function _handleCoreFetch(request, env, ctx) {
     if (withinRateLimit && pureB64 && pureB64.length > 200) {
      await syncFreshGeminiConfigFromD1(env);
      const geminiKeys = getEffectiveGeminiKeys(env, clientGeminiKey);
-     const groqKeyApi = getEffectiveGroqKey(env);
-     const orKeyApi = getEffectiveOpenRouterKey(env);
-     if (geminiKeys.length === 0 && !groqKeyApi && !orKeyApi) {
+     const proxyKeyApi = getEffectiveProxyApiKey(env);
+     if (geminiKeys.length === 0 && !proxyKeyApi) {
       if (!Array.isArray(geminiConfigStore.recentCalls)) geminiConfigStore.recentCalls = [];
       const nowNoKeyTs = Date.now();
       geminiConfigStore.lastHttpStatus = 400;
@@ -10826,32 +10812,37 @@ async function _handleCoreFetch(request, env, ctx) {
        });
       }
      }
-     if (groqKeyApi) {
-      const groqRes = await _callGroqVisionFallback(groqKeyApi, DIRECT_VISION_PROMPT, 'image/jpeg', pureB64, 10000);
-      if (groqRes.ok && groqRes.text) {
-       let fishShort = 'Фото рыбы (Groq)';
+     if (proxyKeyApi) {
+      const proxyRes = await _callProxyApiVisionFallback(proxyKeyApi, DIRECT_VISION_PROMPT, 'image/jpeg', pureB64, 13000, geminiConfigStore.proxyApiModel);
+      if (proxyRes.ok && proxyRes.text) {
+       let fishShort = 'Фото рыбы (ProxyAPI)';
        try {
-        const mFish = groqRes.text.match(/"fishNameRu"\s*:\s*"([^"]+)"/);
-        if (mFish && mFish[1]) fishShort = `Groq скан: ${mFish[1]}`;
+        const mFish = proxyRes.text.match(/"fishNameRu"\s*:\s*"([^"]+)"/);
+        if (mFish && mFish[1]) fishShort = `ProxyAPI скан: ${mFish[1]}`;
        } catch (_e) {}
        await recordGeminiRequestUsed(env, 0, 'app', {
-        provider: 'groq',
+        provider: 'proxyapi',
         fisherId: b?.fisherId || authFid || 'FP_USER',
         callsign: b?.callsign || 'Рыболов',
         env: b?.env || 'APP',
-        model: groqRes.model,
+        model: proxyRes.model,
         httpStatus: 200,
-        latencyMs: groqRes.latencyMs || 0,
+        latencyMs: proxyRes.latencyMs || 0,
         action: fishShort
        });
+       if (ctx && typeof ctx.waitUntil === 'function') {
+        ctx.waitUntil(_fetchProxyApiBalance(proxyKeyApi, 4000, true).then(() => persistFreshGeminiConfigToD1(env)).catch(() => {}));
+       } else {
+        _fetchProxyApiBalance(proxyKeyApi, 4000, true).catch(() => {});
+       }
        persistSystemMeta(env, ctx).catch(() => {});
-       const qStatG = getGeminiQuotaStatus(env, false);
+       const qStatP = getGeminiQuotaStatus(env, false);
        const outPayload = {
         ok: true,
-        engine: `Groq ${groqRes.model} Vision ИИ`,
+        engine: `ProxyAPI ${proxyRes.model} Vision ИИ`,
         basinCode,
-        rawGeminiText: groqRes.text,
-        aiQuota: qStatG
+        rawGeminiText: proxyRes.text,
+        aiQuota: qStatP
        };
        if (dhash && dhash.length === 16 && dhash !== '0000000000000000') {
         if (visionCache.size > 1000) visionCache.clear();
@@ -10862,119 +10853,23 @@ async function _handleCoreFetch(request, env, ctx) {
        return new Response(JSON.stringify(outPayload), {
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
        });
-      } else if (groqRes.status) {
+      } else if (proxyRes.status) {
+       lastSmartRes = proxyRes;
        _pushVisionRecentCallLog({
         source: 'app',
-        provider: 'groq',
+        provider: 'proxyapi',
         fisherId: b?.fisherId || authFid || 'FP_USER',
         callsign: b?.callsign || 'Рыболов',
         env: b?.env || 'APP',
         keySlot: 4,
-        model: groqRes.model,
-        httpStatus: groqRes.status,
-        latencyMs: groqRes.latencyMs || 0,
-        action: `Сбой Groq Vision (${groqRes.errorCode || 'ERR'})`
+        model: proxyRes.model,
+        httpStatus: proxyRes.status,
+        latencyMs: proxyRes.latencyMs || 0,
+        action: `Сбой ProxyAPI Vision (${proxyRes.errorCode || 'ERR'})`
        });
        persistFreshGeminiConfigToD1(env).catch(() => {});
       }
      }
-     if (orKeyApi) {
-      const orRes = await _callOpenRouterVisionFallback(orKeyApi, DIRECT_VISION_PROMPT, 'image/jpeg', pureB64, 11000);
-      if (orRes.ok && orRes.text) {
-       let fishShort = 'Фото рыбы (OpenRouter)';
-       try {
-        const mFish = orRes.text.match(/"fishNameRu"\s*:\s*"([^"]+)"/);
-        if (mFish && mFish[1]) fishShort = `OpenRouter скан: ${mFish[1]}`;
-       } catch (_e) {}
-       await recordGeminiRequestUsed(env, 0, 'app', {
-        provider: 'openrouter',
-        fisherId: b?.fisherId || authFid || 'FP_USER',
-        callsign: b?.callsign || 'Рыболов',
-        env: b?.env || 'APP',
-        model: orRes.model,
-        httpStatus: 200,
-        latencyMs: orRes.latencyMs || 0,
-        action: fishShort
-       });
-       persistSystemMeta(env, ctx).catch(() => {});
-       const qStatO = getGeminiQuotaStatus(env, false);
-       const outPayload = {
-        ok: true,
-        engine: `OpenRouter ${orRes.model} Vision ИИ`,
-        basinCode,
-        rawGeminiText: orRes.text,
-        aiQuota: qStatO
-       };
-       if (dhash && dhash.length === 16 && dhash !== '0000000000000000') {
-        if (visionCache.size > 1000) visionCache.clear();
-        visionCache.set(dhash, outPayload);
-       }
-       if (apiShaKey) _setVisionShaCacheHit(apiShaKey, outPayload);
-       if (reqScanId) globalThis.__klevVisionScanResultCache.set(`${authFid}_${reqScanId}`, outPayload);
-       return new Response(JSON.stringify(outPayload), {
-        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
-       });
-      } else if (orRes.status) {
-       _pushVisionRecentCallLog({
-        source: 'app',
-        provider: 'openrouter',
-        fisherId: b?.fisherId || authFid || 'FP_USER',
-        callsign: b?.callsign || 'Рыболов',
-        env: b?.env || 'APP',
-        keySlot: 5,
-        model: orRes.model,
-        httpStatus: orRes.status,
-        latencyMs: orRes.latencyMs || 0,
-        action: `Сбой OpenRouter Vision (${orRes.errorCode || 'ERR'})`
-       });
-       persistFreshGeminiConfigToD1(env).catch(() => {});
-      }
-     }
-     try {
-      const pCtrl = new AbortController();
-      const pTimer = setTimeout(() => pCtrl.abort(), 7500);
-      const dataUri = rawImgB64.startsWith('data:') ? rawImgB64 : `data:image/jpeg;base64,${pureB64}`;
-      const pRes = await fetch('https://text.pollinations.ai/openai', {
-       method: 'POST',
-       headers: { 'Content-Type': 'application/json' },
-       body: JSON.stringify({
-        model: 'openai',
-        temperature: 0.15,
-        messages: [
-         {
-          role: 'user',
-          content: [
-           { type: 'text', text: DIRECT_VISION_PROMPT },
-           { type: 'image_url', image_url: { url: dataUri } }
-          ]
-         }
-        ]
-       }),
-       signal: pCtrl.signal
-      }).catch(() => null);
-      clearTimeout(pTimer);
-      if (pRes && pRes.ok) {
-       const pJson = await pRes.json().catch(() => null);
-       const pTxt = String(pJson?.choices?.[0]?.message?.content || '').trim();
-       if (pTxt) {
-        const qStatP = getGeminiQuotaStatus(env, false);
-        const outPayload = {
-         ok: true,
-         engine: geminiKeys.length > 0 ? `Gemini Vision ИИ • Облачный конвейер (осталось ${qStatP.remainingToday} из ${qStatP.limitPerDay})` : 'Облачный Vision ИИ',
-         basinCode,
-         rawGeminiText: pTxt,
-         aiQuota: qStatP
-        };
-        if (dhash && dhash.length === 16 && dhash !== '0000000000000000') {
-         if (visionCache.size > 1000) visionCache.clear();
-         visionCache.set(dhash, outPayload);
-        }
-        return new Response(JSON.stringify(outPayload), {
-         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' }
-        });
-       }
-      }
-     } catch (e) {}
     }
     const smartRes = lastSmartRes || {};
     let errMsg = "Не удалось распознать снимок через Vision ИИ (" + (smartRes.errorCode || "HTTP_" + (smartRes.status || 502)) + "). Попробуйте ещё раз.";
@@ -11187,7 +11082,11 @@ async function _handleCoreFetch(request, env, ctx) {
     })(),
     counters: Object.fromEntries(regionSequenceCounters.entries()),
     reserveCounters: Object.fromEntries(regionReserveCounters.entries()),
-    aiQuota: getGeminiQuotaStatus(env, true),
+    aiQuota: await (async () => {
+     const pkDash = getEffectiveProxyApiKey(env);
+     if (pkDash) await _fetchProxyApiBalance(pkDash, 3500, false).catch(() => {});
+     return getGeminiQuotaStatus(env, true);
+    })(),
     meteoInfoD1: await getMeteoinfoD1StatusSnapshot(env, false),
     d1DbStatus: await getD1DatabaseStatusSummary(env),
     securityAudit: getSecurityAuditSnapshot(),
