@@ -7495,11 +7495,15 @@ function purgeExpiredServerCirclePoints() {
   for (const pt of kept) circlePointsStore.set(pt.id, pt);
  }
 }
-const PROXYAPI_DEFAULT_MODEL = "qwen/qwen4-35b-a3b";
+const PROXYAPI_DEFAULT_MODEL = "anthropic/claude-haiku-5-5";
 const PROXYAPI_ALLOWED_MODELS = [
  "qwen/qwen4-35b-a3b",
- "qwen/qwen3.8-omni-flash",
- "qwen/qwen3.8-flash",
+ "openai/gpt-5-nano",
+ "deepseek/deepseek-v4.1-flash",
+ "anthropic/claude-haiku-5-5",
+ "openai/gpt-5-mini",
+ "openai/gpt-4.1-mini",
+ "google/gemini-3.1-flash-lite",
  "google/gemini-3.5-flash-lite"
 ];
 const geminiConfigStore = {
@@ -8422,7 +8426,7 @@ async function _callProxyApiVisionFallback(proxyKey, promptText, mimeType, pureB
   return { ok: false, provider: "proxyapi", model: primaryMod, status: 0, latencyMs: 0, errorCode: "NO_PROXYAPI_KEY", errorText: "" };
  }
  const cascade = [];
- for (const m of [primaryMod, "qwen/qwen4-35b-a3b", "qwen/qwen3.8-omni-flash", "google/gemini-3.5-flash-lite"]) {
+ for (const m of [primaryMod, "anthropic/claude-haiku-5-5", "google/gemini-3.1-flash-lite", "openai/gpt-5-mini"]) {
   if (m && !cascade.includes(m)) cascade.push(m);
  }
  const tStart = Date.now();

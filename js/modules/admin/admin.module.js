@@ -1328,13 +1328,13 @@ export function renderAdminSection(customContainer = null) {
     const todayStr = new Date().toISOString().slice(0, 10);
     let locKey = String(s.userProfile?.geminiApiKey || '');
     let locProxyKey = '';
-    let locProxyModel = 'qwen/qwen4-35b-a3b';
+    let locProxyModel = 'anthropic/claude-haiku-5-5';
     let locQuota = {};
     try {
       if (typeof localStorage !== 'undefined') {
         if (!locKey) locKey = String(localStorage.getItem('klev_gemini_api_key_v2') || '').trim();
         locProxyKey = String(localStorage.getItem('klev_proxyapi_key_v1') || '').trim();
-        locProxyModel = String(localStorage.getItem('klev_proxyapi_model_v1') || 'qwen/qwen4-35b-a3b').trim();
+        locProxyModel = String(localStorage.getItem('klev_proxyapi_model_v1') || 'anthropic/claude-haiku-5-5').trim();
         locQuota = JSON.parse(localStorage.getItem('klev_gemini_quota_v2') || '{}') || {};
       }
     } catch (e) {}
@@ -1346,7 +1346,7 @@ export function renderAdminSection(customContainer = null) {
     const key2Val = srvKeysArr[1] || '';
     const key3Val = srvKeysArr[2] || '';
     const proxyKeyVal = String(srvQ.rawProxyApiKey || locProxyKey || '').trim();
-    const proxyModelVal = String(srvQ.proxyApiModel || locProxyModel || 'qwen/qwen4-35b-a3b').trim();
+    const proxyModelVal = String(srvQ.proxyApiModel || locProxyModel || 'anthropic/claude-haiku-5-5').trim();
     const activeKeyList = [key1Val, key2Val, key3Val].filter(k => k.length >= 16);
     const hasProxy = Boolean(srvQ.hasProxyApiKey || proxyKeyVal.length >= 16);
     const keyCount = Math.max(srvQ.keyCount || 0, activeKeyList.length);
@@ -1368,10 +1368,14 @@ export function renderAdminSection(customContainer = null) {
       : `Ключей: ${totalChannelsCount}/4`;
     const remainingGemini = Math.max(0, limitPerDay - geminiUsedToday);
     const proxyModelsList = [
-      { id: 'qwen/qwen4-35b-a3b', label: 'Qwen4 35B A3B — 10/60 ₽ за 1M (~2 коп/фото, рекомендуется)' },
-      { id: 'qwen/qwen3.8-omni-flash', label: 'Qwen3.8 Omni Flash — 21/63 ₽ за 1M (~3 коп/фото)' },
-      { id: 'qwen/qwen3.8-flash', label: 'Qwen3.8 Flash — 25/85 ₽ за 1M (~4 коп/фото)' },
-      { id: 'google/gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite — 91 ₽ за 1M (~9 коп/фото)' }
+      { id: 'qwen/qwen4-35b-a3b', label: '1. Qwen4 35B A3B — 10/60 ₽ (~4 коп/фото)' },
+      { id: 'openai/gpt-5-nano', label: '2. GPT-5 Nano — 13/104 ₽ (~6 коп/фото)' },
+      { id: 'deepseek/deepseek-v4.1-flash', label: '3. DeepSeek V4.1 Flash — 26/100 ₽ (~9–14 коп/фото)' },
+      { id: 'anthropic/claude-haiku-5-5', label: '4. Claude Haiku 5.5 — 30/150 ₽ (~11 коп/фото, оптимум)' },
+      { id: 'openai/gpt-5-mini', label: '5. GPT-5 Mini — 65/516 ₽ (~29 коп/фото)' },
+      { id: 'openai/gpt-4.1-mini', label: '6. GPT-4.1 Mini — 104/413 ₽ (~36 коп/фото)' },
+      { id: 'google/gemini-3.1-flash-lite', label: '7. Gemini 3.1 Flash-Lite — 76/455 ₽ (~35–44 коп/фото)' },
+      { id: 'google/gemini-3.5-flash-lite', label: '8. Gemini 3.5 Flash-Lite — 91/758 ₽ (~50 коп/фото, эталон)' }
     ];
     const geminiBodyHtml = `
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
@@ -3133,7 +3137,7 @@ function bindAdminSectionEvents(container, users) {
     const k2 = (container.querySelector('#admGeminiApiKeyInput2')?.value || '').trim();
     const k3 = (container.querySelector('#admGeminiApiKeyInput3')?.value || '').trim();
     const proxyKey = (container.querySelector('#admProxyApiKeyInput')?.value || '').trim();
-    const proxyModel = (container.querySelector('#admProxyApiModelSelect')?.value || 'qwen/qwen4-35b-a3b').trim();
+    const proxyModel = (container.querySelector('#admProxyApiModelSelect')?.value || 'anthropic/claude-haiku-5-5').trim();
     const keysArray = [k1, k2, k3].map(k => k.replace(/,/g, '').trim());
     const rawKey = keysArray.filter(k => k.length >= 16).join(',');
     const hasAnyKey = Boolean(rawKey || proxyKey.length >= 16);
