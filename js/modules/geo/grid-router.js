@@ -5,6 +5,15 @@
  * Интегрирован с ускоренным ядром ../../core/wasm-math.js?v=2.9.2-r286 (FlatMinHeap, fastHaversineKm)
  */
 
+let _demSamplerMod = null;
+const _demSamplerLoadPromise = (async () => {
+  try {
+    _demSamplerMod = await import('./geo.dem-sampler.js?v=2.9.3-r297');
+  } catch (_e) {
+    _demSamplerMod = null;
+  }
+})();
+
 const EARTH_R = 6371000;
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
@@ -469,7 +478,7 @@ export function nearestPassable(grid, cols, rows, sx, sy, maxR = 14) {
   return null;
 }
 
-export function astarGrid(grid, cols, rows, startCell, goalCell, shoreDist = null, shoreWeight = 0, hMin = 0.6) {
+export function astarGrid(grid, cols, rows, startCell, goalCell, shoreDist = null, shoreWeight = 0, hMin = 0.6, heuristicWeight = 1.0) {
   const sIdx = startCell[1] * cols + startCell[0];
   const gIdx = goalCell[1] * cols + goalCell[0];
   if (!Number.isFinite(grid[sIdx]) || !Number.isFinite(grid[gIdx])) return null;
@@ -547,7 +556,7 @@ export function astarGrid(grid, cols, rows, startCell, goalCell, shoreDist = nul
       if (candG < gScore[nIdx]) {
         gScore[nIdx] = candG;
         came[nIdx] = cur;
-        heap.push(nIdx, candG + h(nx, ny));
+        heap.push(nIdx, candG + h(nx, ny) * heuristicWeight);
       }
     }
   }
@@ -774,7 +783,8 @@ export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
   const shore = mode === 'boat' ? distToLand(grid, G.cols, G.rows) : null;
   const hasFairway = mode === 'boat' && elements.some(el => el?.tags?.waterway === 'fairway');
   const hMin = mode === 'boat' ? (hasFairway ? 0.75 : 1.0) : 0.6;
-  const rawPath = astarGrid(grid, G.cols, G.rows, startCell, goalCell, shore, mode === 'boat' ? 1.5 : 0, hMin);
+  const hWeight = Number(opts.heuristicWeight) || (mode === 'boat' ? 1.22 : 1.0);
+  const rawPath = astarGrid(grid, G.cols, G.rows, startCell, goalCell, shore, mode === 'boat' ? 1.5 : 0, hMin, hWeight);
   if (!rawPath || rawPath.length < 2) return null;
 
   const smoothed = smoothPath(grid, G.cols, rawPath, mode === 'boat'
@@ -798,6 +808,9 @@ export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
   }
 
   const warnings = [];
+  if (mode === 'boat' && opts.demStats?.demUsed) {
+    warnings.push('Учтён 3D-рельеф русла и кос (контролируйте глубину на воде).');
+  }
   if (mode === 'snowmobile' && iceState === 'ice_slush') {
     warnings.push('На водоёмах возможна наледь (слуд), движение по льду с осторожностью.');
   }
@@ -814,6 +827,10 @@ export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
       elements: elements.length,
       unclosedRings,
       fetchMs,
+      demUsed: Boolean(opts.demStats?.demUsed),
+      shoalPenalizedCells: Number(opts.demStats?.shoalPenalizedCells || 0),
+      thalwegBoostedCells: Number(opts.demStats?.thalwegBoostedCells || 0),
+      fromHydroCache: Boolean(opts.fromHydroCache),
       distanceKm: Number(distanceKm.toFixed(3))
     },
     warnings
@@ -904,34 +921,66 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
     : _gridOverpassCache.get(cacheKey);
   let fetchMs = 0;
 
+  const bboxParts = String(G.bboxStr || '').split(',').map(Number);
+  const hasBboxNums = bboxParts.length === 4 && bboxParts.every(Number.isFinite);
+  let fromHydroCache = false;
+
+  await _demSamplerLoadPromise;
+  const demMod = _demSamplerMod;
+  // Параллельно с загрузкой водного графа подгружаем 3D-высоты DEM (из IndexedDB или сети)
+  const demPromise = (mode === 'boat' && opts.useDem !== false && demMod?.loadDemFieldForGrid)
+    ? demMod.loadDemFieldForGrid(G, { offline }).catch(() => ({ elevations: null, hasData: false }))
+    : Promise.resolve({ elevations: null, hasData: false });
+
   if (!elements) {
-    if (offline) return null;
     const t0 = Date.now();
-    if (typeof getElements === 'function') {
-      elements = await getElements(G, mode);
-    } else if (typeof queryOverpass === 'function') {
-      const q = mode === 'boat'
-        ? `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr}););out geom;`
-        : `[out:json][timeout:8];(way["highway"~"^(track|path|winter_road|service|unclassified|residential)$"](${G.bboxStr});way["winter_road"="yes"](${G.bboxStr});way["ice_road"="yes"](${G.bboxStr});way["man_made"="cutline"](${G.bboxStr});way["natural"~"^(water|wood|wetland)$"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"~"^(forest|reservoir)$"](${G.bboxStr});way["building"](${G.bboxStr});way["barrier"~"^(fence|wall)$"](${G.bboxStr}););out geom;`;
-      const data = await queryOverpass(q, 5500);
-      elements = data?.elements;
-    } else {
-      return null;
+    // 1. Сначала пробуем мгновенный офлайн-кеш гидрографии по секторам в IndexedDB (10-30 мс)
+    if (mode === 'boat' && hasBboxNums && demMod?.getCachedWaterElementsForBbox) {
+      const idbEls = await demMod.getCachedWaterElementsForBbox(bboxParts[0], bboxParts[1], bboxParts[2], bboxParts[3]).catch(() => null);
+      if (Array.isArray(idbEls) && idbEls.length > 0) {
+        elements = idbEls;
+        fromHydroCache = true;
+        fetchMs = Date.now() - t0;
+      }
     }
-    fetchMs = Date.now() - t0;
-    if (!Array.isArray(elements) || elements.length === 0) return null;
+    if (!elements) {
+      if (offline) return null;
+      if (typeof getElements === 'function') {
+        elements = await getElements(G, mode);
+      } else if (typeof queryOverpass === 'function') {
+        const q = mode === 'boat'
+          ? `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr}););out geom;`
+          : `[out:json][timeout:8];(way["highway"~"^(track|path|winter_road|service|unclassified|residential)$"](${G.bboxStr});way["winter_road"="yes"](${G.bboxStr});way["ice_road"="yes"](${G.bboxStr});way["man_made"="cutline"](${G.bboxStr});way["natural"~"^(water|wood|wetland)$"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"~"^(forest|reservoir)$"](${G.bboxStr});way["building"](${G.bboxStr});way["barrier"~"^(fence|wall)$"](${G.bboxStr}););out geom;`;
+        const data = await queryOverpass(q, 5500);
+        elements = data?.elements;
+      } else {
+        return null;
+      }
+      fetchMs = Date.now() - t0;
+      if (!Array.isArray(elements) || elements.length === 0) return null;
+      if (mode === 'boat' && hasBboxNums && demMod?.saveWaterElementsForBbox) {
+        demMod.saveWaterElementsForBbox(bboxParts[0], bboxParts[1], bboxParts[2], bboxParts[3], elements).catch(() => {});
+      }
+    }
     _gridOverpassCache.set(cacheKey, elements);
   }
 
+  const demField = await demPromise;
   const ringDiag = { unclosedRings: 0 };
   const grid = buildCostGridFromElements(G, elements, mode, iceState, ringDiag);
+  let demStats = null;
+  if (mode === 'boat' && demField?.hasData && demField.elevations && demMod?.applyDemWaterCostModifiers) {
+    demStats = demMod.applyDemWaterCostModifiers(G, grid, demField.elevations);
+  }
   return solveRouteOnPreparedGrid(G, grid, ptA, ptB, {
     ...opts,
     mode,
     iceState,
     elements,
     unclosedRings: ringDiag.unclosedRings,
-    fetchMs
+    fetchMs,
+    demStats,
+    fromHydroCache
   });
 }
 

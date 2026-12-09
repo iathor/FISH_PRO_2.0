@@ -1,30 +1,30 @@
 /**
  * @file config.js
- * @description Конфигурация приложения (Релиз 2.9.3 r296), картографические слои и адаптивные справочники снастей и сезонных наживок
+ * @description Конфигурация приложения (Релиз 2.9.3 r297), картографические слои и адаптивные справочники снастей и сезонных наживок
  */
 export const APP_VERSION = '2.9.3';
-export const APP_BUILD_NUMBER = 296;
-export const APP_REVISION = 'r296';
-export const APP_FULL_VERSION = '2.9.3-r296';
-export const APP_DISPLAY_VERSION = 'v2.9.3 r296';
-export const APP_RELEASE_LABEL = 'v2.9.3 (r296)';
-export const APP_VERSION_CODE = 293296;
+export const APP_BUILD_NUMBER = 297;
+export const APP_REVISION = 'r297';
+export const APP_FULL_VERSION = '2.9.3-r297';
+export const APP_DISPLAY_VERSION = 'v2.9.3 r297';
+export const APP_RELEASE_LABEL = 'v2.9.3 (r297)';
+export const APP_VERSION_CODE = 293297;
 export const STATE_CACHE_KEY = 'klev_pro_state_v2.0';
 export const WEATHER_CACHE_KEY = 'klev_pro_weather_v2.0';
 export const RELEASE_CACHE_KEY = 'klev_pro_release_v2.0';
 export const WEATHER_TTL_MS = 2 * 60 * 60 * 1000;
 export const CURRENT_RELEASE_INFO = {
   "version": "2.9.3",
-  "versionCode": 293296,
-  "buildNumber": 296,
-  "revision": "r296",
-  "displayVersion": "v2.9.3 r296",
-  "releaseLabel": "v2.9.3 (r296)",
+  "versionCode": 293297,
+  "buildNumber": 297,
+  "revision": "r297",
+  "displayVersion": "v2.9.3 r297",
+  "releaseLabel": "v2.9.3 (r297)",
   "date": "9 декабря 2026",
   "releasedAt": "2026-12-09T10:00:00Z",
   "apkUrl": "https://klevpro.ru/apk/klev-pro.apk",
   "fileSize": "38.8 МБ",
-  "title": "Обновление «Клёв ПРО 2.0» (v2.9.3 r296)",
+  "title": "Обновление «Клёв ПРО 2.0» (v2.9.3 r297)",
   "subtitle": "Мобильная 3D-карта рельефа с высотами и изолиниями, 3D-пролёт и ведение по маршруту для лодки, 14-дневная карта активности клёва.",
   "summary": "Добавлена мобильная 3D-карта с рельефом, высотами, изолиниями и кэшем офлайн-тайлов (Яндекс Гибрид сохранён как справочный слой), режим 3D-пролёта и живого 3D-ведения по маршруту, а отображение зон клёва продлено до 14 дней с плавным затуханием.",
   "highlights": [

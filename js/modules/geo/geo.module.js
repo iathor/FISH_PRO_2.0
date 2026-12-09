@@ -1,7 +1,8 @@
 import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r286';
 import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r286';
 import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
-import { createMap3dController, MAP3D_STYLES, getMap3dOfflineStats, clearMap3dOfflineCache } from './geo.map3d.js?v=2.9.3-r296';
+import { createMap3dController, MAP3D_STYLES, getMap3dOfflineStats, clearMap3dOfflineCache } from './geo.map3d.js?v=2.9.3-r297';
+import { prefetchOfflineWaterHydroForArea, getOfflineWaterHydroStats, clearOfflineWaterHydroCache } from './geo.dem-sampler.js?v=2.9.3-r297';
 import {
   ARC_TRANSPORT_MODES as _BASE_ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -2371,6 +2372,7 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
         const adminNow = Boolean(typeof window !== 'undefined' && window.__KLEV_ADMIN_CONTOUR__ && isUserAdmin(store.getState()));
         const packs = await getAllOfflineMapPacks();
         const stats3d = await getMap3dOfflineStats().catch(() => ({ tiles: 0, totalBytes: 0 }));
+        const hydroStats = await getOfflineWaterHydroStats().catch(() => ({ sectors: 0, totalBytes: 0 }));
         if (!_inspectedPackIdInModal && packs.length > 0) {
           _inspectedPackIdInModal = packs[0].id;
         } else if (_inspectedPackIdInModal && !packs.some(p => p.id === _inspectedPackIdInModal)) {
@@ -2490,8 +2492,8 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
             `}
             ${chosenLayerMode === 'terrain3d' ? `
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:12px;">
-                <span style="color:var(--muted);">3D-кеш: <b style="color:var(--accent);">${stats3d.tiles || 0} тайлов</b> (${formatBytesHuman(stats3d.totalBytes || 0)})</span>
-                ${(stats3d.tiles || 0) > 0 ? `<button type="button" class="btn btn-sm" id="offMapClear3dCacheBtn" style="min-height:28px;padding:2px 8px;font-size:12px;font-weight:800;color:var(--bad);border-color:var(--bad);">Очистить 3D</button>` : `<b style="color:var(--text);">Z8–Z13 + DEM</b>`}
+                <span style="color:var(--muted);">3D-кеш: <b style="color:var(--accent);">${stats3d.tiles || 0} тайлов</b> • Русла: <b>${hydroStats.sectors || 0}</b> (${formatBytesHuman((stats3d.totalBytes || 0) + (hydroStats.totalBytes || 0))})</span>
+                ${((stats3d.tiles || 0) + (hydroStats.sectors || 0)) > 0 ? `<button type="button" class="btn btn-sm" id="offMapClear3dCacheBtn" style="min-height:28px;padding:2px 8px;font-size:12px;font-weight:800;color:var(--bad);border-color:var(--bad);">Очистить 3D</button>` : `<b style="color:var(--text);">3D + DEM + Русла</b>`}
               </div>
             ` : `
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:12px;">
@@ -2751,13 +2753,21 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
               const ctrl = _getOrCreateMap3dController();
               if (statusEl) statusEl.textContent = `Загрузка 3D-рельефа (${rKm} км)...`;
               const res3d = await ctrl.prefetchOfflineArea({ lat: cLat, lon: cLon, radiusKm: rKm }, ({ done, total }) => {
-                const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+                const pct = total > 0 ? Math.min(85, Math.round((done / total) * 85)) : 0;
                 if (pctEl) pctEl.textContent = `${pct}% (${done}/${total})`;
                 if (barEl) barEl.style.width = `${pct}%`;
                 if (subEl) subEl.textContent = `Загружено 3D-тайлов: ${done} из ${total}`;
                 if (sampleMetaEl) sampleMetaEl.textContent = 'Кеширование 3D-рельефа и карт высот...';
               });
-              showToast(`3D-карта «${titleVal}» (${rKm} км) сохранена: ${res3d?.saved || res3d?.done || 0} тайлов`, 'good');
+              if (statusEl) statusEl.textContent = `Кеширование водных русел (${rKm} км)...`;
+              const resHydro = await prefetchOfflineWaterHydroForArea(cLat, cLon, rKm, _queryOverpassJson, ({ done, total }) => {
+                const pct = 85 + (total > 0 ? Math.min(15, Math.round((done / total) * 15)) : 15);
+                if (pctEl) pctEl.textContent = `${pct}%`;
+                if (barEl) barEl.style.width = `${pct}%`;
+                if (subEl) subEl.textContent = `Сектора водных русел: ${done} из ${total}`;
+                if (sampleMetaEl) sampleMetaEl.textContent = 'Сохранение офлайн-графа рек для лодки...';
+              }).catch(() => ({ sectors: 0 }));
+              showToast(`3D-карта «${titleVal}» (${rKm} км) сохранена: ${res3d?.saved || res3d?.done || 0} тайлов, ${resHydro?.sectors || 0} сект. русел`, 'good');
             } catch (_e3d) {
               showToast('Не удалось загрузить 3D-карту. Проверьте интернет.', 'bad');
             }
@@ -2803,7 +2813,8 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
         root.querySelector('#offMapCancelDownloadBtn')?.addEventListener('click', () => cancelActiveOfflineDownload());
         root.querySelector('#offMapClear3dCacheBtn')?.addEventListener('click', async () => {
           await clearMap3dOfflineCache().catch(() => {});
-          showToast('Кеш 3D-карт очищен', 'good');
+          await clearOfflineWaterHydroCache().catch(() => {});
+          showToast('Кеш 3D-карт и водных русел очищен', 'good');
           await renderModalContent();
         });
 
@@ -10611,6 +10622,76 @@ export function getTransportRouteSurfaceHint(modeId = 'car') {
   return 'Автомобиль • Дороги и подъезды (45 км/ч)';
 }
 
+let _boatWinterOverrideConfirmed = false;
+
+function _isBoatWinterSeasonNow() {
+  try {
+    const st = store.getState();
+    const day = st?.weatherDays?.[st.dayIdx] || st?.weatherDays?.[2] || st?.weatherDays?.[0];
+    const effIce = day?.iceState || st?.iceState || 'open_water';
+    if (effIce && effIce !== 'open_water') return true;
+    const wTemp = Number(day?.waterTemp ?? st?.waterTemp);
+    if (Number.isFinite(wTemp) && wTemp <= 0.5) return true;
+    const m = new Date().getMonth(); // 0=Jan, 1=Feb, 10=Nov, 11=Dec
+    if (m === 11 || m === 0 || m === 1) return true;
+  } catch (_e) {}
+  return false;
+}
+
+function _promptBoatWinterConfirmationIfNeeded() {
+  if (_boatWinterOverrideConfirmed || !_isBoatWinterSeasonNow()) {
+    return Promise.resolve(true);
+  }
+  if (typeof document === 'undefined') {
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    const bodyHtml = `
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;line-height:1.45;color:var(--text);padding:4px 0 10px 0;">
+        <div style="padding:10px 12px;border-radius:12px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.38);font-weight:700;">
+          Сейчас зимний сезон и на водоёмах лёд — выход на лодке в это время невозможен.
+        </div>
+        <div style="color:var(--muted);font-size:13px;">
+          Вы можете закрыть предупреждение или всё равно построить маршрут по руслу реки с учётом 3D-рельефа для предварительного планирования летней рыбалки.
+        </div>
+      </div>
+    `;
+    const footerHtml = `
+      <button type="button" class="btn" id="boatWinterUnderstandBtn" style="min-height:44px;width:100%;font-weight:800;">Понял</button>
+      <button type="button" class="btn btn-accent" id="boatWinterBuildAnywayBtn" style="min-height:44px;width:100%;font-weight:900;">Всё равно построить</button>
+    `;
+    openModal('Зимний сезон на водоёме', bodyHtml, (bEl) => {
+      const backdrop = document.getElementById('appModalBackdrop');
+      const understandBtn = backdrop?.querySelector('#boatWinterUnderstandBtn');
+      const buildAnywayBtn = backdrop?.querySelector('#boatWinterBuildAnywayBtn');
+      understandBtn?.addEventListener('click', () => {
+        closeModal();
+        finish(false);
+      });
+      buildAnywayBtn?.addEventListener('click', () => {
+        _boatWinterOverrideConfirmed = true;
+        closeModal();
+        finish(true);
+      });
+      if (backdrop) {
+        const prevClick = backdrop.onclick;
+        backdrop.onclick = (e) => {
+          if (e.target === backdrop) {
+            if (typeof prevClick === 'function') prevClick(e);
+            finish(false);
+          }
+        };
+      }
+    }, false, { footerHtml });
+  });
+}
+
 async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car') {
   if (transportMode === 'boat') {
     const stBoat = store.getState();
@@ -10618,13 +10699,15 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car') {
     const effIceBoat = dayBoat?.iceState || stBoat?.iceState || 'open_water';
     const useV2 = (() => { try { return localStorage.getItem('klev_boat_router_v2') !== '0'; } catch (_e) { return true; } })();
     if (useV2) {
-      if (effIceBoat !== 'open_water') {
+      const effectiveBoatIce = _boatWinterOverrideConfirmed ? 'open_water' : effIceBoat;
+      if (effectiveBoatIce !== 'open_water') {
         if (typeof window !== 'undefined') window.__KLEV_BOAT_DIAG__ = { reason: 'ice', iceState: effIceBoat, tries: [] };
         return null;
       }
       try {
         const res = await routeBoatRobust(a, b, {
-          iceState: effIceBoat,
+          iceState: effectiveBoatIce,
+          ignoreWinterIce: _boatWinterOverrideConfirmed,
           getElements: _getWaterElementsForGrid,
           queryOverpass: _queryOverpassJson,
           offline: _forceOfflineTestMode
@@ -11150,6 +11233,10 @@ function _checkProximityToDeferredRouteStart(userLat, userLon) {
 
 // Построение маршрута в зависимости от выбранного способа передвижения
 export async function computeSmartTransportRoute(waypointsList, transportMode = 'car', explicitRouteMode = null, routeStartOrigin = null) {
+  if (transportMode === 'boat') {
+    const allowedByWinterCheck = await _promptBoatWinterConfirmationIfNeeded();
+    if (!allowedByWinterCheck) return null;
+  }
   const s = store.getState();
   let realUserGps = getTrueUserGpsCoords(s);
   if (!realUserGps.isRealGps) {

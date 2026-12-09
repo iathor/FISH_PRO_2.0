@@ -450,7 +450,11 @@ export async function routeBoatRobust(a, b, opts = {}) {
     snapGoalM: 0,
     unclosedRings: 0,
     refined: 0,
-    keptCoarse: 0
+    keptCoarse: 0,
+    demUsed: false,
+    shoalPenalizedCells: 0,
+    thalwegBoostedCells: 0,
+    fromHydroCache: false
   };
   let coarse = null;
   for (const step of LADDER) {
@@ -469,6 +473,10 @@ export async function routeBoatRobust(a, b, opts = {}) {
       diag.snapStartM = Math.round(r.stats?.snapStartM || 0);
       diag.snapGoalM = Math.round(r.stats?.snapGoalM || 0);
       diag.unclosedRings = r.stats?.unclosedRings || 0;
+      diag.demUsed = Boolean(r.stats?.demUsed);
+      diag.shoalPenalizedCells = Number(r.stats?.shoalPenalizedCells || 0);
+      diag.thalwegBoostedCells = Number(r.stats?.thalwegBoostedCells || 0);
+      diag.fromHydroCache = Boolean(r.stats?.fromHydroCache);
       break;
     }
   }

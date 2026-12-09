@@ -378,8 +378,11 @@ export function openModal(title, contentHtml, onMount = null, canClose = true, o
   const headerLeftHtml = (options && options.headerLeftHtml) ? String(options.headerLeftHtml) : '';
   const headerRightHtml = (options && options.headerRightHtml) ? String(options.headerRightHtml) : '';
   const cleanModalTitleText = String(title || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').trim();
+  const isCenteredModal = Boolean(options?.centered) || /authModalMount/i.test(String(contentHtml || '')) || /регистрац|авторизац|вход и постоянный id/i.test(cleanModalTitleText);
+  backdrop.classList.toggle('modal-centered', isCenteredModal);
   backdrop.innerHTML = `
     <div class="modal-box ${footerHtml ? 'modal-has-sticky-footer' : ''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(cleanModalTitleText.replace(/<[^>]+>/g, '').trim())}" style="display:flex;flex-direction:column;max-height:90dvh;overflow:hidden;">
+      ${isCenteredModal ? '' : '<div class="klev-modal-sheet-handle" aria-hidden="true"></div>'}
       <div class="section-head modal-header-grid" style="flex-shrink:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px;">
         <div style="display:inline-flex;align-items:center;">${headerLeftHtml}</div>
         <h3 class="unified-modal-title" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(13px,3.8vw,16px);font-weight:800;line-height:1.25;margin:0;">${cleanModalTitleText}</h3>

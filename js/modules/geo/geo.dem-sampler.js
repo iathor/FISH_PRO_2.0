@@ -1,0 +1,705 @@
+/**
+ * @file geo.dem-sampler.js
+ * @description Кроссплатформенный (iOS WebKit + Android + Desktop) сэмплер 3D-высот DEM (Terrarium / Mapterhorn)
+ * и офлайн-кеш гидрографии по секторам для ускоренного лодочного роутинга по руслам рек.
+ * Особенности для iOS: компактное хранение высот в Int16Array (шаг 0.25 м), чанковое декодирование
+ * по 2-4 тайла с немедленным освобождением canvas/ImageBitmap и ограниченный LRU-кеш в RAM.
+ */
+
+const MAP3D_IDB_NAME = 'klev_map3d_tiles_v1';
+const MAP3D_IDB_STORE = 'tiles';
+const DEM_PRIMARY_URL = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
+const DEM_FALLBACK_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+
+const HYDRO_IDB_NAME = 'klev_water_hydro_v1';
+const HYDRO_IDB_STORE = 'sectors';
+const HYDRO_SECTOR_LAT_DEG = 0.25; // ~27 км по широте
+const HYDRO_SECTOR_LON_DEG = 0.45; // ~20-30 км по долготе в РФ
+const HYDRO_TTL_MS = 30 * 24 * 3600 * 1000; // 30 дней
+
+const _isIosDevice = typeof navigator !== 'undefined' && /iP(hone|ad|od)/i.test(navigator.userAgent || '');
+const MAX_RAM_DEM_TILES = _isIosDevice ? 32 : 64;
+const DECODE_BATCH_SIZE = _isIosDevice ? 2 : 4;
+
+// RAM LRU cache: key "z/x/y" -> { data: Int16Array(65536), size: 256, ts: number }
+const _demRamCache = new Map();
+let _map3dDbPromise = null;
+let _hydroDbPromise = null;
+
+/**
+ * Декодирует RGB пиксель формата Mapzen/Mapterhorn Terrarium в высоту в метрах.
+ * @param {number} r
+ * @param {number} g
+ * @param {number} b
+ * @returns {number}
+ */
+export function decodeTerrariumRgbToMeters(r, g, b) {
+  return (r * 256 + g + b / 256) - 32768;
+}
+
+function _latLonToTileFloat(lat, lon, z) {
+  const n = 1 << z;
+  const latRad = Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI / 180;
+  const fx = ((lon + 180) / 360) * n;
+  const fy = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+  return [fx, fy];
+}
+
+function _openMap3dIdb() {
+  if (_map3dDbPromise) return _map3dDbPromise;
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  _map3dDbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(MAP3D_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(MAP3D_IDB_STORE)) {
+          db.createObjectStore(MAP3D_IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (_e) {
+      resolve(null);
+    }
+  });
+  return _map3dDbPromise;
+}
+
+async function _readMap3dTileBlob(urlKey) {
+  const db = await _openMap3dIdb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(MAP3D_IDB_STORE, 'readonly');
+      const req = tx.objectStore(MAP3D_IDB_STORE).get(urlKey);
+      req.onsuccess = () => {
+        const val = req.result;
+        if (!val) return resolve(null);
+        if (val instanceof Blob) return resolve(val);
+        if (val.data instanceof ArrayBuffer) return resolve(new Blob([val.data], { type: val.contentType || 'image/webp' }));
+        if (val.blob instanceof Blob) return resolve(val.blob);
+        resolve(null);
+      };
+      req.onerror = () => resolve(null);
+    } catch (_e) {
+      resolve(null);
+    }
+  });
+}
+
+async function _writeMap3dTileBuffer(urlKey, arrayBuffer, contentType) {
+  const db = await _openMap3dIdb();
+  if (!db || !arrayBuffer) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(MAP3D_IDB_STORE, 'readwrite');
+      tx.objectStore(MAP3D_IDB_STORE).put({
+        data: arrayBuffer,
+        contentType: contentType || 'image/webp',
+        ts: Date.now(),
+        size: arrayBuffer.byteLength
+      }, urlKey);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch (_e) {
+      resolve();
+    }
+  });
+}
+
+function _putRamDemTile(key, entry) {
+  if (_demRamCache.has(key)) _demRamCache.delete(key);
+  _demRamCache.set(key, entry);
+  while (_demRamCache.size > MAX_RAM_DEM_TILES) {
+    const oldestKey = _demRamCache.keys().next().value;
+    _demRamCache.delete(oldestKey);
+  }
+}
+
+async function _decodeBlobToInt16Dem(blob) {
+  if (!blob || typeof document === 'undefined') return null;
+  let bitmap = null;
+  let imgUrl = null;
+  const canvas = document.createElement('canvas');
+  try {
+    let w = 256;
+    let h = 256;
+    if (typeof createImageBitmap === 'function') {
+      bitmap = await createImageBitmap(blob);
+      w = bitmap.width || 256;
+      h = bitmap.height || 256;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return null;
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      const imgData = ctx.getImageData(0, 0, w, h).data;
+      const out = new Int16Array(w * h);
+      for (let i = 0, j = 0; i < out.length; i++, j += 4) {
+        const elev = decodeTerrariumRgbToMeters(imgData[j], imgData[j + 1], imgData[j + 2]);
+        const q = Math.round(Math.max(-8000, Math.min(8000, elev)) * 4);
+        out[i] = q;
+      }
+      return { data: out, size: w, ts: Date.now() };
+    }
+    // Fallback для старых версий WebKit без createImageBitmap
+    imgUrl = URL.createObjectURL(blob);
+    const img = await new Promise((res, rej) => {
+      const el = new Image();
+      el.onload = () => res(el);
+      el.onerror = rej;
+      el.src = imgUrl;
+    });
+    w = img.naturalWidth || 256;
+    h = img.naturalHeight || 256;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, w, h);
+    const imgData = ctx.getImageData(0, 0, w, h).data;
+    const out = new Int16Array(w * h);
+    for (let i = 0, j = 0; i < out.length; i++, j += 4) {
+      const elev = decodeTerrariumRgbToMeters(imgData[j], imgData[j + 1], imgData[j + 2]);
+      out[i] = Math.round(Math.max(-8000, Math.min(8000, elev)) * 4);
+    }
+    return { data: out, size: w, ts: Date.now() };
+  } catch (_e) {
+    return null;
+  } finally {
+    if (bitmap && typeof bitmap.close === 'function') {
+      try { bitmap.close(); } catch (_e) {}
+    }
+    if (imgUrl) {
+      try { URL.revokeObjectURL(imgUrl); } catch (_e) {}
+    }
+    // Мгновенно освобождаем буфер canvas для экономии RAM на iOS WebKit
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+async function _loadDemTile(z, x, y, offlineOnly = false) {
+  const ramKey = `${z}/${x}/${y}`;
+  if (_demRamCache.has(ramKey)) {
+    const cached = _demRamCache.get(ramKey);
+    _putRamDemTile(ramKey, cached);
+    return { entry: cached, fromCache: true };
+  }
+
+  const primaryUrl = DEM_PRIMARY_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+  const fallbackUrl = DEM_FALLBACK_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+
+  // 1. Проверяем локальный офлайн-кеш IndexedDB (klev_map3d_tiles_v1)
+  let blob = await _readMap3dTileBlob(primaryUrl);
+  if (!blob) blob = await _readMap3dTileBlob(fallbackUrl);
+  if (blob) {
+    const decoded = await _decodeBlobToInt16Dem(blob);
+    if (decoded) {
+      _putRamDemTile(ramKey, decoded);
+      return { entry: decoded, fromCache: true };
+    }
+  }
+
+  if (offlineOnly || typeof fetch !== 'function') {
+    return { entry: null, fromCache: false };
+  }
+
+  // 2. Загружаем из сети с таймаутом и сохраняем в IndexedDB
+  for (const url of [primaryUrl, fallbackUrl]) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
+    try {
+      const resp = await fetch(url, { signal: ctrl?.signal });
+      if (tid) clearTimeout(tid);
+      if (!resp.ok) continue;
+      const buf = await resp.arrayBuffer();
+      if (!buf || buf.byteLength < 64) continue;
+      const ctype = resp.headers.get('content-type') || (url.endsWith('.webp') ? 'image/webp' : 'image/png');
+      const netBlob = new Blob([buf], { type: ctype });
+      const decoded = await _decodeBlobToInt16Dem(netBlob);
+      if (decoded) {
+        _putRamDemTile(ramKey, decoded);
+        _writeMap3dTileBuffer(url, buf, ctype).catch(() => {});
+        return { entry: decoded, fromCache: false };
+      }
+    } catch (_e) {
+      if (tid) clearTimeout(tid);
+    }
+  }
+  return { entry: null, fromCache: false };
+}
+
+/**
+ * Выбирает оптимальный зум DEM-тайлов под размер ячейки сетки маршрута.
+ */
+function _chooseDemZoomForGrid(G) {
+  const cellM = Number(G?.cellM || 40);
+  if (cellM <= 35) return 12;
+  if (cellM <= 85) return 11;
+  return 10;
+}
+
+/**
+ * Загружает и проецирует поле высот DEM (Float32Array) ровно под сетку маршрута G.
+ * Работает чанками для безопасности памяти на iOS WebKit.
+ */
+export async function loadDemFieldForGrid(G, opts = {}) {
+  if (!G || !G.cols || !G.rows || typeof G.toLatLon !== 'function') {
+    return { elevations: null, hasData: false, tileCount: 0, fromCacheCount: 0 };
+  }
+  const n = G.cols * G.rows;
+  const z = Number(opts.demZoom) || _chooseDemZoomForGrid(G);
+  const maxTiles = Number(opts.maxTiles) || (_isIosDevice ? 16 : 24);
+  const offlineOnly = Boolean(opts.offline);
+
+  const sw = G.toLatLon(0, G.rows - 1);
+  const ne = G.toLatLon(G.cols - 1, 0);
+  const minLat = Math.min(sw[0], ne[0]);
+  const maxLat = Math.max(sw[0], ne[0]);
+  const minLon = Math.min(sw[1], ne[1]);
+  const maxLon = Math.max(sw[1], ne[1]);
+
+  const [fx0, fy0] = _latLonToTileFloat(maxLat, minLon, z);
+  const [fx1, fy1] = _latLonToTileFloat(minLat, maxLon, z);
+  const txMin = Math.max(0, Math.floor(Math.min(fx0, fx1)));
+  const txMax = Math.min((1 << z) - 1, Math.floor(Math.max(fx0, fx1)));
+  const tyMin = Math.max(0, Math.floor(Math.min(fy0, fy1)));
+  const tyMax = Math.min((1 << z) - 1, Math.floor(Math.max(fy0, fy1)));
+
+  const needed = [];
+  for (let ty = tyMin; ty <= tyMax; ty++) {
+    for (let tx = txMin; tx <= txMax; tx++) {
+      needed.push([tx, ty]);
+    }
+  }
+  if (needed.length === 0 || needed.length > maxTiles) {
+    return { elevations: null, hasData: false, tileCount: 0, fromCacheCount: 0 };
+  }
+
+  const tileMap = new Map();
+  let fromCacheCount = 0;
+  for (let i = 0; i < needed.length; i += DECODE_BATCH_SIZE) {
+    const batch = needed.slice(i, i + DECODE_BATCH_SIZE);
+    const results = await Promise.all(batch.map(([tx, ty]) => _loadDemTile(z, tx, ty, offlineOnly)));
+    batch.forEach(([tx, ty], idx) => {
+      const r = results[idx];
+      if (r && r.entry) {
+        tileMap.set(`${tx}_${ty}`, r.entry);
+        if (r.fromCache) fromCacheCount++;
+      }
+    });
+  }
+
+  if (tileMap.size === 0) {
+    return { elevations: null, hasData: false, tileCount: 0, fromCacheCount: 0 };
+  }
+
+  const elevations = new Float32Array(n);
+  elevations.fill(NaN);
+  let validCount = 0;
+
+  for (let cy = 0; cy < G.rows; cy++) {
+    for (let cx = 0; cx < G.cols; cx++) {
+      const [lat, lon] = G.toLatLon(cx, cy);
+      const [fx, fy] = _latLonToTileFloat(lat, lon, z);
+      const tx = Math.floor(fx);
+      const ty = Math.floor(fy);
+      const tile = tileMap.get(`${tx}_${ty}`);
+      if (!tile) continue;
+      const sz = tile.size;
+      const px = Math.min(sz - 1, Math.max(0, Math.floor((fx - tx) * sz)));
+      const py = Math.min(sz - 1, Math.max(0, Math.floor((fy - ty) * sz)));
+      elevations[cy * G.cols + cx] = tile.data[py * sz + px] * 0.25;
+      validCount++;
+    }
+  }
+
+  return {
+    elevations,
+    hasData: validCount > Math.max(16, n * 0.05),
+    tileCount: tileMap.size,
+    fromCacheCount
+  };
+}
+
+/**
+ * Применяет 3D-высоты DEM к водной сетке стоимости маршрута (чистая функция, тестируемая в Node):
+ * 1. Обход песчаных кос, отмелей и незамапленных островов внутри широких русел (штраф за возвышение над урезом воды).
+ * 2. Прилипание к тальвегу (ложбине минимальных высот) малых рек и штраф за крутые береговые бровки.
+ *
+ * @param {object} G - сетка { cols, rows, cellM }
+ * @param {Float32Array} grid - сетка стоимости (Infinity = берег, конечное число = вода)
+ * @param {Float32Array} elevations - поле высот в метрах (NaN = нет данных)
+ * @param {object} [opts]
+ * @returns {{ demUsed: boolean, modifiedCells: number, shoalPenalizedCells: number, thalwegBoostedCells: number }}
+ */
+export function applyDemWaterCostModifiers(G, grid, elevations, opts = {}) {
+  const emptyRes = { demUsed: false, modifiedCells: 0, shoalPenalizedCells: 0, thalwegBoostedCells: 0 };
+  if (!G || !grid || !elevations || grid.length !== elevations.length) return emptyRes;
+
+  const cols = G.cols;
+  const rows = G.rows;
+  const cellM = Math.max(5, Number(G.cellM || 40));
+  const blockSize = Math.max(6, Math.min(18, Math.round(320 / cellM)));
+  const bCols = Math.ceil(cols / blockSize);
+  const bRows = Math.ceil(rows / blockSize);
+  const blockWaterLevel = new Float32Array(bCols * bRows);
+  blockWaterLevel.fill(NaN);
+
+  // Шаг 1: вычисляем локальный уровень уреза воды (20-й перцентиль высот водных ячеек в каждом блоке)
+  const tmpVals = [];
+  for (let by = 0; by < bRows; by++) {
+    const y0 = by * blockSize;
+    const y1 = Math.min(rows, y0 + blockSize);
+    for (let bx = 0; bx < bCols; bx++) {
+      const x0 = bx * blockSize;
+      const x1 = Math.min(cols, x0 + blockSize);
+      tmpVals.length = 0;
+      for (let y = y0; y < y1; y++) {
+        const rowOff = y * cols;
+        for (let x = x0; x < x1; x++) {
+          const idx = rowOff + x;
+          if (!Number.isFinite(grid[idx])) continue;
+          const h = elevations[idx];
+          if (Number.isFinite(h)) tmpVals.push(h);
+        }
+      }
+      if (tmpVals.length >= 3) {
+        tmpVals.sort((a, b) => a - b);
+        const p20Idx = Math.floor(tmpVals.length * 0.2);
+        blockWaterLevel[by * bCols + bx] = tmpVals[p20Idx];
+      }
+    }
+  }
+
+  let modifiedCells = 0;
+  let shoalPenalizedCells = 0;
+  let thalwegBoostedCells = 0;
+  const shoalStartM = Number(opts.shoalStartM ?? 0.55);
+  const islandBarrierM = Number(opts.islandBarrierM ?? 1.8);
+
+  // Шаг 2: модифицируем стоимость водных ячеек по высоте относительно локального уреза и тальвега
+  for (let y = 0; y < rows; y++) {
+    const rowOff = y * cols;
+    const by = Math.floor(y / blockSize);
+    for (let x = 0; x < cols; x++) {
+      const idx = rowOff + x;
+      const baseCost = grid[idx];
+      if (!Number.isFinite(baseCost)) continue;
+      const h = elevations[idx];
+      if (!Number.isFinite(h)) continue;
+
+      const bx = Math.floor(x / blockSize);
+      const localWaterH = blockWaterLevel[by * bCols + bx];
+
+      // 2a. Обход песчаных кос и незамапленных островов
+      if (Number.isFinite(localWaterH)) {
+        const delta = h - localWaterH;
+        if (delta >= islandBarrierM && baseCost > 0.8) {
+          grid[idx] = Math.max(baseCost, 28.0);
+          shoalPenalizedCells++;
+          modifiedCells++;
+          continue;
+        }
+        if (delta >= shoalStartM) {
+          const factor = 1 + Math.min(14, (delta - (shoalStartM - 0.05)) * 7.5);
+          grid[idx] = baseCost * factor;
+          shoalPenalizedCells++;
+          modifiedCells++;
+          continue;
+        }
+      }
+
+      // 2b. Притяжение к тальвегу (ложбине русла) и штраф за крутой берег
+      let sumNb = 0;
+      let cntNb = 0;
+      let maxDiff = 0;
+      for (let dy = -2; dy <= 2; dy++) {
+        const ny = y + dy;
+        if (ny < 0 || ny >= rows) continue;
+        const nOff = ny * cols;
+        for (let dx = -2; dx <= 2; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = x + dx;
+          if (nx < 0 || nx >= cols) continue;
+          const nh = elevations[nOff + nx];
+          if (!Number.isFinite(nh)) continue;
+          sumNb += nh;
+          cntNb++;
+          if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
+            const d = Math.abs(h - nh);
+            if (d > maxDiff) maxDiff = d;
+          }
+        }
+      }
+
+      if (cntNb >= 4) {
+        const localMean = sumNb / cntNb;
+        const slope = maxDiff / cellM;
+        if (slope > 0.09) {
+          grid[idx] = baseCost * 4.5;
+          shoalPenalizedCells++;
+          modifiedCells++;
+        } else if (h <= localMean - 0.25) {
+          // Ячейка лежит на дне русла (тальвег) — снижаем стоимость прохода
+          grid[idx] = Math.max(0.45, baseCost * 0.72);
+          thalwegBoostedCells++;
+          modifiedCells++;
+        }
+      }
+    }
+  }
+
+  return {
+    demUsed: modifiedCells > 0 || tmpVals.length > 0,
+    modifiedCells,
+    shoalPenalizedCells,
+    thalwegBoostedCells
+  };
+}
+
+// ============================================================================
+// Офлайн-кеш компактного водного графа по секторам (~25x25 км, TTL 30 дней)
+// ============================================================================
+
+function _openHydroIdb() {
+  if (_hydroDbPromise) return _hydroDbPromise;
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  _hydroDbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(HYDRO_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(HYDRO_IDB_STORE)) {
+          db.createObjectStore(HYDRO_IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (_e) {
+      resolve(null);
+    }
+  });
+  return _hydroDbPromise;
+}
+
+function _sectorKeysForBbox(south, west, north, east) {
+  const rMin = Math.floor(south / HYDRO_SECTOR_LAT_DEG);
+  const rMax = Math.floor(north / HYDRO_SECTOR_LAT_DEG);
+  const cMin = Math.floor(west / HYDRO_SECTOR_LON_DEG);
+  const cMax = Math.floor(east / HYDRO_SECTOR_LON_DEG);
+  const keys = [];
+  for (let r = rMin; r <= rMax; r++) {
+    for (let c = cMin; c <= cMax; c++) {
+      keys.push(`${r}_${c}`);
+    }
+  }
+  return keys;
+}
+
+/**
+ * Сжимает элементы Overpass, оставляя только нужную для водного роутера геометрию и теги.
+ */
+export function compactWaterElements(elements) {
+  if (!Array.isArray(elements)) return [];
+  const KEEP_TAGS = ['natural', 'waterway', 'water', 'landuse', 'intermittent', 'name'];
+  const out = [];
+  for (const el of elements) {
+    if (!el || !el.type) continue;
+    const rawTags = el.tags || {};
+    const tags = {};
+    let hasTag = false;
+    for (const k of KEEP_TAGS) {
+      if (rawTags[k] !== undefined) {
+        tags[k] = rawTags[k];
+        hasTag = true;
+      }
+    }
+    if (!hasTag && el.type !== 'relation') continue;
+    const slim = { type: el.type, id: el.id, tags };
+    if (Number.isFinite(el.lat) && Number.isFinite(el.lon)) {
+      slim.lat = Number(el.lat.toFixed(5));
+      slim.lon = Number(el.lon.toFixed(5));
+    }
+    if (Array.isArray(el.geometry)) {
+      slim.geometry = el.geometry.map((pt) => ({
+        lat: Number(Number(pt.lat).toFixed(5)),
+        lon: Number(Number(pt.lon).toFixed(5))
+      }));
+    }
+    if (Array.isArray(el.members)) {
+      slim.members = el.members.map((m) => ({
+        type: m.type,
+        role: m.role || '',
+        geometry: Array.isArray(m.geometry)
+          ? m.geometry.map((pt) => ({ lat: Number(Number(pt.lat).toFixed(5)), lon: Number(Number(pt.lon).toFixed(5)) }))
+          : undefined
+      }));
+    }
+    out.push(slim);
+  }
+  return out;
+}
+
+export async function getCachedWaterElementsForBbox(south, west, north, east) {
+  const db = await _openHydroIdb();
+  if (!db) return null;
+  const keys = _sectorKeysForBbox(south, west, north, east);
+  if (keys.length === 0 || keys.length > 64) return null;
+
+  const now = Date.now();
+  const seenIds = new Set();
+  const merged = [];
+  let hitCount = 0;
+
+  await new Promise((resolve) => {
+    try {
+      const tx = db.transaction(HYDRO_IDB_STORE, 'readonly');
+      const store = tx.objectStore(HYDRO_IDB_STORE);
+      let pending = keys.length;
+      keys.forEach((k) => {
+        const req = store.get(k);
+        req.onsuccess = () => {
+          const rec = req.result;
+          if (rec && Array.isArray(rec.elements) && (now - Number(rec.ts || 0)) < HYDRO_TTL_MS) {
+            hitCount++;
+            for (const el of rec.elements) {
+              const uid = `${el.type}_${el.id}`;
+              if (!seenIds.has(uid)) {
+                seenIds.add(uid);
+                merged.push(el);
+              }
+            }
+          }
+          if (--pending === 0) resolve();
+        };
+        req.onerror = () => {
+          if (--pending === 0) resolve();
+        };
+      });
+    } catch (_e) {
+      resolve();
+    }
+  });
+
+  // Возвращаем из кеша только если все запрашиваемые сектора коридора уже в памяти
+  return hitCount === keys.length ? merged : null;
+}
+
+export async function saveWaterElementsForBbox(south, west, north, east, elements) {
+  const db = await _openHydroIdb();
+  if (!db || !Array.isArray(elements)) return;
+  const keys = _sectorKeysForBbox(south, west, north, east);
+  if (keys.length === 0 || keys.length > 64) return;
+  const slim = compactWaterElements(elements);
+  const now = Date.now();
+  const approxBytes = JSON.stringify(slim).length;
+  const perSectorBytes = Math.round(approxBytes / keys.length);
+
+  await new Promise((resolve) => {
+    try {
+      const tx = db.transaction(HYDRO_IDB_STORE, 'readwrite');
+      const store = tx.objectStore(HYDRO_IDB_STORE);
+      for (const k of keys) {
+        store.put({ elements: slim, ts: now, size: perSectorBytes }, k);
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch (_e) {
+      resolve();
+    }
+  });
+}
+
+/**
+ * Предзагружает компактный водный граф для офлайн 3D-карты (50 / 120 км) по секторам.
+ */
+export async function prefetchOfflineWaterHydroForArea(centerLat, centerLon, radiusKm, queryOverpassFn, onProgress = null) {
+  if (typeof queryOverpassFn !== 'function') return { sectors: 0, elements: 0 };
+  const dLat = radiusKm / 111.32;
+  const dLon = radiusKm / (111.32 * Math.max(0.2, Math.cos(centerLat * Math.PI / 180)));
+  const south = centerLat - dLat;
+  const north = centerLat + dLat;
+  const west = centerLon - dLon;
+  const east = centerLon + dLon;
+
+  const rMin = Math.floor(south / HYDRO_SECTOR_LAT_DEG);
+  const rMax = Math.floor(north / HYDRO_SECTOR_LAT_DEG);
+  const cMin = Math.floor(west / HYDRO_SECTOR_LON_DEG);
+  const cMax = Math.floor(east / HYDRO_SECTOR_LON_DEG);
+
+  // Группируем по укрупнённым блокам 2x2 сектора, чтобы не перегружать Overpass
+  const blocks = [];
+  for (let r = rMin; r <= rMax; r += 2) {
+    for (let c = cMin; c <= cMax; c += 2) {
+      const bS = r * HYDRO_SECTOR_LAT_DEG;
+      const bN = Math.min((r + 2) * HYDRO_SECTOR_LAT_DEG, (rMax + 1) * HYDRO_SECTOR_LAT_DEG);
+      const bW = c * HYDRO_SECTOR_LON_DEG;
+      const bE = Math.min((c + 2) * HYDRO_SECTOR_LON_DEG, (cMax + 1) * HYDRO_SECTOR_LON_DEG);
+      blocks.push({ s: bS, w: bW, n: bN, e: bE });
+    }
+  }
+
+  let done = 0;
+  let totalEls = 0;
+  const maxBlocks = Math.min(blocks.length, 16);
+  for (let i = 0; i < maxBlocks; i++) {
+    const b = blocks[i];
+    try {
+      const existing = await getCachedWaterElementsForBbox(b.s, b.w, b.n, b.e);
+      if (existing) {
+        totalEls += existing.length;
+      } else {
+        const bboxStr = `${b.s.toFixed(4)},${b.w.toFixed(4)},${b.n.toFixed(4)},${b.e.toFixed(4)}`;
+        const q = `[out:json][timeout:18];(way["waterway"~"^(river|canal|stream|fairway|dam|weir)$"](${bboxStr});way["natural"="water"](${bboxStr});relation["natural"="water"](${bboxStr}););out geom;`;
+        const data = await queryOverpassFn(q);
+        const els = Array.isArray(data?.elements) ? data.elements : [];
+        await saveWaterElementsForBbox(b.s, b.w, b.n, b.e, els);
+        totalEls += els.length;
+      }
+    } catch (_e) {}
+    done++;
+    if (typeof onProgress === 'function') {
+      try { onProgress({ done, total: maxBlocks, elements: totalEls }); } catch (_e) {}
+    }
+  }
+  return { sectors: done, elements: totalEls };
+}
+
+export async function getOfflineWaterHydroStats() {
+  const db = await _openHydroIdb();
+  if (!db) return { sectors: 0, totalBytes: 0 };
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(HYDRO_IDB_STORE, 'readonly');
+      const store = tx.objectStore(HYDRO_IDB_STORE);
+      const req = store.getAll();
+      req.onsuccess = () => {
+        const list = Array.isArray(req.result) ? req.result : [];
+        let totalBytes = 0;
+        for (const item of list) totalBytes += Number(item?.size || 0);
+        resolve({ sectors: list.length, totalBytes });
+      };
+      req.onerror = () => resolve({ sectors: 0, totalBytes: 0 });
+    } catch (_e) {
+      resolve({ sectors: 0, totalBytes: 0 });
+    }
+  });
+}
+
+export async function clearOfflineWaterHydroCache() {
+  const db = await _openHydroIdb();
+  if (!db) return;
+  await new Promise((resolve) => {
+    try {
+      const tx = db.transaction(HYDRO_IDB_STORE, 'readwrite');
+      tx.objectStore(HYDRO_IDB_STORE).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch (_e) {
+      resolve();
+    }
+  });
+}
