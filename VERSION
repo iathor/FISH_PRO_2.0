@@ -1,16 +1,16 @@
 {
   "version": "2.9.3",
-  "revision": "r295",
-  "buildNumber": 295,
-  "versionCode": 293295,
-  "fullVersion": "2.9.3-r295",
-  "displayVersion": "v2.9.3 r295",
+  "revision": "r296",
+  "buildNumber": 296,
+  "versionCode": 293296,
+  "fullVersion": "2.9.3-r296",
+  "displayVersion": "v2.9.3 r296",
   "releaseDate": "2026-04-06",
   "apkUrl": "https://klevpro.ru/apk/klev-pro.apk",
   "apkFallbackUrls": [
     "https://klevpro.ru/apk/klev-pro.apk"
   ],
-  "releaseLabel": "v2.9.3 (r295)",
+  "releaseLabel": "v2.9.3 (r296)",
   "apkFileName": "klev-pro.apk",
   "adminApkFileName": "klev-pro-admin.apk"
 }

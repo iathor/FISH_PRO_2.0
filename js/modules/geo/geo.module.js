@@ -1,7 +1,7 @@
 import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r286';
 import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r286';
 import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
-import { createMap3dController, MAP3D_STYLES } from './geo.map3d.js?v=2.9.3-r295';
+import { createMap3dController, MAP3D_STYLES, getMap3dOfflineStats, clearMap3dOfflineCache } from './geo.map3d.js?v=2.9.3-r296';
 import {
   ARC_TRANSPORT_MODES as _BASE_ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -2348,8 +2348,9 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
         const secGeo = typeof document !== 'undefined' ? document.getElementById('secGeo') : null;
         if (secGeo) render(secGeo);
       };
+  const _isMobileOfflineUi = !(typeof document !== 'undefined' && document.documentElement.getAttribute('data-desktop-web') === '1');
   let chosenRadiusKm = Number(opts.initialRadiusKm) === 120 ? 120 : 50;
-  let chosenLayerMode = 'satellite';
+  let chosenLayerMode = _isMobileOfflineUi ? 'terrain3d' : 'satellite';
   let smartHydroZ15 = true;
   let customAreaTitle = String(locationTitle || 'Район рыбалки').trim();
 
@@ -2369,6 +2370,7 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
       const renderModalContent = async () => {
         const adminNow = Boolean(typeof window !== 'undefined' && window.__KLEV_ADMIN_CONTOUR__ && isUserAdmin(store.getState()));
         const packs = await getAllOfflineMapPacks();
+        const stats3d = await getMap3dOfflineStats().catch(() => ({ tiles: 0, totalBytes: 0 }));
         if (!_inspectedPackIdInModal && packs.length > 0) {
           _inspectedPackIdInModal = packs[0].id;
         } else if (_inspectedPackIdInModal && !packs.some(p => p.id === _inspectedPackIdInModal)) {
@@ -2379,7 +2381,7 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
           centerLat,
           centerLon,
           radiusKm: chosenRadiusKm,
-          layerMode: chosenLayerMode,
+          layerMode: chosenLayerMode === 'terrain3d' ? 'satellite' : chosenLayerMode,
           smartHydroZ15,
           waterPoints,
           viewportBounds
@@ -2474,19 +2476,33 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
                 <span style="font-size:12px;opacity:0.85;">240×240 км</span>
               </button>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
-              <button type="button" class="btn btn-sm ${chosenLayerMode === 'satellite' ? 'btn-accent' : ''}" data-pick-off-layer="satellite" style="min-height:40px;padding:6px 4px;width:100%;justify-content:center;font-weight:800;">Спутник</button>
-              <button type="button" class="btn btn-sm ${chosenLayerMode === 'scheme' ? 'btn-accent' : ''}" data-pick-off-layer="scheme" style="min-height:40px;padding:6px 4px;width:100%;justify-content:center;font-weight:800;">Схема</button>
-              <button type="button" class="btn btn-sm ${chosenLayerMode === 'full' ? 'btn-accent' : ''}" data-pick-off-layer="full" style="min-height:40px;padding:6px 4px;width:100%;justify-content:center;font-weight:800;">Оба слоя</button>
-            </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:12px;">
-              <span style="font-weight:800;color:var(--text);">Детализация русел и точек (Z14–Z18)</span>
-              <label class="klev-switch"><input type="checkbox" id="offMapSmartHydroChk" ${smartHydroZ15 ? 'checked' : ''}><span class="klev-switch-slider"></span></label>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:12px;">
-              <span style="color:var(--muted);">К загрузке: <b style="color:var(--accent);">${overlap.needDownloadTiles} тайлов</b></span>
-              <b style="color:var(--text);">~${formatBytesHuman(overlap.estimatedDownloadBytes)}</b>
-            </div>
+            ${_isMobileOfflineUi ? `
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;">
+                <button type="button" class="btn btn-sm ${chosenLayerMode === 'terrain3d' ? 'btn-accent' : ''}" data-pick-off-layer="terrain3d" style="min-height:40px;padding:6px 4px;width:100%;justify-content:center;font-weight:800;">3D Рельеф</button>
+                <button type="button" class="btn btn-sm ${chosenLayerMode === 'satellite' ? 'btn-accent' : ''}" data-pick-off-layer="satellite" style="min-height:40px;padding:6px 4px;width:100%;justify-content:center;font-weight:800;">Яндекс Гибрид</button>
+              </div>
+            ` : `
+              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
+                <button type="button" class="btn btn-sm ${chosenLayerMode === 'satellite' ? 'btn-accent' : ''}" data-pick-off-layer="satellite" style="min-height:40px;padding:6px 4px;width:100%;justify-content:center;font-weight:800;">Спутник</button>
+                <button type="button" class="btn btn-sm ${chosenLayerMode === 'scheme' ? 'btn-accent' : ''}" data-pick-off-layer="scheme" style="min-height:40px;padding:6px 4px;width:100%;justify-content:center;font-weight:800;">Схема</button>
+                <button type="button" class="btn btn-sm ${chosenLayerMode === 'full' ? 'btn-accent' : ''}" data-pick-off-layer="full" style="min-height:40px;padding:6px 4px;width:100%;justify-content:center;font-weight:800;">Оба слоя</button>
+              </div>
+            `}
+            ${chosenLayerMode === 'terrain3d' ? `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:12px;">
+                <span style="color:var(--muted);">3D-кеш: <b style="color:var(--accent);">${stats3d.tiles || 0} тайлов</b> (${formatBytesHuman(stats3d.totalBytes || 0)})</span>
+                ${(stats3d.tiles || 0) > 0 ? `<button type="button" class="btn btn-sm" id="offMapClear3dCacheBtn" style="min-height:28px;padding:2px 8px;font-size:12px;font-weight:800;color:var(--bad);border-color:var(--bad);">Очистить 3D</button>` : `<b style="color:var(--text);">Z8–Z13 + DEM</b>`}
+              </div>
+            ` : `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:12px;">
+                <span style="font-weight:800;color:var(--text);">Детализация русел и точек (Z14–Z18)</span>
+                <label class="klev-switch"><input type="checkbox" id="offMapSmartHydroChk" ${smartHydroZ15 ? 'checked' : ''}><span class="klev-switch-slider"></span></label>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:12px;">
+                <span style="color:var(--muted);">К загрузке: <b style="color:var(--accent);">${overlap.needDownloadTiles} тайлов</b></span>
+                <b style="color:var(--text);">~${formatBytesHuman(overlap.estimatedDownloadBytes)}</b>
+              </div>
+            `}
 
             <!-- Живой индикатор загрузки (адаптивный для светлой, тёмной и контрастной тем) -->
             <div id="offMapDownloadProgressBox" class="klev-offline-progress-card" style="display:none;flex-direction:column;gap:8px;padding:10px 12px;background:var(--card);border:1.5px solid var(--good);border-radius:10px;box-shadow:var(--shadow);">
@@ -2512,7 +2528,7 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
 
             <button type="button" class="btn btn-good" id="offMapStartDownloadBtn" style="width:100%;min-height:44px;font-weight:900;font-size:13.5px;">
               <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Скачать офлайн-карту (${chosenRadiusKm} км • ${overlap.needDownloadTiles > 0 ? `~${formatBytesHuman(overlap.estimatedDownloadBytes)}` : 'Обновить данные'})</span>
+              <span>${chosenLayerMode === 'terrain3d' ? `Скачать 3D-карту (${chosenRadiusKm} км • рельеф и высоты)` : `Скачать офлайн-карту (${chosenRadiusKm} км • ${overlap.needDownloadTiles > 0 ? `~${formatBytesHuman(overlap.estimatedDownloadBytes)}` : 'Обновить данные'})`}</span>
             </button>
           </div>
 
@@ -2730,6 +2746,26 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
           const sampleImgEl = root.querySelector('#offMapLiveTilePreviewImg');
           const samplePhEl = root.querySelector('#offMapLiveTilePreviewPlaceholder');
 
+          if (lMode === 'terrain3d') {
+            try {
+              const ctrl = _getOrCreateMap3dController();
+              if (statusEl) statusEl.textContent = `Загрузка 3D-рельефа (${rKm} км)...`;
+              const res3d = await ctrl.prefetchOfflineArea({ lat: cLat, lon: cLon, radiusKm: rKm }, ({ done, total }) => {
+                const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+                if (pctEl) pctEl.textContent = `${pct}% (${done}/${total})`;
+                if (barEl) barEl.style.width = `${pct}%`;
+                if (subEl) subEl.textContent = `Загружено 3D-тайлов: ${done} из ${total}`;
+                if (sampleMetaEl) sampleMetaEl.textContent = 'Кеширование 3D-рельефа и карт высот...';
+              });
+              showToast(`3D-карта «${titleVal}» (${rKm} км) сохранена: ${res3d?.saved || res3d?.done || 0} тайлов`, 'good');
+            } catch (_e3d) {
+              showToast('Не удалось загрузить 3D-карту. Проверьте интернет.', 'bad');
+            }
+            if (typeof onAfterChange === 'function') onAfterChange();
+            await renderModalContent();
+            return;
+          }
+
           const resPack = await startOfflinePackDownload({
             packId: pId,
             title: titleVal,
@@ -2765,6 +2801,11 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
 
         root.querySelector('#offMapStartDownloadBtn')?.addEventListener('click', () => triggerDownloadFlow());
         root.querySelector('#offMapCancelDownloadBtn')?.addEventListener('click', () => cancelActiveOfflineDownload());
+        root.querySelector('#offMapClear3dCacheBtn')?.addEventListener('click', async () => {
+          await clearMap3dOfflineCache().catch(() => {});
+          showToast('Кеш 3D-карт очищен', 'good');
+          await renderModalContent();
+        });
 
         root.querySelectorAll('[data-off-pack-redownload]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -5306,6 +5347,7 @@ export function promptLoadedTrackStartChoice(trackObj, onAfterAction = null) {
 }
 const PHASE3_SAVED_ROUTES_KEY = 'klev_pro_phase3_routes_v1';
 const PHASE3_ACTIVE_TRACK_KEY = 'klev_pro_phase3_active_track_v2';
+const PHASE3_CLOSED_AT_KEY = 'klev_pro_phase3_closed_at_v1';
 let _phase3WatchId = null;
 let _phase3VoiceCooldownTimer = null;
 let _freehandWinMouseUpHandler = null;
@@ -5365,10 +5407,14 @@ try {
           if (distM <= 45) alreadyAtGoalOnBoot = true;
         }
       }
+      const closedAt = Number(localStorage.getItem(PHASE3_CLOSED_AT_KEY) || 0);
+      const startedAtNum = Number(candidate?.startedAt || 0);
+      const wasClosedBefore = closedAt > 0 && (!startedAtNum || startedAtNum <= closedAt);
       if (
         candidate &&
         candidate.explicitlyConfirmed === true &&
         ageMs < 6 * 3600 * 1000 &&
+        !wasClosedBefore &&
         !_isCorruptedIndoorJitterTrack(candidate) &&
         !alreadyAtGoalOnBoot
       ) {
@@ -5422,6 +5468,7 @@ function persistActivePhase3Track() {
       localStorage.setItem(PHASE3_ACTIVE_TRACK_KEY, JSON.stringify(_phase3ActiveTrack));
     } else {
       localStorage.removeItem(PHASE3_ACTIVE_TRACK_KEY);
+      localStorage.setItem(PHASE3_CLOSED_AT_KEY, String(Date.now()));
     }
   } catch (e) {}
 }
@@ -6517,6 +6564,12 @@ export function switchPhase3ToReturnMode(emergencyLost = false) {
 }
 
 export function stopAndSavePhase3Route(saveToHistory = true) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(PHASE3_CLOSED_AT_KEY, String(Date.now()));
+      localStorage.removeItem(PHASE3_ACTIVE_TRACK_KEY);
+    }
+  } catch (_e) {}
   _gpsFilterReset();
   if (_phase3VoiceCooldownTimer) {
     clearTimeout(_phase3VoiceCooldownTimer);
@@ -12065,7 +12118,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
       if (_arcOfflinePromptRadiusKm) {
         pBody = `
           <div style="display:flex;flex-direction:column;gap:8px;">
-            <div style="font-size:12px;font-weight:800;">Квадрат ${_arcOfflinePromptRadiusKm} км: Спутник + гибрид (дороги и реки до Z18)</div>
+            <div style="font-size:12px;font-weight:800;">Квадрат ${_arcOfflinePromptRadiusKm} км: 3D-рельеф и высоты (офлайн)</div>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
               <button type="button" class="btn btn-sm btn-good" id="arcOfflineConfirmDefaultBtn" data-rad="${_arcOfflinePromptRadiusKm}" style="min-height:42px;font-weight:900;">Скачать по умолчанию</button>
               <button type="button" class="btn btn-sm btn-accent" id="arcOfflineChooseManualBtn" data-rad="${_arcOfflinePromptRadiusKm}" style="min-height:42px;font-weight:900;">Выбрать вручную</button>

@@ -506,7 +506,7 @@ function _ensureFlyoverStylesInjected() {
       position: absolute !important;
       top: 0 !important;
       left: 0 !important;
-      z-index: 35 !important;
+      z-index: 60 !important;
       will-change: transform;
     }
     #klevMap3dContainer.is-antiglare canvas.maplibregl-canvas {
@@ -642,6 +642,10 @@ export function createMap3dController(adapter = {}) {
   let _userGpsLastMoving = null;
   let _userGpsLastHeading = 0;
   let _pickedSpotMarker = null;
+  let _draftWaypointMarkers = [];
+  let _freehandCanvasEl = null;
+  let _freehandCommittedStrokes = [];
+  let _freehandTwoFingerMid = null;
   let _bearingTarget = null;
   let _bearingCurrent = 0;
   let _bearingRafId = 0;
@@ -739,7 +743,7 @@ export function createMap3dController(adapter = {}) {
     const mv = Boolean(isMoving);
     if (!_userGpsMarker) {
       const el = document.createElement('div');
-      el.style.cssText = 'width:64px;height:64px;pointer-events:none;';
+      el.style.cssText = 'width:64px;height:64px;pointer-events:none;z-index:65;';
       el.innerHTML = _build3dUserGpsHtml(h, mv);
       _userGpsMarkerEl = el;
       _userGpsLastMoving = mv;
@@ -747,7 +751,7 @@ export function createMap3dController(adapter = {}) {
         element: el,
         anchor: 'center',
         rotationAlignment: 'map',
-        pitchAlignment: 'map'
+        pitchAlignment: 'viewport'
       }).setLngLat([Number(lon), Number(lat)]).addTo(_map);
     } else {
       _userGpsMarker.setLngLat([Number(lon), Number(lat)]);
@@ -758,6 +762,109 @@ export function createMap3dController(adapter = {}) {
         const cone = _userGpsMarkerEl.querySelector('.klev-3d-gps-cone');
         if (cone) cone.style.transform = `rotate(${Math.round(h)}deg)`;
       }
+    }
+  }
+
+  function _syncDraftWaypointMarkers(waypoints) {
+    const gl = _maplibregl || (typeof window !== 'undefined' ? window.maplibregl : null);
+    for (const mk of _draftWaypointMarkers) {
+      try { mk.remove(); } catch (_e) {}
+    }
+    _draftWaypointMarkers = [];
+    if (!_map || !gl || !Array.isArray(waypoints) || waypoints.length === 0) return;
+    waypoints.forEach((pt, idx) => {
+      const lat = Number(pt?.lat);
+      const lon = Number(pt?.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      const el = document.createElement('div');
+      el.className = 'klev-3d-wp-badge';
+      el.style.cssText = 'width:26px;height:26px;border-radius:50%;background:#0ea5e9;border:2.5px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.55);color:#ffffff;font-weight:800;font-size:12px;line-height:21px;text-align:center;pointer-events:none;z-index:55;user-select:none;';
+      el.textContent = String(idx + 1);
+      const mk = new gl.Marker({
+        element: el,
+        anchor: 'center',
+        pitchAlignment: 'viewport'
+      }).setLngLat([lon, lat]).addTo(_map);
+      _draftWaypointMarkers.push(mk);
+    });
+  }
+
+  function _ensureFreehandCanvas() {
+    if (!_containerEl) return null;
+    if (_freehandCanvasEl && _freehandCanvasEl.parentNode === _containerEl) {
+      return _freehandCanvasEl;
+    }
+    const existing = _containerEl.querySelector('#klev3dFreehandCanvas');
+    if (existing) {
+      _freehandCanvasEl = existing;
+      return _freehandCanvasEl;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.id = 'klev3dFreehandCanvas';
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:45;pointer-events:none;';
+    _containerEl.appendChild(canvas);
+    _freehandCanvasEl = canvas;
+    return canvas;
+  }
+
+  function _redrawFreehandCanvas() {
+    if (!_containerEl || !_map) return;
+    const hasLive = _freehandLiveCoords.length >= 2;
+    const hasCommitted = _freehandCommittedStrokes.length > 0;
+    if (!hasLive && !hasCommitted && !_freehandCanvasEl) return;
+    const canvas = _ensureFreehandCanvas();
+    if (!canvas) return;
+    const rect = _containerEl.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (!hasLive && !hasCommitted) return;
+
+    const drawStroke = (coords, color, lineWidth, dashed) => {
+      if (!Array.isArray(coords) || coords.length < 2) return;
+      const pts = [];
+      for (let i = 0; i < coords.length; i++) {
+        try {
+          const p = _map.project([coords[i][0], coords[i][1]]);
+          if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) pts.push(p);
+        } catch (_e) {}
+      }
+      if (pts.length < 2) return;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // Dark outline for contrast over terrain
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.lineWidth = lineWidth + 3;
+      ctx.setLineDash(dashed ? [10, 6] : []);
+      ctx.stroke();
+      // Main bright stroke
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.setLineDash(dashed ? [10, 6] : []);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    for (const stroke of _freehandCommittedStrokes) {
+      drawStroke(stroke, '#38bdf8', 4.5, true);
+    }
+    if (hasLive) {
+      drawStroke(_freehandLiveCoords, '#00e5ff', 5, false);
     }
   }
 
@@ -1508,29 +1615,35 @@ export function createMap3dController(adapter = {}) {
         _map.getSource('klev-spots-src').setData({ type: 'FeatureCollection', features });
       }
 
-      // Черновик маршрута «По точкам»
-      if (Array.isArray(payload.draftWaypoints) && _map.getSource('klev-draft-waypoints-src')) {
-        const wpFeatures = payload.draftWaypoints
-          .filter((pt) => Number.isFinite(Number(pt?.lat)) && Number.isFinite(Number(pt?.lon)))
-          .map((pt, idx) => ({
-            type: 'Feature',
-            properties: { num: String(idx + 1) },
-            geometry: { type: 'Point', coordinates: [Number(pt.lon), Number(pt.lat)] }
-          }));
-        _map.getSource('klev-draft-waypoints-src').setData({ type: 'FeatureCollection', features: wpFeatures });
+      // Черновик маршрута «По точкам» (нативные маркеры поверх 3D-рельефа + GeoJSON)
+      if (Array.isArray(payload.draftWaypoints)) {
+        _syncDraftWaypointMarkers(payload.draftWaypoints);
+        if (_map.getSource('klev-draft-waypoints-src')) {
+          const wpFeatures = payload.draftWaypoints
+            .filter((pt) => Number.isFinite(Number(pt?.lat)) && Number.isFinite(Number(pt?.lon)))
+            .map((pt, idx) => ({
+              type: 'Feature',
+              properties: { num: String(idx + 1) },
+              geometry: { type: 'Point', coordinates: [Number(pt.lon), Number(pt.lat)] }
+            }));
+          _map.getSource('klev-draft-waypoints-src').setData({ type: 'FeatureCollection', features: wpFeatures });
+        }
       }
 
-      // Черновик маршрута «Пальцем»
-      if (Array.isArray(payload.draftFreehand) && _map.getSource('klev-draft-freehand-src')) {
-        const fhFeatures = payload.draftFreehand
+      // Черновик маршрута «Пальцем» (2D Canvas оверлей поверх 3D + GeoJSON)
+      if (Array.isArray(payload.draftFreehand)) {
+        _freehandCommittedStrokes = payload.draftFreehand
           .map((stroke) => _normalizeRouteCoords(stroke))
-          .filter((coords) => coords.length >= 2)
-          .map((coords) => ({
+          .filter((coords) => coords.length >= 2);
+        _redrawFreehandCanvas();
+        if (_map.getSource('klev-draft-freehand-src')) {
+          const fhFeatures = _freehandCommittedStrokes.map((coords) => ({
             type: 'Feature',
             properties: {},
             geometry: { type: 'LineString', coordinates: coords }
           }));
-        _map.getSource('klev-draft-freehand-src').setData({ type: 'FeatureCollection', features: fhFeatures });
+          _map.getSource('klev-draft-freehand-src').setData({ type: 'FeatureCollection', features: fhFeatures });
+        }
       }
 
       // Построенный маршрут
@@ -1576,6 +1689,7 @@ export function createMap3dController(adapter = {}) {
     _freehandBound = true;
 
     const updateLiveSource = () => {
+      _redrawFreehandCanvas();
       if (!_map || !_styleLoaded || !_map.getSource('klev-draft-freehand-live-src')) return;
       const features = _freehandLiveCoords.length >= 2
         ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: _freehandLiveCoords } }]
@@ -1626,10 +1740,17 @@ export function createMap3dController(adapter = {}) {
         _freehandDrawing = false;
         _freehandLiveCoords = [];
         updateLiveSource();
-        try { _map.dragPan.enable(); } catch (_e) {}
+        const t0 = ev.touches[0];
+        const t1 = ev.touches[1];
+        _freehandTwoFingerMid = {
+          x: (t0.clientX + t1.clientX) / 2,
+          y: (t0.clientY + t1.clientY) / 2
+        };
         return;
       }
       if (ev.touches.length === 1) {
+        _freehandTwoFingerMid = null;
+        if (ev.cancelable) ev.preventDefault();
         try { _map.dragPan.disable(); } catch (_e) {}
         const t = ev.touches[0];
         const pt = clientXYToLngLat(t.clientX, t.clientY);
@@ -1638,7 +1759,7 @@ export function createMap3dController(adapter = {}) {
         _freehandLiveCoords = [pt];
         updateLiveSource();
       }
-    }, { passive: true });
+    }, { passive: false });
 
     _containerEl.addEventListener('touchmove', (ev) => {
       if (!_freehandActive || !_active || !_map) return;
@@ -1648,23 +1769,38 @@ export function createMap3dController(adapter = {}) {
           _freehandLiveCoords = [];
           updateLiveSource();
         }
+        const t0 = ev.touches[0];
+        const t1 = ev.touches[1];
+        const mx = (t0.clientX + t1.clientX) / 2;
+        const my = (t0.clientY + t1.clientY) / 2;
+        if (_freehandTwoFingerMid) {
+          const dx = mx - _freehandTwoFingerMid.x;
+          const dy = my - _freehandTwoFingerMid.y;
+          if (Math.hypot(dx, dy) > 0.5) {
+            try { _map.panBy([-dx, -dy], { animate: false }); } catch (_e) {}
+          }
+        }
+        _freehandTwoFingerMid = { x: mx, y: my };
         return;
       }
       if (!_freehandDrawing || ev.touches.length !== 1) return;
+      if (ev.cancelable) ev.preventDefault();
       const t = ev.touches[0];
       const pt = clientXYToLngLat(t.clientX, t.clientY);
       if (!pt) return;
       const prev = _freehandLiveCoords[_freehandLiveCoords.length - 1];
-      if (!prev || _haversineKm(prev[1], prev[0], pt[1], pt[0]) >= 0.008) {
+      if (!prev || _haversineKm(prev[1], prev[0], pt[1], pt[0]) >= 0.005) {
         _freehandLiveCoords.push(pt);
         updateLiveSource();
       }
-    }, { passive: true });
+    }, { passive: false });
 
-    _containerEl.addEventListener('touchend', () => {
-      if (_freehandActive) finishStroke();
+    _containerEl.addEventListener('touchend', (ev) => {
+      if (ev.touches.length < 2) _freehandTwoFingerMid = null;
+      if (_freehandActive && ev.touches.length === 0) finishStroke();
     }, { passive: true });
     _containerEl.addEventListener('touchcancel', () => {
+      _freehandTwoFingerMid = null;
       if (_freehandActive) {
         _freehandDrawing = false;
         _freehandLiveCoords = [];
@@ -1676,6 +1812,8 @@ export function createMap3dController(adapter = {}) {
   function _bindMapInteractions() {
     if (!_map) return;
     _bindFreehandTouchHandlers();
+    _map.on('move', _redrawFreehandCanvas);
+    _map.on('resize', _redrawFreehandCanvas);
 
     const cancelLongPress = () => {
       if (_longPressTimer) {
@@ -1895,9 +2033,14 @@ export function createMap3dController(adapter = {}) {
         }
       } catch (_e) {}
     }
-    if (!_freehandActive) {
+    if (_freehandActive) {
+      _ensureFreehandCanvas();
+      _redrawFreehandCanvas();
+    } else {
       _freehandDrawing = false;
+      _freehandTwoFingerMid = null;
       _freehandLiveCoords = [];
+      _redrawFreehandCanvas();
       if (_map && _styleLoaded && _map.getSource('klev-draft-freehand-live-src')) {
         try {
           _map.getSource('klev-draft-freehand-live-src').setData({ type: 'FeatureCollection', features: [] });
@@ -2348,6 +2491,11 @@ export function createMap3dController(adapter = {}) {
     if (_progMoveTimer) { clearTimeout(_progMoveTimer); _progMoveTimer = 0; }
     if (_userGpsMarker) { try { _userGpsMarker.remove(); } catch (_e) {} _userGpsMarker = null; _userGpsMarkerEl = null; }
     if (_pickedSpotMarker) { try { _pickedSpotMarker.remove(); } catch (_e) {} _pickedSpotMarker = null; }
+    for (const mk of _draftWaypointMarkers) { try { mk.remove(); } catch (_e) {} }
+    _draftWaypointMarkers = [];
+    _freehandCommittedStrokes = [];
+    if (_freehandCanvasEl && _freehandCanvasEl.parentNode) { try { _freehandCanvasEl.parentNode.removeChild(_freehandCanvasEl); } catch (_e) {} }
+    _freehandCanvasEl = null;
     stopFlyover();
     stopLive3dNav();
     setFreehandMode(false);
