@@ -3,7 +3,7 @@
  * @description Service Worker для PWA «Клёв ПРО 2.0: Круг» (Ревизия 2.9.2 r268).
  */
 
-const CACHE_VERSION = 'klev-pro-v2.9.3-r293';
+const CACHE_VERSION = 'klev-pro-v2.9.3-r294';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const CORE_ASSETS = [
@@ -12,15 +12,15 @@ const CORE_ASSETS = [
   './manifest.json',
   './version.json',
   './policy-version.json',
-  './manifest.json?v=2.9.3-r293',
-  './icon-192.png?v=2.9.3-r293',
-  './apple-touch-icon.png?v=2.9.3-r293',
-  './css/tokens.css?v=2.9.3-r293',
-  './css/base.css?v=2.9.3-r293',
-  './css/components.css?v=2.9.3-r293',
-  './css/desktop-liquid-glass.css?v=2.9.3-r293',
-  './css/layout.css?v=2.9.3-r293',
-  './app-runtime.js?v=2.9.3-r293'
+  './manifest.json?v=2.9.3-r294',
+  './icon-192.png?v=2.9.3-r294',
+  './apple-touch-icon.png?v=2.9.3-r294',
+  './css/tokens.css?v=2.9.3-r294',
+  './css/base.css?v=2.9.3-r294',
+  './css/components.css?v=2.9.3-r294',
+  './css/desktop-liquid-glass.css?v=2.9.3-r294',
+  './css/layout.css?v=2.9.3-r294',
+  './app-runtime.js?v=2.9.3-r294'
 ];
 
 function isMapTileHostname(hostname = '') {
