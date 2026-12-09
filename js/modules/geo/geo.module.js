@@ -1,7 +1,7 @@
 import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r286';
 import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r286';
 import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
-import { createMap3dController, MAP3D_STYLES } from './geo.map3d.js?v=2.9.3-r294';
+import { createMap3dController, MAP3D_STYLES } from './geo.map3d.js?v=2.9.3-r295';
 import {
   ARC_TRANSPORT_MODES as _BASE_ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -8827,6 +8827,9 @@ function _applyNewCompassHeading(rawDeg, sourceTag = 'rel') {
       cone.style.opacity = '0.96';
       cone.style.transform = `rotate(${_arcCompassHeadingDeg}deg)`;
     });
+    if (_map3dCtrl && _map3dCtrl.isActive() && typeof _map3dCtrl.updateUserHeading === 'function') {
+      try { _map3dCtrl.updateUserHeading(_arcCompassHeadingDeg, _isUserMoving); } catch (_e3) {}
+    }
     const btnNeedle = document.querySelector('#arcBtnGpsCompass svg[data-compass-needle="1"]');
     if (btnNeedle) {
       btnNeedle.style.transform = `rotate(${-_arcCompassHeadingDeg}deg)`;
@@ -12552,14 +12555,19 @@ function bindArcMobileMapEvents(container) {
       e.stopPropagation();
       const lk = btn.getAttribute('data-arc-layer');
       if (lk && MAP_LAYERS[lk]) {
+        _arcActivePopover = null;
         if (_map3dCtrl && _map3dCtrl.isActive()) {
           const prevView = _map3dCtrl.deactivate();
           if (mapInstance && prevView && Number.isFinite(prevView.lat) && Number.isFinite(prevView.lon)) {
-            try { mapInstance.setView([prevView.lat, prevView.lon], Math.round(prevView.zoom || 12)); } catch (_ev) {}
+            try {
+              mapInstance.invalidateSize({ animate: false });
+              mapInstance.setView([prevView.lat, prevView.lon], Math.max(10, Math.min(16, Math.round(prevView.zoom || 14))), { animate: false });
+            } catch (_ev) {}
           }
         }
         currentLayerKey = lk;
         rebuildActiveMapTileLayer();
+        updateLiveUserGpsMarkerOnMap();
         render(container);
       }
     });
@@ -12960,7 +12968,7 @@ function bindArcMobileMapEvents(container) {
           : (curZ3 < 13.5 ? 14.2 : (curZ3 > 15.8 ? 14.8 : curZ3));
         _map3dCtrl.setCenterZoom(realPos.lat, realPos.lon, targetZ3, true, {
           duration: 850,
-          ...(forCompass ? { pitch: 48 } : {})
+          ...(forCompass ? { pitch: 48, ...( _compassHasSample ? { bearing: _arcCompassHeadingDeg } : {} ) } : {})
         });
       } else if (mapInstance) {
         const curZoom = mapInstance.getZoom();

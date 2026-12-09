@@ -502,6 +502,13 @@ function _ensureFlyoverStylesInjected() {
     #klevMap3dContainer.is-active {
       display: block;
     }
+    #klevMap3dContainer .maplibregl-marker {
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+      z-index: 35 !important;
+      will-change: transform;
+    }
     #klevMap3dContainer.is-antiglare canvas.maplibregl-canvas {
       filter: contrast(1.16) saturate(1.14) brightness(0.91);
     }
@@ -640,6 +647,7 @@ export function createMap3dController(adapter = {}) {
   let _bearingRafId = 0;
   let _bearingLastTs = 0;
   let _progMoveTimer = 0;
+  let _camAnimUntil = 0;
 
   function _markProgrammaticMove(ms = 950) {
     _programmaticMove = true;
@@ -663,6 +671,11 @@ export function createMap3dController(adapter = {}) {
     _bearingRafId = 0;
     if (!_map || !_active || _bearingTarget === null || _flyoverActive || _liveNavActive) {
       _bearingTarget = null;
+      return;
+    }
+    if (Date.now() < _camAnimUntil) {
+      try { _bearingCurrent = ((Number(_map.getBearing() || 0) % 360) + 360) % 360; } catch (_eb) {}
+      _bearingRafId = requestAnimationFrame(_stepBearingDamper);
       return;
     }
     const now = Number(ts) || performance.now();
@@ -718,7 +731,8 @@ export function createMap3dController(adapter = {}) {
   }
 
   function _update3dUserGpsMarker(lat, lon, headingDeg = 0, isMoving = false) {
-    if (!_map || typeof window === 'undefined' || !window.maplibregl) return;
+    const gl = _maplibregl || (typeof window !== 'undefined' ? window.maplibregl : null);
+    if (!_map || !gl) return;
     if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) return;
     const h = Number.isFinite(Number(headingDeg)) ? Number(headingDeg) : _userGpsLastHeading;
     _userGpsLastHeading = h;
@@ -729,7 +743,7 @@ export function createMap3dController(adapter = {}) {
       el.innerHTML = _build3dUserGpsHtml(h, mv);
       _userGpsMarkerEl = el;
       _userGpsLastMoving = mv;
-      _userGpsMarker = new window.maplibregl.Marker({
+      _userGpsMarker = new gl.Marker({
         element: el,
         anchor: 'center',
         rotationAlignment: 'map',
@@ -1894,6 +1908,14 @@ export function createMap3dController(adapter = {}) {
 
   function syncData(payload) {
     _lastDataPayload = { ...(_lastDataPayload || {}), ...(payload || {}) };
+    if (_map && _lastDataPayload.userGps && Number.isFinite(Number(_lastDataPayload.userGps.lat)) && Number.isFinite(Number(_lastDataPayload.userGps.lon))) {
+      _update3dUserGpsMarker(
+        Number(_lastDataPayload.userGps.lat),
+        Number(_lastDataPayload.userGps.lon),
+        Number(_lastDataPayload.userGps.heading || 0),
+        Boolean(_lastDataPayload.userGps.isMoving)
+      );
+    }
     if (_map && _styleLoaded) {
       _applyDataPayloadToMap(_lastDataPayload);
     }
@@ -2226,13 +2248,15 @@ export function createMap3dController(adapter = {}) {
       };
       if (animate) {
         const dur = Number.isFinite(Number(extraOpts?.duration)) ? Number(extraOpts.duration) : 850;
-        _markProgrammaticMove(dur + 180);
         const curC = _map.getCenter();
-        const distApproxKm = curC ? _haversineMeters(curC.lat, curC.lng, tLat, tLon) / 1000 : 0;
+        const distApproxKm = curC ? _haversineKm(curC.lat, curC.lng, tLat, tLon) : 0;
+        const actualDur = distApproxKm > 2.5 ? Math.min(1300, Math.max(850, dur)) : dur;
+        _markProgrammaticMove(actualDur + 200);
+        _camAnimUntil = Date.now() + actualDur + 60;
         if (distApproxKm > 2.5) {
-          _map.flyTo({ ...opts, duration: Math.min(1300, Math.max(850, dur)), curve: 1.25, essential: true });
+          _map.flyTo({ ...opts, duration: actualDur, curve: 1.25, essential: true });
         } else {
-          _map.easeTo({ ...opts, duration: dur, easing: (t) => 1 - Math.pow(1 - t, 3), essential: true });
+          _map.easeTo({ ...opts, duration: actualDur, easing: (t) => 1 - Math.pow(1 - t, 3), essential: true });
         }
       } else {
         _markProgrammaticMove(120);
@@ -2294,7 +2318,8 @@ export function createMap3dController(adapter = {}) {
       try { _pickedSpotMarker.remove(); } catch (_e) {}
       _pickedSpotMarker = null;
     }
-    if (!spotObj || !_map || typeof window === 'undefined' || !window.maplibregl) return;
+    const gl = _maplibregl || (typeof window !== 'undefined' ? window.maplibregl : null);
+    if (!spotObj || !_map || !gl) return;
     const lat = Number(spotObj.lat);
     const lon = Number(spotObj.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
@@ -2302,7 +2327,7 @@ export function createMap3dController(adapter = {}) {
     el.className = 'klev-picked-spot-pin';
     el.style.cssText = 'width:28px;height:28px;display:flex;align-items:center;justify-content:center;pointer-events:none;';
     el.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#ef4444" stroke="#ffffff" stroke-width="1.8"/><circle cx="12" cy="9" r="2.8" fill="#ffffff"/></svg>';
-    _pickedSpotMarker = new window.maplibregl.Marker({ element: el, anchor: 'bottom' })
+    _pickedSpotMarker = new gl.Marker({ element: el, anchor: 'bottom' })
       .setLngLat([lon, lat])
       .addTo(_map);
   }
