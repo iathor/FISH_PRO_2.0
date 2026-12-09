@@ -97,7 +97,7 @@ export function normalizeApkDownloadUrl(rawUrl = '') {
   if (!s) return DEFAULT_APK_GITHUB_URL;
   // Заменяем устаревший репозиторий antonythor/klev-pro на актуальный iathor/FISH_PRO_2.0
   if (/raw\.githubusercontent\.com\/antonythor\/klev-pro\/main\/apk\//i.test(s)) {
-    return 'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk';
+    return 'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro.apk';
   }
   return s;
 }
@@ -680,11 +680,11 @@ export async function triggerApkFileDownload(customManifest = null) {
   let rawBaseUrl = normalizeApkDownloadUrl(manifest?.apkUrl || DEFAULT_APK_GITHUB_URL);
   const candidateMirrors = [
     rawBaseUrl,
-    'https://klevpro.ru/apk/klev-pro-v2.9.2.apk',
-    'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
+    'https://klevpro.ru/apk/klev-pro.apk',
+    'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro.apk',
     'https://klevpro.ru/apk/klev-pro-latest.apk',
     'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-latest.apk',
-    `${RELAY_WORKER_URL}/apk/klev-pro-v2.9.2.apk`
+    `${RELAY_WORKER_URL}/apk/klev-pro.apk`
   ].filter((u, idx, arr) => Boolean(u) && arr.indexOf(u) === idx);
   for (const probeUrl of candidateMirrors) {
     try {

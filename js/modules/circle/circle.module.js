@@ -3199,26 +3199,27 @@ export function pushAppNotification({ category = 'circle', title = '', body = ''
   }
   return notif;
 }
-export const CIRCLE_HEX_TTL_HOURS = 72;
+export const CIRCLE_HEX_TTL_HOURS = 336;
 export const CIRCLE_HEX_TTL_MS = CIRCLE_HEX_TTL_HOURS * 3600 * 1000;
 /**
- * Вычисляет состояние 72-часового угасания гексагона (соты) «Круга» на карте и в ленте:
- * - 0..12 ч: яркая сота ±5 км (свежесть 83–100%), сплошной контур
- * - 12..36 ч: актуальная сота ±6.5 км (свежесть 50–83%), штриховой контур
- * - 36..72 ч: угасающая сота ±8.5 км (свежесть 1–50%), пунктирный полупрозрачный контур
- * - > 72 ч: точка полностью погасла (expired = true)
+ * Вычисляет состояние 14-дневного (336 ч) плавного угасания гексагона (соты) «Круга» на карте и в ленте:
+ * - 0..24 ч: свежий сектор (яркий сплошной контур)
+ * - 24..72 ч (1-3 дн.): актуальный сектор (штриховой контур)
+ * - 72..168 ч (3-7 дн.): спокойный сектор (плавное снижение прозрачности)
+ * - 168..336 ч (7-14 дн.): угасающий сектор (пунктир, плавное затухание до 0.22 / 0.04)
+ * - >= 336 ч (> 14 дн.): точка погасла (expired = true)
  */
 export function getCircleHexDecayState(item, nowMs = Date.now()) {
   const baseRadius = Number(item?.br) || CIRCLE_BLUR_RADIUS_KM;
   let createdMs = Number(item?.ca) || nowMs;
-  if (item?.isDemoSeed && (nowMs - createdMs) > 36 * 3600000) {
+  if (item?.isDemoSeed && (nowMs - createdMs) > 72 * 3600000) {
     createdMs = nowMs - 8 * 3600000;
   }
   const ageHours = Math.max(0, (nowMs - createdMs) / 3600000);
   const expired = !item?.isDemoSeed && ageHours >= CIRCLE_HEX_TTL_HOURS;
   const hoursLeft = Math.max(0, Math.ceil(CIRCLE_HEX_TTL_HOURS - ageHours));
   const freshness = Math.max(0, Math.min(1, 1 - (ageHours / CIRCLE_HEX_TTL_HOURS)));
-  if (ageHours < 12) {
+  if (ageHours < 24) {
     return {
       ageHours: Math.round(ageHours * 10) / 10,
       hoursLeft,
@@ -3230,36 +3231,54 @@ export function getCircleHexDecayState(item, nowMs = Date.now()) {
       weight: 2.6,
       dashArray: null,
       markerOpacity: 1.0,
-      stageLabel: 'Свежий сектор (0–12 ч)'
+      stageLabel: 'Свежий сектор (0-24 ч)'
     };
   }
-  if (ageHours < 36) {
+  if (ageHours < 72) {
+    const t = (ageHours - 24) / 48;
     return {
       ageHours: Math.round(ageHours * 10) / 10,
       hoursLeft,
       freshness,
       expired: false,
-      radiusKm: Math.max(baseRadius, 6.5),
-      strokeOpacity: 0.80,
-      fillOpacity: 0.18,
-      weight: 2.1,
+      radiusKm: Math.max(baseRadius, 6.0),
+      strokeOpacity: Number((0.90 - t * 0.14).toFixed(2)),
+      fillOpacity: Number((0.24 - t * 0.06).toFixed(2)),
+      weight: 2.2,
       dashArray: '8, 4',
-      markerOpacity: 0.90,
-      stageLabel: 'Актуальный сектор (12–36 ч)'
+      markerOpacity: Number((0.96 - t * 0.08).toFixed(2)),
+      stageLabel: 'Актуальный сектор (1-3 дн.)'
     };
   }
+  if (ageHours < 168) {
+    const t = (ageHours - 72) / 96;
+    return {
+      ageHours: Math.round(ageHours * 10) / 10,
+      hoursLeft,
+      freshness,
+      expired: false,
+      radiusKm: Math.max(baseRadius, 7.2),
+      strokeOpacity: Number((0.74 - t * 0.22).toFixed(2)),
+      fillOpacity: Number((0.17 - t * 0.06).toFixed(2)),
+      weight: 1.8,
+      dashArray: '6, 5',
+      markerOpacity: Number((0.86 - t * 0.14).toFixed(2)),
+      stageLabel: 'Спокойный сектор (3-7 дн.)'
+    };
+  }
+  const tLate = Math.max(0, Math.min(1, (ageHours - 168) / 168));
   return {
     ageHours: Math.round(ageHours * 10) / 10,
     hoursLeft,
     freshness,
     expired,
     radiusKm: Math.max(baseRadius, 8.5),
-    strokeOpacity: Math.max(0.32, Number((0.28 + freshness * 0.65).toFixed(2))),
-    fillOpacity: Math.max(0.06, Number((0.05 + freshness * 0.22).toFixed(2))),
-    weight: 1.5,
+    strokeOpacity: Math.max(0.22, Number((0.50 - tLate * 0.28).toFixed(2))),
+    fillOpacity: Math.max(0.04, Number((0.11 - tLate * 0.07).toFixed(2))),
+    weight: 1.4,
     dashArray: '4, 6',
-    markerOpacity: Math.max(0.50, Number((0.45 + freshness * 0.65).toFixed(2))),
-    stageLabel: 'Угасающий сектор (36–72 ч)'
+    markerOpacity: Math.max(0.42, Number((0.72 - tLate * 0.30).toFixed(2))),
+    stageLabel: 'Угасающий сектор (7-14 дн.)'
   };
 }
 export function getEffectiveCircleRadiusKm(item, nowMs = Date.now()) {

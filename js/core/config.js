@@ -1,32 +1,32 @@
 /**
  * @file config.js
- * @description Конфигурация приложения (Релиз 2.9.3 r291), картографические слои и адаптивные справочники снастей и сезонных наживок
+ * @description Конфигурация приложения (Релиз 2.9.3 r292), картографические слои и адаптивные справочники снастей и сезонных наживок
  */
 export const APP_VERSION = '2.9.3';
-export const APP_BUILD_NUMBER = 289;
-export const APP_REVISION = 'r291';
-export const APP_FULL_VERSION = '2.9.3-r291';
-export const APP_DISPLAY_VERSION = 'v2.9.3 r291';
-export const APP_RELEASE_LABEL = 'v2.9.3 (r291)';
-export const APP_VERSION_CODE = 293291;
+export const APP_BUILD_NUMBER = 292;
+export const APP_REVISION = 'r292';
+export const APP_FULL_VERSION = '2.9.3-r292';
+export const APP_DISPLAY_VERSION = 'v2.9.3 r292';
+export const APP_RELEASE_LABEL = 'v2.9.3 (r292)';
+export const APP_VERSION_CODE = 293292;
 export const STATE_CACHE_KEY = 'klev_pro_state_v2.0';
 export const WEATHER_CACHE_KEY = 'klev_pro_weather_v2.0';
 export const RELEASE_CACHE_KEY = 'klev_pro_release_v2.0';
 export const WEATHER_TTL_MS = 2 * 60 * 60 * 1000;
 export const CURRENT_RELEASE_INFO = {
   "version": "2.9.3",
-  "versionCode": 293291,
-  "buildNumber": 289,
-  "revision": "r291",
-  "displayVersion": "v2.9.3 r291",
-  "releaseLabel": "v2.9.3 (r291)",
-  "date": "8 декабря 2026",
-  "releasedAt": "2026-12-08T12:00:00Z",
-  "apkUrl": "https://klevpro.ru/apk/klev-pro-v2.9.2.apk",
+  "versionCode": 293292,
+  "buildNumber": 292,
+  "revision": "r292",
+  "displayVersion": "v2.9.3 r292",
+  "releaseLabel": "v2.9.3 (r292)",
+  "date": "9 декабря 2026",
+  "releasedAt": "2026-12-09T10:00:00Z",
+  "apkUrl": "https://klevpro.ru/apk/klev-pro.apk",
   "fileSize": "38.8 МБ",
-  "title": "Обновление «Клёв ПРО 2.0» (v2.9.3 r291)",
-  "subtitle": "Водный движок NavMesh (обход островов, приоритет фарватера и учёт течения), управление офлайн-картами с плашки и фильтрация точек.",
-  "summary": "Внедрён 2D-движок водной маршрутизации NavMesh с обходом островов, приоритетом фарватера и учётом вектора течения, в плашку офлайн-карт добавлены тумблер Вкл/Выкл и управление загруженными картами, синхронизированы фильтры точек.",
+  "title": "Обновление «Клёв ПРО 2.0» (v2.9.3 r292)",
+  "subtitle": "Мобильная 3D-карта рельефа с высотами и изолиниями, 3D-пролёт и ведение по маршруту для лодки, 14-дневная карта активности клёва.",
+  "summary": "Добавлена мобильная 3D-карта с рельефом, высотами, изолиниями и кэшем офлайн-тайлов (Яндекс Гибрид сохранён как справочный слой), режим 3D-пролёта и живого 3D-ведения по маршруту, а отображение зон клёва продлено до 14 дней с плавным затуханием.",
   "highlights": [
     {
       "icon": "<svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M3 14l3 4h12l3-4-9-2-9 2z\" stroke=\"#38bdf8\" stroke-width=\"1.9\" stroke-linejoin=\"round\"/><path d=\"M12 6v6m0-6l4 4h-4\" stroke=\"#10b981\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",

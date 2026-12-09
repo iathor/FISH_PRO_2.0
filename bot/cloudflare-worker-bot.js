@@ -1,14 +1,14 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
-const WORKER_VERSION = '2.9.3-r291';
+const WORKER_VERSION = '2.9.3-r292';
 const WORKER_BASE_VERSION = '2.9.3';
-const WORKER_REVISION = 'r291';
-const WORKER_BUILD_NUMBER = 289;
-const WORKER_VERSION_CODE = 293291;
-const WORKER_DEFAULT_APK_URL = 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk';
+const WORKER_REVISION = 'r292';
+const WORKER_BUILD_NUMBER = 292;
+const WORKER_VERSION_CODE = 293292;
+const WORKER_DEFAULT_APK_URL = 'https://klevpro.ru/apk/klev-pro.apk';
 const WORKER_APK_FALLBACK_URLS = [
  'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-latest.apk',
- 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk',
+ 'https://klevpro.ru/apk/klev-pro.apk',
  'https://klevpro.ru/apk/klev-pro-latest.apk'
 ];
 function normalizeWorkerApkUrl(rawUrl = '') {
@@ -17,7 +17,7 @@ function normalizeWorkerApkUrl(rawUrl = '') {
  return s;
 }
 const WORKER_BROADCAST_TEXT_SINCE_250 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r291).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r292).',
  '',
  'Главные дополнения и новые функции начиная с версии 2.5.0:',
  '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -29,10 +29,10 @@ const WORKER_BROADCAST_TEXT_SINCE_250 = [
  '',
  'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
  '',
- 'Скачать актуальный установочный файл APK (v2.9.3 r291): ' + WORKER_DEFAULT_APK_URL
+ 'Скачать актуальный установочный файл APK (v2.9.3 r292): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_BROADCAST_TEXT_SINCE_280 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r291).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r292).',
  '',
  'Новые функции и дополнения начиная с версии 2.8.0:',
  '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -42,11 +42,11 @@ const WORKER_BROADCAST_TEXT_SINCE_280 = [
  '',
  'Исправлены ошибки в работе карты, компаса, журнала уловов и синхронизации прогноза.',
  '',
- 'Скачать актуальный установочный файл APK (v2.9.3 r291): ' + WORKER_DEFAULT_APK_URL
+ 'Скачать актуальный установочный файл APK (v2.9.3 r292): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_RELEASE_NOTES_HISTORY = [
   {
-    version: "v2.9.3 r291",
+    version: "v2.9.3 r292",
     date: "2026-12-08",
     title: "Оптическое стекло Liquid Glass v3.0 (iOS Bubble), фон в Контрастной теме, чистый 35-дневный Календарь, обновлённый Профиль и карточки рыб",
     items: [
@@ -5687,7 +5687,7 @@ function buildCrewKeyLookupCard(crewKeyRaw, city, webappUrl, isPrivateChat = tru
  const latest = matching[0];
  const expEndMs = (latest.isExpedition && latest.expEnd)
   ? calcWorkerExpeditionExpiryMs(latest.expEnd)
-  : (Number(latest.ea) || ((Number(latest.ca) || now) + 72 * 3600000));
+  : (Number(latest.ea) || ((Number(latest.ca) || now) + 336 * 3600000));
  if (now > expEndMs) {
   const reason = (latest.isExpedition && latest.expEnd)
    ? `окончание экспедиции ${latest.expEnd} (00:01 следующего дня)`
@@ -6674,7 +6674,7 @@ async function importD1DatabaseBatch(env, body = {}) {
      d1.prepare('INSERT OR REPLACE INTO circle_points (id, t, sos, fid, crew_key, lat, lon, ca, ea, payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(
        pid, pt.t || 'circle', pt.sos ? 1 : 0, pt.fid || '', pt.crewKey || '',
-       Number(pt.lat || 0), Number(pt.lon || 0), Number(pt.ca || now), Number(pt.ea || (now + 72 * 3600000)),
+       Number(pt.lat || 0), Number(pt.lon || 0), Number(pt.ca || now), Number(pt.ea || (now + 336 * 3600000)),
        JSON.stringify(pt)
       )
     );
@@ -6994,7 +6994,7 @@ async function d1SavePoint(env, pt) {
    ON CONFLICT(id) DO UPDATE SET fid = excluded.fid, payload = excluded.payload, ea = excluded.ea
   `).bind(
    pt.id, pt.t || 'circle', pt.sos ? 1 : 0, pt.fid || '', pt.crewKey || '',
-   Number(pt.lat || 0), Number(pt.lon || 0), Number(pt.ca || Date.now()), Number(pt.ea || (Date.now() + 72*3600000)),
+   Number(pt.lat || 0), Number(pt.lon || 0), Number(pt.ca || Date.now()), Number(pt.ea || (Date.now() + 336*3600000)),
    JSON.stringify(pt)
   ).run();
  } catch (e) {}
@@ -8803,7 +8803,7 @@ function isUserBetaTesterOnServer(fid = '') {
 }
 
 // ============================================================================
-// VIP-СИСТЕМА, ПЕРЕПРИВЯЗКА ID, ЖИЗНЕННЫЙ ЦИКЛ (7д ГРЕЙС + 30д РЕЗЕРВ) И ЛИМИТЫ ИИ (v2.9.3 r291)
+// VIP-СИСТЕМА, ПЕРЕПРИВЯЗКА ID, ЖИЗНЕННЫЙ ЦИКЛ (7д ГРЕЙС + 30д РЕЗЕРВ) И ЛИМИТЫ ИИ (v2.9.3 r292)
 // ============================================================================
 const vipRegistryStore = new Map();
 const vipReservedIdsStore = new Map();
@@ -10713,11 +10713,11 @@ async function _handleCoreFetch(request, env, ctx) {
   const WEBAPP_URL = ((_rawEnvUrl && !/github\.io|klev-pro-2/i.test(_rawEnvUrl)) ? _rawEnvUrl : 'https://klevpro.ru/').replace(/\/?$/, '/');
   const reqUrl = new URL(request.url);
   const normPath = normalizeWorkerPath(reqUrl.pathname);
-  if (matchWorkerRoute(normPath, '/apk/klev-pro-latest.apk', '/apk/klev-pro-v2.9.2.apk', '/download/apk')) {
+  if (matchWorkerRoute(normPath, '/apk/klev-pro.apk', '/apk/klev-pro-latest.apk', '/apk/klev-pro-v2.9.2.apk', '/download/apk')) {
    const mirrors = [
-    'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk',
+    'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro.apk',
     'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-latest.apk',
-    'https://klevpro.ru/apk/klev-pro-v2.9.2.apk',
+    'https://klevpro.ru/apk/klev-pro.apk',
     'https://klevpro.ru/apk/klev-pro-latest.apk'
    ];
    for (const mUrl of mirrors) {
@@ -10728,7 +10728,7 @@ async function _handleCoreFetch(request, env, ctx) {
      }
     } catch (_e) {}
    }
-   return Response.redirect('https://klevpro.ru/apk/klev-pro-v2.9.2.apk', 302);
+   return Response.redirect('https://klevpro.ru/apk/klev-pro.apk', 302);
   }
 
   if (reqUrl.protocol === 'http:' && reqUrl.hostname !== 'localhost' && reqUrl.hostname !== '127.0.0.1') {
@@ -11020,7 +11020,7 @@ async function _handleCoreFetch(request, env, ctx) {
       return new Response('Forbidden tile port', { status: 403, headers: CORS_HEADERS });
      }
      const th = parsedTile.hostname.toLowerCase();
-     const isAllowedTileHost = /(^|\.)(maps\.yandex\.net|arcgisonline\.com|openstreetmap\.org|cartocdn\.com|opentopomap\.org|maps\.mail\.ru)$/i.test(th);
+     const isAllowedTileHost = /(^|\.)(maps\.yandex\.net|arcgisonline\.com|openstreetmap\.org|cartocdn\.com|opentopomap\.org|maps\.mail\.ru|openfreemap\.org|mapterhorn\.com)$/i.test(th) || (th === 's3.amazonaws.com' && parsedTile.pathname.startsWith('/elevation-tiles-prod/'));
      if (!isAllowedTileHost) {
       return new Response('Forbidden tile host', { status: 403, headers: CORS_HEADERS });
      }
@@ -11054,7 +11054,8 @@ async function _handleCoreFetch(request, env, ctx) {
      }
      const contentType = String(tileResp.headers.get('Content-Type') || '').trim();
      const ct = contentType.toLowerCase();
-     if (!ct.startsWith('image/') || ct.includes('svg')) {
+     const isAllowedTileCt = (ct.startsWith('image/') && !ct.includes('svg')) || ct.includes('protobuf') || ct.includes('mapbox-vector-tile') || ct.includes('octet-stream') || ct.includes('application/json');
+     if (!isAllowedTileCt) {
       return new Response('Forbidden tile content-type', { status: 403, headers: CORS_HEADERS });
      }
      const contentLengthHdr = Number(tileResp.headers.get('Content-Length') || 0);
@@ -13438,7 +13439,7 @@ async function _handleCoreFetch(request, env, ctx) {
       ? (now + 3650 * 86400000)
       : ((rawItem.isExpedition && rawItem.expEnd)
        ? calcWorkerExpeditionExpiryMs(rawItem.expEnd)
-       : (Number(rawItem.ea) > now ? Math.min(Number(rawItem.ea), now + 365 * 86400000) : (now + 72 * 3600000)))
+       : (Number(rawItem.ea) > now ? Math.min(Number(rawItem.ea), now + 365 * 86400000) : (now + 336 * 3600000)))
     };
     circlePointsStore.set(cleanItem.id, cleanItem);
     await d1SavePoint(env, cleanItem);
@@ -15777,7 +15778,7 @@ async function _handleCoreFetch(request, env, ctx) {
      }
      const eaMs = (mCode === 1 && isExpedition && expEnd)
       ? calcWorkerExpeditionExpiryMs(expEnd)
-      : (caMs + 72 * 3600000);
+      : (caMs + 336 * 3600000);
      if (mCode === 1 && Date.now() > eaMs) {
       isExpiredCrew = true;
       expiredReason = isExpedition

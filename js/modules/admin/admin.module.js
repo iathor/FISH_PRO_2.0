@@ -95,7 +95,7 @@ const ADMIN_CUR_REVISION = String(APP_REVISION || CURRENT_RELEASE_INFO?.revision
 const ADMIN_CUR_DISPLAY_VERSION = String(APP_DISPLAY_VERSION || CURRENT_RELEASE_INFO?.displayVersion || `v${ADMIN_CUR_VERSION} ${ADMIN_CUR_REVISION}`);
 const ADMIN_CUR_BUILD_NUM = Number(APP_BUILD_NUMBER || CURRENT_RELEASE_INFO?.buildNumber || 289);
 const ADMIN_CUR_VERSION_CODE = Number(APP_VERSION_CODE || CURRENT_RELEASE_INFO?.versionCode || 293291);
-const ADMIN_DEFAULT_APK_URL = String(CURRENT_RELEASE_INFO?.apkUrl || 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk');
+const ADMIN_DEFAULT_APK_URL = String(CURRENT_RELEASE_INFO?.apkUrl || 'https://klevpro.ru/apk/klev-pro.apk');
 
 let _adminReleaseBroadcastPreset = 'since250';
 let _adminReleaseBroadcastText = BROADCAST_TEXT_SINCE_250;

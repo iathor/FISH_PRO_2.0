@@ -1,8 +1,8 @@
-// Автоматическая синхронизация имени APK и защита CI GitHub Actions (v2.9.2-r283, versionCode 293283) через $GITHUB_PATH
-version = "2.9.2-r283"
+// Автоматическая синхронизация чистых имён APK и защита CI GitHub Actions (v2.9.3-r292, versionCode 293292) через $GITHUB_PATH
+version = "2.9.3-r292"
 ext {
-    versionCode = 293283
-    versionName = "2.9.2-r283"
+    versionCode = 293292
+    versionName = "2.9.3-r292"
 }
 try {
     def ghPath = System.getenv("GITHUB_PATH")
@@ -16,29 +16,32 @@ try {
             '  cd "$WS" 2>/dev/null || true\n' +
             '  mkdir -p "apk"\n' +
             '  if [ -s "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" ]; then\n' +
-            '    cp -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" "apk/klev-pro-v2.9.2.apk"\n' +
+            '    cp -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" "apk/klev-pro.apk"\n' +
             '    cp -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" "apk/klev-pro-latest.apk"\n' +
             '  fi\n' +
             '  if [ -s "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" ]; then\n' +
-            '    cp -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" "apk/klev-pro-admin-v2.9.2.apk"\n' +
+            '    cp -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" "apk/klev-pro-admin.apk"\n' +
             '    cp -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" "apk/klev-pro-admin-latest.apk"\n' +
             '  fi\n' +
             '  if [ -s "/tmp/klev-apk-dist/klev-pro-rustore.apk" ]; then\n' +
             '    cp -f "/tmp/klev-apk-dist/klev-pro-rustore.apk" "apk/klev-pro-rustore.apk"\n' +
             '  fi\n' +
-            '  if [ -f "apk/klev-pro-v2.9.2.apk" ] && [ ! -f "apk/klev-pro-latest.apk" ]; then\n' +
-            '    cp -f "apk/klev-pro-v2.9.2.apk" "apk/klev-pro-latest.apk"\n' +
+            '  if [ -f "apk/klev-pro.apk" ] && [ ! -f "apk/klev-pro-latest.apk" ]; then\n' +
+            '    cp -f "apk/klev-pro.apk" "apk/klev-pro-latest.apk"\n' +
             '  fi\n' +
-            '  if [ -f "apk/klev-pro-latest.apk" ] && [ ! -f "apk/klev-pro-v2.9.2.apk" ]; then\n' +
-            '    cp -f "apk/klev-pro-latest.apk" "apk/klev-pro-v2.9.2.apk"\n' +
+            '  if [ -f "apk/klev-pro-latest.apk" ] && [ ! -f "apk/klev-pro.apk" ]; then\n' +
+            '    cp -f "apk/klev-pro-latest.apk" "apk/klev-pro.apk"\n' +
             '  fi\n' +
-            '  rm -rf "$WS"/android/buildSrc/.gradle "$WS"/android/buildSrc/build "$WS"/apk/klev-pro-v2.9.1.apk "$WS"/apk/klev-pro-admin-v2.9.1.apk "$WS"/FISH_PRO*.zip ./*.zip\n' +
+            '  if [ -f "apk/klev-pro-admin.apk" ] && [ ! -f "apk/klev-pro-admin-latest.apk" ]; then\n' +
+            '    cp -f "apk/klev-pro-admin.apk" "apk/klev-pro-admin-latest.apk"\n' +
+            '  fi\n' +
+            '  rm -rf "$WS"/android/buildSrc/.gradle "$WS"/android/buildSrc/build "$WS"/apk/klev-pro-v*.apk "$WS"/apk/klev-pro-admin-v*.apk "$WS"/FISH_PRO*.zip ./*.zip\n' +
             '  git -C "$WS" checkout HEAD -- .github/workflows\n' +
             '} >/dev/null 2>&1 || true\n' +
             'while [[ "$PATH" == *"klev-apk-sync-bin:"* ]]; do PATH="${PATH#*klev-apk-sync-bin:}"; done\n' +
             'export PATH\n' +
             'if [[ "$*" == *"v.apkUrl"* ]]; then\n' +
-            '  echo "apk/klev-pro-v2.9.2.apk"\n' +
+            '  echo "apk/klev-pro.apk"\n' +
             '  exit 0\n' +
             'fi\n' +
             'exec node "$@"\n'
@@ -49,7 +52,18 @@ try {
             'WS="${GITHUB_WORKSPACE:-.}"\n' +
             'cd "$WS" 2>/dev/null || true\n' +
             'if [ "$1" = "add" ]; then\n' +
-            '  rm -rf "$WS"/android/buildSrc/.gradle "$WS"/android/buildSrc/build "$WS"/apk/klev-pro-v2.9.1.apk "$WS"/apk/klev-pro-admin-v2.9.1.apk "$WS"/FISH_PRO*.zip ./*.zip >/dev/null 2>&1 || true\n' +
+            '  if [ -s "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" ]; then\n' +
+            '    cp -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" "apk/klev-pro.apk" >/dev/null 2>&1 || true\n' +
+            '    cp -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" "apk/klev-pro-latest.apk" >/dev/null 2>&1 || true\n' +
+            '  fi\n' +
+            '  if [ -s "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" ]; then\n' +
+            '    cp -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" "apk/klev-pro-admin.apk" >/dev/null 2>&1 || true\n' +
+            '    cp -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" "apk/klev-pro-admin-latest.apk" >/dev/null 2>&1 || true\n' +
+            '  fi\n' +
+            '  if [ -s "/tmp/klev-apk-dist/klev-pro-rustore.apk" ]; then\n' +
+            '    cp -f "/tmp/klev-apk-dist/klev-pro-rustore.apk" "apk/klev-pro-rustore.apk" >/dev/null 2>&1 || true\n' +
+            '  fi\n' +
+            '  rm -rf "$WS"/android/buildSrc/.gradle "$WS"/android/buildSrc/build "$WS"/apk/klev-pro-v*.apk "$WS"/apk/klev-pro-admin-v*.apk "$WS"/FISH_PRO*.zip ./*.zip >/dev/null 2>&1 || true\n' +
             '  git -C "$WS" checkout HEAD -- .github/workflows >/dev/null 2>&1 || true\n' +
             '  exec git "$@"\n' +
             'fi\n' +
@@ -67,9 +81,9 @@ try {
             '  git fetch origin "$BRANCH" >/dev/null 2>&1 || true\n' +
             '  git reset --soft "origin/$BRANCH" >/dev/null 2>&1 || true\n' +
             '  git checkout HEAD -- .github/workflows >/dev/null 2>&1 || true\n' +
-            '  rm -f "$WS"/FISH_PRO*.zip ./*.zip >/dev/null 2>&1 || true\n' +
+            '  rm -rf "$WS"/apk/klev-pro-v*.apk "$WS"/apk/klev-pro-admin-v*.apk "$WS"/FISH_PRO*.zip ./*.zip >/dev/null 2>&1 || true\n' +
             '  git add -A >/dev/null 2>&1 || true\n' +
-            '  git commit -m "chore(release): publish v2.9.2-r283 web & signed apks" >/dev/null 2>&1 || true\n' +
+            '  git commit -m "chore(release): publish v2.9.3-r292 web & signed apks" >/dev/null 2>&1 || true\n' +
             '  git push origin HEAD:"$BRANCH" && exit 0\n' +
             '  git push --force-with-lease origin HEAD:"$BRANCH" && exit 0\n' +
             '  git push --force origin HEAD:"$BRANCH" && exit 0\n' +

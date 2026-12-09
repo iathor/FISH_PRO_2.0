@@ -3,7 +3,7 @@
  * @description Service Worker для PWA «Клёв ПРО 2.0: Круг» (Ревизия 2.9.2 r268).
  */
 
-const CACHE_VERSION = 'klev-pro-v2.9.3-r291';
+const CACHE_VERSION = 'klev-pro-v2.9.3-r292';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const CORE_ASSETS = [
@@ -12,19 +12,19 @@ const CORE_ASSETS = [
   './manifest.json',
   './version.json',
   './policy-version.json',
-  './manifest.json?v=2.9.3-r291',
-  './icon-192.png?v=2.9.3-r291',
-  './apple-touch-icon.png?v=2.9.3-r291',
-  './css/tokens.css?v=2.9.3-r291',
-  './css/base.css?v=2.9.3-r291',
-  './css/components.css?v=2.9.3-r291',
-  './css/desktop-liquid-glass.css?v=2.9.3-r291',
-  './css/layout.css?v=2.9.3-r291',
-  './app-runtime.js?v=2.9.3-r291'
+  './manifest.json?v=2.9.3-r292',
+  './icon-192.png?v=2.9.3-r292',
+  './apple-touch-icon.png?v=2.9.3-r292',
+  './css/tokens.css?v=2.9.3-r292',
+  './css/base.css?v=2.9.3-r292',
+  './css/components.css?v=2.9.3-r292',
+  './css/desktop-liquid-glass.css?v=2.9.3-r292',
+  './css/layout.css?v=2.9.3-r292',
+  './app-runtime.js?v=2.9.3-r292'
 ];
 
 function isMapTileHostname(hostname = '') {
-  return /(^|\.)(maps\.yandex\.net|arcgisonline\.com|openstreetmap\.org|openstreetmap\.fr|cartocdn\.com|opentopomap\.org|maps\.mail\.ru)$/i.test(String(hostname || ''));
+  return /(^|\.)(maps\.yandex\.net|arcgisonline\.com|openstreetmap\.org|openstreetmap\.fr|cartocdn\.com|opentopomap\.org|maps\.mail\.ru|openfreemap\.org|mapterhorn\.com|s3\.amazonaws\.com)$/i.test(String(hostname || ''));
 }
 
 self.addEventListener('install', event => {
