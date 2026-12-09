@@ -507,6 +507,8 @@ function _ensureFlyoverStylesInjected() {
       top: 0 !important;
       left: 0 !important;
       z-index: 60 !important;
+      opacity: 1 !important;
+      visibility: visible !important;
       will-change: transform;
     }
     #klevMap3dContainer.is-antiglare canvas.maplibregl-canvas {
@@ -751,10 +753,13 @@ export function createMap3dController(adapter = {}) {
         element: el,
         anchor: 'center',
         rotationAlignment: 'map',
-        pitchAlignment: 'viewport'
+        pitchAlignment: 'viewport',
+        occludedOpacity: 1
       }).setLngLat([Number(lon), Number(lat)]).addTo(_map);
+      el.style.setProperty('opacity', '1', 'important');
     } else {
       _userGpsMarker.setLngLat([Number(lon), Number(lat)]);
+      if (_userGpsMarkerEl) _userGpsMarkerEl.style.setProperty('opacity', '1', 'important');
       if (_userGpsLastMoving !== mv && _userGpsMarkerEl) {
         _userGpsLastMoving = mv;
         _userGpsMarkerEl.innerHTML = _build3dUserGpsHtml(h, mv);
@@ -783,7 +788,8 @@ export function createMap3dController(adapter = {}) {
       const mk = new gl.Marker({
         element: el,
         anchor: 'center',
-        pitchAlignment: 'viewport'
+        pitchAlignment: 'viewport',
+        occludedOpacity: 1
       }).setLngLat([lon, lat]).addTo(_map);
       _draftWaypointMarkers.push(mk);
     });

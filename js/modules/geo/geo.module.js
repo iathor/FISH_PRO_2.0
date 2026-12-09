@@ -1,8 +1,8 @@
 import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r286';
 import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r286';
 import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
-import { createMap3dController, MAP3D_STYLES, getMap3dOfflineStats, clearMap3dOfflineCache } from './geo.map3d.js?v=2.9.3-r297';
-import { prefetchOfflineWaterHydroForArea, getOfflineWaterHydroStats, clearOfflineWaterHydroCache } from './geo.dem-sampler.js?v=2.9.3-r297';
+import { createMap3dController, MAP3D_STYLES, getMap3dOfflineStats, clearMap3dOfflineCache } from './geo.map3d.js?v=2.9.3-r298';
+import { prefetchOfflineWaterHydroForArea, getOfflineWaterHydroStats, clearOfflineWaterHydroCache } from './geo.dem-sampler.js?v=2.9.3-r298';
 import {
   ARC_TRANSPORT_MODES as _BASE_ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -11289,7 +11289,7 @@ export async function computeSmartTransportRoute(waypointsList, transportMode = 
     const dayBoat = s?.weatherDays?.[s.dayIdx] || s?.weatherDays?.[2] || s?.weatherDays?.[0];
     const effIceBoat = dayBoat?.iceState || s?.iceState || 'open_water';
     const useV2 = (() => { try { return localStorage.getItem('klev_boat_router_v2') !== '0'; } catch (_e) { return true; } })();
-    if (useV2 && effIceBoat !== 'open_water') {
+    if (useV2 && effIceBoat !== 'open_water' && !_boatWinterOverrideConfirmed) {
       if (typeof window !== 'undefined') window.__KLEV_BOAT_DIAG__ = { reason: 'ice', iceState: effIceBoat, tries: [] };
       showToast('Сейчас лёд. Маршрут для лодки не строится', 'warn');
       return null;

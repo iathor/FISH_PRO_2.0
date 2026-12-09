@@ -8,7 +8,7 @@
 let _demSamplerMod = null;
 const _demSamplerLoadPromise = (async () => {
   try {
-    _demSamplerMod = await import('./geo.dem-sampler.js?v=2.9.3-r297');
+    _demSamplerMod = await import('./geo.dem-sampler.js?v=2.9.3-r298');
   } catch (_e) {
     _demSamplerMod = null;
   }

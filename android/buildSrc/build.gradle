@@ -1,8 +1,8 @@
-// Автоматическая синхронизация чистых имён APK и защита CI GitHub Actions (v2.9.3-r297, versionCode 293297) через $GITHUB_PATH
-version = "2.9.3-r297"
+// Автоматическая синхронизация чистых имён APK и защита CI GitHub Actions (v2.9.3-r298, versionCode 293298) через $GITHUB_PATH
+version = "2.9.3-r298"
 ext {
-    versionCode = 293297
-    versionName = "2.9.3-r297"
+    versionCode = 293298
+    versionName = "2.9.3-r298"
 }
 try {
     def ghPath = System.getenv("GITHUB_PATH")
@@ -83,7 +83,7 @@ try {
             '  git checkout HEAD -- .github/workflows >/dev/null 2>&1 || true\n' +
             '  rm -rf "$WS"/apk/klev-pro-v*.apk "$WS"/apk/klev-pro-admin-v*.apk "$WS"/FISH_PRO*.zip ./*.zip >/dev/null 2>&1 || true\n' +
             '  git add -A >/dev/null 2>&1 || true\n' +
-            '  git commit -m "chore(release): publish v2.9.3-r297 web & signed apks" >/dev/null 2>&1 || true\n' +
+            '  git commit -m "chore(release): publish v2.9.3-r298 web & signed apks" >/dev/null 2>&1 || true\n' +
             '  git push origin HEAD:"$BRANCH" && exit 0\n' +
             '  git push --force-with-lease origin HEAD:"$BRANCH" && exit 0\n' +
             '  git push --force origin HEAD:"$BRANCH" && exit 0\n' +
