@@ -24,12 +24,20 @@ export function isCircleItemMine(item, stateObj = null, deps = {}) {
   const ident = resolveIdentity(s);
   const itemFid = String(item.fid || '').trim().toUpperCase();
   const myFid = String(ident.fisherId || '').trim().toUpperCase();
-  if (itemFid && myFid && itemFid === myFid) {
+  const myAliasIds = new Set([myFid]);
+  if (ident.baseFisherId) myAliasIds.add(String(ident.baseFisherId).trim().toUpperCase());
+  if (Array.isArray(ident.aliasFisherIds)) {
+    for (const a of ident.aliasFisherIds) {
+      const u = String(a || '').trim().toUpperCase();
+      if (u) myAliasIds.add(u);
+    }
+  }
+  if (itemFid && myAliasIds.has(itemFid)) {
     return true;
   }
   const itemHasRegFid = Boolean(itemFid && !itemFid.includes('RZ'));
   const myHasRegFid = Boolean(myFid && !myFid.includes('RZ'));
-  if (itemHasRegFid && myHasRegFid && itemFid !== myFid) {
+  if (itemHasRegFid && myHasRegFid && !myAliasIds.has(itemFid)) {
     return false;
   }
   const itemAu = String(item.au || '').trim().toLowerCase();

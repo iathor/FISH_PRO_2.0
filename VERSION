@@ -1,16 +1,26 @@
 {
   "version": "2.9.3",
-  "revision": "r289",
+  "revision": "r290",
   "buildNumber": 289,
-  "versionCode": 293289,
-  "fullVersion": "2.9.3-r289",
-  "displayVersion": "v2.9.3 r289",
+  "versionCode": 293290,
+  "fullVersion": "2.9.3-r290",
+  "displayVersion": "v2.9.3 r290",
   "releaseDate": "2026-04-06",
   "apkUrl": "https://klevpro.ru/apk/klev-pro-v2.9.2.apk",
   "apkFallbackUrls": [
+    {
+      "version": "2.9.3",
+      "revision": "r290",
+      "date": "09.12.2026",
+      "title": "Бесшовный переход на VIP-номер",
+      "items": [
+        "При переходе на красивый VIP-номер полностью сохраняются чаты, личные переписки, точки на карте и позывной.",
+        "Автоматическое восстановление связи, переписок и владения точками для уже привязанных VIP-аккаунтов."
+      ]
+    },
     "https://klevpro.ru/apk/klev-pro-v2.9.2.apk"
   ],
-  "releaseLabel": "v2.9.3 (r289)",
+  "releaseLabel": "v2.9.3 (r290)",
   "apkFileName": "klev-pro-v2.9.2.apk",
   "adminApkFileName": "klev-pro-admin-v2.9.2.apk"
 }

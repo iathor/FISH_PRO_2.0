@@ -7,6 +7,17 @@
 export const DEFAULT_APK_GITHUB_URL = 'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-v2.9.2.apk';
 
 export const FALLBACK_APK_URLS = [
+  {
+    version: '2.9.3',
+    revision: 'r290',
+    date: '09.12.2026',
+    title: 'Бесшовный переход на VIP-номер',
+    items: [
+      'При переходе на красивый VIP-номер полностью сохраняются чаты, личные переписки, точки на карте и позывной.',
+      'Автоматическое восстановление связи, переписок и владения точками для уже привязанных VIP-аккаунтов.'
+    ]
+  },
+
   'https://klevpro.ru/apk/klev-pro-v2.9.2.apk'
 ];
 

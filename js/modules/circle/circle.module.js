@@ -1522,10 +1522,19 @@ export function getCurrentFisherIdentity(stateObj = null) {
   const locSanction = getLocalModerationSanctionState();
   const isGuestRestrictedByMod = Boolean(!isOwner && (up.restrictedAsGuest || locSanction?.restrictedAsGuest));
   const isRegistered = Boolean(isOwner || (hasCredentials && !isTemp && !isGuestRestrictedByMod));
+  const baseFisherId = String(up.baseFisherId || '').trim().toUpperCase();
+  const aliasSet = new Set([fisherId]);
+  if (baseFisherId && !isTemporaryReserveId(baseFisherId)) aliasSet.add(baseFisherId);
+  if (isOwner) {
+    aliasSet.add(OWNER_BOUND_FISHER_ID);
+    aliasSet.add(OWNER_SECONDARY_FISHER_ID);
+  }
   return {
     callsign,
     login,
     fisherId,
+    baseFisherId: (baseFisherId && baseFisherId !== fisherId) ? baseFisherId : '',
+    aliasFisherIds: Array.from(aliasSet),
     ownerIds: isOwner ? [OWNER_BOUND_FISHER_ID, OWNER_SECONDARY_FISHER_ID] : [],
     deviceId: devId,
     isRegistered,
@@ -4097,6 +4106,9 @@ export async function pollEncryptedRelayPackets(manual = false) {
       if (!crewBoxes.includes(actCrewBox)) crewBoxes.push(actCrewBox);
     }
     const dmBoxes = [`DM_${ident.fisherId}`];
+    if (ident.baseFisherId && ident.baseFisherId !== ident.fisherId) {
+      dmBoxes.push(`DM_${ident.baseFisherId}`);
+    }
     if (ident.isOwner && (getServerAdminSessionToken() || s.userProfile?.adminSessionToken)) {
       dmBoxes.push(`DM_${OWNER_BOUND_FISHER_ID}`, `DM_${OWNER_SECONDARY_FISHER_ID}`);
     }
@@ -4184,6 +4196,9 @@ export async function pollEncryptedRelayPackets(manual = false) {
         if (pkt.channelId) candidates.push(pkt.channelId);
         if (pkt.senderId) {
           candidates.push([ident.fisherId, pkt.senderId].sort().join(':'));
+          if (ident.baseFisherId && ident.baseFisherId !== ident.fisherId) {
+            candidates.push([ident.baseFisherId, pkt.senderId].sort().join(':'));
+          }
           if (ident.isOwner || isAdminContourActive()) {
             candidates.push([OWNER_BOUND_FISHER_ID, pkt.senderId].sort().join(':'));
             candidates.push([OWNER_SECONDARY_FISHER_ID, pkt.senderId].sort().join(':'));
@@ -4191,6 +4206,9 @@ export async function pollEncryptedRelayPackets(manual = false) {
         }
         if (pkt.peerId) {
           candidates.push([ident.fisherId, pkt.peerId].sort().join(':'));
+          if (ident.baseFisherId && ident.baseFisherId !== ident.fisherId) {
+            candidates.push([ident.baseFisherId, pkt.peerId].sort().join(':'));
+          }
           if (ident.isOwner || isAdminContourActive()) {
             candidates.push([OWNER_BOUND_FISHER_ID, pkt.peerId].sort().join(':'));
             candidates.push([OWNER_SECONDARY_FISHER_ID, pkt.peerId].sort().join(':'));
@@ -4255,6 +4273,19 @@ export async function pollEncryptedRelayPackets(manual = false) {
           continue;
         }
         if (msgObj && msgObj.id) {
+          if (ident.baseFisherId && ident.baseFisherId !== ident.fisherId) {
+            const bUp = ident.baseFisherId;
+            const nUp = ident.fisherId;
+            if (String(msgObj.senderId || '').trim().toUpperCase() === bUp) msgObj.senderId = nUp;
+            if (String(msgObj.peerId || '').trim().toUpperCase() === bUp) msgObj.peerId = nUp;
+            if (typeof msgObj.channelId === 'string' && msgObj.channelId.startsWith('dm:')) {
+              const parts = msgObj.channelId.slice(3).split(':').map(p => String(p || '').trim().toUpperCase());
+              if (parts.includes(bUp)) {
+                const mapped = parts.map(p => (p === bUp ? nUp : p)).filter(Boolean).sort();
+                if (mapped.length >= 2) msgObj.channelId = `dm:${mapped[0]}:${mapped[1]}`;
+              }
+            }
+          }
           const added = appendIncomingChatMessage(msgObj, true);
           if (added) {
             newCount++;
@@ -11042,7 +11073,7 @@ export const circleModule = {
   destroy
 };
 // ============================================================================
-// КЛИЕНТСКИЙ МОДУЛЬ VIP: ЗАЯВКА, АНИМАЦИЯ РАСПАДА ID, ВЫГРУЗКА ДАННЫХ (v2.9.3 r289)
+// КЛИЕНТСКИЙ МОДУЛЬ VIP: ЗАЯВКА, АНИМАЦИЯ РАСПАДА ID, ВЫГРУЗКА ДАННЫХ (v2.9.3 r290)
 // ============================================================================
 let _cachedUserVipSnap = null;
 
@@ -11353,6 +11384,68 @@ function openVipRequestModal(vipSnap = null) {
   });
 }
 
+function _migrateLocalDataBetweenFisherIds(oldIdRaw = '', newIdRaw = '') {
+  const oldId = String(oldIdRaw || '').trim().toUpperCase();
+  const newId = String(newIdRaw || '').trim().toUpperCase();
+  if (!oldId || !newId || oldId === newId) return { pointsChanged: false, chatsChanged: false };
+  const s = store.getState();
+  let pointsChanged = false;
+  let chatsChanged = false;
+  try {
+    const curItems = Array.isArray(s.circleItems) ? s.circleItems : [];
+    const nextItems = curItems.map((it) => {
+      if (!it) return it;
+      const itFid = String(it.fid || '').trim().toUpperCase();
+      const itFisherId = String(it.fisherId || '').trim().toUpperCase();
+      if (itFid === oldId || itFisherId === oldId) {
+        pointsChanged = true;
+        return {
+          ...it,
+          fid: itFid === oldId ? newId : it.fid,
+          ...(it.fisherId ? { fisherId: itFisherId === oldId ? newId : it.fisherId } : {})
+        };
+      }
+      return it;
+    });
+    if (pointsChanged) {
+      commitCircleItems(nextItems, 'vip_id_migration', true);
+    }
+  } catch (_e) {}
+  try {
+    const curMsgs = Array.isArray(s.chatMessages) ? s.chatMessages : [];
+    const nextMsgs = curMsgs.map((m) => {
+      if (!m) return m;
+      let changed = false;
+      const copy = { ...m };
+      if (String(copy.senderId || '').trim().toUpperCase() === oldId) {
+        copy.senderId = newId;
+        changed = true;
+      }
+      if (String(copy.peerId || '').trim().toUpperCase() === oldId) {
+        copy.peerId = newId;
+        changed = true;
+      }
+      if (typeof copy.channelId === 'string' && copy.channelId.startsWith('dm:')) {
+        const parts = copy.channelId.slice(3).split(':').map(p => String(p || '').trim().toUpperCase());
+        if (parts.includes(oldId)) {
+          const mapped = parts.map(p => (p === oldId ? newId : p)).filter(Boolean).sort();
+          if (mapped.length >= 2) {
+            copy.channelId = `dm:${mapped[0]}:${mapped[1]}`;
+            changed = true;
+          }
+        }
+      }
+      if (changed) chatsChanged = true;
+      return copy;
+    });
+    if (chatsChanged) {
+      storage.saveChatMessages(nextMsgs);
+      store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: nextMsgs });
+    }
+  } catch (_e) {}
+  return { pointsChanged, chatsChanged };
+}
+
 async function syncUserVipStatusOnBoot(showAlerts = true) {
   const { st, ident, fid, headers } = buildVipRequestAuthMeta(store.getState());
   if (!ident.isRegistered || isTemporaryGuestFisherId(fid)) return null;
@@ -11377,18 +11470,47 @@ async function syncUserVipStatusOnBoot(showAlerts = true) {
       } catch (_e) {}
     }
 
-    // Атомарная миграция ID на клиенте при переназначении сервером (base -> VIP или VIP -> base)
+    // Сохраняем baseFisherId и автоматически самовосстанавливаем локальные точки и чаты при VIP-перепривязке
     const newId = String(vip.activeFisherId || '').trim().toUpperCase();
+    const vipBaseId = String(vip.baseFisherId || '').trim().toUpperCase();
+    const effectiveActiveId = newId || fid;
+    if (vipBaseId && vipBaseId !== effectiveActiveId) {
+      const curBaseSaved = String(store.getState()?.userProfile?.baseFisherId || '').trim().toUpperCase();
+      if (curBaseSaved !== vipBaseId) {
+        store.dispatch({
+          type: 'UPDATE_USER_PROFILE',
+          payload: {
+            baseFisherId: vipBaseId,
+            isVip: Boolean(vip.isVip),
+            isBetaTester: hasBeta
+          }
+        });
+        storage.saveSettings(store.getState());
+      }
+      const healedLocal = _migrateLocalDataBetweenFisherIds(vipBaseId, effectiveActiveId);
+      if (healedLocal.chatsChanged || healedLocal.pointsChanged) {
+        lastRelayPullTs = 0;
+        pollRelayBoxes(false).catch(() => {});
+        syncNearbyCirclePointsFromServer(false).catch(() => {});
+      }
+    }
+    // Атомарная миграция ID на клиенте при переназначении сервером (base -> VIP или VIP -> base)
     if (vip.migrated && newId && newId !== fid) {
       const oldId = fid;
       store.dispatch({
         type: 'UPDATE_USER_PROFILE',
         payload: {
           fisherId: newId,
+          baseFisherId: vipBaseId || oldId,
           isVip: Boolean(vip.isVip),
           isBetaTester: hasBeta
         }
       });
+      _migrateLocalDataBetweenFisherIds(oldId, newId);
+      lastRelayPullTs = 0;
+      pollRelayBoxes(false).catch(() => {});
+      syncNearbyCirclePointsFromServer(false).catch(() => {});
+      syncCurrentProfileToCloudIfLoggedIn().catch(() => {});
       const updatedState = store.getState();
       if (updatedState && updatedState.settings && typeof updatedState.settings === 'object') {
         updatedState.settings.fisherId = newId;

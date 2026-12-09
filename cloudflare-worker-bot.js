@@ -1,10 +1,10 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
-const WORKER_VERSION = '2.9.3-r289';
+const WORKER_VERSION = '2.9.3-r290';
 const WORKER_BASE_VERSION = '2.9.3';
-const WORKER_REVISION = 'r289';
+const WORKER_REVISION = 'r290';
 const WORKER_BUILD_NUMBER = 289;
-const WORKER_VERSION_CODE = 293289;
+const WORKER_VERSION_CODE = 293290;
 const WORKER_DEFAULT_APK_URL = 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk';
 const WORKER_APK_FALLBACK_URLS = [
  'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-latest.apk',
@@ -17,7 +17,7 @@ function normalizeWorkerApkUrl(rawUrl = '') {
  return s;
 }
 const WORKER_BROADCAST_TEXT_SINCE_250 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r289).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r290).',
  '',
  'Главные дополнения и новые функции начиная с версии 2.5.0:',
  '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -29,10 +29,10 @@ const WORKER_BROADCAST_TEXT_SINCE_250 = [
  '',
  'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
  '',
- 'Скачать актуальный установочный файл APK (v2.9.3 r289): ' + WORKER_DEFAULT_APK_URL
+ 'Скачать актуальный установочный файл APK (v2.9.3 r290): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_BROADCAST_TEXT_SINCE_280 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r289).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r290).',
  '',
  'Новые функции и дополнения начиная с версии 2.8.0:',
  '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -42,11 +42,11 @@ const WORKER_BROADCAST_TEXT_SINCE_280 = [
  '',
  'Исправлены ошибки в работе карты, компаса, журнала уловов и синхронизации прогноза.',
  '',
- 'Скачать актуальный установочный файл APK (v2.9.3 r289): ' + WORKER_DEFAULT_APK_URL
+ 'Скачать актуальный установочный файл APK (v2.9.3 r290): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_RELEASE_NOTES_HISTORY = [
   {
-    version: "v2.9.3 r289",
+    version: "v2.9.3 r290",
     date: "2026-12-08",
     title: "Оптическое стекло Liquid Glass v3.0 (iOS Bubble), фон в Контрастной теме, чистый 35-дневный Календарь, обновлённый Профиль и карточки рыб",
     items: [
@@ -1351,9 +1351,26 @@ async function verifyUserAuth(env, { fid = '', authTokenHash = '', deviceId = ''
   return { ok: true, isAdmin: false, isOwner: false, isReserve: true };
  }
  const isOwnerId = isOwnerFisherId(normFid);
- const aKey = fisherIdToAuthKeyMap.get(normFid) || '';
- const prof = (aKey ? cloudAuthProfiles.get(aKey) : null) || (await loadPersistedAuthProfile(env, aKey, '', normFid));
- const regUser = usersRegistryStore.get(normFid) || null;
+ const aliasIds = getAliasFisherIdsForUser(normFid);
+ let aKey = '';
+ for (const aid of aliasIds) {
+  aKey = fisherIdToAuthKeyMap.get(aid) || '';
+  if (aKey) break;
+ }
+ let prof = (aKey ? cloudAuthProfiles.get(aKey) : null) || (await loadPersistedAuthProfile(env, aKey, '', normFid));
+ if (!prof) {
+  for (const aid of aliasIds) {
+   if (aid === normFid) continue;
+   prof = await loadPersistedAuthProfile(env, '', '', aid);
+   if (prof) break;
+  }
+ }
+ let regUser = usersRegistryStore.get(normFid) || null;
+ if (!regUser) {
+  for (const aid of aliasIds) {
+   if (usersRegistryStore.has(aid)) { regUser = usersRegistryStore.get(aid); break; }
+  }
+ }
  for (const candTok of [effToken, effAdmin]) {
   if (!candTok) continue;
   const matchProf = prof && (
@@ -1727,6 +1744,16 @@ function upsertUserInRegistry(params = {}, env = null) {
  const isTemp = isTemporaryReserveId(fid);
  const cfGeo = params.cfGeo || null;
  const existing = usersRegistryStore.get(fid) || {};
+ const _authKeyForFid = fisherIdToAuthKeyMap.get(fid) || '';
+ const _authProfForFid = _authKeyForFid ? cloudAuthProfiles.get(_authKeyForFid) : null;
+ const _isRealName = (v) => {
+  const s = String(v || '').trim();
+  return Boolean(s && s !== 'Рыболов' && !s.startsWith('Гость'));
+ };
+ const _pickName = (...cands) => {
+  for (const c of cands) { if (_isRealName(c)) return String(c).trim(); }
+  return '';
+ };
  const now = Date.now();
  const explicitVer = String(params.version || params.clientVersion || '').trim();
  const explicitRev = String(params.revision || params.clientRevision || '').trim();
@@ -1743,8 +1770,8 @@ function upsertUserInRegistry(params = {}, env = null) {
   ...existing,
   fisherId: fid,
   deviceId: params.deviceId || existing.deviceId || '',
-  login: params.login !== undefined ? params.login : (existing.login || ''),
-  callsign: params.callsign || existing.callsign || (isOwner ? 'iAthor' : (params.login || 'Рыболов')),
+  login: _pickName(params.login, existing.login, _authProfForFid?.login) || (params.login !== undefined ? params.login : (existing.login || '')),
+  callsign: _pickName(params.callsign, existing.callsign, _authProfForFid?.callsign, _authProfForFid?.login, params.login, existing.login) || (isOwner ? 'iAthor' : 'Рыболов'),
   tgId: params.tgId || existing.tgId || '',
   tgUsername: params.tgUsername !== undefined ? params.tgUsername : (existing.tgUsername || ''),
   regionCode: workerResolveRegionCode(params.regionCode || existing.regionCode || fid.slice(3, 5) || cfGeo?.regionCode || (isOwner ? '89' : '77')),
@@ -7384,6 +7411,10 @@ async function ensurePersistentStateLoaded(env, forceReload = false) {
      if (pt && pt.id) circlePointsStore.set(pt.id, pt);
     }
    }
+   const vipHealed = await reconcileActiveVipMigrationsInD1(env).catch(() => false);
+   if (vipHealed) {
+    persistSystemMeta(env, null, false).catch(() => {});
+   }
    for (const [bKey, bVal] of Array.from(betaTestersStore.entries())) {
     if (migratedIdsStore.has(bKey)) {
      betaTestersStore.delete(bKey);
@@ -8692,7 +8723,7 @@ const DEFAULT_WORKER_POLICY_SECTIONS = [
 const policyStateStore = {
  policyVersion: '2026.12.01-v2.9.2-rustore',
  appVersion: '2.9.3',
- appRevision: 'r289',
+ appRevision: 'r290',
  effectiveDate: '01 декабря 2026 г.',
  title: 'Политика конфиденциальности и обработки данных пользователей приложения «Клёв ПРО 2.0» (Редакция от 01 декабря 2026 года)',
  updatedAt: '2026-12-01T12:00:00Z',
@@ -8716,7 +8747,7 @@ function isUserBetaTesterOnServer(fid = '') {
 }
 
 // ============================================================================
-// VIP-СИСТЕМА, ПЕРЕПРИВЯЗКА ID, ЖИЗНЕННЫЙ ЦИКЛ (7д ГРЕЙС + 30д РЕЗЕРВ) И ЛИМИТЫ ИИ (v2.9.3 r289)
+// VIP-СИСТЕМА, ПЕРЕПРИВЯЗКА ID, ЖИЗНЕННЫЙ ЦИКЛ (7д ГРЕЙС + 30д РЕЗЕРВ) И ЛИМИТЫ ИИ (v2.9.3 r290)
 // ============================================================================
 const vipRegistryStore = new Map();
 const vipReservedIdsStore = new Map();
@@ -8770,6 +8801,65 @@ function findVipRecordByAnyId(rawFid = '') {
  }
  return null;
 }
+function getAliasFisherIdsForUser(rawFid = '') {
+ const clean = String(rawFid || '').trim().toUpperCase();
+ if (!clean) return [];
+ const out = new Set([clean]);
+ const active = resolveActiveFisherId(clean);
+ if (active) out.add(active);
+ const rec = findVipRecordByAnyId(clean) || (active ? findVipRecordByAnyId(active) : null);
+ if (rec) {
+  if (rec.baseFisherId) out.add(String(rec.baseFisherId).trim().toUpperCase());
+  if (rec.vipFisherId) out.add(String(rec.vipFisherId).trim().toUpperCase());
+ }
+ for (const [oldId, newId] of migratedIdsStore.entries()) {
+  if (out.has(oldId) || out.has(newId)) {
+   if (oldId) out.add(oldId);
+   if (newId) out.add(newId);
+  }
+ }
+ return Array.from(out);
+}
+function _isMeaningfulCallsign(val) {
+ const s = String(val || '').trim();
+ return Boolean(s && s !== 'Рыболов' && !s.startsWith('Гость'));
+}
+function _mergeUserRecordsPreservingIdentity(primaryRec, secondaryRec, targetId, isBecomingVip, fallbackProf = null) {
+ const a = (primaryRec && typeof primaryRec === 'object') ? primaryRec : {};
+ const b = (secondaryRec && typeof secondaryRec === 'object') ? secondaryRec : {};
+ const p = (fallbackProf && typeof fallbackProf === 'object') ? fallbackProf : {};
+ const pickStr = (...vals) => {
+  for (const v of vals) { if (_isMeaningfulCallsign(v)) return String(v).trim(); }
+  for (const v of vals) { if (typeof v === 'string' && v.trim()) return v.trim(); }
+  return '';
+ };
+ const pickAny = (...vals) => {
+  for (const v of vals) { if (typeof v === 'string' && v.trim()) return v.trim(); }
+  return '';
+ };
+ return {
+  ...b,
+  ...a,
+  fisherId: targetId,
+  baseFisherId: pickAny(a.baseFisherId, b.baseFisherId, p.baseFisherId, isBecomingVip ? b.fisherId : targetId) || targetId,
+  deviceId: pickAny(a.deviceId, b.deviceId, p.deviceId),
+  login: pickStr(a.login, b.login, p.login),
+  callsign: pickStr(a.callsign, b.callsign, p.callsign, a.login, b.login, p.login) || 'Рыболов',
+  tgId: pickAny(String(a.tgId || ''), String(b.tgId || ''), String(p.tgLinkedId || '')),
+  tgUsername: pickAny(a.tgUsername, b.tgUsername, p.tgUsername),
+  regionCode: pickAny(a.regionCode, b.regionCode, targetId.slice(3, 5)) || '77',
+  locLabel: pickAny(a.locLabel, b.locLabel, p.locLabel) || 'Водоём РФ',
+  platform: pickAny(a.platform, b.platform) || 'WEB',
+  version: pickAny(a.version, b.version) || WORKER_VERSION,
+  sessionsCount: Math.max(Number(a.sessionsCount) || 0, Number(b.sessionsCount) || 0, 1),
+  circlePostsCount: Math.max(Number(a.circlePostsCount) || 0, Number(b.circlePostsCount) || 0),
+  firstSeen: Math.min(Number(a.firstSeen) || Date.now(), Number(b.firstSeen) || Date.now()),
+  lastSeen: Math.max(Number(a.lastSeen) || 0, Number(b.lastSeen) || 0, Date.now()),
+  isVip: Boolean(isBecomingVip),
+  isBetaTester: Boolean(a.isBetaTester || b.isBetaTester || isUserBetaTesterOnServer(targetId)),
+  updatedAt: Date.now()
+ };
+}
 function checkVipIdAvailability(desiredRaw = '', requesterFid = '') {
  const clean = String(desiredRaw || '').trim().toUpperCase();
  const reqActive = resolveActiveFisherId(requesterFid);
@@ -8808,26 +8898,26 @@ function _migrateAllReferencesBetweenIds(fromIdRaw, toIdRaw, isBecomingVip = tru
  const fromId = String(fromIdRaw || '').trim().toUpperCase();
  const toId = String(toIdRaw || '').trim().toUpperCase();
  if (!fromId || !toId || fromId === toId) return;
- const aKey = fisherIdToAuthKeyMap.get(fromId);
+ const aKey = fisherIdToAuthKeyMap.get(fromId) || fisherIdToAuthKeyMap.get(toId) || '';
+ let profRef = null;
  if (aKey) {
   fisherIdToAuthKeyMap.set(toId, aKey);
   const prof = cloudAuthProfiles.get(aKey);
   if (prof) {
+   profRef = prof;
    prof.fisherId = toId;
    if (isBecomingVip && !prof.baseFisherId) prof.baseFisherId = fromId;
    prof.updatedAt = Date.now();
    cloudAuthProfiles.set(aKey, prof);
   }
  }
- const uObj = usersRegistryStore.get(fromId);
- if (uObj) {
-  const nextUser = {
-   ...uObj,
-   fisherId: toId,
-   baseFisherId: uObj.baseFisherId || (isBecomingVip ? fromId : toId),
-   isVip: isBecomingVip,
-   updatedAt: Date.now()
-  };
+ const uFrom = usersRegistryStore.get(fromId) || null;
+ const uTo = usersRegistryStore.get(toId) || null;
+ if (uFrom || uTo || profRef) {
+  const nextUser = _mergeUserRecordsPreservingIdentity(uTo, uFrom, toId, isBecomingVip, profRef);
+  if (isBecomingVip && (!nextUser.baseFisherId || nextUser.baseFisherId === toId)) {
+   nextUser.baseFisherId = fromId;
+  }
   usersRegistryStore.delete(fromId);
   usersRegistryStore.set(toId, nextUser);
  }
@@ -8893,27 +8983,139 @@ async function d1MigrateUserReferences(env, fromIdRaw, toIdRaw) {
  if (!d1) return;
  try {
   await ensureD1Tables(d1);
-  await d1.prepare('DELETE FROM users_registry WHERE fisher_id = ?').bind(fromId).run().catch(() => {});
-  const nextUser = usersRegistryStore.get(toId);
-  if (nextUser) {
-   await d1SaveUser(env, nextUser).catch(() => {});
+  const isVipTarget = isVipIdFormat(toId);
+  let profFromD1 = null;
+  const authRows = await d1.prepare('SELECT auth_key, login_norm, fisher_id, payload FROM auth_profiles WHERE fisher_id IN (?, ?)').bind(fromId, toId).all().catch(() => null);
+  if (authRows && Array.isArray(authRows.results)) {
+   for (const ar of authRows.results) {
+    const parsedProf = workerSafeJsonParse(ar.payload, null);
+    if (parsedProf && ar.auth_key) {
+     parsedProf.fisherId = toId;
+     if (isVipTarget && !parsedProf.baseFisherId) parsedProf.baseFisherId = fromId;
+     parsedProf.updatedAt = Date.now();
+     cloudAuthProfiles.set(ar.auth_key, parsedProf);
+     fisherIdToAuthKeyMap.set(toId, ar.auth_key);
+     const ln = ar.login_norm || workerNormalizeLogin(parsedProf.login || '');
+     if (ln) loginToAuthKeyMap.set(ln, ar.auth_key);
+     if (!profFromD1) profFromD1 = parsedProf;
+     await d1SaveAuthProfile(env, ar.auth_key, ln, toId, parsedProf).catch(() => {});
+    }
+   }
   }
   const aKey = fisherIdToAuthKeyMap.get(toId) || fisherIdToAuthKeyMap.get(fromId);
   if (aKey && cloudAuthProfiles.has(aKey)) {
    const prof = cloudAuthProfiles.get(aKey);
+   prof.fisherId = toId;
+   if (isVipTarget && !prof.baseFisherId) prof.baseFisherId = fromId;
    const loginNorm = workerNormalizeLogin(prof?.login || '');
+   if (!profFromD1) profFromD1 = prof;
    await d1SaveAuthProfile(env, aKey, loginNorm, toId, prof).catch(() => {});
   }
   await d1.prepare('UPDATE auth_profiles SET fisher_id = ?, updated_at = ? WHERE fisher_id = ?').bind(toId, Date.now(), fromId).run().catch(() => {});
+
+  let d1FromUser = null;
+  let d1ToUser = null;
+  const regRows = await d1.prepare('SELECT fisher_id, payload FROM users_registry WHERE fisher_id IN (?, ?)').bind(fromId, toId).all().catch(() => null);
+  if (regRows && Array.isArray(regRows.results)) {
+   for (const rr of regRows.results) {
+    const parsedU = workerSafeJsonParse(rr.payload, null);
+    const rfid = String(rr.fisher_id || parsedU?.fisherId || '').trim().toUpperCase();
+    if (rfid === fromId && parsedU) d1FromUser = parsedU;
+    if (rfid === toId && parsedU) d1ToUser = parsedU;
+   }
+  }
+  const memToUser = usersRegistryStore.get(toId) || null;
+  const memFromUser = usersRegistryStore.get(fromId) || null;
+  const mergedBase = _mergeUserRecordsPreservingIdentity(d1ToUser || memToUser, d1FromUser || memFromUser, toId, isVipTarget, profFromD1);
+  const finalUser = _mergeUserRecordsPreservingIdentity(memToUser, mergedBase, toId, isVipTarget, profFromD1);
+  if (isVipTarget && (!finalUser.baseFisherId || finalUser.baseFisherId === toId)) {
+   finalUser.baseFisherId = fromId;
+  }
+  usersRegistryStore.delete(fromId);
+  usersRegistryStore.set(toId, finalUser);
+  await d1.prepare('DELETE FROM users_registry WHERE fisher_id = ?').bind(fromId).run().catch(() => {});
+  await d1SaveUser(env, finalUser).catch(() => {});
+
+  const ptRows = await d1.prepare('SELECT id, payload FROM circle_points WHERE fid = ? OR payload LIKE ?').bind(fromId, `%${fromId}%`).all().catch(() => null);
+  if (ptRows && Array.isArray(ptRows.results)) {
+   for (const pr of ptRows.results) {
+    const pt = workerSafeJsonParse(pr.payload, null);
+    if (!pt || !pt.id) continue;
+    const ptFid = String(pt.fid || '').trim().toUpperCase();
+    const ptFisherId = String(pt.fisherId || '').trim().toUpperCase();
+    if (ptFid === fromId || ptFisherId === fromId) {
+     pt.fid = toId;
+     if (pt.fisherId) pt.fisherId = toId;
+     pt.isVipAuthor = isVipTarget;
+     circlePointsStore.set(pt.id, pt);
+     await d1SavePoint(env, pt).catch(() => {});
+    }
+   }
+  }
   await d1.prepare('UPDATE circle_points SET fid = ? WHERE fid = ?').bind(toId, fromId).run().catch(() => {});
   for (const pt of circlePointsStore.values()) {
-   if (pt && String(pt.fid || pt.fisherId || '').toUpperCase() === toId) {
+   if (pt && (String(pt.fid || '').toUpperCase() === fromId || String(pt.fisherId || '').toUpperCase() === fromId)) {
+    pt.fid = toId;
+    if (pt.fisherId) pt.fisherId = toId;
+    pt.isVipAuthor = isVipTarget;
+    circlePointsStore.set(pt.id, pt);
+    await d1SavePoint(env, pt).catch(() => {});
+   } else if (pt && String(pt.fid || pt.fisherId || '').toUpperCase() === toId) {
     await d1SavePoint(env, pt).catch(() => {});
    }
   }
+
+  await d1.prepare('UPDATE transit_relay SET channel_id = ? WHERE channel_id = ?').bind(`DM_${toId}`, `DM_${fromId}`).run().catch(() => {});
+  await d1.prepare('UPDATE transit_relay SET sender_id = ? WHERE sender_id = ?').bind(toId, fromId).run().catch(() => {});
+  await d1.prepare('UPDATE transit_relay SET peer_id = ? WHERE peer_id = ?').bind(toId, fromId).run().catch(() => {});
  } catch (e) {
   console.error('[d1MigrateUserReferences error]', e);
  }
+}
+async function reconcileActiveVipMigrationsInD1(env) {
+ if (!env) return false;
+ const d1 = getD1(env)?.db;
+ let healedAny = false;
+ for (const rec of vipRegistryStore.values()) {
+  if (!rec) continue;
+  const baseId = String(rec.baseFisherId || '').trim().toUpperCase();
+  const vipId = String(rec.vipFisherId || '').trim().toUpperCase();
+  if (!baseId || !vipId || baseId === vipId) continue;
+  if (rec.status !== 'active' && rec.status !== 'grace_7d') continue;
+  if (migratedIdsStore.get(baseId) !== vipId) {
+   migratedIdsStore.set(baseId, vipId);
+   healedAny = true;
+  }
+  let needsD1Heal = usersRegistryStore.has(baseId);
+  const uVip = usersRegistryStore.get(vipId);
+  if (!uVip || !_isMeaningfulCallsign(uVip.callsign) || !_isMeaningfulCallsign(uVip.login)) {
+   needsD1Heal = true;
+  }
+  if (!needsD1Heal && d1) {
+   const strayUser = await d1.prepare('SELECT fisher_id FROM users_registry WHERE fisher_id = ? LIMIT 1').bind(baseId).first().catch(() => null);
+   if (strayUser) needsD1Heal = true;
+  }
+  if (!needsD1Heal && d1) {
+   const strayAuth = await d1.prepare('SELECT auth_key FROM auth_profiles WHERE fisher_id = ? LIMIT 1').bind(baseId).first().catch(() => null);
+   if (strayAuth) needsD1Heal = true;
+  }
+  if (!needsD1Heal && d1) {
+   const strayPt = await d1.prepare('SELECT id FROM circle_points WHERE fid = ? LIMIT 1').bind(baseId).first().catch(() => null);
+   if (strayPt) needsD1Heal = true;
+  }
+  if (!needsD1Heal && d1) {
+   const strayMsg = await d1.prepare('SELECT id FROM transit_relay WHERE channel_id = ? OR sender_id = ? OR peer_id = ? LIMIT 1').bind(`DM_${baseId}`, baseId, baseId).first().catch(() => null);
+   if (strayMsg) needsD1Heal = true;
+  }
+  if (needsD1Heal) {
+   _migrateAllReferencesBetweenIds(baseId, vipId, true);
+   if (d1) {
+    await d1MigrateUserReferences(env, baseId, vipId);
+   }
+   healedAny = true;
+  }
+ }
+ return healedAny;
 }
 function assignVipToUser({ targetFid, desiredVipId, plan = 'month', wantBeta = false }) {
  const nowTs = Date.now();
@@ -9234,7 +9436,14 @@ function applyLoadedSysMeta(parsed) {
  if (!parsed || typeof parsed !== 'object') return;
  if (Array.isArray(parsed.vipRegistry)) {
   for (const r of parsed.vipRegistry) {
-   if (r && r.baseFisherId) vipRegistryStore.set(String(r.baseFisherId).toUpperCase(), r);
+   if (r && r.baseFisherId) {
+    const bUp = String(r.baseFisherId).trim().toUpperCase();
+    const vUp = String(r.vipFisherId || '').trim().toUpperCase();
+    vipRegistryStore.set(bUp, r);
+    if ((r.status === 'active' || r.status === 'grace_7d') && vUp && bUp !== vUp) {
+     migratedIdsStore.set(bUp, vUp);
+    }
+   }
   }
  }
  if (Array.isArray(parsed.vipReservedIds)) {
@@ -9351,7 +9560,8 @@ function applyLoadedSysMeta(parsed) {
  if (Array.isArray(parsed.users)) {
   for (const u of parsed.users) {
    if (u && u.fisherId) {
-    const normId = u.fisherId === 'FP_FMP089' ? OWNER_FISHER_ID : u.fisherId;
+    const rawNormId = String(u.fisherId === 'FP_FMP089' ? OWNER_FISHER_ID : u.fisherId).trim().toUpperCase();
+    const normId = resolveActiveFisherId(rawNormId);
     if (deletedFisherIdsSet.has(normId) && !isOwnerFisherId(normId)) continue;
     if (isTemporaryReserveId(normId) && (workerIsOwnerLogin(u.login || '') || workerIsOwnerLogin(u.callsign || ''))) {
      deletedFisherIdsSet.add(normId);
@@ -9589,6 +9799,14 @@ async function loadPersistedAuthProfile(env, authKey, loginNorm = '', fisherId =
    if (!row && loginNorm) row = await d1.prepare('SELECT auth_key, login_norm, fisher_id, payload FROM auth_profiles WHERE login_norm = ?').bind(loginNorm).first();
    if (!row && activeSearchFid) row = await d1.prepare('SELECT auth_key, login_norm, fisher_id, payload FROM auth_profiles WHERE fisher_id = ?').bind(activeSearchFid).first();
    if (!row && fisherId && fisherId !== activeSearchFid) row = await d1.prepare('SELECT auth_key, login_norm, fisher_id, payload FROM auth_profiles WHERE fisher_id = ?').bind(fisherId).first();
+   if (!row && (activeSearchFid || fisherId)) {
+    const aliasFids = getAliasFisherIdsForUser(activeSearchFid || fisherId);
+    for (const afid of aliasFids) {
+     if (afid === activeSearchFid || afid === fisherId) continue;
+     row = await d1.prepare('SELECT auth_key, login_norm, fisher_id, payload FROM auth_profiles WHERE fisher_id = ?').bind(afid).first().catch(() => null);
+     if (row) break;
+    }
+   }
    if (row && row.payload) {
     const prof = workerSafeJsonParse(row.payload, null);
     if (prof) {
@@ -11018,7 +11236,7 @@ async function _handleCoreFetch(request, env, ctx) {
      result = { ok: true, record: rec };
     }
    }
-   await persistSystemMeta(env, ctx).catch(() => {});
+   await persistSystemMeta(env, ctx, true).catch(() => {});
    return new Response(JSON.stringify({
     ...result,
     vipData: {
@@ -13092,6 +13310,10 @@ async function _handleCoreFetch(request, env, ctx) {
       for (const r of ptRows.results) {
        const pt = workerSafeJsonParse(r.payload, null);
        if (pt && pt.id) {
+        if (pt.fid && migratedIdsStore.has(String(pt.fid).trim().toUpperCase())) {
+         pt.fid = resolveActiveFisherId(pt.fid);
+         if (pt.fisherId) pt.fisherId = pt.fid;
+        }
         d1PointIds.add(pt.id);
         circlePointsStore.set(pt.id, pt);
        }
@@ -13656,7 +13878,7 @@ async function _handleCoreFetch(request, env, ctx) {
      versionCode: WORKER_VERSION_CODE,
      displayVersion: `v${WORKER_BASE_VERSION} ${WORKER_REVISION}`,
      fullVersion: WORKER_VERSION,
-     buildRevision: '2026.12.08-r289',
+     buildRevision: '2026.12.08-r290',
      releaseDate: '2026-12-08',
      date: '8 декабря 2026',
      channel: 'stable',
@@ -14607,7 +14829,12 @@ async function _handleCoreFetch(request, env, ctx) {
    cleanupTransitBoxes();
    const body = await readWorkerRequestPayload(request, reqUrl);
    const pktIn = (body.packet && typeof body.packet === 'object') ? body.packet : body;
-   const channelId = String(body.channelId || pktIn.channelId || '').trim().toUpperCase().replace(/[^A-Z0-9_:-]/g, '').slice(0, 64);
+   let channelId = String(body.channelId || pktIn.channelId || '').trim().toUpperCase().replace(/[^A-Z0-9_:-]/g, '').slice(0, 64);
+   if (channelId.startsWith('DM_')) {
+    const rawDmDest = channelId.slice(3);
+    const resolvedDmDest = resolveActiveFisherId(rawDmDest);
+    if (resolvedDmDest && resolvedDmDest !== rawDmDest) channelId = `DM_${resolvedDmDest}`;
+   }
    const cipherPayload = String(body.cipherPayload || pktIn.cipherPayload || pktIn.cipher || '').trim().slice(0, 8192);
    const senderFid = resolveActiveFisherId(workerNormalizeFisherId(body.senderId || pktIn.senderId || '', '89'));
    if (!channelId || !cipherPayload || !senderFid || isTemporaryReserveId(senderFid)) {
@@ -14743,6 +14970,8 @@ async function _handleCoreFetch(request, env, ctx) {
    }
    const ackSet = new Set(ackIdsList);
    const rawBoxesInput = String(reqUrl.searchParams.get('boxes') || (Array.isArray(pullBody.boxes) ? pullBody.boxes.join(',') : pullBody.boxes) || '');
+   const viewerAliases = viewer ? getAliasFisherIdsForUser(viewer) : [];
+   const viewerAliasSet = new Set(viewerAliases);
    const rawBoxes = rawBoxesInput
     .split(',')
     .map(s => s.trim().toUpperCase().replace(/[^A-Z0-9_:-]/g, ''))
@@ -14751,7 +14980,7 @@ async function _handleCoreFetch(request, env, ctx) {
      if (bKey.startsWith('DM_')) {
       const dmTarget = bKey.slice(3);
       if (pullAuth.isAdmin) return true;
-      if (viewer && dmTarget === viewer) {
+      if (viewer && (dmTarget === viewer || viewerAliasSet.has(dmTarget))) {
        return Boolean(pullAuth.ok);
       }
       if (viewer && isOwnerFisherId(viewer) && isOwnerFisherId(dmTarget)) {
@@ -14763,6 +14992,12 @@ async function _handleCoreFetch(request, env, ctx) {
      return true;
     })
     .slice(0, 30);
+   if (pullAuth.ok && viewerAliases.length > 1) {
+    for (const aFid of viewerAliases) {
+     const aBox = `DM_${aFid}`;
+     if (!rawBoxes.includes(aBox) && rawBoxes.length < 30) rawBoxes.push(aBox);
+    }
+   }
    const since = Math.max(0, Number(reqUrl.searchParams.get('since') ?? pullBody.since ?? 0));
    const packets = [];
    const seenPktIds = new Set();
@@ -14780,12 +15015,13 @@ async function _handleCoreFetch(request, env, ctx) {
       }
      }
      const placeholders = rawBoxes.map(() => '?').join(',');
-     const canReadOwnSentDms = Boolean(pullAuth.ok && viewer);
+     const canReadOwnSentDms = Boolean(pullAuth.ok && viewer && viewerAliases.length > 0);
+     const aliasPh = viewerAliases.map(() => '?').join(',');
      const query = canReadOwnSentDms
-      ? `SELECT id, channel_id, sender_id, cipher_payload, kind, crew_key, peer_id, ts FROM transit_relay WHERE (channel_id IN (${placeholders}) OR sender_id = ? OR peer_id = ?) AND ts > ? ORDER BY ts ASC LIMIT 120`
+      ? `SELECT id, channel_id, sender_id, cipher_payload, kind, crew_key, peer_id, ts FROM transit_relay WHERE (channel_id IN (${placeholders}) OR sender_id IN (${aliasPh}) OR peer_id IN (${aliasPh})) AND ts > ? ORDER BY ts ASC LIMIT 120`
       : `SELECT id, channel_id, sender_id, cipher_payload, kind, crew_key, peer_id, ts FROM transit_relay WHERE channel_id IN (${placeholders}) AND ts > ? ORDER BY ts ASC LIMIT 100`;
      const rows = canReadOwnSentDms
-      ? await d1.prepare(query).bind(...rawBoxes, viewer, viewer, since).all()
+      ? await d1.prepare(query).bind(...rawBoxes, ...viewerAliases, ...viewerAliases, since).all()
       : await d1.prepare(query).bind(...rawBoxes, since).all();
      if (rows && Array.isArray(rows.results)) {
       for (const r of rows.results) {

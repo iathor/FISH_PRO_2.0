@@ -91,10 +91,10 @@ import {
 const SECURITY_AUDIT_LOCAL_KEY = 'klev_pro_security_audit_v1';
 let _adminSecurityFactorFilter = 'all';
 const ADMIN_CUR_VERSION = String(CURRENT_RELEASE_INFO?.version || APP_VERSION || '2.9.3');
-const ADMIN_CUR_REVISION = String(APP_REVISION || CURRENT_RELEASE_INFO?.revision || 'r289');
+const ADMIN_CUR_REVISION = String(APP_REVISION || CURRENT_RELEASE_INFO?.revision || 'r290');
 const ADMIN_CUR_DISPLAY_VERSION = String(APP_DISPLAY_VERSION || CURRENT_RELEASE_INFO?.displayVersion || `v${ADMIN_CUR_VERSION} ${ADMIN_CUR_REVISION}`);
 const ADMIN_CUR_BUILD_NUM = Number(APP_BUILD_NUMBER || CURRENT_RELEASE_INFO?.buildNumber || 289);
-const ADMIN_CUR_VERSION_CODE = Number(APP_VERSION_CODE || CURRENT_RELEASE_INFO?.versionCode || 293289);
+const ADMIN_CUR_VERSION_CODE = Number(APP_VERSION_CODE || CURRENT_RELEASE_INFO?.versionCode || 293290);
 const ADMIN_DEFAULT_APK_URL = String(CURRENT_RELEASE_INFO?.apkUrl || 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk');
 
 let _adminReleaseBroadcastPreset = 'since250';
@@ -1941,7 +1941,7 @@ export function renderAdminSection(customContainer = null) {
           return `
             <div style="padding:7px 9px;background:var(--panel);border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
               <div>
-                <b style="font-family:monospace;font-size:12px;color:#fbbf24;">${escapeHtml(rec.vipFisherId)}</b>
+                <b style="font-family:monospace;font-size:12px;color:#fbbf24;">${escapeHtml(rec.vipFisherId)}</b>${vipUserName && vipUserName !== 'Рыболов' ? ` <b style="font-size:11.5px;color:var(--text);">• ${escapeHtml(vipUserName)}</b>` : ''}
                 <span style="font-size:10.5px;color:var(--muted);"> (баз: ${escapeHtml(rec.baseFisherId)}) • ${escapeHtml(statusLabelRu(rec.status))} • ${escapeHtml(untilPart)}${rec.betaPermanent ? ' • Бета∞' : ''}</span>
               </div>
               <div style="display:flex;gap:5px;flex-wrap:wrap;">
