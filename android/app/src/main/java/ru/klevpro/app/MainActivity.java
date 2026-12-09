@@ -729,17 +729,17 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "2.9.3-r292";
+            return "2.9.3-r293";
         }
 
         @JavascriptInterface
         public int getAppBuildNumber() {
-            return 292;
+            return 293;
         }
 
         @JavascriptInterface
         public String getAppRevision() {
-            return "r292";
+            return "r293";
         }
 
         private boolean isTelegramUri(Uri uri) {
@@ -1190,13 +1190,13 @@ public class MainActivity extends Activity {
         try {
             android.content.SharedPreferences cachePrefs = getSharedPreferences("klev_webview_cache_meta", Context.MODE_PRIVATE);
             int lastCleanedVersionCode = cachePrefs.getInt("last_cleaned_version_code", 0);
-            if (lastCleanedVersionCode != 293292) {
+            if (lastCleanedVersionCode != 293293) {
                 webView.clearCache(true);
-                cachePrefs.edit().putInt("last_cleaned_version_code", 293292).apply();
+                cachePrefs.edit().putInt("last_cleaned_version_code", 293293).apply();
             }
         } catch (Exception ignored) {}
         String baseUa = ws.getUserAgentString();
-        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.3-r292" + (BuildConfig.IS_RUSTORE_BUILD ? " RuStoreBuild/1" : ""));
+        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.3-r293" + (BuildConfig.IS_RUSTORE_BUILD ? " RuStoreBuild/1" : ""));
 
         NativeBridge nativeBridgeInstance = new NativeBridge(this);
         webView.addJavascriptInterface(nativeBridgeInstance, "AndroidBridge");
@@ -1872,7 +1872,7 @@ public class MainActivity extends Activity {
             }
         }
         String entryHtml = getPackageName().contains("admin") ? "kp-control-89.html" : "index.html";
-        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.3_r292_" + System.currentTimeMillis();
+        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.3_r293_" + System.currentTimeMillis();
         if (intent != null && intent.getData() != null) {
             Uri data = intent.getData();
             String q = data.getEncodedQuery();

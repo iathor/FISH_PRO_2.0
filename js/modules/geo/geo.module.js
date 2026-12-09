@@ -1,7 +1,7 @@
 import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r286';
 import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r286';
 import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
-import { createMap3dController, MAP3D_STYLES } from './geo.map3d.js?v=2.9.3-r292';
+import { createMap3dController, MAP3D_STYLES } from './geo.map3d.js?v=2.9.3-r293';
 import {
   ARC_TRANSPORT_MODES as _BASE_ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -2977,12 +2977,142 @@ function _isMap3dActive() {
   return Boolean(_map3dCtrl && _map3dCtrl.isActive());
 }
 
+function _getActiveMapCenter(stateObj = null) {
+  if (_map3dCtrl && _map3dCtrl.isActive()) {
+    const v = _map3dCtrl.getView();
+    if (v && Number.isFinite(v.lat) && Number.isFinite(v.lon)) {
+      return { lat: v.lat, lng: v.lon };
+    }
+  }
+  if (mapInstance && typeof mapInstance.getCenter === 'function') {
+    const c = mapInstance.getCenter();
+    if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) {
+      return { lat: c.lat, lng: c.lng };
+    }
+  }
+  const s = stateObj || store.getState();
+  return { lat: Number(s.lat || 55.7558), lng: Number(s.lon || 37.6173) };
+}
+
+function _getActiveMapZoom() {
+  if (_map3dCtrl && _map3dCtrl.isActive()) {
+    const v = _map3dCtrl.getView();
+    if (v && Number.isFinite(v.zoom)) return v.zoom;
+  }
+  if (mapInstance && typeof mapInstance.getZoom === 'function') {
+    const z = mapInstance.getZoom();
+    if (Number.isFinite(z)) return z;
+  }
+  return 13;
+}
+
+function _open3dSpotDetailModal(spotObj) {
+  if (!spotObj || !Number.isFinite(Number(spotObj.lat)) || !Number.isFinite(Number(spotObj.lon))) return;
+  const lat = Number(spotObj.lat);
+  const lon = Number(spotObj.lon);
+  const catObj = SPOT_CATEGORIES[spotObj.catKey] || { label: 'Точка на карте', short: 'Точка', color: spotObj.color || '#38bdf8' };
+  const title = spotObj.title || catObj.label || 'Точка на карте';
+  const desc = spotObj.desc || '';
+  const author = spotObj.author || '';
+  const canDeleteSpot = spotObj.sourceType === 'savedSpot' && Boolean(spotObj.rawId);
+  const canDeleteCircle = spotObj.sourceType === 'circleItem' && Boolean(spotObj.rawId) && Boolean(spotObj.canDelete);
+
+  const html = `
+    <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.45;">
+      <div style="padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--border);">
+        <div style="font-size:12px;font-weight:800;color:${escapeHtml(catObj.color || '#38bdf8')};">${escapeHtml(catObj.label || catObj.short || 'Точка')}</div>
+        <div style="font-size:15px;font-weight:900;color:var(--text);margin-top:2px;">${escapeHtml(title)}</div>
+        ${desc ? `<div style="font-size:12.5px;color:var(--text);margin-top:4px;">${escapeHtml(desc)}</div>` : ''}
+        ${author ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;">${escapeHtml(author)}</div>` : ''}
+        <div style="font-size:12px;color:var(--muted);font-family:monospace;margin-top:4px;">${lat.toFixed(6)}°N, ${lon.toFixed(6)}°E</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="btn btn-good" id="klev3dSpotNavBtn" style="flex:1;min-height:42px;font-weight:900;justify-content:center;">Маршрут до точки</button>
+        ${(canDeleteSpot || canDeleteCircle) ? `<button type="button" class="btn" id="klev3dSpotDelBtn" style="min-height:42px;font-weight:800;border-color:#ef4444;background:rgba(239,68,68,0.16);color:#fca5a5;">Удалить точку</button>` : ''}
+      </div>
+    </div>
+  `;
+
+  openModal(title, html, (bEl) => {
+    bEl.querySelector('#klev3dSpotNavBtn')?.addEventListener('click', () => {
+      closeModal();
+      openNavigateToSpotChoiceModal({ lat, lon, title, categoryLabel: catObj.short || catObj.label || 'Точка' });
+    });
+    bEl.querySelector('#klev3dSpotDelBtn')?.addEventListener('click', () => {
+      closeModal();
+      if (canDeleteSpot) {
+        const stNow = store.getState();
+        const targetSp = (stNow.savedSpots || []).find(x => x && x.id === spotObj.rawId);
+        deleteSpot(spotObj.rawId);
+        if (targetSp && Number.isFinite(Number(targetSp.lat)) && Number.isFinite(Number(targetSp.lon))) {
+          const dupCircle = (stNow.circleItems || []).filter(c => c && c.t === 'spot' && Math.abs(Number(c.lat) - Number(targetSp.lat)) < 0.0002 && Math.abs(Number(c.lon) - Number(targetSp.lon)) < 0.0002);
+          if (dupCircle.length > 0) {
+            dupCircle.forEach(dc => events.emit('circle:deleteSharedCatchItem', { circleItemId: dc.id }));
+            const remCircle = (stNow.circleItems || []).filter(c => !dupCircle.some(dc => dc.id === c.id));
+            storage.saveCircleItems(remCircle);
+            store.dispatch({ type: 'SET_CIRCLE_ITEMS', payload: remCircle });
+          }
+        }
+        renderMapOverlays();
+        showToast('Точка удалена с карты', 'info');
+      } else if (canDeleteCircle) {
+        events.emit('circle:deleteSharedCatchItem', { circleItemId: spotObj.rawId });
+        const stNow = store.getState();
+        const remCircle = (stNow.circleItems || []).filter(c => c && c.id !== spotObj.rawId);
+        storage.saveCircleItems(remCircle);
+        store.dispatch({ type: 'SET_CIRCLE_ITEMS', payload: remCircle });
+        renderMapOverlays();
+        showToast('Точка удалена с карты', 'info');
+      }
+    });
+  });
+}
+
 function _buildMap3dSnapshotData(stateObj = null) {
   const s = stateObj || store.getState();
   const hexagons = [];
   const spots = [];
   const bathymetry = [];
+  const riverFlowLines = [];
+  const seenCoordKeys = new Set();
+  const myUid = String(s.user?.id || s.fisherId || '');
+  const isAdm = Boolean(s.isAdmin || s.user?.isAdmin);
+
   try {
+    const mapCounts = computeDeduplicatedMapCounts(s);
+    const { selCats } = prepareOverlayMarkerLists(mapCounts, visibleMapLayers);
+    const matchesOwner = (isMine) => {
+      if (visibleMapLayers.showMine && visibleMapLayers.showForeign) return true;
+      if (visibleMapLayers.showMine && isMine) return true;
+      if (visibleMapLayers.showForeign && !isMine) return true;
+      return false;
+    };
+
+    const savedList = Array.isArray(s.savedSpots) ? s.savedSpots : [];
+    if (visibleMapLayers.mySpots) {
+      for (const sp of savedList) {
+        if (!sp || !Number.isFinite(Number(sp.lat)) || !Number.isFinite(Number(sp.lon))) continue;
+        const catKey = normalizeSpotCatKey(sp.cat || sp.category || 'bite');
+        if (selCats && selCats.size > 0 && !selCats.has(catKey)) continue;
+        if (!matchesOwner(true)) continue;
+        const ck = `${Number(sp.lat).toFixed(5)}_${Number(sp.lon).toFixed(5)}`;
+        seenCoordKeys.add(ck);
+        spots.push({
+          id: `sp_${sp.id || ck}`,
+          rawId: sp.id || '',
+          sourceType: 'savedSpot',
+          canDelete: true,
+          lat: Number(sp.lat),
+          lon: Number(sp.lon),
+          catKey,
+          title: sp.name || sp.title || SPOT_CATEGORIES[catKey]?.short || 'Моя точка',
+          desc: sp.note || sp.desc || '',
+          author: 'Личная точка',
+          color: SPOT_CATEGORIES[catKey]?.color || '#38bdf8'
+        });
+      }
+    }
+
     const circleList = Array.isArray(s.circleItems) ? s.circleItems : [];
     const nowMs = Date.now();
     for (const item of circleList) {
@@ -3000,27 +3130,33 @@ function _buildMap3dSnapshotData(stateObj = null) {
           weight: decay.weight
         });
       } else if (item.t === 'spot' || item.t === 'crew' || item.sos) {
-        const catColor = item.sos ? '#ef4444' : (SPOT_CATEGORIES[item.cat]?.color || (item.t === 'crew' ? '#10b981' : '#f59e0b'));
+        const isCrew = item.t === 'crew';
+        if (isCrew && !visibleMapLayers.crewExact) continue;
+        if (!isCrew && !item.sos && !visibleMapLayers.circleBlur) continue;
+        const catKey = item.sos ? 'danger' : normalizeSpotCatKey(item.cat || item.category || (isCrew ? 'bite' : 'shop'));
+        if (!item.sos && selCats && selCats.size > 0 && !selCats.has(catKey)) continue;
+        const isMine = Boolean(item.isMine || (myUid && (String(item.uid || '') === myUid || String(item.authorId || '') === myUid)));
+        if (!item.sos && !matchesOwner(isMine)) continue;
+        const ck = `${Number(item.lat).toFixed(5)}_${Number(item.lon).toFixed(5)}`;
+        if (seenCoordKeys.has(ck)) continue;
+        seenCoordKeys.add(ck);
+        const catColor = item.sos ? '#ef4444' : (SPOT_CATEGORIES[catKey]?.color || (isCrew ? '#10b981' : '#f59e0b'));
         spots.push({
-          id: item.id,
+          id: `ci_${item.id || ck}`,
+          rawId: item.id || '',
+          sourceType: 'circleItem',
+          canDelete: isMine || isAdm,
           lat: Number(item.lat),
           lon: Number(item.lon),
-          title: item.wn || item.fn || item.lb || 'Точка',
+          catKey,
+          title: item.wn || item.fn || item.lb || item.name || SPOT_CATEGORIES[catKey]?.short || 'Точка',
+          desc: item.nt || item.note || item.bt || '',
+          author: item.au ? `Общая точка (${item.au})` : (isCrew ? 'Точка экипажа' : 'Общая точка'),
           color: catColor
         });
       }
     }
-    const mySpots = Array.isArray(s.spots) ? s.spots : [];
-    for (const sp of mySpots) {
-      if (!sp || !Number.isFinite(Number(sp.lat)) || !Number.isFinite(Number(sp.lon))) continue;
-      spots.push({
-        id: sp.id,
-        lat: Number(sp.lat),
-        lon: Number(sp.lon),
-        title: sp.name || sp.title || 'Моя точка',
-        color: SPOT_CATEGORIES[sp.cat]?.color || '#38bdf8'
-      });
-    }
+
     try {
       const rawBathy = typeof localStorage !== 'undefined' ? localStorage.getItem(USER_BATHY_POINTS_STORAGE_KEY) : '';
       if (rawBathy) {
@@ -3034,6 +3170,17 @@ function _buildMap3dSnapshotData(stateObj = null) {
         }
       }
     } catch (_eb) {}
+
+    if (_arcRiverFlowEnabled && _osmRiverWaysCache && _osmRiverWaysCache.size > 0) {
+      const c = _getActiveMapCenter(s);
+      const key = `${Number(c.lat).toFixed(1)}_${Number(c.lng).toFixed(1)}`;
+      const ways = _osmRiverWaysCache.get(key) || Array.from(_osmRiverWaysCache.values())[0] || [];
+      for (const w of ways) {
+        if (w && Array.isArray(w.pts) && w.pts.length >= 2) {
+          riverFlowLines.push(w.pts);
+        }
+      }
+    }
   } catch (_e) {}
 
   const routePoints = (_arcBuiltRoute && Array.isArray(_arcBuiltRoute.points))
@@ -3044,7 +3191,16 @@ function _buildMap3dSnapshotData(stateObj = null) {
     ? { lat: _liveGpsFix.lat, lon: _liveGpsFix.lon, speed: _liveGpsFix.speed || 0, heading: _liveGpsFix.heading || 0 }
     : null;
 
-  return { hexagons, spots, bathymetry, routePoints, userGps };
+  return {
+    hexagons,
+    spots,
+    bathymetry,
+    riverFlowLines,
+    draftWaypoints: _arcRouteBuilderMode === 'waypoints' ? _arcWaypointsDraft : [],
+    draftFreehand: _arcRouteBuilderMode === 'freehand' ? _arcFreehandStrokes : [],
+    routePoints,
+    userGps
+  };
 }
 
 function _getOrCreateMap3dController() {
@@ -3053,6 +3209,49 @@ function _getOrCreateMap3dController() {
     getStageElement: () => document.getElementById('klevArcMapStage'),
     getSnapshotData: () => _buildMap3dSnapshotData(),
     onToast: (msg, type) => { try { showToast(msg, type); } catch (_e) {} },
+    onSpotClick: (spotObj) => {
+      try { _open3dSpotDetailModal(spotObj); } catch (_e) {}
+    },
+    onMapPointerDown: () => {
+      try {
+        const rootEl = document.documentElement;
+        if (rootEl.getAttribute('data-arc-header-open') === '1') rootEl.setAttribute('data-arc-header-open', '0');
+        if (rootEl.getAttribute('data-arc-footer-open') === '1') rootEl.setAttribute('data-arc-footer-open', '0');
+        if (_arcActivePopover || _arcExpandedPlaqueId || _arcOfflinePromptRadiusKm) {
+          _arcActivePopover = null;
+          _arcExpandedPlaqueId = null;
+          _arcExpandedPlaqueTall = false;
+          _arcOfflinePromptRadiusKm = null;
+          const secGeo = document.getElementById('secGeo');
+          if (secGeo) render(secGeo);
+        }
+      } catch (_e) {}
+    },
+    onMapClick: (lat, lon) => {
+      try {
+        if (typeof window !== 'undefined' && window.__KLEV_CATCH_WIZARD_PICK_SPOT__?.active) {
+          setLocation(lat, lon, false);
+          return;
+        }
+        if (_arcRouteBuilderMode === 'waypoints' && Number.isFinite(lat) && Number.isFinite(lon)) {
+          _arcWaypointsDraft.push({ lat, lon });
+          renderArcRouteDraftAndActiveOnMap();
+          const addBtn = document.getElementById('arcWpAddPointBtn');
+          if (addBtn) addBtn.textContent = `Добавить точку (${_arcWaypointsDraft.length})`;
+        }
+      } catch (_e) {}
+    },
+    onUserPan: () => {
+      if (_isMapCenteredOnUser) {
+        _isMapCenteredOnUser = false;
+        _syncArcGpsCompassButtonsUi();
+      }
+    },
+    onUserRotate: (bearingDeg) => {
+      _mapRotCur = -((Number(bearingDeg) || 0) % 360);
+      _userManualRotatedMap = Math.abs(bearingDeg) > 1.5;
+      _syncCompassResetButtonUi();
+    },
     onLongPress: (lat, lon) => {
       try {
         if (typeof _setTemporaryMapSpot === 'function') {
@@ -3062,6 +3261,47 @@ function _getOrCreateMap3dController() {
     }
   });
   return _map3dCtrl;
+}
+
+function _terminateActiveRouteCompletely({ allowSave = false, speak = true } = {}) {
+  const shouldActuallySave = Boolean(allowSave && _phase3ActiveTrack && _phase3ActiveTrack.recordTrackAlong);
+  _arcBuiltRoute = null;
+  _arcWaypointsDraft = [];
+  _arcFreehandStrokes = [];
+  _arcRouteBuilderMode = null;
+  if (_map3dCtrl) {
+    try {
+      _map3dCtrl.stopFlyover();
+      _map3dCtrl.stopLive3dNav();
+      _map3dCtrl.setFreehandMode(false);
+      if (_map3dCtrl.isActive()) {
+        _map3dCtrl.syncData({ routePoints: [], draftWaypoints: [], draftFreehand: [] });
+      }
+    } catch (_e3) {}
+  }
+  let didSave = false;
+  if (_phase3ActiveTrack) {
+    try {
+      didSave = Boolean(stopAndSavePhase3Route(shouldActuallySave));
+    } catch (_e) {}
+  } else {
+    try {
+      acquireBackgroundWakeLock(false);
+      window.AndroidBridge?.stopNavService?.();
+    } catch (_e) {}
+  }
+  _phase3ActiveTrack = null;
+  _phase3ReturnUserPos = null;
+  _phase3OffTrackMeters = 0;
+  try { persistActivePhase3Track(); } catch (_e) {}
+  try { _updateActiveRouteOnScreenHud(); } catch (_e) {}
+  try { renderPhase3TrackOnMap(); } catch (_e) {}
+  renderArcRouteDraftAndActiveOnMap();
+  updateLiveUserGpsMarkerOnMap();
+  if (speak) {
+    speakRouteGuidanceRu(didSave ? 'Маршрут завершён и сохранён' : 'Ведение по маршруту завершено');
+  }
+  return didSave;
 }
 
 function _syncMap3dIfActive(stateObj = null) {
@@ -5549,10 +5789,13 @@ export function openNavigateToSpotChoiceModal({ lat, lon, title = 'Точка л
           <div style="font-size:12px;color:var(--muted);">
             Маршрут строится с точной привязкой к дорогам и тропам (шаг сегментов 10 м), определяет дистанцию с точностью до 10 м и ведёт голосом без сброса записываемого пути.
           </div>
-          <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;font-weight:800;color:var(--text);">
-            <input type="checkbox" id="navToSpotRecordTrackChk" checked style="width:17px;height:17px;accent-color:var(--accent);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:12px;font-weight:800;color:var(--text);">
             <span>Выполнить запись маршрута до точки? (для обратного возврата)</span>
-          </label>
+            <label class="klev-switch" style="flex-shrink:0;">
+              <input type="checkbox" id="navToSpotRecordTrackChk">
+              <span class="klev-switch-slider"></span>
+            </label>
+          </div>
           <button type="button" class="btn btn-good" id="navToSpotStartInAppBtn" style="min-height:42px;font-weight:900;width:100%;justify-content:center;">
             Построить маршрут на карте
           </button>
@@ -6314,11 +6557,15 @@ export function stopAndSavePhase3Route(saveToHistory = true) {
     savePhase3RoutesList(list);
     showToast(`Маршрут «${finished.name || 'Трек'}» сохранён в список (${formatExactRouteDistanceRu(finalDistKm, 1)})`, 'good');
   }
+  const didSave = Boolean(shouldSave && _phase3ActiveTrack && pointsToSave.length >= 2);
   _phase3ActiveTrack = null;
   _phase3ReturnUserPos = null;
   _phase3OffTrackMeters = 0;
+  try { window.AndroidBridge?.stopNavService?.(); } catch (_e) {}
   persistActivePhase3Track();
   renderPhase3TrackOnMap();
+  try { _updateActiveRouteOnScreenHud(); } catch (_e) {}
+  return didSave;
 }
 
 let _lastProcessedGpsTickTs = 0;
@@ -6387,7 +6634,7 @@ function _processIncomingPhase3GpsFixInner(rawPos) {
   };
   _updateLiveGpsTelemetryFromPosition(pos);
   if (!_phase3ActiveTrack && _arcBuiltRoute && _arcBuiltRoute.started && Array.isArray(_arcBuiltRoute.points) && _arcBuiltRoute.points.length >= 2) {
-    _activatePhase3GuidanceFromBuiltRoute(_arcBuiltRoute, true);
+    _activatePhase3GuidanceFromBuiltRoute(_arcBuiltRoute, Boolean(_arcBuiltRoute.recordTrackAlong));
   }
   if (!_phase3ActiveTrack || _phase3ActiveTrack.paused || (_arcBuiltRoute && _arcBuiltRoute.paused)) return;
   const now = Date.now();
@@ -8620,6 +8867,9 @@ function _commitLiveMapRotationToDom() {
   } else {
     box.querySelectorAll('.leaflet-popup').forEach(pop => stabilizeOverlayElement(pop, _mapRotCur));
   }
+  if (_map3dCtrl && _map3dCtrl.isActive() && _arcGpsCompassState === 'compass' && !_userManualRotatedMap) {
+    _map3dCtrl.setBearing(_arcCompassHeadingDeg, false);
+  }
   const btnNeedle = document.querySelector('#arcBtnGpsCompass svg[data-compass-needle="1"]');
   if (btnNeedle) {
     btnNeedle.style.transform = `rotate(${Math.round(_mapRotCur)}deg)`;
@@ -9387,6 +9637,7 @@ function renderStrictRiverFlowArrowsOnMap(allowNetworkFetch = true) {
 
 // Отрисовка черновика точек маршрута и построенного маршрута с цветовой индикацией способа передвижения
 function renderArcRouteDraftAndActiveOnMap() {
+  _syncMap3dIfActive();
   if (!mapInstance || typeof L === 'undefined') return;
   if (!_arcRouteDraftLayerGroup || _arcRouteDraftLayerGroup._map !== mapInstance) {
     _arcRouteDraftLayerGroup = L.layerGroup().addTo(mapInstance);
@@ -10790,7 +11041,7 @@ function _checkProximityToDeferredRouteStart(userLat, userLon) {
         if (_arcBuiltRoute) {
           _arcBuiltRoute.started = true;
           _arcBuiltRoute.paused = false;
-          _activatePhase3GuidanceFromBuiltRoute(_arcBuiltRoute, true);
+          _activatePhase3GuidanceFromBuiltRoute(_arcBuiltRoute, Boolean(_arcBuiltRoute.recordTrackAlong));
           updateLiveUserGpsMarkerOnMap();
           speakRouteGuidanceRu(`Начинаем движение по маршруту. Дистанция ${formatSpokenRouteDistanceRu(_arcBuiltRoute.distKm)}.`, true);
           const secGeo = document.getElementById('secGeo');
@@ -11977,28 +12228,20 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
 
       <!-- Всплывающее меню 2.1: Слои карты -->
       <div class="klev-arc-glass" id="arcPopoverLayers" style="display:${_arcActivePopover === 'layers' ? 'flex' : 'none'};position:absolute;top:84px;left:10px;right:10px;z-index:940;border-radius:22px;padding:12px;flex-direction:column;gap:8px;">
-        <div style="font-size:12px;font-weight:800;color:var(--muted);letter-spacing:0.03em;">2D КАРТА (СПРАВОЧНО: ЯНДЕКС ГИБРИД И СХЕМА)</div>
-        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
-          ${Object.entries(MAP_LAYERS).map(([k, v]) => `
-            <button type="button" class="btn btn-sm ${!_isMap3dActive() && currentLayerKey === k ? 'btn-accent' : ''}" data-arc-layer="${k}" style="min-height:38px;font-size:12px;font-weight:800;padding:4px 4px;">${v.name.replace('Яндекс ', '')}</button>
-          `).join('')}
-        </div>
-        <div style="font-size:12px;font-weight:800;color:var(--accent);letter-spacing:0.03em;padding-top:4px;border-top:1px solid var(--border);">3D РЕЛЬЕФ И ИЗОЛИНИИ (МОБИЛЬНЫЙ МОДУЛЬ)</div>
+        <div style="font-size:12px;font-weight:800;color:var(--accent);letter-spacing:0.03em;">3D РЕЛЬЕФ И ИЗОЛИНИИ</div>
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
           ${Object.values(MAP3D_STYLES).map(st => `
             <button type="button" class="btn btn-sm ${_isMap3dActive() && _map3dCtrl.getStyleId() === st.id ? 'btn-accent' : ''}" data-arc-map3d-style="${st.id}" style="min-height:38px;font-size:12px;font-weight:800;padding:4px 4px;">${st.shortName}</button>
           `).join('')}
         </div>
-        ${_isMap3dActive() ? `
-          <button type="button" class="btn btn-sm" id="arcMap3dPrefetchBtn" style="min-height:36px;font-size:12px;font-weight:800;width:100%;" ${_map3dPrefetching ? 'disabled' : ''}>
-            ${_map3dPrefetching ? (_map3dPrefetchLabel || 'Загрузка 3D-тайлов...') : 'Скачать 3D-рельеф района в офлайн (12 км)'}
-          </button>
-        ` : ''}
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
-          <button type="button" class="btn btn-sm ${yandexMapFilters.hydro ? 'btn-accent' : ''}" data-arc-ymap-filter="hydro" style="min-height:36px;font-size:12px;font-weight:800;">Контраст русел</button>
-          <button type="button" class="btn btn-sm ${(yandexMapFilters.labels || currentLayerKey === 'yandex_hybrid') ? 'btn-accent' : ''}" data-arc-ymap-filter="labels" style="min-height:36px;font-size:12px;font-weight:800;">Названия рек</button>
-          <button type="button" class="btn btn-sm ${yandexMapFilters.dim ? 'btn-accent' : ''}" data-arc-ymap-filter="dim" style="min-height:36px;font-size:12px;font-weight:800;">Антиблик</button>
-          <button type="button" class="btn btn-sm ${_arcRiverFlowEnabled ? 'btn-accent' : ''}" id="arcToggleRiverArrowsBtn" style="min-height:36px;font-size:12px;font-weight:800;">Течение рек</button>
+        <div style="font-size:12px;font-weight:800;color:var(--muted);letter-spacing:0.03em;padding-top:4px;border-top:1px solid var(--border);">СПРАВОЧНЫЙ СПУТНИК (2D)</div>
+        <button type="button" class="btn btn-sm ${!_isMap3dActive() && currentLayerKey === 'yandex_hybrid' ? 'btn-accent' : ''}" data-arc-layer="yandex_hybrid" style="min-height:38px;font-size:12px;font-weight:800;width:100%;">Яндекс Гибрид (спутник + надписи)</button>
+        <div style="font-size:12px;font-weight:800;color:var(--muted);letter-spacing:0.03em;padding-top:4px;border-top:1px solid var(--border);">НАСТРОЙКИ 3D-СЛОЁВ${_isMap3dActive() ? '' : ' (включите 3D-слой)'}</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;${_isMap3dActive() ? '' : 'opacity:0.48;'}">
+          <button type="button" class="btn btn-sm ${_isMap3dActive() && yandexMapFilters.hydro ? 'btn-accent' : ''}" data-arc-ymap-filter="hydro" ${_isMap3dActive() ? '' : 'disabled'} style="min-height:36px;font-size:12px;font-weight:800;">Контраст русел</button>
+          <button type="button" class="btn btn-sm ${_isMap3dActive() && yandexMapFilters.labels ? 'btn-accent' : ''}" data-arc-ymap-filter="labels" ${_isMap3dActive() ? '' : 'disabled'} style="min-height:36px;font-size:12px;font-weight:800;">Названия рек</button>
+          <button type="button" class="btn btn-sm ${_isMap3dActive() && yandexMapFilters.dim ? 'btn-accent' : ''}" data-arc-ymap-filter="dim" ${_isMap3dActive() ? '' : 'disabled'} style="min-height:36px;font-size:12px;font-weight:800;">Антиблик</button>
+          <button type="button" class="btn btn-sm ${_isMap3dActive() && _arcRiverFlowEnabled ? 'btn-accent' : ''}" id="arcToggleRiverArrowsBtn" ${_isMap3dActive() ? '' : 'disabled'} style="min-height:36px;font-size:12px;font-weight:800;">Течение рек</button>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;border-top:1px solid var(--border);">
           <span style="font-size:12px;font-weight:800;color:var(--text);">Автоцентрация в движении (7 с)</span>
@@ -12292,66 +12535,61 @@ function bindArcMobileMapEvents(container) {
       const stId = btn.getAttribute('data-arc-map3d-style');
       if (!stId || !MAP3D_STYLES[stId]) return;
       const ctrl = _getOrCreateMap3dController();
-      let cLat = store.getState().lat;
-      let cLon = store.getState().lon;
-      let cZoom = 12.5;
-      if (mapInstance) {
-        try {
-          const c = mapInstance.getCenter();
-          cLat = c.lat;
-          cLon = c.lng;
-          cZoom = mapInstance.getZoom();
-        } catch (_ev) {}
-      }
+      const c = _getActiveMapCenter();
+      const cZoom = _getActiveMapZoom();
       _arcActivePopover = null;
-      const ok = await ctrl.activate(stId, { lat: cLat, lon: cLon, zoom: cZoom });
+      const ok = await ctrl.activate(stId, { lat: c.lat, lon: c.lng, zoom: cZoom });
       if (ok) {
+        ctrl.setVisualFilters({
+          hydro: Boolean(yandexMapFilters.hydro),
+          labels: Boolean(yandexMapFilters.labels),
+          dim: Boolean(yandexMapFilters.dim),
+          riverFlow: Boolean(_arcRiverFlowEnabled)
+        });
         ctrl.syncData(_buildMap3dSnapshotData());
         render(container);
       }
     });
   });
 
-  container.querySelector('#arcMap3dPrefetchBtn')?.addEventListener('click', async (e) => {
-    e.stopPropagation();
-    if (_map3dPrefetching) return;
-    const ctrl = _getOrCreateMap3dController();
-    _map3dPrefetching = true;
-    _map3dPrefetchLabel = 'Подготовка 3D-тайлов...';
-    render(container);
-    try {
-      const res = await ctrl.prefetchOfflineArea({ radiusKm: 12, minZ: 8, maxZ: 11 }, ({ done, total }) => {
-        const b = document.getElementById('arcMap3dPrefetchBtn');
-        if (b) b.textContent = `Загрузка 3D-рельефа: ${done} / ${total}`;
-      });
-      const stats = await ctrl.getOfflineStats();
-      showToast(`3D-рельеф сохранён: +${res.downloaded} тайлов (всего ${stats.count} шт., ${stats.totalMb} МБ)`, 'good');
-    } catch (_err) {
-      showToast('Не удалось скачать 3D-тайлы. Проверьте сеть.', 'warn');
-    } finally {
-      _map3dPrefetching = false;
-      _map3dPrefetchLabel = '';
-      render(container);
-    }
-  });
-
   container.querySelectorAll('[data-arc-ymap-filter]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (!_isMap3dActive()) {
+        showToast('Настройки доступны только для 3D-слоёв', 'info');
+        return;
+      }
       const fk = btn.getAttribute('data-arc-ymap-filter');
       if (fk && fk in yandexMapFilters) {
         yandexMapFilters[fk] = !yandexMapFilters[fk];
         try { localStorage.setItem('klev_pro_ymap_filters_v1', JSON.stringify(yandexMapFilters)); } catch (_e) {}
-        applyYandexTileFiltersToMap();
+        _map3dCtrl.setVisualFilters({
+          hydro: Boolean(yandexMapFilters.hydro),
+          labels: Boolean(yandexMapFilters.labels),
+          dim: Boolean(yandexMapFilters.dim),
+          riverFlow: Boolean(_arcRiverFlowEnabled)
+        });
         render(container);
       }
     });
   });
 
-  container.querySelector('#arcToggleRiverArrowsBtn')?.addEventListener('click', (e) => {
+  container.querySelector('#arcToggleRiverArrowsBtn')?.addEventListener('click', async (e) => {
     e.stopPropagation();
+    if (!_isMap3dActive()) {
+      showToast('Течение рек доступно только для 3D-слоёв', 'info');
+      return;
+    }
     _arcRiverFlowEnabled = !_arcRiverFlowEnabled;
-    renderStrictRiverFlowArrowsOnMap();
+    if (_arcRiverFlowEnabled) {
+      const c = _getActiveMapCenter();
+      const key = `${Number(c.lat).toFixed(1)}_${Number(c.lng).toFixed(1)}`;
+      if (!_osmRiverWaysCache.get(key)) {
+        try { await fetchStrictRiverWaysForMapBounds(c.lat, c.lng); } catch (_ef) {}
+      }
+    }
+    _map3dCtrl.setVisualFilters({ riverFlow: Boolean(_arcRiverFlowEnabled) });
+    _syncMap3dIfActive();
     render(container);
   });
 
@@ -12459,16 +12697,21 @@ function bindArcMobileMapEvents(container) {
       render(container);
 
       if (savedTargets && savedTargets.length > 0) {
-        const wasStarted = Boolean(_arcBuiltRoute && _arcBuiltRoute.started);
-        const wasPaused = Boolean(_arcBuiltRoute && _arcBuiltRoute.paused);
+        const prevRecord = Boolean(_arcBuiltRoute && _arcBuiltRoute.recordTrackAlong);
+        const prevTitle = _arcBuiltRoute?.destTitle || '';
         const rt = await computeSmartTransportRoute(savedTargets, _arcTransportMode, _arcBuiltRoute?.mode || null, _arcBuiltRoute?.startOrigin || null);
         if (rt) {
-          rt.started = wasStarted;
-          rt.paused = wasPaused;
+          // Всегда ждём явного нажатия кнопки Старт для запуска ведения!
+          rt.started = false;
+          rt.paused = false;
+          rt.recordTrackAlong = prevRecord;
+          if (prevTitle) rt.destTitle = prevTitle;
+          if (_phase3ActiveTrack) {
+            try { stopAndSavePhase3Route(false); } catch (_es) {}
+          }
           _arcBuiltRoute = rt;
           renderArcRouteDraftAndActiveOnMap();
           render(container);
-          renderArcRouteDraftAndActiveOnMap();
         }
       }
     });
@@ -12572,6 +12815,9 @@ function bindArcMobileMapEvents(container) {
     const isTilted = isMapTiltedDeg(_mapRotCur, 1.5);
     if (_arcGpsCompassState === 'compass' || _userManualRotatedMap || isTilted) {
       _setCompassRotateMode(false, false);
+      if (_isMap3dActive()) {
+        _map3dCtrl.resetNorth();
+      }
       _applyLiveMapCanvasCompassRotation(null, false);
       updateLiveUserGpsMarkerOnMap();
       _syncArcGpsCompassButtonsUi();
@@ -12644,7 +12890,10 @@ function bindArcMobileMapEvents(container) {
           const curZ = mapInstance && Number.isFinite(mapInstance.getZoom()) ? mapInstance.getZoom() : keepUserZoom;
           const nextZ = curZ < 15 ? 17 : curZ;
           setLocation(gLat, gLon, false, nextZ);
-          if (mapInstance) {
+          if (_isMap3dActive()) {
+            const z3d = _getActiveMapZoom();
+            _map3dCtrl.setCenterZoom(gLat, gLon, z3d < 15 ? 16.5 : z3d, true);
+          } else if (mapInstance) {
             if (mapInstance.getZoom() < 15) {
               _isProgrammaticAutoZoom = true;
               mapInstance.setView([gLat, gLon], 17, { animate: true });
@@ -12663,10 +12912,11 @@ function bindArcMobileMapEvents(container) {
     // 1) Если карта была сдвинута (!_isMapCenteredOnUser) — нажатие на GPS только центрирует карту (с авто-зумом Z17 при curZoom < 15; если компас был включён, возобновляет вращение вокруг пользователя).
     // 2) Повторное нажатие на уже отцентрованной карте (_isMapCenteredOnUser && _arcGpsCompassState !== 'compass') включает режим компаса и показывает кнопку Компаса рядом.
     // 3) Третье нажатие (или нажатие на кнопку Компаса) плавно возвращает ориентацию на Север.
-    if (!_isMapCenteredOnUser) {
-      _isMapCenteredOnUser = true;
-      _userManualRotatedMap = false;
-      if (mapInstance) {
+    const centerActiveMapOnGps = () => {
+      if (_isMap3dActive()) {
+        const curZ3 = _getActiveMapZoom();
+        _map3dCtrl.setCenterZoom(realPos.lat, realPos.lon, curZ3 < 15 ? 16.5 : curZ3, true);
+      } else if (mapInstance) {
         const curZoom = mapInstance.getZoom();
         if (curZoom < 15) {
           _isProgrammaticAutoZoom = true;
@@ -12675,10 +12925,16 @@ function bindArcMobileMapEvents(container) {
           mapInstance.panTo([realPos.lat, realPos.lon], { animate: true });
         }
       }
+    };
+    if (!_isMapCenteredOnUser) {
+      _isMapCenteredOnUser = true;
+      _userManualRotatedMap = false;
+      centerActiveMapOnGps();
       if (_arcGpsCompassState === 'compass') {
         if (_isUserMoving && Number.isFinite(_liveGpsFix?.headingDeg) && _liveGpsFix.headingDeg >= 0) {
           _applyNewCompassHeading(_liveGpsFix.headingDeg, 'gps');
         }
+        if (_isMap3dActive()) _map3dCtrl.setBearing(_arcCompassHeadingDeg, true);
         _applyLiveMapCanvasCompassRotation(null, false);
         showToast('Карта отцентрована по вашему GPS (компас активен)', 'info');
       } else {
@@ -12697,27 +12953,17 @@ function bindArcMobileMapEvents(container) {
         if (Number.isFinite(dNow) && dNow >= 0) _applyNewCompassHeading(dNow, 'native');
         else if (Number.isFinite(_liveGpsFix?.headingDeg) && _liveGpsFix.headingDeg >= 0) _applyNewCompassHeading(_liveGpsFix.headingDeg, 'gps');
       } catch (_e) {}
-      if (mapInstance) {
-        const curZoom = mapInstance.getZoom();
-        if (curZoom < 15) {
-          _isProgrammaticAutoZoom = true;
-          mapInstance.setView([realPos.lat, realPos.lon], 17, { animate: true });
-        } else {
-          mapInstance.panTo([realPos.lat, realPos.lon], { animate: true });
-        }
+      centerActiveMapOnGps();
+      if (_isMap3dActive() && _compassHasSample) {
+        _map3dCtrl.setBearing(_arcCompassHeadingDeg, true);
       }
       showToast(_compassHasSample
         ? 'Компас включён: карта вращается по курсу'
         : 'Компас включён: ожидание данных датчика...', 'info');
     } else {
       _setCompassRotateMode(false, false);
-      if (mapInstance) {
-        const curZoom = mapInstance.getZoom();
-        if (curZoom < 15) {
-          _isProgrammaticAutoZoom = true;
-          mapInstance.setView([realPos.lat, realPos.lon], 17, { animate: true });
-        }
-      }
+      centerActiveMapOnGps();
+      if (_isMap3dActive()) _map3dCtrl.resetNorth();
       showToast('Режим GPS: карта ориентирована на Север', 'info');
     }
     updateLiveUserGpsMarkerOnMap();
@@ -12874,7 +13120,7 @@ function bindArcMobileMapEvents(container) {
 
   container.querySelector('#arcWpAddPointBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    const c = mapInstance ? mapInstance.getCenter() : { lat: Number(s.lat || 55.7558), lng: Number(s.lon || 37.6173) };
+    const c = _getActiveMapCenter(s);
     _arcWaypointsDraft.push({ lat: c.lat, lon: c.lng });
     renderArcRouteDraftAndActiveOnMap();
     render(container);
@@ -12890,13 +13136,14 @@ function bindArcMobileMapEvents(container) {
   container.querySelector('#arcWpFinishBuildBtn')?.addEventListener('click', async (e) => {
     e.stopPropagation();
     if (_arcWaypointsDraft.length === 0) {
-      const c = mapInstance ? mapInstance.getCenter() : { lat: Number(s.lat || 55.7558), lng: Number(s.lon || 37.6173) };
+      const c = _getActiveMapCenter(s);
       _arcWaypointsDraft.push({ lat: c.lat, lon: c.lng });
     }
     const draftCopy = [..._arcWaypointsDraft];
     if (draftCopy.length === 1) {
       const built = await computeSmartTransportRoute(draftCopy, _arcTransportMode, 'waypoints', 'user_gps');
       _arcRouteBuilderMode = null;
+      if (built) { built.started = false; built.paused = false; built.recordTrackAlong = false; }
       _arcBuiltRoute = built;
       renderArcRouteDraftAndActiveOnMap();
       render(container);
@@ -12905,16 +13152,12 @@ function bindArcMobileMapEvents(container) {
     promptRouteStartOriginChoice(draftCopy, 'waypoints', async (startOrigin) => {
       const built = await computeSmartTransportRoute(draftCopy, _arcTransportMode, 'waypoints', startOrigin);
       _arcRouteBuilderMode = null;
+      if (built) { built.started = false; built.paused = false; built.recordTrackAlong = false; }
       _arcBuiltRoute = built;
       renderArcRouteDraftAndActiveOnMap();
       render(container);
-      if (built && startOrigin === 'first_point') {
-        const uPos = getTrueUserGpsCoords(s);
-        const firstPt = built.points[0];
-        const distToStartKm = calcHaversineKm(uPos.lat, uPos.lon, firstPt[0], firstPt[1]);
-        showToast(`Маршрут начнётся при достижении точки старта (до старта ${formatExactRouteDistanceRu(distToStartKm)})`, 'info');
-        speakRouteGuidanceRu(`Маршрут начнётся при достижении точки старта. Расстояние до точки старта составляет ${formatSpokenRouteDistanceRu(distToStartKm)}.`, true);
-        _checkProximityToDeferredRouteStart(uPos.lat, uPos.lon);
+      if (built) {
+        showToast(`Маршрут построен (${formatExactRouteDistanceRu(built.distKm, 10)}). Нажмите на иконку старта для начала ведения.`, 'good');
       }
     });
   });
@@ -12934,6 +13177,22 @@ function bindArcMobileMapEvents(container) {
   // В режиме «Нарисовать пальцем»:
   // - 1 палец (или зажатая мышь): рисует линию непосредственно в координатах карты L.polyline без малейшего смещения!
   // - 2 пальца: свободно двигают (панорамируют) и масштабируют (щипок/зум) карту!
+  if (_map3dCtrl && _map3dCtrl.isActive()) {
+    if (_arcRouteBuilderMode === 'freehand') {
+      _map3dCtrl.setFreehandMode(true, (sampledStroke) => {
+        if (Array.isArray(sampledStroke) && sampledStroke.length >= 2) {
+          _arcFreehandStrokes.push(sampledStroke);
+          renderArcRouteDraftAndActiveOnMap();
+          const undoBtn = document.getElementById('arcFhUndoStrokeBtn');
+          if (undoBtn) {
+            undoBtn.textContent = `Отменить последнее действие (${_arcFreehandStrokes.length})`;
+          }
+        }
+      });
+    } else {
+      _map3dCtrl.setFreehandMode(false);
+    }
+  }
   if (mapBoxEl) {
     if (_arcRouteBuilderMode === 'freehand') {
       mapBoxEl.style.touchAction = 'none';
@@ -13152,29 +13411,25 @@ function bindArcMobileMapEvents(container) {
     }
     promptRouteStartOriginChoice(flatPts, 'freehand', async (startOrigin) => {
       const built = await computeSmartTransportRoute(flatPts, _arcTransportMode, 'freehand', startOrigin);
+      if (built) { built.started = false; built.paused = false; built.recordTrackAlong = false; }
       _arcBuiltRoute = built;
       renderArcRouteDraftAndActiveOnMap();
       render(container);
-      if (built && startOrigin === 'first_point') {
-        const uPos = getTrueUserGpsCoords(s);
-        const firstPt = built.points[0];
-        const distToStartKm = calcHaversineKm(uPos.lat, uPos.lon, firstPt[0], firstPt[1]);
-        showToast(`Маршрут начнётся при достижении точки старта (до старта ${formatExactRouteDistanceRu(distToStartKm)})`, 'info');
-        speakRouteGuidanceRu(`Маршрут начнётся при достижении точки старта. Расстояние до точки старта составляет ${formatSpokenRouteDistanceRu(distToStartKm)}.`, true);
-        _checkProximityToDeferredRouteStart(uPos.lat, uPos.lon);
+      if (built) {
+        showToast(`Маршрут построен (${formatExactRouteDistanceRu(built.distKm, 10)}). Нажмите на иконку старта для начала ведения.`, 'good');
       }
     });
   });
 
   // Ведение по построенному маршруту: кнопка Старт/Пауза и кнопка Стоп с удержанием 1.5 сек и круговым заполнением
-  // Замечание 5 и 9: Никогда не запускаем запись трека автоматически в фоне без явного согласия пользователя!
+  // Ведение запускается ТОЛЬКО по явному нажатию на иконку старта; запись трека строго по тумблеру recordTrackAlong!
   container.querySelector('#arcNavStartPauseBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!_arcBuiltRoute) return;
     if (!_arcBuiltRoute.started) {
       _arcBuiltRoute.started = true;
       _arcBuiltRoute.paused = false;
-      _activatePhase3GuidanceFromBuiltRoute(_arcBuiltRoute, true);
+      _activatePhase3GuidanceFromBuiltRoute(_arcBuiltRoute, Boolean(_arcBuiltRoute.recordTrackAlong));
       updateLiveUserGpsMarkerOnMap();
       const startHaz = (typeof window !== 'undefined' && typeof window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__ === 'function')
         ? window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__(_arcBuiltRoute.transport || _arcTransportMode)
@@ -13205,15 +13460,10 @@ function bindArcMobileMapEvents(container) {
           ring.style.strokeDashoffset = String(157 * (1 - ratio));
         }
         if (ratio >= 1) {
-          _arcBuiltRoute = null;
-          _arcWaypointsDraft = [];
-          _arcFreehandStrokes = [];
-          if (_phase3ActiveTrack) {
-            try { stopAndSavePhase3Route(true); } catch (_e) {}
-          }
-          renderArcRouteDraftAndActiveOnMap();
-          updateLiveUserGpsMarkerOnMap();
-          speakRouteGuidanceRu('Маршрут завершён и сохранён');
+          _terminateActiveRouteCompletely({
+            allowSave: Boolean(_phase3ActiveTrack?.recordTrackAlong),
+            speak: true
+          });
           render(container);
           return;
         }
@@ -13266,13 +13516,12 @@ function bindArcMobileMapEvents(container) {
       render(container);
       return;
     }
+    if (!_arcBuiltRoute.started) {
+      showToast('Сначала нажмите на иконку старта маршрута внизу, чтобы начать ведение.', 'info');
+      return;
+    }
     _arcActivePopover = null;
     _arcExpandedPlaqueId = null;
-    if (!_arcBuiltRoute.started) {
-      _arcBuiltRoute.started = true;
-      _arcBuiltRoute.paused = false;
-      try { _activatePhase3GuidanceFromBuiltRoute(_arcBuiltRoute, true); } catch (_eg) {}
-    }
     const gpsPos = (_liveGpsFix && _liveGpsFix.hasRealFix)
       ? { lat: _liveGpsFix.lat, lon: _liveGpsFix.lon, speed: _liveGpsFix.speed || 0, heading: _liveGpsFix.heading || 0 }
       : null;
@@ -13285,21 +13534,7 @@ function bindArcMobileMapEvents(container) {
 
   container.querySelector('#arcClearBuiltRouteBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    _arcBuiltRoute = null;
-    _arcWaypointsDraft = [];
-    _arcFreehandStrokes = [];
-    if (_map3dCtrl) {
-      try {
-        _map3dCtrl.stopFlyover();
-        _map3dCtrl.stopLive3dNav();
-        if (_map3dCtrl.isActive()) _map3dCtrl.syncData({ routePoints: [] });
-      } catch (_e3) {}
-    }
-    if (_phase3ActiveTrack) {
-      try { stopAndSavePhase3Route(true); } catch (_e) {}
-    }
-    renderArcRouteDraftAndActiveOnMap();
-    updateLiveUserGpsMarkerOnMap();
+    _terminateActiveRouteCompletely({ allowSave: false, speak: false });
     render(container);
   });
 
@@ -13423,28 +13658,40 @@ function bindArcMobileMapEvents(container) {
     });
   });
 
-  container.querySelector('#arcOfflineConfirmDefaultBtn')?.addEventListener('click', (e) => {
+  container.querySelector('#arcOfflineConfirmDefaultBtn')?.addEventListener('click', async (e) => {
     e.stopPropagation();
     const rad = parseInt(e.currentTarget.getAttribute('data-rad'), 10) || 50;
-    const mc = (mapInstance && typeof mapInstance.getCenter === 'function') ? mapInstance.getCenter() : null;
-    const cLat = (mc && Number.isFinite(mc.lat)) ? mc.lat : Number(s.lat || 55.7558);
-    const cLon = (mc && Number.isFinite(mc.lng)) ? mc.lng : Number(s.lon || 37.6173);
+    const mc = _getActiveMapCenter(s);
+    const cLat = Number(mc.lat);
+    const cLon = Number(mc.lng);
     _arcOfflinePromptRadiusKm = null;
     _arcExpandedPlaqueId = null;
     setOfflineMapLayerEnabled(true);
-    render(container);
-    startOfflinePackDownload({
-      centerLat: cLat,
-      centerLon: cLon,
-      radiusKm: rad,
-      layerMode: 'satellite',
-      smartHydroZ15: true,
-      title: `${s.locLabel || 'Квадрат'} (${rad} км • Спутник+гибрид Z18)`
-    }).then(() => {
-      rebuildActiveMapTileLayer();
-      renderMapOverlays();
+    if (_map3dPrefetching) {
+      showToast('Загрузка 3D-офлайн карты уже идёт...', 'info');
       render(container);
-    });
+      return;
+    }
+    const ctrl = _getOrCreateMap3dController();
+    _map3dPrefetching = true;
+    _map3dPrefetchLabel = `Загрузка 3D-карты (${rad} км)...`;
+    showToast(`Начата загрузка 3D-карты рельефа (${rad} км)...`, 'info');
+    render(container);
+    try {
+      const res = await ctrl.prefetchOfflineArea({ lat: cLat, lon: cLon, radiusKm: rad }, ({ done, total }) => {
+        if (done === total || done % 25 === 0) {
+          _map3dPrefetchLabel = `3D-офлайн (${rad} км): ${done}/${total}`;
+        }
+      });
+      const stats = await ctrl.getOfflineStats();
+      showToast(`3D-карта (${rad} км) сохранена: +${res.downloaded} тайлов (в кэше ${stats.count} шт., ${stats.totalMb} МБ)`, 'good');
+    } catch (_err) {
+      showToast('Не удалось скачать 3D-тайлы. Проверьте сеть.', 'warn');
+    } finally {
+      _map3dPrefetching = false;
+      _map3dPrefetchLabel = '';
+      render(container);
+    }
   });
 
   container.querySelector('#arcOfflineChooseManualBtn')?.addEventListener('click', (e) => {

@@ -1,14 +1,15 @@
 /**
  * @file js/modules/geo/geo.map3d.js
  * @description Изолированный 3D-модуль карты рельефа, изолиний, офлайн-тайлов (IndexedDB),
- * 3D-пролёта по построенному маршруту и живого 3D-ведения для мобильных платформ
+ * 3D-пролёта по построенному маршруту, живого 3D-ведения, интерактивных точек,
+ * 3D-рисования маршрута и компаса для мобильных платформ
  * (Mobile Web, PWA, Telegram Mini App, Android APK).
  * Десктопный режим (data-desktop-web="1") не затрагивается.
  */
 
 const MAP3D_IDB_NAME = 'klev_map3d_tiles_v1';
 const MAP3D_IDB_STORE = 'tiles';
-const MAP3D_IDB_MAX_TILES = 2500;
+const MAP3D_IDB_MAX_TILES = 8000;
 const MAP3D_STYLE_STORAGE_KEY = 'klev_map3d_style_v1';
 
 const VENDOR_ASSETS = {
@@ -61,7 +62,7 @@ export const MAP3D_STYLES = {
     hillshadeHighlight: '#38bdf8',
     hillshadeAccent: '#0f172a',
     hillshadeExaggeration: 0.55,
-    contourColor: 'rgba(56, 189, 248, 0.34)',
+    contourColor: 'rgba(56, 189, 248, 0.36)',
     contourLabelColor: '#7dd3fc',
     routeColor: '#38bdf8',
     routeGlow: '#7dd3fc',
@@ -172,7 +173,7 @@ async function _idbPutTile(key, buffer, contentType = 'application/octet-stream'
       });
       tx.oncomplete = () => {
         _tileWriteCounter += 1;
-        if (_tileWriteCounter % 80 === 0) {
+        if (_tileWriteCounter % 120 === 0) {
           _pruneTileDbLru().catch(() => {});
         }
         resolve(true);
@@ -194,7 +195,7 @@ async function _pruneTileDbLru() {
     countReq.onsuccess = () => {
       const total = Number(countReq.result || 0);
       if (total <= MAP3D_IDB_MAX_TILES) return;
-      let toDelete = total - Math.floor(MAP3D_IDB_MAX_TILES * 0.82);
+      let toDelete = total - Math.floor(MAP3D_IDB_MAX_TILES * 0.85);
       const idx = store.index('ts');
       const cursorReq = idx.openCursor();
       cursorReq.onsuccess = (ev) => {
@@ -501,6 +502,12 @@ function _ensureFlyoverStylesInjected() {
     #klevMap3dContainer.is-active {
       display: block;
     }
+    #klevMap3dContainer.is-antiglare canvas.maplibregl-canvas {
+      filter: contrast(1.16) saturate(1.14) brightness(0.91);
+    }
+    #klevMap3dContainer.is-freehand-drawing {
+      touch-action: none !important;
+    }
     #klevMap3dContainer .maplibregl-ctrl-bottom-left,
     #klevMap3dContainer .maplibregl-ctrl-bottom-right {
       display: none !important;
@@ -610,9 +617,18 @@ export function createMap3dController(adapter = {}) {
       return 'terrain3d';
     }
   })();
+  let _appliedStyleId = null;
   let _styleLoaded = false;
   let _lastDataPayload = null;
   let _demContourSource = null;
+  let _visualFilters = {
+    hydro: false,
+    labels: true,
+    dim: false,
+    riverFlow: false
+  };
+  let _origWaterPaintCache = new Map();
+  let _spotsById = new Map();
 
   // Состояние 3D-пролёта (Flyover)
   let _flyoverActive = false;
@@ -630,6 +646,14 @@ export function createMap3dController(adapter = {}) {
   let _liveNavActive = false;
   let _liveSmoothBearing = 0;
   let _liveLastCameraTs = 0;
+
+  // Режим свободного рисования маршрута пальцем на 3D-карте
+  let _freehandActive = false;
+  let _freehandOnCommit = null;
+  let _freehandBound = false;
+  let _freehandDrawing = false;
+  let _freehandLiveCoords = [];
+  let _programmaticMove = false;
 
   // Долгое нажатие для выбора точки на 3D-карте
   let _longPressTimer = null;
@@ -660,6 +684,15 @@ export function createMap3dController(adapter = {}) {
       else stageEl.appendChild(box);
     }
     _containerEl = box;
+
+    if (!box.__klevMap3dPointerDownBound) {
+      box.__klevMap3dPointerDownBound = true;
+      box.addEventListener('pointerdown', (ev) => {
+        if (typeof adapter.onMapPointerDown === 'function') {
+          try { adapter.onMapPointerDown(ev); } catch (_e) {}
+        }
+      }, { passive: true });
+    }
 
     let hud = stageEl.querySelector('#klev3dFlyoverHud');
     if (!hud) {
@@ -769,8 +802,67 @@ export function createMap3dController(adapter = {}) {
     });
   }
 
+  function _applyVisualFiltersToMap() {
+    if (_containerEl) {
+      _containerEl.classList.toggle('is-antiglare', Boolean(_visualFilters.dim));
+    }
+    if (!_map || !_styleLoaded) return;
+    const cfg = MAP3D_STYLES[_styleId] || MAP3D_STYLES.terrain3d;
+    try {
+      const layers = _map.getStyle()?.layers || [];
+      for (const lyr of layers) {
+        if (!lyr || !lyr.id || lyr.id.startsWith('klev-')) continue;
+        const lid = String(lyr.id).toLowerCase();
+        const srcLyr = String(lyr['source-layer'] || '').toLowerCase();
+        const isWaterFill = lyr.type === 'fill' && (lid.includes('water') || srcLyr === 'water');
+        const isWaterwayLine = lyr.type === 'line' && (lid.includes('waterway') || lid.includes('river') || srcLyr === 'waterway');
+        const isWaterLabel = lyr.type === 'symbol' && (lid.includes('water') || lid.includes('river') || lid.includes('lake') || srcLyr === 'water_name' || srcLyr === 'waterway');
+
+        if (isWaterFill) {
+          if (!_origWaterPaintCache.has(lyr.id)) {
+            _origWaterPaintCache.set(lyr.id, {
+              fillColor: _map.getPaintProperty(lyr.id, 'fill-color')
+            });
+          }
+          const orig = _origWaterPaintCache.get(lyr.id);
+          if (_visualFilters.hydro) {
+            _map.setPaintProperty(lyr.id, 'fill-color', cfg.isDark ? '#0369a1' : '#0284c7');
+          } else if (orig && orig.fillColor !== undefined) {
+            _map.setPaintProperty(lyr.id, 'fill-color', orig.fillColor);
+          }
+        }
+        if (isWaterwayLine) {
+          if (!_origWaterPaintCache.has(lyr.id)) {
+            _origWaterPaintCache.set(lyr.id, {
+              lineColor: _map.getPaintProperty(lyr.id, 'line-color'),
+              lineWidth: _map.getPaintProperty(lyr.id, 'line-width')
+            });
+          }
+          const orig = _origWaterPaintCache.get(lyr.id);
+          if (_visualFilters.hydro) {
+            _map.setPaintProperty(lyr.id, 'line-color', cfg.isDark ? '#38bdf8' : '#0369a1');
+            _map.setPaintProperty(lyr.id, 'line-width', ['interpolate', ['linear'], ['zoom'], 8, 2.2, 13, 4.5, 16, 7.5]);
+          } else if (orig) {
+            if (orig.lineColor !== undefined) _map.setPaintProperty(lyr.id, 'line-color', orig.lineColor);
+            if (orig.lineWidth !== undefined) _map.setPaintProperty(lyr.id, 'line-width', orig.lineWidth);
+          }
+        }
+        if (isWaterLabel) {
+          _map.setLayoutProperty(lyr.id, 'visibility', _visualFilters.labels ? 'visible' : 'none');
+        }
+      }
+      if (_map.getLayer('klev-river-flow-line')) {
+        _map.setLayoutProperty('klev-river-flow-line', 'visibility', _visualFilters.riverFlow ? 'visible' : 'none');
+      }
+      if (_map.getLayer('klev-river-flow-arrows')) {
+        _map.setLayoutProperty('klev-river-flow-arrows', 'visibility', _visualFilters.riverFlow ? 'visible' : 'none');
+      }
+    } catch (_e) {}
+  }
+
   function _attachTerrainAndCustomLayers() {
     if (!_map || !_maplibregl) return;
+    _origWaterPaintCache = new Map();
     const cfg = MAP3D_STYLES[_styleId] || MAP3D_STYLES.terrain3d;
 
     // 1. Источник DEM рельефа (через офлайн-протокол klev-offline://)
@@ -778,7 +870,7 @@ export function createMap3dController(adapter = {}) {
       if (!_map.getSource('klev-dem')) {
         _map.addSource('klev-dem', {
           type: 'raster-dem',
-          tiles: [`klev-offline://tiles.mapterhorn.com/{z}/{x}/{y}.webp`],
+          tiles: ['klev-offline://tiles.mapterhorn.com/{z}/{x}/{y}.webp'],
           encoding: 'terrarium',
           tileSize: 256,
           maxzoom: 12
@@ -878,8 +970,11 @@ export function createMap3dController(adapter = {}) {
       }
     } catch (_e) {}
 
-    // 5. GeoJSON-слои приложения (Гексагоны, Батиметрия, Маршрут, Точки, GPS)
+    // 5. GeoJSON-слои приложения (Гексагоны, Течение, Батиметрия, Черновики маршрута, Маршрут, Точки, GPS)
     _ensureAppOverlaySourcesAndLayers(cfg);
+
+    // 6. Применяем 3D-фильтры (Контраст русел, Названия рек, Антиблик, Течение рек)
+    _applyVisualFiltersToMap();
 
     if (_lastDataPayload) {
       _applyDataPayloadToMap(_lastDataPayload);
@@ -922,6 +1017,48 @@ export function createMap3dController(adapter = {}) {
         });
       }
 
+      // Течение рек (только для 3D-слоёв)
+      ensureSource('klev-river-flow-src');
+      if (!_map.getLayer('klev-river-flow-line')) {
+        _map.addLayer({
+          id: 'klev-river-flow-line',
+          type: 'line',
+          source: 'klev-river-flow-src',
+          layout: {
+            visibility: _visualFilters.riverFlow ? 'visible' : 'none',
+            'line-cap': 'round',
+            'line-join': 'round'
+          },
+          paint: {
+            'line-color': '#38bdf8',
+            'line-width': 3.2,
+            'line-dasharray': [2, 2],
+            'line-opacity': 0.9
+          }
+        });
+      }
+      if (!_map.getLayer('klev-river-flow-arrows')) {
+        _map.addLayer({
+          id: 'klev-river-flow-arrows',
+          type: 'symbol',
+          source: 'klev-river-flow-src',
+          layout: {
+            visibility: _visualFilters.riverFlow ? 'visible' : 'none',
+            'symbol-placement': 'line',
+            'symbol-spacing': 75,
+            'text-field': '>',
+            'text-size': 15,
+            'text-keep-upright': false,
+            'text-allow-overlap': true
+          },
+          paint: {
+            'text-color': '#e0f2fe',
+            'text-halo-color': '#0369a1',
+            'text-halo-width': 1.8
+          }
+        });
+      }
+
       // Карты глубин (батиметрия / промеры эхолота)
       ensureSource('klev-bathy-src');
       if (!_map.getLayer('klev-bathy-circles')) {
@@ -941,6 +1078,37 @@ export function createMap3dController(adapter = {}) {
             'circle-opacity': 0.58,
             'circle-stroke-width': 1,
             'circle-stroke-color': 'rgba(255,255,255,0.65)'
+          }
+        });
+      }
+
+      // Черновик рисования маршрута пальцем (завершённые мазки + живой мазок)
+      ensureSource('klev-draft-freehand-src');
+      if (!_map.getLayer('klev-draft-freehand-line')) {
+        _map.addLayer({
+          id: 'klev-draft-freehand-line',
+          type: 'line',
+          source: 'klev-draft-freehand-src',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': '#38bdf8',
+            'line-width': 4.5,
+            'line-dasharray': [2, 1.6],
+            'line-opacity': 0.94
+          }
+        });
+      }
+      ensureSource('klev-draft-freehand-live-src');
+      if (!_map.getLayer('klev-draft-freehand-live-line')) {
+        _map.addLayer({
+          id: 'klev-draft-freehand-live-line',
+          type: 'line',
+          source: 'klev-draft-freehand-live-src',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': '#0ea5e9',
+            'line-width': 5.5,
+            'line-opacity': 0.98
           }
         });
       }
@@ -968,7 +1136,7 @@ export function createMap3dController(adapter = {}) {
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
             'line-color': cfg.routeColor || '#0284c7',
-            'line-width': 4.5,
+            'line-width': 4.8,
             'line-opacity': 0.96
           }
         });
@@ -983,24 +1151,88 @@ export function createMap3dController(adapter = {}) {
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
             'line-color': '#10b981',
-            'line-width': 5.2,
+            'line-width': 5.4,
             'line-opacity': 0.98
           }
         });
       }
 
-      // Точки водоёма (слипы, коряги, стоянки, опасности, клёв)
+      // Черновик маршрута «По точкам» (нумерованные пины)
+      ensureSource('klev-draft-waypoints-src');
+      if (!_map.getLayer('klev-draft-waypoints-circles')) {
+        _map.addLayer({
+          id: 'klev-draft-waypoints-circles',
+          type: 'circle',
+          source: 'klev-draft-waypoints-src',
+          paint: {
+            'circle-radius': 11,
+            'circle-color': '#0ea5e9',
+            'circle-stroke-width': 2.5,
+            'circle-stroke-color': '#ffffff'
+          }
+        });
+      }
+      if (!_map.getLayer('klev-draft-waypoints-labels')) {
+        _map.addLayer({
+          id: 'klev-draft-waypoints-labels',
+          type: 'symbol',
+          source: 'klev-draft-waypoints-src',
+          layout: {
+            'text-field': ['get', 'num'],
+            'text-size': 12,
+            'text-allow-overlap': true
+          },
+          paint: {
+            'text-color': '#ffffff'
+          }
+        });
+      }
+
+      // Точки водоёма (все активные категории: слипы, коряги, стоянки, опасности, клёв, магазины, экипаж, SOS)
       ensureSource('klev-spots-src');
+      if (!_map.getLayer('klev-spots-halo')) {
+        _map.addLayer({
+          id: 'klev-spots-halo',
+          type: 'circle',
+          source: 'klev-spots-src',
+          paint: {
+            'circle-radius': 13.5,
+            'circle-color': ['coalesce', ['get', 'color'], '#f59e0b'],
+            'circle-opacity': 0.24
+          }
+        });
+      }
       if (!_map.getLayer('klev-spots-circles')) {
         _map.addLayer({
           id: 'klev-spots-circles',
           type: 'circle',
           source: 'klev-spots-src',
           paint: {
-            'circle-radius': 6.5,
+            'circle-radius': 8.5,
             'circle-color': ['coalesce', ['get', 'color'], '#f59e0b'],
-            'circle-stroke-width': 2,
+            'circle-stroke-width': 2.5,
             'circle-stroke-color': '#ffffff'
+          }
+        });
+      }
+      if (!_map.getLayer('klev-spots-labels')) {
+        _map.addLayer({
+          id: 'klev-spots-labels',
+          type: 'symbol',
+          source: 'klev-spots-src',
+          minzoom: 11.5,
+          layout: {
+            'text-field': ['get', 'title'],
+            'text-size': 11.5,
+            'text-offset': [0, 1.45],
+            'text-anchor': 'top',
+            'text-max-width': 12,
+            'text-optional': true
+          },
+          paint: {
+            'text-color': cfg.isDark ? '#f8fafc' : '#0f172a',
+            'text-halo-color': cfg.isDark ? 'rgba(2, 6, 23, 0.92)' : 'rgba(255, 255, 255, 0.92)',
+            'text-halo-width': 1.6
           }
         });
       }
@@ -1041,7 +1273,7 @@ export function createMap3dController(adapter = {}) {
           type: 'circle',
           source: 'klev-user-gps-src',
           paint: {
-            'circle-radius': 7,
+            'circle-radius': 7.5,
             'circle-color': '#0ea5e9',
             'circle-stroke-width': 2.5,
             'circle-stroke-color': '#ffffff'
@@ -1078,6 +1310,19 @@ export function createMap3dController(adapter = {}) {
         _map.getSource('klev-hexagons-src').setData({ type: 'FeatureCollection', features });
       }
 
+      // Сегменты течения рек
+      if (Array.isArray(payload.riverFlowLines) && _map.getSource('klev-river-flow-src')) {
+        const features = payload.riverFlowLines
+          .map((seg) => _normalizeRouteCoords(seg))
+          .filter((coords) => coords.length >= 2)
+          .map((coords) => ({
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'LineString', coordinates: coords }
+          }));
+        _map.getSource('klev-river-flow-src').setData({ type: 'FeatureCollection', features });
+      }
+
       // Батиметрия (промеры глубин)
       if (Array.isArray(payload.bathymetry) && _map.getSource('klev-bathy-src')) {
         const features = payload.bathymetry
@@ -1090,20 +1335,57 @@ export function createMap3dController(adapter = {}) {
         _map.getSource('klev-bathy-src').setData({ type: 'FeatureCollection', features });
       }
 
-      // Точки на карте
+      // Все интерактивные точки на карте
       if (Array.isArray(payload.spots) && _map.getSource('klev-spots-src')) {
-        const features = payload.spots
-          .filter((p) => Number.isFinite(Number(p?.lat)) && Number.isFinite(Number(p?.lon)))
-          .map((p) => ({
+        _spotsById = new Map();
+        const features = [];
+        payload.spots.forEach((p, idx) => {
+          const lat = Number(p?.lat);
+          const lon = Number(p?.lon);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+          const sid = String(p.id || `spot_${idx}_${lat.toFixed(5)}_${lon.toFixed(5)}`);
+          _spotsById.set(sid, p);
+          features.push({
             type: 'Feature',
-            properties: { id: p.id || '', title: p.title || '', color: p.color || '#f59e0b' },
-            geometry: { type: 'Point', coordinates: [Number(p.lon), Number(p.lat)] }
-          }));
+            properties: {
+              id: sid,
+              title: String(p.title || 'Точка'),
+              color: String(p.color || '#f59e0b'),
+              catKey: String(p.catKey || '')
+            },
+            geometry: { type: 'Point', coordinates: [lon, lat] }
+          });
+        });
         _map.getSource('klev-spots-src').setData({ type: 'FeatureCollection', features });
       }
 
+      // Черновик маршрута «По точкам»
+      if (Array.isArray(payload.draftWaypoints) && _map.getSource('klev-draft-waypoints-src')) {
+        const wpFeatures = payload.draftWaypoints
+          .filter((pt) => Number.isFinite(Number(pt?.lat)) && Number.isFinite(Number(pt?.lon)))
+          .map((pt, idx) => ({
+            type: 'Feature',
+            properties: { num: String(idx + 1) },
+            geometry: { type: 'Point', coordinates: [Number(pt.lon), Number(pt.lat)] }
+          }));
+        _map.getSource('klev-draft-waypoints-src').setData({ type: 'FeatureCollection', features: wpFeatures });
+      }
+
+      // Черновик маршрута «Пальцем»
+      if (Array.isArray(payload.draftFreehand) && _map.getSource('klev-draft-freehand-src')) {
+        const fhFeatures = payload.draftFreehand
+          .map((stroke) => _normalizeRouteCoords(stroke))
+          .filter((coords) => coords.length >= 2)
+          .map((coords) => ({
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'LineString', coordinates: coords }
+          }));
+        _map.getSource('klev-draft-freehand-src').setData({ type: 'FeatureCollection', features: fhFeatures });
+      }
+
       // Построенный маршрут
-      if (_map.getSource('klev-route-src')) {
+      if (Array.isArray(payload.routePoints) && _map.getSource('klev-route-src')) {
         const coords = _normalizeRouteCoords(payload.routePoints || []);
         const routeFeatures = coords.length >= 2
           ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }]
@@ -1144,8 +1426,112 @@ export function createMap3dController(adapter = {}) {
     } catch (_e) {}
   }
 
+  function _bindFreehandTouchHandlers() {
+    if (_freehandBound || !_containerEl) return;
+    _freehandBound = true;
+
+    const updateLiveSource = () => {
+      if (!_map || !_styleLoaded || !_map.getSource('klev-draft-freehand-live-src')) return;
+      const features = _freehandLiveCoords.length >= 2
+        ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: _freehandLiveCoords } }]
+        : [];
+      try {
+        _map.getSource('klev-draft-freehand-live-src').setData({ type: 'FeatureCollection', features });
+      } catch (_e) {}
+    };
+
+    const clientXYToLngLat = (clientX, clientY) => {
+      if (!_map || !_containerEl) return null;
+      const rect = _containerEl.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      try {
+        const ll = _map.unproject([x, y]);
+        if (ll && Number.isFinite(ll.lat) && Number.isFinite(ll.lng)) {
+          return [ll.lng, ll.lat];
+        }
+      } catch (_e) {}
+      return null;
+    };
+
+    const finishStroke = () => {
+      if (!_freehandDrawing) return;
+      _freehandDrawing = false;
+      const pts = _freehandLiveCoords.slice();
+      _freehandLiveCoords = [];
+      updateLiveSource();
+      if (pts.length >= 2 && typeof _freehandOnCommit === 'function') {
+        const step = Math.max(1, Math.floor(pts.length / 22));
+        const sampled = [];
+        for (let i = 0; i < pts.length; i += step) {
+          sampled.push([pts[i][1], pts[i][0]]);
+        }
+        const last = pts[pts.length - 1];
+        const lastLatLon = [last[1], last[0]];
+        if (sampled[sampled.length - 1][0] !== lastLatLon[0] || sampled[sampled.length - 1][1] !== lastLatLon[1]) {
+          sampled.push(lastLatLon);
+        }
+        try { _freehandOnCommit(sampled); } catch (_e) {}
+      }
+    };
+
+    _containerEl.addEventListener('touchstart', (ev) => {
+      if (!_freehandActive || !_active || !_map) return;
+      if (ev.touches.length >= 2) {
+        _freehandDrawing = false;
+        _freehandLiveCoords = [];
+        updateLiveSource();
+        try { _map.dragPan.enable(); } catch (_e) {}
+        return;
+      }
+      if (ev.touches.length === 1) {
+        try { _map.dragPan.disable(); } catch (_e) {}
+        const t = ev.touches[0];
+        const pt = clientXYToLngLat(t.clientX, t.clientY);
+        if (!pt) return;
+        _freehandDrawing = true;
+        _freehandLiveCoords = [pt];
+        updateLiveSource();
+      }
+    }, { passive: true });
+
+    _containerEl.addEventListener('touchmove', (ev) => {
+      if (!_freehandActive || !_active || !_map) return;
+      if (ev.touches.length >= 2) {
+        if (_freehandDrawing) {
+          _freehandDrawing = false;
+          _freehandLiveCoords = [];
+          updateLiveSource();
+        }
+        return;
+      }
+      if (!_freehandDrawing || ev.touches.length !== 1) return;
+      const t = ev.touches[0];
+      const pt = clientXYToLngLat(t.clientX, t.clientY);
+      if (!pt) return;
+      const prev = _freehandLiveCoords[_freehandLiveCoords.length - 1];
+      if (!prev || _haversineKm(prev[1], prev[0], pt[1], pt[0]) >= 0.008) {
+        _freehandLiveCoords.push(pt);
+        updateLiveSource();
+      }
+    }, { passive: true });
+
+    _containerEl.addEventListener('touchend', () => {
+      if (_freehandActive) finishStroke();
+    }, { passive: true });
+    _containerEl.addEventListener('touchcancel', () => {
+      if (_freehandActive) {
+        _freehandDrawing = false;
+        _freehandLiveCoords = [];
+        updateLiveSource();
+      }
+    }, { passive: true });
+  }
+
   function _bindMapInteractions() {
     if (!_map) return;
+    _bindFreehandTouchHandlers();
+
     const cancelLongPress = () => {
       if (_longPressTimer) {
         clearTimeout(_longPressTimer);
@@ -1155,16 +1541,17 @@ export function createMap3dController(adapter = {}) {
     };
 
     _map.on('touchstart', (e) => {
+      if (_freehandActive) { cancelLongPress(); return; }
       if (e.points && e.points.length > 1) { cancelLongPress(); return; }
       _longPressStartPt = e.point;
       _longPressTimer = setTimeout(() => {
-        if (_longPressStartPt && typeof adapter.onLongPress === 'function') {
+        if (_longPressStartPt && !_freehandActive && typeof adapter.onLongPress === 'function') {
           try {
             adapter.onLongPress(e.lngLat.lat, e.lngLat.lng);
           } catch (_err) {}
         }
         cancelLongPress();
-      }, 320);
+      }, 360);
     });
     _map.on('touchmove', (e) => {
       if (!_longPressStartPt || !e.point) return;
@@ -1175,6 +1562,40 @@ export function createMap3dController(adapter = {}) {
     _map.on('touchend', cancelLongPress);
     _map.on('touchcancel', cancelLongPress);
     _map.on('movestart', cancelLongPress);
+
+    // Тап по точкам или по свободной области 3D-карты
+    _map.on('click', (e) => {
+      if (_freehandActive) return;
+      try {
+        const spotLayers = ['klev-spots-circles', 'klev-spots-halo', 'klev-spots-labels'].filter((id) => _map.getLayer(id));
+        if (spotLayers.length > 0) {
+          const hit = _map.queryRenderedFeatures(e.point, { layers: spotLayers });
+          if (hit && hit.length > 0) {
+            const sid = hit[0]?.properties?.id;
+            const spotObj = sid ? _spotsById.get(String(sid)) : null;
+            if (spotObj && typeof adapter.onSpotClick === 'function') {
+              adapter.onSpotClick(spotObj);
+              return;
+            }
+          }
+        }
+      } catch (_eh) {}
+      if (typeof adapter.onMapClick === 'function' && e?.lngLat) {
+        try { adapter.onMapClick(e.lngLat.lat, e.lngLat.lng); } catch (_ec) {}
+      }
+    });
+
+    // Обратная связь в geo.module.js при ручном сдвиге и вращении 3D-карты
+    _map.on('dragstart', () => {
+      if (!_programmaticMove && typeof adapter.onUserPan === 'function') {
+        try { adapter.onUserPan(); } catch (_e) {}
+      }
+    });
+    _map.on('rotate', () => {
+      if (!_programmaticMove && typeof adapter.onUserRotate === 'function') {
+        try { adapter.onUserRotate(_map.getBearing()); } catch (_e) {}
+      }
+    });
   }
 
   async function _resolveStyleObject(styleId) {
@@ -1188,6 +1609,7 @@ export function createMap3dController(adapter = {}) {
   async function activate(styleId = _styleId, viewOpts = {}) {
     if (_isDesktopShell()) return false;
     const targetStyle = MAP3D_STYLES[styleId] ? styleId : 'terrain3d';
+    const prevApplied = _appliedStyleId;
     _styleId = targetStyle;
     try {
       if (typeof localStorage !== 'undefined') localStorage.setItem(MAP3D_STYLE_STORAGE_KEY, _styleId);
@@ -1227,6 +1649,7 @@ export function createMap3dController(adapter = {}) {
           antialias: true,
           attributionControl: false
         });
+        _appliedStyleId = _styleId;
       } catch (_err) {
         _active = false;
         container.classList.remove('is-active');
@@ -1249,8 +1672,14 @@ export function createMap3dController(adapter = {}) {
       _bindMapInteractions();
     } else {
       _map.resize();
-      _map.jumpTo({ center: [lon, lat], zoom, pitch });
-      await setStyle(_styleId);
+      if (prevApplied !== _styleId) {
+        await setStyle(_styleId, true);
+      }
+      _programmaticMove = true;
+      try {
+        _map.jumpTo({ center: [lon, lat], zoom, pitch });
+      } catch (_e) {}
+      _programmaticMove = false;
     }
 
     if (typeof adapter.getSnapshotData === 'function') {
@@ -1264,25 +1693,66 @@ export function createMap3dController(adapter = {}) {
   function deactivate() {
     stopFlyover();
     stopLive3dNav();
+    setFreehandMode(false);
     const view = getView();
     _active = false;
     if (_containerEl) _containerEl.classList.remove('is-active');
     return view;
   }
 
-  async function setStyle(styleId) {
+  async function setStyle(styleId, force = false) {
     if (!MAP3D_STYLES[styleId]) return false;
-    const changed = _styleId !== styleId;
+    const changed = force || _appliedStyleId !== styleId;
     _styleId = styleId;
     try {
       if (typeof localStorage !== 'undefined') localStorage.setItem(MAP3D_STYLE_STORAGE_KEY, _styleId);
     } catch (_e) {}
     if (_map && changed) {
       _styleLoaded = false;
+      _appliedStyleId = _styleId;
       const styleObj = await _resolveStyleObject(_styleId);
       _map.setStyle(styleObj);
     }
     return true;
+  }
+
+  function setVisualFilters(filters = {}) {
+    _visualFilters = {
+      ..._visualFilters,
+      ...(typeof filters.hydro === 'boolean' ? { hydro: filters.hydro } : {}),
+      ...(typeof filters.labels === 'boolean' ? { labels: filters.labels } : {}),
+      ...(typeof filters.dim === 'boolean' ? { dim: filters.dim } : {}),
+      ...(typeof filters.riverFlow === 'boolean' ? { riverFlow: filters.riverFlow } : {})
+    };
+    _applyVisualFiltersToMap();
+  }
+
+  function setFreehandMode(enabled, onCommit = null) {
+    _freehandActive = Boolean(enabled);
+    _freehandOnCommit = _freehandActive ? onCommit : null;
+    if (_containerEl) {
+      _containerEl.classList.toggle('is-freehand-drawing', _freehandActive);
+    }
+    if (_map) {
+      try {
+        if (_freehandActive) {
+          _map.dragPan.disable();
+          _map.dragRotate.disable();
+        } else {
+          _map.dragPan.enable();
+          _map.dragRotate.enable();
+        }
+      } catch (_e) {}
+    }
+    if (!_freehandActive) {
+      _freehandDrawing = false;
+      _freehandLiveCoords = [];
+      if (_map && _styleLoaded && _map.getSource('klev-draft-freehand-live-src')) {
+        try {
+          _map.getSource('klev-draft-freehand-live-src').setData({ type: 'FeatureCollection', features: [] });
+        } catch (_e) {}
+      }
+    }
   }
 
   function syncData(payload) {
@@ -1296,7 +1766,6 @@ export function createMap3dController(adapter = {}) {
     if (!_flyoverActive || !_map) return;
     if (!_flyoverPaused) {
       const dtSec = _flyoverLastFrameTs ? Math.min(0.15, (nowTs - _flyoverLastFrameTs) / 1000) : 0.016;
-      // Базовая скорость пролёта адаптируется под общую длину маршрута (полный пролёт ~35 сек на 1x)
       const baseKmPerSec = Math.max(0.06, _flyoverTotalKm / 35);
       _flyoverCurKm = Math.min(_flyoverTotalKm, _flyoverCurKm + dtSec * baseKmPerSec * _flyoverSpeedMult);
       _applyFlyoverCameraAt(_flyoverCurKm);
@@ -1352,6 +1821,7 @@ export function createMap3dController(adapter = {}) {
 
     try {
       const h = _containerEl?.clientHeight || 640;
+      _programmaticMove = true;
       _map.jumpTo({
         center: [sample.lon, sample.lat],
         zoom: _flyoverTotalKm > 15 ? 13.6 : 14.8,
@@ -1359,7 +1829,10 @@ export function createMap3dController(adapter = {}) {
         bearing: _flyoverSmoothBearing,
         padding: { top: Math.round(h * 0.25), bottom: 130, left: 0, right: 0 }
       });
-    } catch (_e) {}
+      _programmaticMove = false;
+    } catch (_e) {
+      _programmaticMove = false;
+    }
 
     _updateFlyoverHudUi(elevM);
   }
@@ -1408,11 +1881,15 @@ export function createMap3dController(adapter = {}) {
     if (_flyoverHudEl) _flyoverHudEl.classList.remove('is-visible');
     if (_map && _styleLoaded) {
       try {
+        _programmaticMove = true;
         _map.easeTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 250 });
+        _programmaticMove = false;
         if (_map.getSource('klev-route-progress-src')) {
           _map.getSource('klev-route-progress-src').setData({ type: 'FeatureCollection', features: [] });
         }
-      } catch (_e) {}
+      } catch (_e) {
+        _programmaticMove = false;
+      }
     }
   }
 
@@ -1464,8 +1941,12 @@ export function createMap3dController(adapter = {}) {
     if (_liveNavBadgeEl) _liveNavBadgeEl.classList.remove('is-visible');
     if (_map && _styleLoaded) {
       try {
+        _programmaticMove = true;
         _map.easeTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 }, pitch: 48, duration: 300 });
-      } catch (_e) {}
+        _programmaticMove = false;
+      } catch (_e) {
+        _programmaticMove = false;
+      }
     }
   }
 
@@ -1485,11 +1966,11 @@ export function createMap3dController(adapter = {}) {
       _liveSmoothBearing = _lerpAngleDeg(_liveSmoothBearing, rawHeading, 0.28);
     }
 
-    // Адаптивный зум по скорости (от малого хода к глиссеру)
     const adaptiveZoom = speedKmh > 32 ? 13.8 : (speedKmh > 18 ? 14.5 : (speedKmh > 6 ? 15.0 : 15.5));
     const h = _containerEl?.clientHeight || 640;
 
     try {
+      _programmaticMove = true;
       _map.easeTo({
         center: [Number(gps.lon), Number(gps.lat)],
         bearing: _liveSmoothBearing,
@@ -1498,17 +1979,17 @@ export function createMap3dController(adapter = {}) {
         padding: { top: Math.round(h * 0.42), bottom: 40, left: 0, right: 0 },
         duration: 420
       });
-    } catch (_e) {}
+      _programmaticMove = false;
+    } catch (_e) {
+      _programmaticMove = false;
+    }
   }
 
   async function prefetchOfflineArea(opts = {}, onProgress = null) {
-    if (!_map && (!Number.isFinite(Number(opts.lat)) || !Number.isFinite(Number(opts.lon)))) {
-      return { ok: false, downloaded: 0, total: 0 };
-    }
     const view = getView();
     const cLat = Number.isFinite(Number(opts.lat)) ? Number(opts.lat) : view.lat;
     const cLon = Number.isFinite(Number(opts.lon)) ? Number(opts.lon) : view.lon;
-    const radiusKm = Math.max(3, Math.min(40, Number(opts.radiusKm) || 12));
+    const radiusKm = Math.max(5, Math.min(120, Number(opts.radiusKm) || 50));
     const dLat = radiusKm / 111;
     const dLon = radiusKm / (111 * Math.max(0.25, Math.cos((cLat * Math.PI) / 180)));
 
@@ -1517,24 +1998,39 @@ export function createMap3dController(adapter = {}) {
     const minLon = cLon - dLon;
     const maxLon = cLon + dLon;
 
-    const minZ = Number(opts.minZ) || 8;
-    const maxZ = Math.min(12, Number(opts.maxZ) || 11);
-    const urls = [];
+    // Для 50 км качаем Z7..Z11 (полный квадрат), для 120 км Z6..Z10 + ядро Z11
+    const minZ = Number(opts.minZ) || (radiusKm >= 100 ? 6 : 7);
+    const maxZ = Math.min(12, Number(opts.maxZ) || (radiusKm >= 100 ? 10 : 11));
+    const urlSet = new Set();
 
     for (let z = minZ; z <= maxZ; z++) {
       const tl = _lonLatToTileXY(minLon, maxLat, z);
       const br = _lonLatToTileXY(maxLon, minLat, z);
       for (let x = tl.x; x <= br.x; x++) {
         for (let y = tl.y; y <= br.y; y++) {
-          urls.push(DEM_PRIMARY_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y));
+          urlSet.add(DEM_PRIMARY_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y));
         }
       }
     }
 
+    if (radiusKm >= 100) {
+      // Дополнительно ядро 45 км на Z11 для детального рельефа вокруг центра
+      const coreDLat = 45 / 111;
+      const coreDLon = 45 / (111 * Math.max(0.25, Math.cos((cLat * Math.PI) / 180)));
+      const tl11 = _lonLatToTileXY(cLon - coreDLon, cLat + coreDLat, 11);
+      const br11 = _lonLatToTileXY(cLon + coreDLon, cLat - coreDLat, 11);
+      for (let x = tl11.x; x <= br11.x; x++) {
+        for (let y = tl11.y; y <= br11.y; y++) {
+          urlSet.add(DEM_PRIMARY_URL.replace('{z}', 11).replace('{x}', x).replace('{y}', y));
+        }
+      }
+    }
+
+    const urls = Array.from(urlSet);
     let done = 0;
     let downloaded = 0;
     const total = urls.length;
-    const concurrency = 4;
+    const concurrency = 6;
     let cursor = 0;
 
     const worker = async () => {
@@ -1560,13 +2056,13 @@ export function createMap3dController(adapter = {}) {
         } catch (_e) {}
         done += 1;
         if (typeof onProgress === 'function') {
-          try { onProgress({ done, total, downloaded }); } catch (_e) {}
+          try { onProgress({ done, total, downloaded, radiusKm }); } catch (_e) {}
         }
       }
     };
 
     await Promise.all(Array.from({ length: Math.min(concurrency, total || 1) }, () => worker()));
-    return { ok: true, downloaded, total };
+    return { ok: true, downloaded, total, radiusKm };
   }
 
   function getView() {
@@ -1579,15 +2075,49 @@ export function createMap3dController(adapter = {}) {
     return { lat: 66.0833, lon: 76.6800, zoom: 12, pitch: 0, bearing: 0 };
   }
 
-  function setCenterZoom(lat, lon, zoom) {
+  function setCenterZoom(lat, lon, zoom, animate = true) {
     if (!_map || !_active) return;
     try {
-      _map.easeTo({
+      _programmaticMove = true;
+      const opts = {
         center: [Number(lon), Number(lat)],
-        ...(Number.isFinite(Number(zoom)) ? { zoom: Math.max(4, Math.min(17.5, Number(zoom))) } : {}),
-        duration: 320
-      });
-    } catch (_e) {}
+        ...(Number.isFinite(Number(zoom)) ? { zoom: Math.max(4, Math.min(17.5, Number(zoom))) } : {})
+      };
+      if (animate) _map.easeTo({ ...opts, duration: 320 });
+      else _map.jumpTo(opts);
+      _programmaticMove = false;
+    } catch (_e) {
+      _programmaticMove = false;
+    }
+  }
+
+  function setBearing(bearingDeg, animate = false) {
+    if (!_map || !_active || _flyoverActive || _liveNavActive) return;
+    const b = ((Number(bearingDeg) % 360) + 360) % 360;
+    try {
+      _programmaticMove = true;
+      if (animate) _map.easeTo({ bearing: b, duration: 220 });
+      else _map.setBearing(b);
+      _programmaticMove = false;
+    } catch (_e) {
+      _programmaticMove = false;
+    }
+  }
+
+  function resetNorth() {
+    if (!_map || !_active) return;
+    try {
+      _programmaticMove = true;
+      _map.easeTo({ bearing: 0, duration: 280 });
+      _programmaticMove = false;
+    } catch (_e) {
+      _programmaticMove = false;
+    }
+  }
+
+  function getBearing() {
+    if (!_map) return 0;
+    try { return Number(_map.getBearing() || 0); } catch (_e) { return 0; }
   }
 
   function resize() {
@@ -1599,22 +2129,25 @@ export function createMap3dController(adapter = {}) {
   function destroy() {
     stopFlyover();
     stopLive3dNav();
+    setFreehandMode(false);
     _active = false;
+    _styleLoaded = false;
+    _appliedStyleId = null;
     if (_map) {
       try { _map.remove(); } catch (_e) {}
       _map = null;
     }
-    _styleLoaded = false;
+    if (_containerEl) {
+      _containerEl.classList.remove('is-active');
+    }
   }
 
   return {
-    isActive: () => _active,
-    getStyleId: () => _styleId,
-    isFlyoverActive: () => _flyoverActive,
-    isLiveNavActive: () => _liveNavActive,
     activate,
     deactivate,
     setStyle,
+    setVisualFilters,
+    setFreehandMode,
     syncData,
     startFlyover,
     stopFlyover,
@@ -1629,7 +2162,14 @@ export function createMap3dController(adapter = {}) {
     clearOfflineCache: clearMap3dOfflineCache,
     getView,
     setCenterZoom,
+    setBearing,
+    resetNorth,
+    getBearing,
     resize,
-    destroy
+    destroy,
+    isActive: () => Boolean(_active),
+    isFlyoverActive: () => Boolean(_flyoverActive),
+    isLiveNavActive: () => Boolean(_liveNavActive),
+    getStyleId: () => _styleId
   };
 }
