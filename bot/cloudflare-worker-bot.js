@@ -1,10 +1,10 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
-const WORKER_VERSION = '2.9.3-r290';
+const WORKER_VERSION = '2.9.3-r291';
 const WORKER_BASE_VERSION = '2.9.3';
-const WORKER_REVISION = 'r290';
+const WORKER_REVISION = 'r291';
 const WORKER_BUILD_NUMBER = 289;
-const WORKER_VERSION_CODE = 293290;
+const WORKER_VERSION_CODE = 293291;
 const WORKER_DEFAULT_APK_URL = 'https://klevpro.ru/apk/klev-pro-v2.9.2.apk';
 const WORKER_APK_FALLBACK_URLS = [
  'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-latest.apk',
@@ -17,7 +17,7 @@ function normalizeWorkerApkUrl(rawUrl = '') {
  return s;
 }
 const WORKER_BROADCAST_TEXT_SINCE_250 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r290).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r291).',
  '',
  'Главные дополнения и новые функции начиная с версии 2.5.0:',
  '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -29,10 +29,10 @@ const WORKER_BROADCAST_TEXT_SINCE_250 = [
  '',
  'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
  '',
- 'Скачать актуальный установочный файл APK (v2.9.3 r290): ' + WORKER_DEFAULT_APK_URL
+ 'Скачать актуальный установочный файл APK (v2.9.3 r291): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_BROADCAST_TEXT_SINCE_280 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r290).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r291).',
  '',
  'Новые функции и дополнения начиная с версии 2.8.0:',
  '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -42,11 +42,11 @@ const WORKER_BROADCAST_TEXT_SINCE_280 = [
  '',
  'Исправлены ошибки в работе карты, компаса, журнала уловов и синхронизации прогноза.',
  '',
- 'Скачать актуальный установочный файл APK (v2.9.3 r290): ' + WORKER_DEFAULT_APK_URL
+ 'Скачать актуальный установочный файл APK (v2.9.3 r291): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_RELEASE_NOTES_HISTORY = [
   {
-    version: "v2.9.3 r290",
+    version: "v2.9.3 r291",
     date: "2026-12-08",
     title: "Оптическое стекло Liquid Glass v3.0 (iOS Bubble), фон в Контрастной теме, чистый 35-дневный Календарь, обновлённый Профиль и карточки рыб",
     items: [
@@ -7034,6 +7034,17 @@ async function pruneExpiredTemporaryUsers(env) {
  const permDeviceSet = new Set(); // deviceIds that already own a permanent ID
  const permByLoginMap = new Map(); // loginNorm -> canonical permanent user object
  const updatedCanonicalPermUsers = [];
+ const activeVipProtectedSet = new Set();
+ for (const vRec of vipRegistryStore.values()) {
+  if (vRec && (vRec.status === 'active' || vRec.status === 'grace_7d') && vRec.vipFisherId) {
+   const vUp = String(vRec.vipFisherId).trim().toUpperCase();
+   if (vUp) {
+    activeVipProtectedSet.add(vUp);
+    deletedFisherIdsSet.delete(vUp);
+    migratedIdsStore.delete(vUp);
+   }
+  }
+ }
  const ownerCanon = usersRegistryStore.get(OWNER_FISHER_ID);
  if (ownerCanon) {
   permByLoginMap.set('iathor', ownerCanon);
@@ -7044,22 +7055,27 @@ async function pruneExpiredTemporaryUsers(env) {
  }
  for (const [aKey, prof] of cloudAuthProfiles.entries()) {
   if (!prof || !prof.fisherId || isTemporaryReserveId(prof.fisherId)) continue;
+  const activeProfFid = resolveActiveFisherId(String(prof.fisherId).trim().toUpperCase());
+  if (!activeProfFid || migratedIdsStore.has(activeProfFid)) continue;
   const ln = workerNormalizeLogin(prof.login || '');
-  if (ln && !usersRegistryStore.has(prof.fisherId) && !deletedFisherIdsSet.has(prof.fisherId)) {
-   usersRegistryStore.set(prof.fisherId, {
-    fisherId: prof.fisherId,
+  if (ln && !usersRegistryStore.has(activeProfFid) && !deletedFisherIdsSet.has(activeProfFid)) {
+   const isVipProf = activeVipProtectedSet.has(activeProfFid) || isVipIdFormat(activeProfFid);
+   usersRegistryStore.set(activeProfFid, {
+    fisherId: activeProfFid,
+    baseFisherId: prof.baseFisherId || (prof.fisherId !== activeProfFid ? String(prof.fisherId).trim().toUpperCase() : undefined),
+    isVip: isVipProf,
     deviceId: prof.deviceId || '',
     deviceIds: Array.isArray(prof.deviceIds) ? prof.deviceIds : (prof.deviceId ? [prof.deviceId] : []),
     login: prof.login || ln,
     callsign: prof.callsign || prof.login || 'Рыболов',
     tgId: prof.tgLinkedId || '',
     tgUsername: prof.tgUsername || '',
-    regionCode: prof.fisherId.slice(3, 5) || (isOwnerFisherId(prof.fisherId) ? '89' : '77'),
-    locLabel: prof.locLabel || (isOwnerFisherId(prof.fisherId) ? 'Новый Уренгой' : 'Водоём РФ'),
+    regionCode: activeProfFid.slice(3, 5) || (isOwnerFisherId(activeProfFid) ? '89' : '77'),
+    locLabel: prof.locLabel || (isOwnerFisherId(activeProfFid) ? 'Новый Уренгой' : 'Водоём РФ'),
     platform: 'WEB / APK',
     version: WORKER_VERSION,
-    isOwner: isOwnerFisherId(prof.fisherId),
-    isAdmin: isOwnerFisherId(prof.fisherId) || adminWhitelistStore.has(prof.fisherId),
+    isOwner: isOwnerFisherId(activeProfFid),
+    isAdmin: isOwnerFisherId(activeProfFid) || adminWhitelistStore.has(activeProfFid),
     isTemporaryReserve: false,
     firstSeen: prof.updatedAt || now,
     lastSeen: prof.updatedAt || now,
@@ -7070,9 +7086,17 @@ async function pruneExpiredTemporaryUsers(env) {
  }
  const permUsersSorted = Array.from(usersRegistryStore.values())
   .filter(u => u && u.fisherId && !isTemporaryReserveId(u.fisherId) && !isOwnerFisherId(u.fisherId))
-  .sort((a, b) => String(a.fisherId).localeCompare(String(b.fisherId)));
+  .sort((a, b) => {
+   const aVip = (activeVipProtectedSet.has(a.fisherId) || a.isVip || isVipIdFormat(a.fisherId)) ? 0 : 1;
+   const bVip = (activeVipProtectedSet.has(b.fisherId) || b.isVip || isVipIdFormat(b.fisherId)) ? 0 : 1;
+   if (aVip !== bVip) return aVip - bVip;
+   const aMigrated = migratedIdsStore.has(a.fisherId) ? 1 : 0;
+   const bMigrated = migratedIdsStore.has(b.fisherId) ? 1 : 0;
+   if (aMigrated !== bMigrated) return aMigrated - bMigrated;
+   return String(a.fisherId).localeCompare(String(b.fisherId));
+  });
  for (const u of permUsersSorted) {
-  if (deletedFisherIdsSet.has(u.fisherId)) {
+  if (deletedFisherIdsSet.has(u.fisherId) && !activeVipProtectedSet.has(u.fisherId)) {
    usersRegistryStore.delete(u.fisherId);
    expiredOrDupFids.push(u.fisherId);
    continue;
@@ -7120,8 +7144,13 @@ async function pruneExpiredTemporaryUsers(env) {
      deviceToFisherIdMap.set(u.deviceId, canon.fisherId);
      permDeviceSet.add(u.deviceId);
     }
+    if (activeVipProtectedSet.has(u.fisherId)) {
+     continue;
+    }
     usersRegistryStore.delete(u.fisherId);
-    deletedFisherIdsSet.add(u.fisherId);
+    if (!migratedIdsStore.has(u.fisherId)) {
+     deletedFisherIdsSet.add(u.fisherId);
+    }
     expiredOrDupFids.push(u.fisherId);
     continue;
    }
@@ -7276,6 +7305,31 @@ async function ensurePersistentStateLoaded(env, forceReload = false) {
      applyLoadedSysMeta(parsedKv);
     }
    }
+   const vipKvRow = await d1.prepare('SELECT v FROM klev_kv WHERE k = ?').bind('VIP_STATE_V2').first().catch(() => null);
+   if (vipKvRow && vipKvRow.v) {
+    const parsedVipKv = workerSafeJsonParse(vipKvRow.v, null);
+    if (parsedVipKv) {
+     applyLoadedSysMeta(parsedVipKv);
+    }
+   }
+   if (vipRegistryStore.size === 0) {
+    const kvBackup = getKV(env);
+    if (kvBackup) {
+     const rawKvVip = (await kvBackup.get('VIP_STATE_V2').catch(() => null)) || (await kvBackup.get('SYS_STATE_V2_1_1').catch(() => null));
+     if (rawKvVip) {
+      const parsedKvVip = workerSafeJsonParse(rawKvVip, null);
+      if (parsedKvVip && (Array.isArray(parsedKvVip.vipRegistry) && parsedKvVip.vipRegistry.length > 0)) {
+       applyLoadedSysMeta({
+        vipRegistry: parsedKvVip.vipRegistry,
+        vipReservedIds: parsedKvVip.vipReservedIds,
+        migratedIds: parsedKvVip.migratedIds,
+        vipRequests: parsedKvVip.vipRequests,
+        vipConfig: parsedKvVip.vipConfig
+       });
+      }
+     }
+    }
+   }
    const betaKvRow = await d1.prepare('SELECT v FROM klev_kv WHERE k = ?').bind('BETA_STATE_V2').first().catch(() => null);
    if (betaKvRow && betaKvRow.v) {
     const parsedBeta = workerSafeJsonParse(betaKvRow.v, null);
@@ -7411,9 +7465,11 @@ async function ensurePersistentStateLoaded(env, forceReload = false) {
      if (pt && pt.id) circlePointsStore.set(pt.id, pt);
     }
    }
+   const vipRecoveredFromD1 = recoverVipRegistryFromD1UsersAndAuth();
    const vipHealed = await reconcileActiveVipMigrationsInD1(env).catch(() => false);
-   if (vipHealed) {
-    persistSystemMeta(env, null, false).catch(() => {});
+   if (vipRecoveredFromD1 || vipHealed) {
+    persistentStateLoaded = true;
+    await persistSystemMeta(env, null, true).catch(() => {});
    }
    for (const [bKey, bVal] of Array.from(betaTestersStore.entries())) {
     if (migratedIdsStore.has(bKey)) {
@@ -8723,7 +8779,7 @@ const DEFAULT_WORKER_POLICY_SECTIONS = [
 const policyStateStore = {
  policyVersion: '2026.12.01-v2.9.2-rustore',
  appVersion: '2.9.3',
- appRevision: 'r290',
+ appRevision: 'r291',
  effectiveDate: '01 декабря 2026 г.',
  title: 'Политика конфиденциальности и обработки данных пользователей приложения «Клёв ПРО 2.0» (Редакция от 01 декабря 2026 года)',
  updatedAt: '2026-12-01T12:00:00Z',
@@ -8747,7 +8803,7 @@ function isUserBetaTesterOnServer(fid = '') {
 }
 
 // ============================================================================
-// VIP-СИСТЕМА, ПЕРЕПРИВЯЗКА ID, ЖИЗНЕННЫЙ ЦИКЛ (7д ГРЕЙС + 30д РЕЗЕРВ) И ЛИМИТЫ ИИ (v2.9.3 r290)
+// VIP-СИСТЕМА, ПЕРЕПРИВЯЗКА ID, ЖИЗНЕННЫЙ ЦИКЛ (7д ГРЕЙС + 30д РЕЗЕРВ) И ЛИМИТЫ ИИ (v2.9.3 r291)
 // ============================================================================
 const vipRegistryStore = new Map();
 const vipReservedIdsStore = new Map();
@@ -8970,10 +9026,8 @@ function _migrateAllReferencesBetweenIds(fromIdRaw, toIdRaw, isBecomingVip = tru
   betaTestersStore.delete(fromId);
   betaTestersStore.set(toId, { ...bt, id: toId, updatedAt: Date.now() });
  }
+ migratedIdsStore.delete(toId);
  migratedIdsStore.set(fromId, toId);
- if (migratedIdsStore.get(toId) === fromId) {
-  migratedIdsStore.delete(toId);
- }
 }
 async function d1MigrateUserReferences(env, fromIdRaw, toIdRaw) {
  const fromId = String(fromIdRaw || '').trim().toUpperCase();
@@ -9031,6 +9085,8 @@ async function d1MigrateUserReferences(env, fromIdRaw, toIdRaw) {
   if (isVipTarget && (!finalUser.baseFisherId || finalUser.baseFisherId === toId)) {
    finalUser.baseFisherId = fromId;
   }
+  deletedFisherIdsSet.delete(toId);
+  migratedIdsStore.delete(toId);
   usersRegistryStore.delete(fromId);
   usersRegistryStore.set(toId, finalUser);
   await d1.prepare('DELETE FROM users_registry WHERE fisher_id = ?').bind(fromId).run().catch(() => {});
@@ -9082,11 +9138,21 @@ async function reconcileActiveVipMigrationsInD1(env) {
   const vipId = String(rec.vipFisherId || '').trim().toUpperCase();
   if (!baseId || !vipId || baseId === vipId) continue;
   if (rec.status !== 'active' && rec.status !== 'grace_7d') continue;
+  let needsD1Heal = usersRegistryStore.has(baseId);
+  if (deletedFisherIdsSet.has(vipId)) {
+   deletedFisherIdsSet.delete(vipId);
+   needsD1Heal = true;
+   healedAny = true;
+  }
+  if (migratedIdsStore.has(vipId)) {
+   migratedIdsStore.delete(vipId);
+   needsD1Heal = true;
+   healedAny = true;
+  }
   if (migratedIdsStore.get(baseId) !== vipId) {
    migratedIdsStore.set(baseId, vipId);
    healedAny = true;
   }
-  let needsD1Heal = usersRegistryStore.has(baseId);
   const uVip = usersRegistryStore.get(vipId);
   if (!uVip || !_isMeaningfulCallsign(uVip.callsign) || !_isMeaningfulCallsign(uVip.login)) {
    needsD1Heal = true;
@@ -9116,6 +9182,77 @@ async function reconcileActiveVipMigrationsInD1(env) {
   }
  }
  return healedAny;
+}
+function recoverVipRegistryFromD1UsersAndAuth() {
+ let recovered = false;
+ const nowTs = Date.now();
+ const registerRecoveredVip = (vipFidRaw, baseFidRaw, meta = {}) => {
+  const vipFid = String(vipFidRaw || '').trim().toUpperCase();
+  if (!vipFid || isOwnerFisherId(vipFid) || isTemporaryReserveId(vipFid)) return;
+  if (!isVipIdFormat(vipFid) && !meta.isVip) return;
+  const existing = findVipRecordByAnyId(vipFid) || (baseFidRaw ? findVipRecordByAnyId(baseFidRaw) : null);
+  if (existing) {
+   // Make sure active vipFisherId is never trapped as a key in migratedIdsStore
+   if ((existing.status === 'active' || existing.status === 'grace_7d') && existing.vipFisherId) {
+    const exVipUp = String(existing.vipFisherId).trim().toUpperCase();
+    migratedIdsStore.delete(exVipUp);
+    deletedFisherIdsSet.delete(exVipUp);
+   }
+   return;
+  }
+  const cleanBase = String(baseFidRaw || '').trim().toUpperCase();
+  const baseFid = (cleanBase && !isTemporaryReserveId(cleanBase)) ? cleanBase : vipFid;
+  const betaPerm = Boolean(meta.isBetaTester || isUserBetaTesterOnServer(vipFid) || isUserBetaTesterOnServer(baseFid));
+  const rec = {
+   baseFisherId: baseFid,
+   vipFisherId: vipFid,
+   plan: (meta.vipPlan === 'month' || meta.vipPlan === 'year' || meta.vipPlan === 'forever') ? meta.vipPlan : 'forever',
+   status: 'active',
+   vipStartedAt: Number(meta.firstSeen || meta.updatedAt) || nowTs,
+   vipUntil: Number(meta.vipUntil) || 0,
+   graceUntil: Number(meta.graceUntil) || 0,
+   reserveUntil: Number(meta.reserveUntil) || 0,
+   cloudPurgeAt: Number(meta.cloudPurgeAt) || 0,
+   betaPermanent: betaPerm,
+   callsign: _isMeaningfulCallsign(meta.callsign) ? String(meta.callsign).trim() : (_isMeaningfulCallsign(meta.login) ? String(meta.login).trim() : ''),
+   login: _isMeaningfulCallsign(meta.login) ? String(meta.login).trim() : '',
+   dissolveAnimShown: false,
+   recoveredFromD1: true,
+   updatedAt: nowTs
+  };
+  vipRegistryStore.set(baseFid, rec);
+  migratedIdsStore.delete(vipFid);
+  deletedFisherIdsSet.delete(vipFid);
+  if (baseFid !== vipFid) {
+   migratedIdsStore.set(baseFid, vipFid);
+  }
+  if (betaPerm && !betaTestersStore.has(vipFid)) {
+   betaTestersStore.set(vipFid, {
+    id: vipFid,
+    label: rec.callsign || rec.login || vipFid,
+    addedAt: getMskDateKey(nowTs),
+    phase2: true,
+    phase3: true,
+    permanentFromVip: true
+   });
+  }
+  recovered = true;
+ };
+ for (const u of usersRegistryStore.values()) {
+  if (!u || !u.fisherId) continue;
+  const fid = String(u.fisherId).trim().toUpperCase();
+  if (isVipIdFormat(fid) || u.isVip) {
+   registerRecoveredVip(fid, u.baseFisherId || '', u);
+  }
+ }
+ for (const p of cloudAuthProfiles.values()) {
+  if (!p || !p.fisherId) continue;
+  const fid = String(p.fisherId).trim().toUpperCase();
+  if (isVipIdFormat(fid) || p.isVip) {
+   registerRecoveredVip(fid, p.baseFisherId || '', p);
+  }
+ }
+ return recovered;
 }
 function assignVipToUser({ targetFid, desiredVipId, plan = 'month', wantBeta = false }) {
  const nowTs = Date.now();
@@ -9174,6 +9311,8 @@ function assignVipToUser({ targetFid, desiredVipId, plan = 'month', wantBeta = f
   dissolveAnimShown: false,
   updatedAt: nowTs
  };
+ deletedFisherIdsSet.delete(cleanVipId);
+ migratedIdsStore.delete(cleanVipId);
  vipRegistryStore.set(baseFid, rec);
  return { ok: true, record: rec, migratedFrom, migratedTo };
 }
@@ -9440,8 +9579,9 @@ function applyLoadedSysMeta(parsed) {
     const bUp = String(r.baseFisherId).trim().toUpperCase();
     const vUp = String(r.vipFisherId || '').trim().toUpperCase();
     vipRegistryStore.set(bUp, r);
-    if ((r.status === 'active' || r.status === 'grace_7d') && vUp && bUp !== vUp) {
-     migratedIdsStore.set(bUp, vUp);
+    if ((r.status === 'active' || r.status === 'grace_7d') && vUp) {
+     migratedIdsStore.delete(vUp);
+     if (bUp !== vUp) migratedIdsStore.set(bUp, vUp);
     }
    }
   }
@@ -9523,6 +9663,15 @@ function applyLoadedSysMeta(parsed) {
  if (Array.isArray(parsed.deletedIds)) {
   for (const df of parsed.deletedIds) {
    if (typeof df === 'string' && df) deletedFisherIdsSet.add(df.toUpperCase());
+  }
+ }
+ for (const vRec of vipRegistryStore.values()) {
+  if (vRec && (vRec.status === 'active' || vRec.status === 'grace_7d') && vRec.vipFisherId) {
+   const vUp = String(vRec.vipFisherId).trim().toUpperCase();
+   if (vUp) {
+    deletedFisherIdsSet.delete(vUp);
+    migratedIdsStore.delete(vUp);
+   }
   }
  }
  if (Array.isArray(parsed.vanity)) {
@@ -9738,6 +9887,9 @@ function applyLoadedSysMeta(parsed) {
 const KV_SNAPSHOT_THROTTLE_MS = 10 * 60 * 1000;
 let _lastKvSnapshotPutAt = 0;
 async function persistSystemMeta(env, ctx = null, forceKv = false) {
+ if (!persistentStateLoaded) {
+  await ensurePersistentStateLoaded(env).catch(() => {});
+ }
  const task = (async () => {
   const hasValidKeyInMem = () => Boolean(
    (typeof geminiConfigStore.apiKey === 'string' && geminiConfigStore.apiKey.trim().length >= 16) ||
@@ -9753,6 +9905,17 @@ async function persistSystemMeta(env, ctx = null, forceKv = false) {
   if (d1) {
    try {
     await d1.prepare('INSERT OR REPLACE INTO klev_kv (k, v, updated_at) VALUES (?, ?, ?)').bind('SYS_STATE_V2_1_1', payloadStr, Date.now()).run();
+    if (vipRegistryStore.size > 0 || vipRequestsStore.size > 0 || vipReservedIdsStore.size > 0 || forceKv === true) {
+     const vipStateStr = JSON.stringify({
+      vipRegistry: Array.from(vipRegistryStore.values()).slice(-2000),
+      vipReservedIds: Array.from(vipReservedIdsStore.values()).slice(-2000),
+      migratedIds: Object.fromEntries(Array.from(migratedIdsStore.entries()).slice(-3000)),
+      vipRequests: Array.from(vipRequestsStore.values()).slice(-500),
+      vipConfig: { ...vipConfigStore },
+      updatedAt: Date.now()
+     });
+     await d1.prepare('INSERT OR REPLACE INTO klev_kv (k, v, updated_at) VALUES (?, ?, ?)').bind('VIP_STATE_V2', vipStateStr, Date.now()).run().catch(() => {});
+    }
     await d1.prepare('INSERT OR REPLACE INTO klev_kv (k, v, updated_at) VALUES (?, ?, ?)').bind('BETA_STATE_V2', JSON.stringify({
      adminSessions: Object.fromEntries(Array.from(activeAdminSessionsMap.entries()).filter(([, exp]) => exp > Date.now()).slice(-100)),
      revokedAdminSessions: Array.from(revokedAdminSessionsSet).slice(-500),
@@ -9779,6 +9942,16 @@ async function persistSystemMeta(env, ctx = null, forceKv = false) {
    try {
     _lastKvSnapshotPutAt = nowKvTs;
     await kv.put('SYS_STATE_V2_1_1', payloadStr);
+    if (vipRegistryStore.size > 0 || vipRequestsStore.size > 0 || forceKv === true) {
+     await kv.put('VIP_STATE_V2', JSON.stringify({
+      vipRegistry: Array.from(vipRegistryStore.values()).slice(-2000),
+      vipReservedIds: Array.from(vipReservedIdsStore.values()).slice(-2000),
+      migratedIds: Object.fromEntries(Array.from(migratedIdsStore.entries()).slice(-3000)),
+      vipRequests: Array.from(vipRequestsStore.values()).slice(-500),
+      vipConfig: { ...vipConfigStore },
+      updatedAt: Date.now()
+     })).catch(() => {});
+    }
    } catch (e) {}
   }
  })();
@@ -13878,7 +14051,7 @@ async function _handleCoreFetch(request, env, ctx) {
      versionCode: WORKER_VERSION_CODE,
      displayVersion: `v${WORKER_BASE_VERSION} ${WORKER_REVISION}`,
      fullVersion: WORKER_VERSION,
-     buildRevision: '2026.12.08-r290',
+     buildRevision: '2026.12.08-r291',
      releaseDate: '2026-12-08',
      date: '8 декабря 2026',
      channel: 'stable',

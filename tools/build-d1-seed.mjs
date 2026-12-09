@@ -296,7 +296,7 @@ const species = (Array.isArray(FISH_DB) ? FISH_DB : []).map(f => ({
 
 const fullDatabase = {
   schema: 'KlevProD1Database_v1',
-  version: '2.9.3-r290',
+  version: '2.9.3-r291',
   generatedAt: new Date().toISOString(),
   counts: {
     regions: regions.length,
