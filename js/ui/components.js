@@ -128,30 +128,45 @@ export function showToast(message, tone = 'info', options = {}) {
 
   const onClickFn = options && typeof options.onClick === 'function' ? options.onClick : null;
   const actionLabel = options && options.actionLabel ? String(options.actionLabel).trim() : (onClickFn ? 'Открыть' : '');
-  const durationMs = Math.max(1800, Number(options && options.durationMs) || (onClickFn ? 6200 : 4000));
+  const _parseToastPriority = (p, t) => {
+    if (typeof p === 'number' && Number.isFinite(p)) return Math.max(1, Math.min(4, Math.round(p)));
+    const s = String(p || '').toLowerCase();
+    if (s === 'critical') return 4;
+    if (s === 'high') return 3;
+    if (s === 'normal') return 2;
+    if (s === 'low') return 1;
+    return t === 'bad' ? 3 : 2;
+  };
+  const priority = _parseToastPriority(options && options.priority, tone);
+  const durationMs = Math.max(1800, Number(options && options.durationMs) || (priority >= 4 ? 6500 : (priority === 3 ? 5200 : (onClickFn ? 6200 : 4000))));
   const dedupKey = String((options && options.dedupKey) || cleanText);
+  const nowTs = Date.now();
 
-  // If identical toast is already visible, remove old one so fresh one takes its place cleanly
-  Array.from(box.querySelectorAll('.toast')).forEach(existing => {
-    if (existing.getAttribute('data-toast-key') === dedupKey) {
-      if (existing._klevToastCleanup) existing._klevToastCleanup(true);
-      else existing.remove();
-    }
-  });
-
-  // Cap stack at max 3 visible toasts so they never pile up and block the screen
+  // Приоритетное перекрытие уведомлений:
+  // - Новое уведомление перекрывает старое, если старое не критичное или приоритет нового >= старого.
+  // - Низкоприоритетное (LOW/NORMAL) не перебивает активное критичное (CRITICAL/HIGH).
   const activeToasts = Array.from(box.querySelectorAll('.toast:not(.toast-dismissing)'));
-  while (activeToasts.length >= 1) {
-    const oldest = activeToasts.shift();
-    if (oldest) {
-      if (oldest._klevToastCleanup) oldest._klevToastCleanup(true);
-      else oldest.remove();
+  for (const existing of activeToasts) {
+    if (existing.getAttribute('data-toast-key') === dedupKey) continue;
+    const exPrio = Number(existing.getAttribute('data-toast-priority') || 2);
+    const exTs = Number(existing.getAttribute('data-toast-ts') || 0);
+    const ageMs = nowTs - exTs;
+    if (priority < exPrio && exPrio >= 3 && ageMs < (exPrio >= 4 ? 6500 : 5000)) {
+      return null;
     }
+  }
+
+  // Заменяем все предыдущие активные тосты, чтобы не было наложения
+  for (const existing of activeToasts) {
+    if (existing._klevToastCleanup) existing._klevToastCleanup(true);
+    else existing.remove();
   }
 
   const item = document.createElement('div');
   item.className = `toast${onClickFn ? ' toast-clickable' : ''}`;
   item.setAttribute('data-toast-key', dedupKey);
+  item.setAttribute('data-toast-priority', String(priority));
+  item.setAttribute('data-toast-ts', String(nowTs));
   const accentCol = tone === 'good' ? 'var(--good)' : (tone === 'bad' ? 'var(--bad)' : (tone === 'warn' ? 'var(--warn)' : 'var(--accent)'));
   item.style.borderColor = accentCol;
   const icoName = tone === 'good' ? 'check' : (tone === 'bad' || tone === 'warn' ? 'warn' : 'info');

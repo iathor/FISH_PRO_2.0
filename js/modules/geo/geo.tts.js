@@ -146,18 +146,55 @@ export function _normalizeDistanceTokensForSpeechRu(rawPhrase) {
   return text;
 }
 
-export function speakRouteGuidanceRu(phrase, forceImmediate = false) {
+export const TTS_PRIORITY = Object.freeze({ LOW: 1, NORMAL: 2, HIGH: 3, CRITICAL: 4 });
+let _activeSpokenPriority = 0;
+let _activeSpokenUntilTs = 0;
+
+export function classifyNavAnnouncementPriority(phrase) {
+  const s = String(phrase || '').toLowerCase();
+  if (/прибыли|вернулись в точку старта|водопад|экстренн|тревог|sos/.test(s)) return TTS_PRIORITY.CRITICAL;
+  if (/комбинированный маршрут|маршрут построен|начинаем движение|ведение по маршруту завершено|внимание на маршруте|не удалось построить/.test(s)) return TTS_PRIORITY.HIGH;
+  if (/отклонились|перестроен|вернулись на маршрут|двигайтесь по маршруту/.test(s)) return TTS_PRIORITY.LOW;
+  return TTS_PRIORITY.NORMAL;
+}
+
+export function speakRouteGuidanceRu(phrase, forceImmediate = false, explicitPriority = null) {
   return safeModuleRun('geo:tts', () => {
     if (!phrase) return;
     const displayPhrase = phrase;
     phrase = _normalizeDistanceTokensForSpeechRu(phrase);
     const spokenPhrase = phrase;
     const now = Date.now();
+    const priority = (typeof explicitPriority === 'number' && Number.isFinite(explicitPriority))
+      ? Math.max(1, Math.min(4, Math.round(explicitPriority)))
+      : classifyNavAnnouncementPriority(displayPhrase);
+
+    const activeSpeechRunning = now < _activeSpokenUntilTs;
+    // Защита критичных/важных сообщений от перебивания менее важными (например "ушли с маршрута")
+    if (activeSpeechRunning && priority < _activeSpokenPriority && _activeSpokenPriority >= TTS_PRIORITY.HIGH) {
+      if (priority <= TTS_PRIORITY.LOW) return;
+      // Манёвр NORMAL не перебивает HIGH/CRITICAL, но может встать в очередь без отмены
+      forceImmediate = false;
+    }
+
     if (!forceImmediate && spokenPhrase === _lastSpokenPhrase && (now - _lastSpokenTs < 12000)) return;
+    const shouldInterrupt = Boolean(
+      forceImmediate ||
+      !activeSpeechRunning ||
+      priority >= _activeSpokenPriority ||
+      _activeSpokenPriority <= TTS_PRIORITY.NORMAL
+    );
+
     _lastSpokenPhrase = spokenPhrase;
     _lastSpokenTs = now;
+    const estDurationMs = Math.min(9500, Math.max(2400, spokenPhrase.length * 66));
+    if (shouldInterrupt || priority >= _activeSpokenPriority) {
+      _activeSpokenPriority = priority;
+      _activeSpokenUntilTs = now + estDurationMs;
+    }
+
     const isWarn = spokenPhrase.includes('отклонились') || spokenPhrase.includes('Внимание');
-    showToast(displayPhrase, isWarn ? 'warn' : 'good');
+    showToast(displayPhrase, isWarn ? 'warn' : 'good', { priority });
 
     const isBgNow = typeof document !== 'undefined' && document.visibilityState === 'hidden';
     const allowVoiceNow = isBgNow ? _voiceGuidanceBgEnabled : _voiceGuidanceEnabled;
@@ -176,7 +213,7 @@ export function speakRouteGuidanceRu(phrase, forceImmediate = false) {
     let handledByAndroid = false;
     safeModuleRun('geo:tts', () => {
       if (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.speakTts === 'function') {
-        window.AndroidBridge.speakTts(String(phrase), Boolean(forceImmediate));
+        window.AndroidBridge.speakTts(String(phrase), shouldInterrupt);
         handledByAndroid = true;
       }
     });
@@ -184,7 +221,7 @@ export function speakRouteGuidanceRu(phrase, forceImmediate = false) {
 
     // 3. Браузерный Web Speech API (для Web / PWA) с задержкой после cancel(), чтобы Chrome не сбрасывал фразу
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      if (forceImmediate) {
+      if (shouldInterrupt) {
         try { window.speechSynthesis.cancel(); } catch (_e) {}
       }
       setTimeout(() => {
@@ -199,7 +236,7 @@ export function speakRouteGuidanceRu(phrase, forceImmediate = false) {
           if (ruVoice) u.voice = ruVoice;
           window.speechSynthesis.speak(u);
         });
-      }, forceImmediate ? 60 : 10);
+      }, shouldInterrupt ? 60 : 10);
     }
   });
 }

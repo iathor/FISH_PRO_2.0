@@ -3629,6 +3629,10 @@ function _getOrCreateMap3dController() {
     onMapClick: (lat, lon) => {
       try {
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+        if (_arcPickSlipwayOnMapMode) {
+          _applyManualSlipwayPoint(lat, lon);
+          return;
+        }
         if (typeof window !== 'undefined' && window.__KLEV_CATCH_WIZARD_PICK_SPOT__?.active) {
           setLocation(lat, lon, false);
           return;
@@ -3673,6 +3677,10 @@ function _terminateActiveRouteCompletely({ allowSave = false, speak = true } = {
   _arcWaypointsDraft = [];
   _arcFreehandStrokes = [];
   _arcRouteBuilderMode = null;
+  _arcRouteSettingsOpen = false;
+  _arcPickSlipwayOnMapMode = false;
+  _arc3dLiveNavUserDisabled = false;
+  _arcAuto3dMotionSinceTs = 0;
   if (_map3dCtrl) {
     try {
       _map3dCtrl.stopFlyover();
@@ -6294,12 +6302,39 @@ export function openNavigateToSpotChoiceModal({ lat, lon, title = 'Точка л
 function _activatePhase3GuidanceFromBuiltRoute(builtRoute, recordTrackAlong = true, customTitle = '') {
   if (!builtRoute || !Array.isArray(builtRoute.points) || builtRoute.points.length < 2) return null;
   const now = Date.now();
-  const rawObjPts = builtRoute.points
+  const _toObjPts = (arr) => (Array.isArray(arr) ? arr : [])
     .map(p => Array.isArray(p) ? { lat: Number(p[0]), lon: Number(p[1]), snapped: true } : { lat: Number(p?.lat), lon: Number(p?.lon), snapped: true })
     .filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
-  if (rawObjPts.length < 2) return null;
 
-  const densePts = _densifyPolylineToMaxStep(rawObjPts, 0.010);
+  const boatObjPts = _toObjPts(builtRoute.points);
+  if (boatObjPts.length < 2) return null;
+
+  const mm = builtRoute.multimodal || null;
+  const roadObjPts = (mm && Array.isArray(mm.roadPoints) && mm.roadPoints.length >= 2) ? _toObjPts(mm.roadPoints) : [];
+  let multimodalPhase = null;
+  let activeObjPts = boatObjPts;
+  let activeTransport = builtRoute.transport || _arcTransportMode || 'car';
+  if (roadObjPts.length >= 2 && mm?.slipway) {
+    // Определяем фазу старта: если пользователь уже на воде у водного плеча (<250м), начинаем с лодки; иначе Фаза 1 — авто до слипа
+    const curUser = getTrueUserGpsCoords(store.getState());
+    let startWithBoat = false;
+    if (curUser && Number.isFinite(Number(curUser.lat)) && Number.isFinite(Number(curUser.lon))) {
+      const dRoad = calcHaversineKm(Number(curUser.lat), Number(curUser.lon), roadObjPts[0].lat, roadObjPts[0].lon);
+      const dSlip = calcHaversineKm(Number(curUser.lat), Number(curUser.lon), Number(mm.slipway.lat), Number(mm.slipway.lon));
+      if (dSlip < 0.25 && dSlip < dRoad) startWithBoat = true;
+    }
+    if (!startWithBoat) {
+      multimodalPhase = 'car';
+      activeObjPts = roadObjPts;
+      activeTransport = 'car';
+    } else {
+      multimodalPhase = 'boat';
+      activeObjPts = boatObjPts;
+      activeTransport = 'boat';
+    }
+  }
+
+  const densePts = _densifyPolylineToMaxStep(activeObjPts, 0.010);
   const startPt = densePts[0];
   const destPt = densePts[densePts.length - 1];
   let totalKm = 0;
@@ -6308,6 +6343,8 @@ function _activatePhase3GuidanceFromBuiltRoute(builtRoute, recordTrackAlong = tr
   }
   const distKm = Number(Math.max(0.01, totalKm || builtRoute.distKm || 0.01).toFixed(3));
   const titleStr = customTitle || builtRoute.destTitle || builtRoute.title || 'Активный маршрут';
+  _arcRouteSettingsOpen = false;
+  _arcAuto3dMotionSinceTs = 0;
 
   _phase3ActiveTrack = {
     id: `nav_built_${now}`,
@@ -6320,11 +6357,15 @@ function _activatePhase3GuidanceFromBuiltRoute(builtRoute, recordTrackAlong = tr
     originStartLon: startPt.lon,
     destLat: destPt.lat,
     destLon: destPt.lon,
-    destTitle: titleStr,
+    destTitle: multimodalPhase === 'car' ? `Слип: ${mm?.slipway?.name || 'Спуск к воде'}` : titleStr,
     startLabel: `Старт (${startPt.lat.toFixed(4)}°N, ${startPt.lon.toFixed(4)}°E)`,
     status: 'navigating_to_spot',
     returnMode: 'to_spot',
-    transport: builtRoute.transport || _arcTransportMode || 'car',
+    transport: activeTransport,
+    multimodalPhase,
+    multimodalSlipway: mm?.slipway || null,
+    multimodalBoatPoints: multimodalPhase === 'car' ? boatObjPts : null,
+    multimodalFinalDest: multimodalPhase === 'car' ? boatObjPts[boatObjPts.length - 1] : null,
     snappedToRoads: true,
     explicitlyConfirmed: true,
     paused: false,
@@ -7224,15 +7265,56 @@ function _processIncomingPhase3GpsFixInner(rawPos) {
       }
     }
 
-    // Проверка 0: прибытие к точке слипа на комбинированном маршруте Авто -> Слип -> Лодка
-    if (_arcBuiltRoute?.multimodal?.slipway && !_arcBuiltRoute.multimodal.slipwayReachedAnnounced) {
-      const sl = _arcBuiltRoute.multimodal.slipway;
+    // Авто-включение 3D-ведения при начале движения (>= 5 км/ч в течение 5 сек)
+    if (_arcBuiltRoute?.started && !_arcBuiltRoute.paused && !_arc3dLiveNavUserDisabled && _map3dCtrl && !_map3dCtrl.isLiveNavActive()) {
+      const spdMs = Number(f?.speed ?? rawFix?.speed ?? 0);
+      if (Number.isFinite(spdMs) && spdMs >= 1.4) {
+        if (!_arcAuto3dMotionSinceTs) _arcAuto3dMotionSinceTs = now;
+        if ((now - _arcAuto3dMotionSinceTs) >= 5000) {
+          _arcAuto3dMotionSinceTs = 0;
+          const activeNavPts = (_phase3ActiveTrack?.multimodalPhase === 'car' && _arcBuiltRoute?.multimodal?.roadPoints?.length >= 2)
+            ? _arcBuiltRoute.multimodal.roadPoints
+            : _arcBuiltRoute.points;
+          _map3dCtrl.startLive3dNav(activeNavPts, {
+            lat: rawLat, lon: rawLon, speed: spdMs,
+            heading: Number.isFinite(_liveGpsFix?.headingDeg) ? _liveGpsFix.headingDeg : (_arcCompassHeadingDeg || 0)
+          }).catch(() => {});
+        }
+      } else {
+        _arcAuto3dMotionSinceTs = 0;
+      }
+    }
+
+    // Проверка 0: прибытие к точке слипа на комбинированном маршруте Авто -> Слип -> Лодка + автопереход на Фазу 2 (Лодка)
+    if (_phase3ActiveTrack.multimodalPhase === 'car' && _phase3ActiveTrack.multimodalSlipway) {
+      const sl = _phase3ActiveTrack.multimodalSlipway;
       const slipDistM = calcHaversineKm(rawLat, rawLon, Number(sl.lat), Number(sl.lon)) * 1000;
-      if (Number.isFinite(slipDistM) && slipDistM <= 85) {
-        _arcBuiltRoute.multimodal.slipwayReachedAnnounced = true;
+      if ((Number.isFinite(slipDistM) && slipDistM <= 85) || (remMeters <= 45 && canAnnounceArrival)) {
+        if (_arcBuiltRoute?.multimodal) _arcBuiltRoute.multimodal.slipwayReachedAnnounced = true;
+        _phase3ActiveTrack.multimodalPhase = 'boat';
+        _phase3ActiveTrack.transport = 'boat';
+        if (Array.isArray(_phase3ActiveTrack.multimodalBoatPoints) && _phase3ActiveTrack.multimodalBoatPoints.length >= 2) {
+          const denseBoat = _densifyPolylineToMaxStep(_phase3ActiveTrack.multimodalBoatPoints, 0.010);
+          _phase3ActiveTrack.points = denseBoat;
+          const lastB = denseBoat[denseBoat.length - 1];
+          _phase3ActiveTrack.destLat = lastB.lat;
+          _phase3ActiveTrack.destLon = lastB.lon;
+          _phase3ActiveTrack.destTitle = _phase3ActiveTrack.name || 'Точка ловли';
+          let bKm = 0;
+          for (let bi = 1; bi < denseBoat.length; bi++) bKm += calcHaversineKm(denseBoat[bi - 1].lat, denseBoat[bi - 1].lon, denseBoat[bi].lat, denseBoat[bi].lon);
+          _phase3ActiveTrack.totalDistKm = Number(Math.max(0.05, bKm).toFixed(3));
+          _phase3ActiveTrack.lastProgressSpokenDistKm = _phase3ActiveTrack.totalDistKm;
+        }
+        _phase3ActiveTrack.wasOffTrack = false;
+        _phase3ActiveTrack.offTrackStrikeCount = 0;
+        _phase3ActiveTrack.nearGoalAnnounced = false;
+        _phase3ActiveTrack.arrivedAnnounced = false;
         const slipMsg = `Вы прибыли на слип «${sl.name || 'Слип'}». Спускайте лодку, далее движение по воде.`;
-        showToast(slipMsg, 'good');
-        speakRouteGuidanceRu(slipMsg, true);
+        speakRouteGuidanceRu(slipMsg, true, 4);
+        persistActivePhase3Track();
+        const secGeoSlip = typeof document !== 'undefined' ? document.getElementById('secGeo') : null;
+        if (secGeoSlip) render(secGeoSlip);
+        return;
       }
     }
 
@@ -7278,26 +7360,32 @@ function _processIncomingPhase3GpsFixInner(rawPos) {
 
     if (offConfirmed) {
       _phase3ActiveTrack.wasOffTrack = true;
-      if (now - _phase3LastOffTrackAlertTs > 14000) {
+      if (now - _phase3LastOffTrackAlertTs > 25000) {
         _phase3LastOffTrackAlertTs = now;
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
           try { navigator.vibrate([250, 120, 250]); } catch (e) {}
         }
-        speakRouteGuidanceRu(`Вы отклонились от маршрута на ${formatSpokenRouteDistanceRu(navState.offTrackMeters / 1000)}, вернитесь на маршрут! Поверните на ${dirRu} и двигайтесь прямо.`, true);
+        speakRouteGuidanceRu(`Вы отклонились от маршрута на ${formatSpokenRouteDistanceRu(navState.offTrackMeters / 1000)}, вернитесь на маршрут! Поверните на ${dirRu} и двигайтесь прямо.`, false, 1);
       }
       // Перестроение маршрута от отфильтрованной позиции с интервалом не чаще 45 с
-      if (isForwardToSpot && Number.isFinite(_phase3ActiveTrack.destLat) && (now - (_phase3ActiveTrack.lastRerouteTs || 0) > 45000)) {
+      if (isForwardToSpot && _phase3ActiveTrack.transport !== 'boat' && _phase3ActiveTrack.multimodalPhase !== 'boat' && Number.isFinite(_phase3ActiveTrack.destLat) && (now - (_phase3ActiveTrack.lastRerouteTs || 0) > 45000)) {
         _phase3ActiveTrack.lastRerouteTs = now;
         buildRoadOrTrailRouteBetween(f.lat, f.lon, _phase3ActiveTrack.destLat, _phase3ActiveTrack.destLon).then((rerouted) => {
           if (_phase3ActiveTrack && _phase3ActiveTrack.status === 'navigating_to_spot' && Array.isArray(rerouted?.points) && rerouted.points.length >= 2) {
             const walkedSoFarKm = Number(_phase3ActiveTrack.recordedDistKm || 0);
             _phase3ActiveTrack.points = rerouted.points;
+            if (_phase3ActiveTrack.multimodalPhase === 'car' && _arcBuiltRoute?.multimodal) {
+              _arcBuiltRoute.multimodal.roadPoints = rerouted.points.map(pt => [pt.lat, pt.lon]);
+              _arcBuiltRoute.multimodal.roadDistKm = Number(Math.max(0.05, rerouted.distKm).toFixed(2));
+              renderArcRouteDraftAndActiveOnMap();
+              if (_map3dCtrl) { try { _map3dCtrl.syncData(_buildMap3dSnapshotData()); } catch (_e) {} }
+            }
             _phase3ActiveTrack.totalDistKm = Number((walkedSoFarKm + rerouted.distKm).toFixed(3));
             _phase3ActiveTrack.wasOffTrack = false;
             _phase3ActiveTrack.offTrackStrikeCount = 0;
             _phase3ActiveTrack.lastProgressSpokenDistKm = rerouted.distKm;
             const newBearing = Math.round(calcBearingDeg(rawLat, rawLon, rerouted.points[Math.min(1, rerouted.points.length - 1)].lat, rerouted.points[Math.min(1, rerouted.points.length - 1)].lon));
-            speakRouteGuidanceRu(`Маршрут перестроен по текущей дороге. До точки осталось ${formatSpokenRouteDistanceRu(rerouted.distKm)}. Двигайтесь на ${bearingToSpokenDirectionRu(newBearing)}.`, true);
+            speakRouteGuidanceRu(`Маршрут перестроен по текущей дороге. До точки осталось ${formatSpokenRouteDistanceRu(rerouted.distKm)}. Двигайтесь на ${bearingToSpokenDirectionRu(newBearing)}.`, false, 1);
             persistActivePhase3Track();
             renderPhase3TrackOnMap();
             _updateActiveRouteOnScreenHud();
@@ -8816,6 +8904,20 @@ export function renderMap(mapBoxEl) {
     };
 
     mapInstance.on('click', (e) => {
+      if (_arcPickSlipwayOnMapMode && e && e.latlng) {
+        const origEv = e.originalEvent;
+        const origX = Number.isFinite(origEv?.clientX) ? origEv.clientX : origEv?.changedTouches?.[0]?.clientX;
+        const origY = Number.isFinite(origEv?.clientY) ? origEv.clientY : origEv?.changedTouches?.[0]?.clientY;
+        let targetLl = e.latlng;
+        if (Number.isFinite(origX) && Number.isFinite(origY) && mapInstance && typeof mapInstance.containerPointToLatLng === 'function') {
+          const px = clientToRotatedMapPoint(origX, origY);
+          targetLl = mapInstance.containerPointToLatLng(L.point(px[0], px[1])) || e.latlng;
+        }
+        if (targetLl && Number.isFinite(targetLl.lat) && Number.isFinite(targetLl.lng)) {
+          _applyManualSlipwayPoint(Number(targetLl.lat), Number(targetLl.lng));
+        }
+        return;
+      }
       if (_arcRouteBuilderMode === 'waypoints' && e && e.latlng) {
         const origEv = e.originalEvent;
         const origX = Number.isFinite(origEv?.clientX) ? origEv.clientX : origEv?.changedTouches?.[0]?.clientX;
@@ -9028,6 +9130,56 @@ let _arcOfflinePromptRadiusKm = null; // null | 50 | 120
 
 // Состояние конструктора маршрутов и ведения (п. 8.2.2, 8.2.3)
 let _arcRouteBuilderMode = null; // null | 'waypoints' | 'freehand'
+let _arcRouteSettingsOpen = false;
+let _arcPickSlipwayOnMapMode = false;
+let _arc3dLiveNavUserDisabled = false;
+let _arcAuto3dMotionSinceTs = 0;
+
+async function _applyManualSlipwayPoint(lat, lon) {
+  _arcPickSlipwayOnMapMode = false;
+  if (!_arcBuiltRoute || !Array.isArray(_arcBuiltRoute.targetWaypoints) || !_arcBuiltRoute.targetWaypoints.length) return;
+  const s = store.getState();
+  const realPos = getTrueUserGpsCoords(s);
+  const dStart = (realPos && Number.isFinite(Number(realPos.lat)))
+    ? Math.round(calcHaversineKm(Number(realPos.lat), Number(realPos.lon), lat, lon) * 10) / 10
+    : 0;
+  const lastWp = _arcBuiltRoute.targetWaypoints[_arcBuiltRoute.targetWaypoints.length - 1];
+  const gLat = Array.isArray(lastWp) ? Number(lastWp[0]) : Number(lastWp.lat);
+  const gLon = Array.isArray(lastWp) ? Number(lastWp[1]) : Number(lastWp.lon);
+  const dGoal = (Number.isFinite(gLat) && Number.isFinite(gLon))
+    ? Math.round(calcHaversineKm(lat, lon, gLat, gLon) * 10) / 10
+    : 0;
+  const manualSlip = {
+    id: `slip_manual_${Date.now()}`,
+    lat: Number(lat.toFixed(6)),
+    lon: Number(lon.toFixed(6)),
+    name: 'Слип (на карте)',
+    source: 'manual',
+    priority: -1,
+    distFromStartKm: dStart,
+    distToGoalKm: dGoal
+  };
+  const wasStarted = Boolean(_arcBuiltRoute.started);
+  const rebuilt = await computeSmartTransportRoute(_arcBuiltRoute.targetWaypoints, 'boat', _arcBuiltRoute.mode || 'waypoints', {
+    startOrigin: 'user_gps',
+    selectedSlipway: manualSlip
+  });
+  if (rebuilt) {
+    _arcBuiltRoute = rebuilt;
+    _arcRouteSettingsOpen = false;
+    renderArcRouteDraftAndActiveOnMap();
+    if (_map3dCtrl) {
+      try { _map3dCtrl.syncData(_buildMap3dSnapshotData()); } catch (_e) {}
+    }
+    if (wasStarted) {
+      _arcBuiltRoute.started = true;
+      _startNavigationFromBuiltRoute(_arcBuiltRoute, _arcBuiltRoute.destTitle || 'Маршрут');
+    }
+    _notifyRouteBuiltResult(rebuilt);
+    const secGeo = typeof document !== 'undefined' ? document.getElementById('secGeo') : null;
+    if (secGeo) render(secGeo);
+  }
+}
 let _arcCorridorDrawActive = false;
 let _arcWaypointsDraft = []; // массив { lat, lon } (НЕ соединяются линией до нажатия «Закончить и построить маршрут»!)
 let _arcFreehandStrokes = []; // массив мазков, каждый мазок — массив [{lat, lon}, ...]
@@ -11965,14 +12117,10 @@ function _notifyRouteBuiltResult(built) {
   const hasGaps = Boolean(built.hasBoatGaps);
   if (built.multimodal && built.multimodal.slipway) {
     const mm = built.multimodal;
-    const roadStr = formatExactRouteDistanceRu(mm.roadDistKm, 10);
-    const boatStr = formatExactRouteDistanceRu(mm.boatDistKm, 10);
     const roadSpoken = formatSpokenRouteDistanceRu(mm.roadDistKm);
     const boatSpoken = formatSpokenRouteDistanceRu(mm.boatDistKm);
-    const slName = mm.slipway.name || 'Слип';
     triggerHaptic('success');
-    showToast(`Авто до слипа «${slName}»: ${roadStr} (~${mm.roadEtaMin} мин), далее на лодке: ${boatStr} (~${mm.boatEtaMin} мин).`, 'good');
-    speakRouteGuidanceRu(`Комбинированный маршрут построен. На автомобиле до слипа ${roadSpoken}, затем на лодке ${boatSpoken}.`, true);
+    speakRouteGuidanceRu(`Комбинированный маршрут построен. На автомобиле до слипа ${roadSpoken}, затем на лодке ${boatSpoken}.`, true, 3);
   } else if (hasGaps) {
     triggerHaptic('warning');
     showToast(`Маршрут построен частично: ${distExact}${etaPart} (есть участок не по воде).`, 'warn');
@@ -12122,7 +12270,7 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
 
     // Мультимодальный режим Авто -> Слип -> Лодка: если старт на суше (>300 м от воды) или пользователь выбрал слип вручную
     let activeBoatChain = boatChain.slice();
-    if (!isFreehand && activeBoatChain.length >= 2) {
+    if (!isFreehand && !origOpts?.waterOnly && activeBoatChain.length >= 2) {
       const explicitSlip = origOpts?.selectedSlipway || null;
       const startWaterDistKm = _calcMinDistKmToWaterElements(activeBoatChain[0], sharedCorridorElements);
       const isStartOnLand = (startWaterDistKm !== null && startWaterDistKm > 0.30) || Boolean(explicitSlip);
@@ -12162,7 +12310,24 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
               roadEtaMin: Math.max(1, roadEval.etaMin),
               slipwayReachedAnnounced: false
             };
-            activeBoatChain[0] = slipPt;
+            // Умная перестройка водного плеча от слипа: убираем начальные точки, оказавшиеся «позади» слипа относительно цели
+            if (activeBoatChain.length >= 3) {
+              const goalPt = activeBoatChain[activeBoatChain.length - 1];
+              const slipToGoalKm = calcHaversineKm(slipPt[0], slipPt[1], goalPt[0], goalPt[1]);
+              const forwardWps = [];
+              for (let wi = 1; wi < activeBoatChain.length - 1; wi++) {
+                const wp = activeBoatChain[wi];
+                const wpToGoalKm = calcHaversineKm(wp[0], wp[1], goalPt[0], goalPt[1]);
+                const slipToWpKm = calcHaversineKm(slipPt[0], slipPt[1], wp[0], wp[1]);
+                // Оставляем только промежуточные точки, реально лежащие вперёд по направлению от слипа к точке лова
+                if (wpToGoalKm <= slipToGoalKm * 1.03 && slipToWpKm >= 0.30) {
+                  forwardWps.push(wp);
+                }
+              }
+              activeBoatChain = [slipPt, ...forwardWps, goalPt];
+            } else {
+              activeBoatChain[0] = slipPt;
+            }
           }
         }
       }
@@ -13157,73 +13322,122 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
         </button>
       </div>
 
-      <!-- Плашка указаний по построенному маршруту (п. 8.2.3) + сводка опасностей по маршруту -->
-      ${_arcBuiltRoute ? (() => {
+      <!-- Режим ручного выбора точки слипа на карте -->
+      ${_arcPickSlipwayOnMapMode ? `
+        <div class="klev-arc-glass" id="arcPickSlipwayHintBanner" style="position:absolute;top:76px;left:12px;right:12px;z-index:946;border-radius:16px;padding:9px 12px;border:1.5px solid #22d3ee;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="font-size:12px;font-weight:800;line-height:1.3;min-width:0;">Коснитесь карты, чтобы указать точку слипа или спуска на воду</div>
+          <button type="button" class="btn btn-sm" id="arcCancelPickSlipwayBtn" style="min-height:32px;padding:2px 10px;font-size:12px;font-weight:800;flex-shrink:0;">Отмена</button>
+        </div>
+      ` : ''}
+
+      <!-- Компактная плашка активного маршрута (в движении 1 строка, настройки и слипы — по кнопке «Настроить») -->
+      ${(_arcBuiltRoute && !_arcPickSlipwayOnMapMode) ? (() => {
         const liveHaz = (typeof window !== 'undefined' && typeof window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__ === 'function')
           ? window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__(_arcBuiltRoute.transport || _arcTransportMode)
           : (_arcBuiltRoute.hazards || { hasHazards: false, summaryText: '' });
-        const hazRowHtml = liveHaz && liveHaz.hasHazards && liveHaz.summaryText
-          ? `<div id="arcRouteHazardAlertRow" style="margin-top:6px;padding:5px 9px;border-radius:10px;background:${liveHaz.severity === 'bad' ? 'rgba(239,68,68,0.20)' : 'rgba(245,158,11,0.18)'};border:1px solid ${liveHaz.severity === 'bad' ? 'rgba(239,68,68,0.55)' : 'rgba(245,158,11,0.50)'};color:${liveHaz.severity === 'bad' ? '#fca5a5' : '#fde68a'};font-size:12px;font-weight:800;line-height:1.25;">Внимание на маршруте: ${escapeHtml(liveHaz.summaryText)}</div>`
-          : '';
+        const hasHaz = Boolean(liveHaz && liveHaz.hasHazards && liveHaz.summaryText);
         const hasBoatGaps = Boolean(_arcBuiltRoute.transport === 'boat' && (_arcBuiltRoute.hasBoatGaps || (Array.isArray(_arcBuiltRoute.boatGaps) && _arcBuiltRoute.boatGaps.length > 0)));
-        const gapNote = hasBoatGaps ? ' * (участок не по воде)' : '';
+        const gapNote = hasBoatGaps ? ' *' : '';
         const isDebugOn = (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('klev_debug') === '1'; } catch (_e) { return false; } })();
         const boatDiagLine = (isDebugOn && _arcBuiltRoute.transport === 'boat' && typeof window !== 'undefined' && window.__KLEV_BOAT_DIAG__)
           ? formatBoatDiagBannerText(window.__KLEV_BOAT_DIAG__)
           : '';
-        const diagRowHtml = boatDiagLine
-          ? `<div id="arcBoatDiagBannerRow" style="margin-top:5px;padding:4px 8px;border-radius:8px;background:rgba(15,23,42,0.84);border:1px solid rgba(56,189,248,0.4);color:#93c5fd;font-family:monospace;font-size:12px;font-weight:700;line-height:1.3;word-break:break-word;">${escapeHtml(boatDiagLine)}</div>`
-          : '';
         const mm = _arcBuiltRoute.multimodal || null;
-        const multimodalRowHtml = mm && mm.slipway ? (() => {
-          const rKm = Number(mm.roadDistKm || 0).toFixed(1).replace('.', ',');
-          const bKm = Number(mm.boatDistKm || 0).toFixed(1).replace('.', ',');
-          const cands = Array.isArray(mm.candidates) ? mm.candidates : [];
-          const pickerHtml = cands.length > 1
-            ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">${cands.map((c, idx) => {
+        const is3dNavOn = Boolean(_map3dCtrl && _map3dCtrl.isLiveNavActive());
+        const isFlyOn = Boolean(_map3dCtrl && _map3dCtrl.isFlyoverActive());
+        const curPhase = _phase3ActiveTrack?.multimodalPhase || (mm ? 'car' : null);
+
+        const settingsPanelHtml = _arcRouteSettingsOpen ? (() => {
+          const rKm = mm ? Number(mm.roadDistKm || 0).toFixed(1).replace('.', ',') : '';
+          const bKm = mm ? Number(mm.boatDistKm || 0).toFixed(1).replace('.', ',') : '';
+          const cands = Array.isArray(mm?.candidates) ? mm.candidates : [];
+          const slipPickerHtml = mm && mm.slipway ? `
+            <div id="arcMultimodalSummaryRow" style="margin-top:8px;padding:7px 9px;border-radius:12px;background:rgba(37,99,235,0.14);border:1px solid rgba(56,189,248,0.42);font-size:12px;font-weight:800;line-height:1.35;">
+              <div><span style="color:#60a5fa;">Авто:</span> ${rKm} км (${mm.roadEtaMin} мин) + <span style="color:#fb923c;">Лодка:</span> ${bKm} км (${mm.boatEtaMin} мин)</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">Слип: <b style="color:var(--text);">${escapeHtml(mm.slipway.name || 'Спуск к воде')}</b></div>
+              ${cands.length > 0 ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">${cands.map((c, idx) => {
                 const isSel = Math.abs(Number(c.lat) - Number(mm.slipway.lat)) < 1e-4 && Math.abs(Number(c.lon) - Number(mm.slipway.lon)) < 1e-4;
-                return `<button type="button" class="btn btn-sm ${isSel ? 'btn-accent' : ''}" data-arc-pick-slipway="${idx}" style="min-height:28px;padding:2px 8px;font-size:12px;font-weight:800;">${escapeHtml(c.name || `Слип ${idx + 1}`)} (${c.distFromStartKm} км)</button>`;
-              }).join('')}</div>`
+                return `<button type="button" class="btn btn-sm ${isSel ? 'btn-accent' : ''}" data-arc-pick-slipway="${idx}" style="min-height:30px;padding:3px 9px;font-size:12px;font-weight:800;">${escapeHtml(c.name || `Слип ${idx + 1}`)} (${c.distFromStartKm} км)</button>`;
+              }).join('')}</div>` : ''}
+            </div>
+          ` : '';
+          const slipActionBtns = _arcBuiltRoute.transport === 'boat' ? `
+            <div style="display:grid;grid-template-columns:${mm ? '1fr 1fr' : '1fr'};gap:8px;margin-top:8px;">
+              <button type="button" class="btn btn-sm btn-accent" id="arcPickSlipwayOnMapBtn" style="min-height:34px;font-size:12px;font-weight:800;">Выбрать слип на карте</button>
+              ${mm ? `<button type="button" class="btn btn-sm" id="arcRouteWaterOnlyBtn" style="min-height:34px;font-size:12px;font-weight:800;">Только по воде</button>` : ''}
+            </div>
+          ` : '';
+          const hazDetailHtml = hasHaz
+            ? `<div id="arcRouteHazardAlertRow" style="margin-top:8px;padding:6px 9px;border-radius:10px;background:${liveHaz.severity === 'bad' ? 'rgba(239,68,68,0.20)' : 'rgba(245,158,11,0.18)'};border:1px solid ${liveHaz.severity === 'bad' ? 'rgba(239,68,68,0.55)' : 'rgba(245,158,11,0.50)'};color:${liveHaz.severity === 'bad' ? '#fca5a5' : '#fde68a'};font-size:12px;font-weight:800;line-height:1.3;">Внимание: ${escapeHtml(liveHaz.summaryText)}</div>`
             : '';
-          return `<div id="arcMultimodalSummaryRow" style="margin-top:6px;padding:6px 9px;border-radius:10px;background:rgba(37,99,235,0.14);border:1px solid rgba(56,189,248,0.42);font-size:12px;font-weight:800;line-height:1.35;">
-            <div><span style="color:#60a5fa;">Авто:</span> ${rKm} км (${mm.roadEtaMin} мин) + <span style="color:#fb923c;">Лодка:</span> ${bKm} км (${mm.boatEtaMin} мин)</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Слип: <b style="color:var(--text);">${escapeHtml(mm.slipway.name || 'Спуск к воде')}</b></div>
-            ${pickerHtml}
-          </div>`;
-        })() : '';
-        return `
-        <div class="klev-arc-glass" id="arcActiveRouteBanner" style="position:absolute;top:84px;left:12px;right:12px;z-index:922;border-radius:18px;padding:9px 13px;display:flex;flex-direction:column;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-            ${_arcBuiltRoute.started ? (() => {
-              const turn = _arcBuiltRoute.turns?.[_arcBuiltRoute.currentTurnIdx] || null;
-              const nextDistM = turn ? Math.max(10, Math.round(turn.distFromStartKm * 1000)) : Math.round(_arcBuiltRoute.distKm * 1000);
-              const nextDir = turn ? turn.dirText : 'Прямо по маршруту';
-              return `
-                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                  <div style="width:36px;height:36px;border-radius:12px;background:rgba(56,189,248,0.22);display:flex;align-items:center;justify-content:center;color:#38bdf8;font-weight:900;flex-shrink:0;">
-                    ${turn?.dirCode === 'left' ? '↰' : (turn?.dirCode === 'right' ? '↱' : '↑')}
-                  </div>
-                  <div style="min-width:0;">
-                    <div style="font-size:15px;font-weight:900;line-height:1.15;">${nextDistM} м • ${nextDir}</div>
-                    <div style="font-size:12px;font-weight:800;color:var(--muted);">${_arcBuiltRoute.distKm.toFixed(1).replace('.', ',')} км • ${_arcBuiltRoute.etaMin} мин${gapNote}</div>
-                  </div>
-                </div>
-              `;
-            })() : `
-              <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900;">
-                <span style="color:#38bdf8;">${curTransport.svg}</span>
-                <span>${_arcBuiltRoute.distKm.toFixed(1).replace('.', ',')} км • ${_arcBuiltRoute.etaMin} мин${gapNote}</span>
+          const diagDetailHtml = boatDiagLine
+            ? `<div id="arcBoatDiagBannerRow" style="margin-top:6px;padding:4px 8px;border-radius:8px;background:rgba(15,23,42,0.84);border:1px solid rgba(56,189,248,0.4);color:#93c5fd;font-family:monospace;font-size:12px;font-weight:700;line-height:1.3;word-break:break-word;">${escapeHtml(boatDiagLine)}</div>`
+            : '';
+          return `
+            <div id="arcRouteSettingsPanel" style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.25);">
+              ${slipPickerHtml}
+              ${slipActionBtns}
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                <button type="button" class="btn btn-sm ${isFlyOn ? 'btn-accent' : ''}" id="arcRouteFlyover3dBtn" style="min-height:34px;font-size:12px;font-weight:800;">${isFlyOn ? 'Стоп пролёт' : 'Пролёт 3D'}</button>
+                <button type="button" class="btn btn-sm" id="arcClearBuiltRouteBtn" style="min-height:34px;font-size:12px;font-weight:800;color:#fca5a5;">Сбросить маршрут</button>
               </div>
-            `}
-            <button type="button" class="btn btn-sm" id="arcClearBuiltRouteBtn" style="min-height:28px;padding:2px 8px;font-weight:900;">&times;</button>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;">
-            <button type="button" class="btn btn-sm ${_map3dCtrl && _map3dCtrl.isFlyoverActive() ? 'btn-accent' : ''}" id="arcRouteFlyover3dBtn" style="min-height:34px;font-size:12px;font-weight:800;">${_map3dCtrl && _map3dCtrl.isFlyoverActive() ? 'Стоп пролёт' : 'Пролёт 3D'}</button>
-            <button type="button" class="btn btn-sm ${_map3dCtrl && _map3dCtrl.isLiveNavActive() ? 'btn-good' : ''}" id="arcRouteLiveNav3dBtn" style="min-height:34px;font-size:12px;font-weight:800;">${_map3dCtrl && _map3dCtrl.isLiveNavActive() ? '3D-ведение: ВКЛ' : '3D-ведение'}</button>
-          </div>
-          ${multimodalRowHtml}
-          ${hazRowHtml}
-          ${diagRowHtml}
+              ${hazDetailHtml}
+              ${diagDetailHtml}
+            </div>
+          `;
+        })() : '';
+
+        // Компактная верхняя строка (в движении — только манёвр + кнопки «3D» и «Настроить»)
+        const headerRowHtml = _arcBuiltRoute.started ? (() => {
+          const turn = _arcBuiltRoute.turns?.[_arcBuiltRoute.currentTurnIdx] || null;
+          const nextDistM = turn ? Math.max(10, Math.round(turn.distFromStartKm * 1000)) : Math.round(_arcBuiltRoute.distKm * 1000);
+          const nextDir = turn ? turn.dirText : 'Прямо';
+          const phaseTag = curPhase === 'car' ? 'Авто' : (curPhase === 'boat' ? 'Лодка' : '');
+          const subLine = phaseTag
+            ? `${phaseTag} • ${_arcBuiltRoute.distKm.toFixed(1).replace('.', ',')} км • ${_arcBuiltRoute.etaMin} мин${gapNote}`
+            : `${_arcBuiltRoute.distKm.toFixed(1).replace('.', ',')} км • ${_arcBuiltRoute.etaMin} мин${gapNote}`;
+          return `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                <div style="width:32px;height:32px;border-radius:10px;background:rgba(56,189,248,0.22);display:flex;align-items:center;justify-content:center;color:#38bdf8;font-weight:900;flex-shrink:0;">
+                  ${turn?.dirCode === 'left' ? '↰' : (turn?.dirCode === 'right' ? '↱' : '↑')}
+                </div>
+                <div style="min-width:0;">
+                  <div style="font-size:13px;font-weight:900;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${nextDistM} м • ${nextDir}${hasHaz ? ' (!)' : ''}</div>
+                  <div style="font-size:12px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${subLine}</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <button type="button" class="btn btn-sm ${is3dNavOn ? 'btn-good' : ''}" id="arcRouteLiveNav3dBtn" style="min-height:32px;padding:2px 9px;font-size:12px;font-weight:900;">${is3dNavOn ? '3D ВКЛ' : '3D'}</button>
+                <button type="button" class="btn btn-sm ${_arcRouteSettingsOpen ? 'btn-accent' : ''}" id="arcRouteToggleSettingsBtn" style="min-height:32px;padding:2px 9px;font-size:12px;font-weight:800;">${_arcRouteSettingsOpen ? 'Скрыть' : 'Настроить'}</button>
+              </div>
+            </div>
+          `;
+        })() : (() => {
+          const summaryTxt = mm && mm.slipway
+            ? `Авто ${Number(mm.roadDistKm || 0).toFixed(1).replace('.', ',')} + Лодка ${Number(mm.boatDistKm || 0).toFixed(1).replace('.', ',')} км`
+            : `${_arcBuiltRoute.distKm.toFixed(1).replace('.', ',')} км • ${_arcBuiltRoute.etaMin} мин${gapNote}`;
+          return `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;">
+                <span style="color:#38bdf8;flex-shrink:0;">${curTransport.svg}</span>
+                <div style="min-width:0;">
+                  <div style="font-size:13px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${summaryTxt}${hasHaz ? ' (!)' : ''}</div>
+                  ${mm?.slipway ? `<div style="font-size:12px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Слип: ${escapeHtml(mm.slipway.name || 'Спуск к воде')}</div>` : ''}
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <button type="button" class="btn btn-sm ${is3dNavOn ? 'btn-good' : 'btn-good'}" id="arcRouteLiveNav3dBtn" style="min-height:32px;padding:2px 9px;font-size:12px;font-weight:900;">3D-ведение</button>
+                <button type="button" class="btn btn-sm ${_arcRouteSettingsOpen ? 'btn-accent' : ''}" id="arcRouteToggleSettingsBtn" style="min-height:32px;padding:2px 9px;font-size:12px;font-weight:800;">${_arcRouteSettingsOpen ? 'Скрыть' : 'Настроить'}</button>
+              </div>
+            </div>
+          `;
+        })();
+
+        return `
+        <div class="klev-arc-glass" id="arcActiveRouteBanner" style="position:absolute;top:74px;left:10px;right:10px;z-index:922;border-radius:16px;padding:8px 11px;display:flex;flex-direction:column;">
+          ${headerRowHtml}
+          ${settingsPanelHtml}
         </div>
         `;
       })() : ''}
@@ -14658,6 +14872,44 @@ function bindArcMobileMapEvents(container) {
     }
   });
 
+  container.querySelector('#arcRouteToggleSettingsBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    _arcRouteSettingsOpen = !_arcRouteSettingsOpen;
+    render(container);
+  });
+
+  container.querySelector('#arcPickSlipwayOnMapBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    _arcRouteSettingsOpen = false;
+    _arcPickSlipwayOnMapMode = true;
+    showToast('Коснитесь карты в месте спуска лодки на воду.', 'info', { priority: 3 });
+    render(container);
+  });
+
+  container.querySelector('#arcCancelPickSlipwayBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    _arcPickSlipwayOnMapMode = false;
+    render(container);
+  });
+
+  container.querySelector('#arcRouteWaterOnlyBtn')?.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const targets = _arcBuiltRoute?.targetWaypoints || [];
+    if (!targets.length) return;
+    _arcRouteSettingsOpen = false;
+    const rebuilt = await computeSmartTransportRoute(targets, 'boat', _arcBuiltRoute.mode || 'waypoints', {
+      startOrigin: 'first_point',
+      waterOnly: true
+    });
+    if (rebuilt) {
+      _arcBuiltRoute = rebuilt;
+      renderArcRouteDraftAndActiveOnMap();
+      if (_map3dCtrl) { try { _map3dCtrl.syncData(_buildMap3dSnapshotData()); } catch (_e) {} }
+      _notifyRouteBuiltResult(rebuilt);
+      render(container);
+    }
+  });
+
   container.querySelector('#arcRouteLiveNav3dBtn')?.addEventListener('click', async (e) => {
     e.stopPropagation();
     if (!_arcBuiltRoute || !Array.isArray(_arcBuiltRoute.points) || _arcBuiltRoute.points.length < 2) {
@@ -14666,20 +14918,27 @@ function bindArcMobileMapEvents(container) {
     }
     const ctrl = _getOrCreateMap3dController();
     if (ctrl.isLiveNavActive()) {
+      _arc3dLiveNavUserDisabled = true;
       ctrl.stopLive3dNav();
       render(container);
       return;
     }
+    _arc3dLiveNavUserDisabled = false;
+    _arcRouteSettingsOpen = false;
     if (!_arcBuiltRoute.started) {
-      showToast('Сначала нажмите на иконку старта маршрута внизу, чтобы начать ведение.', 'info');
-      return;
+      _arcBuiltRoute.started = true;
+      _arcBuiltRoute.paused = false;
+      _startNavigationFromBuiltRoute(_arcBuiltRoute, _arcBuiltRoute.destTitle || 'Маршрут');
     }
     _arcActivePopover = null;
     _arcExpandedPlaqueId = null;
     const gpsPos = (_liveGpsFix && _liveGpsFix.hasRealFix)
       ? { lat: _liveGpsFix.lat, lon: _liveGpsFix.lon, speed: _liveGpsFix.speed || 0, heading: Number.isFinite(_liveGpsFix.headingDeg) ? _liveGpsFix.headingDeg : (_arcCompassHeadingDeg || 0) }
       : null;
-    const ok = await ctrl.startLive3dNav(_arcBuiltRoute.points, gpsPos);
+    const activePts = (_phase3ActiveTrack?.multimodalPhase === 'car' && _arcBuiltRoute?.multimodal?.roadPoints?.length >= 2)
+      ? _arcBuiltRoute.multimodal.roadPoints
+      : _arcBuiltRoute.points;
+    const ok = await ctrl.startLive3dNav(activePts, gpsPos);
     if (ok) {
       ctrl.syncData(_buildMap3dSnapshotData());
       render(container);
@@ -14706,10 +14965,16 @@ function bindArcMobileMapEvents(container) {
         selectedSlipway: chosenSlip
       });
       if (rebuilt) {
+        const wasStarted = Boolean(_arcBuiltRoute?.started);
         _arcBuiltRoute = rebuilt;
+        _arcRouteSettingsOpen = false;
         renderArcRouteDraftAndActiveOnMap();
         if (_map3dCtrl) {
           try { _map3dCtrl.syncData(_buildMap3dSnapshotData()); } catch (_e) {}
+        }
+        if (wasStarted) {
+          _arcBuiltRoute.started = true;
+          _startNavigationFromBuiltRoute(_arcBuiltRoute, _arcBuiltRoute.destTitle || 'Маршрут');
         }
         _notifyRouteBuiltResult(rebuilt);
         render(container);
