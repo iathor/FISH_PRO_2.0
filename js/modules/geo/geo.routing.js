@@ -240,9 +240,7 @@ export function evaluateRouteSegments(finalPoly, transportMode = 'car', boatGaps
     }
     const hasGaps = gaps.length > 0 && gapKm > 0;
     const speed = ARC_TRANSPORT_MODES[transportMode]?.avgSpeedKmh || 30;
-    const effectiveKmForEta = (transportMode === 'boat' && hasGaps)
-      ? (waterKm > 0.01 ? waterKm : totalKm)
-      : totalKm;
+    const effectiveKmForEta = totalKm > 0.01 ? totalKm : waterKm;
     const etaMin = Math.max(1, Math.round((effectiveKmForEta / speed) * 60));
     return {
       totalKm,

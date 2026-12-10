@@ -1398,9 +1398,22 @@ export function createMap3dController(adapter = {}) {
           source: 'klev-route-src',
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
-            'line-color': cfg.routeGlow || '#38bdf8',
-            'line-width': 9,
-            'line-opacity': 0.32
+            'line-color': cfg.routeGlow || '#ff8a4c',
+            'line-width': 13,
+            'line-opacity': 0.34
+          }
+        });
+      }
+      if (!_map.getLayer('klev-route-casing')) {
+        _map.addLayer({
+          id: 'klev-route-casing',
+          type: 'line',
+          source: 'klev-route-src',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': cfg.isDark ? '#020617' : '#0f172a',
+            'line-width': 9.8,
+            'line-opacity': 0.92
           }
         });
       }
@@ -1411,9 +1424,9 @@ export function createMap3dController(adapter = {}) {
           source: 'klev-route-src',
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
-            'line-color': cfg.routeColor || '#0284c7',
-            'line-width': 4.8,
-            'line-opacity': 0.96
+            'line-color': cfg.routeColor || '#ff5a1f',
+            'line-width': 5.8,
+            'line-opacity': 1.0
           }
         });
       }
@@ -1652,13 +1665,32 @@ export function createMap3dController(adapter = {}) {
         }
       }
 
-      // Построенный маршрут
+      // Построенный маршрут (яркие контрастные цвета по типу транспорта)
       if (Array.isArray(payload.routePoints) && _map.getSource('klev-route-src')) {
         const coords = _normalizeRouteCoords(payload.routePoints || []);
         const routeFeatures = coords.length >= 2
           ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }]
           : [];
         _map.getSource('klev-route-src').setData({ type: 'FeatureCollection', features: routeFeatures });
+        try {
+          const trMode = String(payload.routeTransport || 'car');
+          const isDarkNow = Boolean(MAP3D_STYLES[_currentStyleId]?.isDark);
+          const routePalette = {
+            boat: { line: '#ff5a1f', glow: '#ff8a4c' },
+            car: { line: isDarkNow ? '#38bdf8' : '#2563eb', glow: '#60a5fa' },
+            walk: { line: '#10b981', glow: '#34d399' },
+            bike: { line: '#22c55e', glow: '#4ade80' },
+            snowmobile: { line: '#f59e0b', glow: '#fbbf24' },
+            atv: { line: '#f59e0b', glow: '#fbbf24' }
+          };
+          const pal = routePalette[trMode] || routePalette.car;
+          if (_map.getLayer('klev-route-line')) {
+            _map.setPaintProperty('klev-route-line', 'line-color', pal.line);
+          }
+          if (_map.getLayer('klev-route-glow')) {
+            _map.setPaintProperty('klev-route-glow', 'line-color', pal.glow);
+          }
+        } catch (_ec) {}
 
         if (_map.getSource('klev-route-markers-src') && !_flyoverActive) {
           const mkFeatures = [];

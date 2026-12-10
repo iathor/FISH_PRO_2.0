@@ -1,8 +1,8 @@
 import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r286';
 import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r286';
 import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
-import { createMap3dController, MAP3D_STYLES, getMap3dOfflineStats, clearMap3dOfflineCache } from './geo.map3d.js?v=2.9.3-r298';
-import { prefetchOfflineWaterHydroForArea, getOfflineWaterHydroStats, clearOfflineWaterHydroCache } from './geo.dem-sampler.js?v=2.9.3-r298';
+import { createMap3dController, MAP3D_STYLES, getMap3dOfflineStats, clearMap3dOfflineCache } from './geo.map3d.js?v=2.9.3-r299';
+import { prefetchOfflineWaterHydroForArea, getOfflineWaterHydroStats, clearOfflineWaterHydroCache } from './geo.dem-sampler.js?v=2.9.3-r299';
 import {
   ARC_TRANSPORT_MODES as _BASE_ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -3260,6 +3260,7 @@ function _buildMap3dSnapshotData(stateObj = null) {
     draftWaypoints: _arcRouteBuilderMode === 'waypoints' ? _arcWaypointsDraft : [],
     draftFreehand: _arcRouteBuilderMode === 'freehand' ? _arcFreehandStrokes : [],
     routePoints,
+    routeTransport: _arcBuiltRoute?.transport || _arcTransportMode || 'car',
     userGps
   };
 }
@@ -9782,19 +9783,26 @@ function renderArcRouteDraftAndActiveOnMap() {
   if (_arcBuiltRoute && Array.isArray(_arcBuiltRoute.points) && _arcBuiltRoute.points.length >= 2) {
     const tr = _arcBuiltRoute.transport || _arcTransportMode || 'car';
     const colorByTransport = {
-      car: '#0ea5e9',
+      car: '#2563eb',
       atv: '#f59e0b',
       snowmobile: '#f59e0b',
-      bike: '#10b981',
-      boat: '#06b6d4',
-      walk: '#a855f7'
+      bike: '#22c55e',
+      boat: '#ff5a1f',
+      walk: '#10b981'
     };
-    const col = colorByTransport[tr] || '#0ea5e9';
+    const col = colorByTransport[tr] || '#2563eb';
     const dashByTransport = tr === 'walk' ? '6, 6' : ((tr === 'snowmobile' || tr === 'atv') ? '10, 5' : null);
+    const casingOpts = {
+      color: '#0f172a',
+      weight: 9.5,
+      opacity: 0.9,
+      lineJoin: 'round',
+      lineCap: 'round'
+    };
     const lineOpts = {
       color: col,
-      weight: 5.5,
-      opacity: 0.95,
+      weight: 5.8,
+      opacity: 1.0,
       lineJoin: 'round',
       lineCap: 'round'
     };
@@ -9825,6 +9833,7 @@ function renderArcRouteDraftAndActiveOnMap() {
       for (let i = 0; i < pts.length - 1; i++) {
         if (gapSegSet.has(i)) {
           if (curRun.length >= 2) {
+            _arcRouteDraftLayerGroup.addLayer(L.polyline(curRun, casingOpts));
             _arcRouteDraftLayerGroup.addLayer(L.polyline(curRun, lineOpts));
           }
           curRun = [];
@@ -9834,9 +9843,11 @@ function renderArcRouteDraftAndActiveOnMap() {
         }
       }
       if (curRun.length >= 2) {
+        _arcRouteDraftLayerGroup.addLayer(L.polyline(curRun, casingOpts));
         _arcRouteDraftLayerGroup.addLayer(L.polyline(curRun, lineOpts));
       }
     } else {
+      _arcRouteDraftLayerGroup.addLayer(L.polyline(pts, casingOpts));
       const line = L.polyline(pts, lineOpts);
       _arcRouteDraftLayerGroup.addLayer(line);
     }
@@ -10663,8 +10674,8 @@ function _promptBoatWinterConfirmationIfNeeded() {
       </div>
     `;
     const footerHtml = `
-      <button type="button" class="btn" id="boatWinterUnderstandBtn" style="min-height:44px;width:100%;font-weight:800;">Понял</button>
-      <button type="button" class="btn btn-accent" id="boatWinterBuildAnywayBtn" style="min-height:44px;width:100%;font-weight:900;">Всё равно построить</button>
+      <button type="button" class="btn" id="boatWinterUnderstandBtn" style="min-height:46px;height:auto;width:100%;padding:8px 12px;line-height:1.22;white-space:normal;font-weight:800;justify-content:center;">Понял</button>
+      <button type="button" class="btn btn-accent" id="boatWinterBuildAnywayBtn" style="min-height:46px;height:auto;width:100%;padding:8px 12px;line-height:1.22;white-space:normal;font-weight:900;justify-content:center;">Всё равно построить</button>
     `;
     openModal('Зимний сезон на водоёме', bodyHtml, (bEl) => {
       const backdrop = document.getElementById('appModalBackdrop');
@@ -10692,7 +10703,7 @@ function _promptBoatWinterConfirmationIfNeeded() {
   });
 }
 
-async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car') {
+async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpts = null) {
   if (transportMode === 'boat') {
     const stBoat = store.getState();
     const dayBoat = stBoat?.weatherDays?.[stBoat.dayIdx] || stBoat?.weatherDays?.[2] || stBoat?.weatherDays?.[0];
@@ -10710,7 +10721,9 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car') {
           ignoreWinterIce: _boatWinterOverrideConfirmed,
           getElements: _getWaterElementsForGrid,
           queryOverpass: _queryOverpassJson,
-          offline: _forceOfflineTestMode
+          offline: _forceOfflineTestMode,
+          guideLine: Array.isArray(extraOpts?.guideLine) ? extraOpts.guideLine : undefined,
+          onProgress: typeof extraOpts?.onProgress === 'function' ? extraOpts.onProgress : undefined
         });
         if (typeof window !== 'undefined') window.__KLEV_BOAT_DIAG__ = res.diag || null;
         if (res.ok && Array.isArray(res.points) && res.points.length >= 2) return res.points;
@@ -11231,12 +11244,90 @@ function _checkProximityToDeferredRouteStart(userLat, userLon) {
   }
 }
 
+let _arcRouteBuildSeq = 0;
+let _arcRouteBuildState = { active: false, pct: 0, label: '', seq: 0 };
+
+function _setArcRouteBuildProgress(active, pct = 0, label = '', seq = _arcRouteBuildSeq) {
+  if (active && seq !== _arcRouteBuildSeq) return;
+  if (!active && seq !== _arcRouteBuildSeq && _arcRouteBuildState.active) return;
+  const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+  _arcRouteBuildState = {
+    active: Boolean(active),
+    pct: clamped,
+    label: String(label || ''),
+    seq
+  };
+  if (typeof document === 'undefined') return;
+  const banner = document.getElementById('arcRouteBuildProgressBanner');
+  if (banner) {
+    banner.style.display = _arcRouteBuildState.active ? 'flex' : 'none';
+    const lblEl = banner.querySelector('#arcRouteBuildProgressLabel');
+    const pctEl = banner.querySelector('#arcRouteBuildProgressPct');
+    const fillEl = banner.querySelector('#arcRouteBuildProgressFill');
+    if (lblEl) lblEl.textContent = _arcRouteBuildState.label || 'Построение маршрута...';
+    if (pctEl) pctEl.textContent = `${_arcRouteBuildState.pct}%`;
+    if (fillEl) fillEl.style.width = `${_arcRouteBuildState.pct}%`;
+  }
+  const wpBtn = document.getElementById('arcWpFinishBuildBtn');
+  if (wpBtn) {
+    wpBtn.disabled = _arcRouteBuildState.active;
+    wpBtn.style.opacity = _arcRouteBuildState.active ? '0.62' : '1';
+    wpBtn.textContent = _arcRouteBuildState.active ? 'Строим маршрут...' : 'Построить маршрут';
+  }
+  const fhBtn = document.getElementById('arcFhFinishBuildBtn');
+  if (fhBtn) {
+    fhBtn.disabled = _arcRouteBuildState.active;
+    fhBtn.style.opacity = _arcRouteBuildState.active ? '0.62' : '1';
+    fhBtn.textContent = _arcRouteBuildState.active ? 'Строим...' : 'Завершить';
+  }
+}
+
+function _stripBoatOutAndBackSpurs(polyPts, maxSpurKm = 0.45) {
+  if (!Array.isArray(polyPts) || polyPts.length < 5) return polyPts;
+  const cleaned = [];
+  let i = 0;
+  while (i < polyPts.length) {
+    let jumped = false;
+    for (let j = Math.min(polyPts.length - 1, i + 28); j >= i + 3; j--) {
+      const dClose = calcHaversineKm(polyPts[i][0], polyPts[i][1], polyPts[j][0], polyPts[j][1]);
+      if (dClose <= 0.04) {
+        let loopLen = 0;
+        for (let k = i; k < j; k++) {
+          loopLen += calcHaversineKm(polyPts[k][0], polyPts[k][1], polyPts[k + 1][0], polyPts[k + 1][1]);
+        }
+        if (loopLen > 0.06 && loopLen < maxSpurKm) {
+          cleaned.push(polyPts[i]);
+          i = j;
+          jumped = true;
+          break;
+        }
+      }
+    }
+    if (!jumped) {
+      cleaned.push(polyPts[i]);
+      i++;
+    }
+  }
+  return cleaned.length >= 2 ? cleaned : polyPts;
+}
+
 // Построение маршрута в зависимости от выбранного способа передвижения
 export async function computeSmartTransportRoute(waypointsList, transportMode = 'car', explicitRouteMode = null, routeStartOrigin = null) {
   if (transportMode === 'boat') {
     const allowedByWinterCheck = await _promptBoatWinterConfirmationIfNeeded();
     if (!allowedByWinterCheck) return null;
   }
+  const myBuildSeq = ++_arcRouteBuildSeq;
+  const reportProg = (pct, lbl) => _setArcRouteBuildProgress(true, pct, lbl, myBuildSeq);
+  reportProg(12, transportMode === 'boat' ? 'Загрузка русла и берегов...' : 'Подготовка расчёта маршрута...');
+  try {
+    return await _computeSmartTransportRouteInner(waypointsList, transportMode, explicitRouteMode, routeStartOrigin, myBuildSeq, reportProg);
+  } finally {
+    _setArcRouteBuildProgress(false, 100, '', myBuildSeq);
+  }
+}
+
+async function _computeSmartTransportRouteInner(waypointsList, transportMode, explicitRouteMode, routeStartOrigin, myBuildSeq, reportProg) {
   const s = store.getState();
   let realUserGps = getTrueUserGpsCoords(s);
   if (!realUserGps.isRealGps) {
@@ -11295,76 +11386,54 @@ export async function computeSmartTransportRoute(waypointsList, transportMode = 
       return null;
     }
 
-    const aFirst = chain[0];
-    const bLast = chain[chain.length - 1];
-    const midLat = (aFirst[0] + bLast[0]) / 2;
-    const midLon = (aFirst[1] + bLast[1]) / 2;
-    const riverWays = await fetchStrictRiverWaysForMapBounds(midLat, midLon).catch(() => []);
-    const allRiverNodes = [];
-    for (const w of (riverWays || [])) {
-      if (!Array.isArray(w.pts) || w.pts.length < 2) continue;
-      const denseW = _densifyWayGeometry(w.pts, 0.04);
-      for (const rp of denseW) allRiverNodes.push(rp);
-    }
+    // Единый быстрый проход A -> B без лишнего предварительного fetchStrictRiverWays и без сухопутных «аппендицитов»
+    const boatChain = (isFreehand && chain.length >= 2)
+      ? [chain[0], chain[chain.length - 1]]
+      : (chain.length === 1 ? [startPt, chain[0]] : chain);
+    const guideStroke = (isFreehand && chain.length >= 2) ? chain : null;
+    const totalLegs = Math.max(1, boatChain.length - 1);
 
-    const snapPtToRiver220m = (pt) => {
-      let bestRp = null;
-      let bestD = 0.22;
-      for (const rp of allRiverNodes) {
-        const d = calcHaversineKm(pt[0], pt[1], rp[0], rp[1]);
-        if (d < bestD) {
-          bestD = d;
-          bestRp = rp;
+    for (let i = 0; i < totalLegs; i++) {
+      if (myBuildSeq !== _arcRouteBuildSeq) return null;
+      const a = boatChain[i];
+      const b = boatChain[i + 1];
+      const legBasePct = Math.round(15 + (i / totalLegs) * 75);
+      const legSpanPct = Math.max(10, Math.round(75 / totalLegs));
+      const waterSeg = await _buildOsmNetworkPathBetween(a, b, 'boat', {
+        guideLine: guideStroke,
+        onProgress: (pVal, pLbl) => {
+          const mapped = Math.min(95, legBasePct + Math.round((Math.max(0, pVal - 15) / 85) * legSpanPct));
+          reportProg(mapped, pLbl);
         }
-      }
-      return bestRp ? [bestRp[0], bestRp[1]] : [pt[0], pt[1]];
-    };
-
-    if (isFreehand && chain.length >= 2 && !useV2) {
-      finalPoly = chain.map(pt => snapPtToRiver220m(pt));
-    } else {
-      let boatChain;
-      if (isFreehand && chain.length >= 2) {
-        const anchorStep = Math.max(1, Math.floor(chain.length / 6));
-        const anchors = [snapPtToRiver220m(chain[0])];
-        for (let i = anchorStep; i < chain.length - 1; i += anchorStep) {
-          if (anchors.length < 5) anchors.push(chain[i]);
+      });
+      if (myBuildSeq !== _arcRouteBuildSeq) return null;
+      const segDiag = (typeof window !== 'undefined') ? window.__KLEV_BOAT_DIAG__ : null;
+      if (waterSeg && waterSeg.length >= 2) {
+        boatHadSuccessWaterSeg = true;
+        const segStartIdx = finalPoly.length === 0 ? 0 : finalPoly.length - 1;
+        if (finalPoly.length === 0) finalPoly.push(...waterSeg);
+        else finalPoly.push(...waterSeg.slice(1));
+        const segEndIdx = finalPoly.length - 1;
+        if (useV2 && i === 0 && Number(segDiag?.snapStartM) > 300 && segEndIdx > segStartIdx) {
+          boatFarSnapStartM = Math.round(Number(segDiag.snapStartM));
+          gaps.push([segStartIdx, segStartIdx + 1]);
         }
-        anchors.push(snapPtToRiver220m(chain[chain.length - 1]));
-        boatChain = anchors;
+        if (useV2 && i === boatChain.length - 2 && Number(segDiag?.snapGoalM) > 300 && segEndIdx > segStartIdx) {
+          boatFarSnapGoalM = Math.round(Number(segDiag.snapGoalM));
+          gaps.push([segEndIdx - 1, segEndIdx]);
+        }
       } else {
-        boatChain = chain.length === 1 ? [startPt, chain[0]] : chain;
-      }
-
-      for (let i = 0; i < boatChain.length - 1; i++) {
-        const a = boatChain[i];
-        const b = boatChain[i + 1];
-        const waterSeg = await _buildOsmNetworkPathBetween(a, b, 'boat');
-        const segDiag = (typeof window !== 'undefined') ? window.__KLEV_BOAT_DIAG__ : null;
-        if (waterSeg && waterSeg.length >= 2) {
-          boatHadSuccessWaterSeg = true;
-          const segStartIdx = finalPoly.length === 0 ? 0 : finalPoly.length - 1;
-          if (finalPoly.length === 0) finalPoly.push(...waterSeg);
-          else finalPoly.push(...waterSeg.slice(1));
-          const segEndIdx = finalPoly.length - 1;
-          if (useV2 && i === 0 && Number(segDiag?.snapStartM) > 300 && segEndIdx > segStartIdx) {
-            boatFarSnapStartM = Math.round(Number(segDiag.snapStartM));
-            gaps.push([segStartIdx, segStartIdx + 1]);
-          }
-          if (useV2 && i === boatChain.length - 2 && Number(segDiag?.snapGoalM) > 300 && segEndIdx > segStartIdx) {
-            boatFarSnapGoalM = Math.round(Number(segDiag.snapGoalM));
-            gaps.push([segEndIdx - 1, segEndIdx]);
-          }
-        } else {
-          boatHadFailedWaterSeg = true;
-          if (finalPoly.length === 0) finalPoly.push(a);
-          const i0 = finalPoly.length - 1;
-          finalPoly.push(b);
-          if (useV2) {
-            gaps.push([i0, finalPoly.length - 1]);
-          }
+        boatHadFailedWaterSeg = true;
+        if (finalPoly.length === 0) finalPoly.push(a);
+        const i0 = finalPoly.length - 1;
+        finalPoly.push(b);
+        if (useV2) {
+          gaps.push([i0, finalPoly.length - 1]);
         }
       }
+    }
+    if (finalPoly.length >= 5) {
+      finalPoly = _stripBoatOutAndBackSpurs(finalPoly, 0.45);
     }
   } else if (transportMode === 'snowmobile' || transportMode === 'atv' || transportMode === 'car' || transportMode === 'bike' || transportMode === 'walk') {
     if (isFreehand && chain.length >= 2) {
@@ -11522,6 +11591,8 @@ export async function computeSmartTransportRoute(waypointsList, transportMode = 
     }
   }
 
+  if (myBuildSeq !== _arcRouteBuildSeq) return null;
+  reportProg(98, 'Отрисовка маршрута на карте...');
   const { totalKm, waterKm, gapKm, hasGaps, turns, etaMin } = evaluateRouteSegments(finalPoly, transportMode, gaps);
   const routeHazards = (typeof window !== 'undefined' && typeof window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__ === 'function')
     ? window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__(transportMode)
@@ -12494,6 +12565,20 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
         </div>
       ` : ''}
 
+      <!-- Шкала прогресса построения маршрута (0-100%) с кнопкой Отмена -->
+      <div class="klev-arc-glass" id="arcRouteBuildProgressBanner" style="position:absolute;bottom:calc(168px + env(safe-area-inset-bottom, 0px));left:12px;right:12px;z-index:948;border-radius:16px;padding:10px 12px;display:${_arcRouteBuildState.active ? 'flex' : 'none'};flex-direction:column;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,0.42);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span id="arcRouteBuildProgressLabel" style="font-size:13px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(_arcRouteBuildState.label || 'Построение маршрута...')}</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+            <span id="arcRouteBuildProgressPct" style="font-size:12px;font-weight:900;color:#ff5a1f;">${_arcRouteBuildState.pct}%</span>
+            <button type="button" class="btn btn-sm" id="arcCancelRouteBuildBtn" style="min-height:28px;padding:2px 10px;font-size:12px;font-weight:800;">Отмена</button>
+          </div>
+        </div>
+        <div style="width:100%;height:7px;border-radius:999px;background:rgba(148,163,184,0.28);overflow:hidden;">
+          <div id="arcRouteBuildProgressFill" style="height:100%;width:${_arcRouteBuildState.pct}%;border-radius:999px;background:linear-gradient(90deg,#ff5a1f,#38bdf8);transition:width 0.22s ease;"></div>
+        </div>
+      </div>
+
       <!-- Панель управления в нижней части экрана для режимов «Маршрут по точкам» (п. 8.2.2) и «Нарисовать пальцем» (п. 8.2.3) -->
       ${_arcRouteBuilderMode === 'waypoints' ? `
         <div class="klev-arc-glass" id="arcWaypointsBottomBar" style="position:absolute;bottom:calc(82px + env(safe-area-inset-bottom, 0px));left:10px;right:10px;z-index:935;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;">
@@ -12858,6 +12943,13 @@ function bindArcMobileMapEvents(container) {
     render(container);
   });
 
+  container.querySelector('#arcCancelRouteBuildBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    _arcRouteBuildSeq++;
+    _setArcRouteBuildProgress(false, 0, '', _arcRouteBuildSeq);
+    showToast('Построение маршрута отменено', 'info');
+  });
+
   container.querySelectorAll('[data-arc-transport]').forEach(btn => {
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
@@ -12875,7 +12967,7 @@ function bindArcMobileMapEvents(container) {
         _arcFreehandStrokes.forEach(st => { if (Array.isArray(st)) flat.push(...st); });
         if (flat.length >= 2) savedTargets = flat;
       } else if (_arcBuiltRoute && Array.isArray(_arcBuiltRoute.points) && _arcBuiltRoute.points.length >= 2) {
-        savedTargets = [_arcBuiltRoute.points[_arcBuiltRoute.points.length - 1]];
+        savedTargets = [_arcBuiltRoute.points[0], _arcBuiltRoute.points[_arcBuiltRoute.points.length - 1]];
       }
 
       render(container);
@@ -12883,8 +12975,15 @@ function bindArcMobileMapEvents(container) {
       if (savedTargets && savedTargets.length > 0) {
         const prevRecord = Boolean(_arcBuiltRoute && _arcBuiltRoute.recordTrackAlong);
         const prevTitle = _arcBuiltRoute?.destTitle || '';
-        const rt = await computeSmartTransportRoute(savedTargets, _arcTransportMode, _arcBuiltRoute?.mode || null, _arcBuiltRoute?.startOrigin || null);
-        if (rt) {
+        const prevMode = _arcBuiltRoute?.mode || null;
+        const prevOrigin = _arcBuiltRoute?.startOrigin || null;
+        // При переключении транспорта с нарисованного маршрута на Авто/Пешком/Вело/Снегоход/Квадро перестраиваем чисто A -> B
+        const rebuildTargets = (prevMode === 'freehand' && savedTargets.length > 2 && tm !== 'boat')
+          ? [savedTargets[0], savedTargets[savedTargets.length - 1]]
+          : savedTargets;
+        const rebuildMode = (prevMode === 'freehand' && tm !== 'boat') ? 'waypoints' : prevMode;
+        const rt = await computeSmartTransportRoute(rebuildTargets, _arcTransportMode, rebuildMode, prevOrigin);
+        if (rt && _arcTransportMode === tm) {
           // Всегда ждём явного нажатия кнопки Старт для запуска ведения!
           rt.started = false;
           rt.paused = false;
@@ -13329,6 +13428,7 @@ function bindArcMobileMapEvents(container) {
 
   container.querySelector('#arcWpFinishBuildBtn')?.addEventListener('click', async (e) => {
     e.stopPropagation();
+    if (_arcRouteBuildState.active) return;
     if (_arcWaypointsDraft.length === 0) {
       const c = _getActiveMapCenter(s);
       _arcWaypointsDraft.push({ lat: c.lat, lon: c.lng });
@@ -13590,6 +13690,7 @@ function bindArcMobileMapEvents(container) {
 
   container.querySelector('#arcFhFinishBuildBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
+    if (_arcRouteBuildState.active) return;
     const flatPts = [];
     _arcFreehandStrokes.forEach(st => {
       if (Array.isArray(st)) flatPts.push(...st);

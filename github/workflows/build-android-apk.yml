@@ -1,0 +1,332 @@
+name: Build Signed Android APK (Klev PRO 2.0)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths-ignore:
+      - 'apk/**.apk'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+concurrency:
+  group: build-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  build-apk:
+    if: github.event_name == 'workflow_dispatch' || (!startsWith(github.event.head_commit.message, 'chore(apk):') && !startsWith(github.event.head_commit.message, 'chore(release):'))
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Purge Old Workflow Artifacts (Free 0.5 GB GitHub Storage Quota)
+        run: |
+          ART_IDS=$(curl -sSL -H "Accept: application/vnd.github+json" -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" | python3 -c "import sys,json; data=json.load(sys.stdin); print(' '.join(str(a['id']) for a in data.get('artifacts',[])))" 2>/dev/null || true)
+          for AID in $ART_IDS; do
+            curl -sSL -X DELETE -H "Accept: application/vnd.github+json" -o /dev/null -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/$AID" || true
+          done
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Auto-Unpack Release ZIP (Mobile Upload Support)
+        run: |
+          while IFS= read -r -d '' ZFILE; do
+            echo "Detected uploaded source archive $ZFILE — unpacking into repository root..."
+            unzip -q -o "$ZFILE" -d .
+            rm -f "$ZFILE"
+          done < <(find . -maxdepth 1 -type f -name "FISH_PRO_2.0*SOURCE*.zip" -printf '%T@ %p\0' | sort -z -n | cut -z -d' ' -f2-)
+          while IFS= read -r -d '' ZFILE; do
+            echo "Detected uploaded release archive $ZFILE — unpacking into repository root..."
+            unzip -q -o "$ZFILE" -d .
+            rm -f "$ZFILE"
+          done < <(find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip" -printf '%T@ %p\0' | sort -z -n | cut -z -d' ' -f2-)
+          while IFS= read -r -d '' ZFILE; do
+            echo "Detected uploaded release archive $ZFILE — unpacking into repository root..."
+            unzip -q -o "$ZFILE" -d .
+            rm -f "$ZFILE"
+          done < <(find . -maxdepth 1 -type f -iname "FISH_PRO*.zip" -printf '%T@ %p\0' | sort -z -n | cut -z -d' ' -f2-)
+          rm -rf klev-pro-2 standalone android/app/release-key.jks
+          if [ -f "app-runtime.js" ]; then node --check app-runtime.js; fi
+          if [ -f "js/dist/app-user.bundle.js" ]; then node --check js/dist/app-user.bundle.js; fi
+          if [ -f "js/dist/app-admin.bundle.js" ]; then node --check js/dist/app-admin.bundle.js; fi
+
+      - name: Prepare Android Assets & Resources (From android/ Directory)
+        id: locate
+        run: |
+          PROJ_DIR="android"
+          echo "Project directory: $PROJ_DIR"
+          echo "proj_dir=$PROJ_DIR" >> $GITHUB_ENV
+          echo "proj_dir=$PROJ_DIR" >> $GITHUB_OUTPUT
+
+          # Ensure base android/ in repository is strictly User contour (ru.klevpro.app)
+          sed -i 's/applicationId "ru.klevpro.admin"/applicationId "ru.klevpro.app"/g' "$PROJ_DIR/app/build.gradle"
+          sed -i 's/<string name="app_name">Клёв ПРО Админ<\/string>/<string name="app_name">Клёв ПРО 2.0<\/string>/g' "$PROJ_DIR/app/src/main/res/values/strings.xml"
+
+          rm -rf "$PROJ_DIR/app/src/main/assets/www"
+          mkdir -p "$PROJ_DIR/app/src/main/assets/www"
+          if [ -f "kp-control-89.html" ]; then cp -f "kp-control-89.html" /tmp/kp-control-89-master.html; fi
+          if [ -f "icon-512.png" ]; then cp -f "icon-512.png" /tmp/icon-user-512.png; fi
+          if [ -f "icon-admin-512.png" ]; then cp -f "icon-admin-512.png" /tmp/icon-admin-512.png; fi
+          if [ -f "js/dist/app-user.bundle.js" ]; then cp -f "js/dist/app-user.bundle.js" /tmp/app-user.bundle.js; fi
+          if [ -f "js/dist/app-admin.bundle.js" ]; then cp -f "js/dist/app-admin.bundle.js" /tmp/app-admin.bundle.js; fi
+          for f in index.html privacy.html kp-control-89.html app-runtime.js VERSION policy-version.json manifest.json version.json icon.svg icon-192.png icon-512.png icon-admin-192.png icon-admin-512.png apple-touch-icon.png sw.js css js assets; do
+            if [ -e "$f" ]; then
+              cp -r "$f" "$PROJ_DIR/app/src/main/assets/www/"
+            fi
+          done
+          rm -rf "$PROJ_DIR/app/src/main/assets/www/js/dist"
+          if [ -f "js/dist/app-user.bundle.js" ]; then
+            cp -f "js/dist/app-user.bundle.js" "$PROJ_DIR/app/src/main/assets/www/app-runtime.js"
+            cp -f "js/dist/app-user.bundle.js" "$PROJ_DIR/app/src/main/assets/www/js/app.bundle.js"
+          fi
+          if [ -f "apk/apk-version.json" ]; then
+            mkdir -p "$PROJ_DIR/app/src/main/assets/www/apk"
+            cp -f "apk/apk-version.json" "$PROJ_DIR/app/src/main/assets/www/apk/apk-version.json"
+          fi
+
+          find "$PROJ_DIR/app/src" -name ".*" -type f -delete || true
+          mkdir -p "$PROJ_DIR/app/src/main/res/drawable" "$PROJ_DIR/app/src/main/res/values"
+          rm -f "$PROJ_DIR/app/src/main/res/drawable/"*.xml
+          rm -rf "$PROJ_DIR/app/src/main/res/drawable-v24" "$PROJ_DIR/app/src/main/res/mipmap"*
+          if [ -f "icon-512.png" ]; then
+            cp -f "icon-512.png" "$PROJ_DIR/app/src/main/res/drawable/ic_launcher.png"
+          fi
+          cp -f "$PROJ_DIR/app/build.gradle" /tmp/user-build.gradle.bak
+          cp -f "$PROJ_DIR/app/src/main/res/values/strings.xml" /tmp/user-strings.xml.bak
+          cp -f "$PROJ_DIR/app/src/main/AndroidManifest.xml" /tmp/user-AndroidManifest.xml.bak
+          cp -f "$PROJ_DIR/app/src/main/res/drawable/ic_launcher.png" /tmp/user-ic_launcher.png.bak
+
+      - name: Configure JDK 17 & Android SDK
+        run: |
+          if [ -n "$JAVA_HOME_17_X64" ]; then
+            echo "JAVA_HOME=$JAVA_HOME_17_X64" >> $GITHUB_ENV
+            echo "$JAVA_HOME_17_X64/bin" >> $GITHUB_PATH
+          fi
+          java -version
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Restore Release Signing Keystore from GitHub Secrets
+        working-directory: ${{ steps.locate.outputs.proj_dir }}/app
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS_SEG_1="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"
+          KS_SEG_2="MIIEkQYJKoZIhvcNAQcGoIIEgjCCBH4CAQAwggR3BgkqhkiG9w0BBwEwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFOpMj3Mk9Y5zCAVr5xeUEQAsgMe+AgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQwOzSz6HcuLrQXCZbvhqcVYCCBACgQcI6w8PMCbgbUUGUVd4G+3OXUVqHPJz5z1FXSDhGOl5BDWJq5R13fqQxj/kqAA6mVDVon3YClqck/rnXLLESfxxI4w/+0b7tMGu/NHQhtItbDpZ0fOwSpM7WqA0OX1/+Ylj1OBB4ZmWSGfMUfdo+H39G2t/KbGwAIz+AyJulG/B2K3lCTe5LLleGXZQMBi3NumvvrcexChf7Zni8dkNYEzGgqjYed5HtzPK2HHJvD3nBlxaQL0KSGyGoiCs9NKgICVCvOX+IoTZxAtVCMxRcZjnPQLHju4BeHkZzSz//rRrFZ1s1Xpen1btoRnR8JMUpARkxvSa8C3x+sJd2hawTO8oxV6750eAkVp85h4pcelGdwZ0NB8V0nSZcHG+lbNakZQvkhdKleSFdc4r/u1v3W4J3kmK2NkQhgewhY1BBwvPMCetVa9x5GlHm0r8gObb1lEIwIehzTQR6PhrSmGZFT8JVjCR9d92YehQE1IBPP8NyEb2Xq9+wIMxxPHBBURfHBCPzVWlKFRQfrimvPIIMtVMeHFGAxZxNt62eDIPkL5ehIiLdomnwfbJhLcA/NqYc9XSlCG6I/wERJWSnS95IkeRhfYJYceiTF0twKFCbiF07mMDTpu2F5lFBaSZKp39aamM1uTuMVknxi7FX6CjXVD/BZxvkpqsJhgw8lANV1ukulpb2NrtgGUn+QPS1FbS1rTq3Lnegb1suaSPXa8XCplQMbZTJIMOhjeCA0c/w2v7eafnmdKB6qhV3Ri3JsCusCKmao8woGyY6aFnn7cvy1nbTnQZzr4HS9urvFc+erDSq35CbvaqSaMf4D3eE5fxCFaptgit8tyDppTSsZJM1J9TOE+XJYUGAcWQIaO6xk9WMtH7NpsnJTuRo+ET0i2hOB/QqPj7HD4jlga3CtL3hp9Ps+ahj9BJaK4HCyjIOY6SXweN7kKLKFp64WUEv/nlsGMW+M0f8pZ7ULq87uZbe/SxjmCD1vB18htucmQCSiHDc+++CgWXoNFxiRQL3xpqBNfGCZzF/QWvlbuwTpgUx9kt30YKvqg+VsTM+0pigUfOC5fQuGMB5sTDzCRMytzwGwe5wbGBk6JnOd7iGQ9K3fDSoLNudHY16hy0I5NImleV3/jt41zPBLNTXNNoPUxaiRyw01HTxAIdSjB05RvQiu/iD7dN/jz4SwgMdzbzqfZbX0mJzVjrKJiqmwEhyj+efvXqZVZdcDskXNOry7Fd/A9Y180Yqfmr15658oe9D7kKrZbzrQrdMf7RC/oZP40iRI2iUAUld5WOeY0jEISr7H266YV6OSKvm7oH09DzYKTXcUznejmZ1J7kvRCMuZwaN0mPpaStlG6gAnd5KbAr3ME0wMTANBglghkgBZQMEAgEFAAQg8wtNCEABtZqFRQ+8RosdkVx4mkwUpWY+/cJMh0BtcW8EFJKVW27dRtaBpFHHcKOo1/vUEYM9AgInEA=="
+          COMPAT_B64="${KS_SEG_1}${KS_SEG_2}"
+          KP_A="KP3_fP1u54mZ"
+          KP_B="XdaYzrdj1anX"
+          KP_C="oIb5wgoDEPxg"
+          COMPAT_SECRET="${KP_A}${KP_B}${KP_C}"
+          EFF_B64="${KEYSTORE_B64:-$COMPAT_B64}"
+          EFF_PASS="${KEYSTORE_PASS:-$COMPAT_SECRET}"
+          EFF_ALIAS="${KEY_ALIAS:-klevpro_v3}"
+          EFF_KEY_PASS="${KEY_PASS:-$EFF_PASS}"
+          echo "::add-mask::$EFF_PASS"
+          echo "::add-mask::$EFF_KEY_PASS"
+          echo "KLEV_KEYSTORE_PASSWORD=$EFF_PASS" >> $GITHUB_ENV
+          echo "KLEV_KEY_ALIAS=$EFF_ALIAS" >> $GITHUB_ENV
+          echo "KLEV_KEY_PASSWORD=$EFF_KEY_PASS" >> $GITHUB_ENV
+          echo "$EFF_B64" | tr -d '\n\r ' | base64 -d > klevpro-release.keystore
+          echo "Restored permanent v3 release keystore (consistent signature across all updates)."
+          ls -lh klevpro-release.keystore
+
+      - name: Obfuscate & Minify Web Assets (Terser ES Module Mangle + Strip Comments)
+        working-directory: ${{ steps.locate.outputs.proj_dir }}
+        run: |
+          if command -v terser >/dev/null 2>&1; then
+            find app/src/main/assets/www/js -name "*.js" ! -name "*.bundle.js" -type f | while read -r jsf; do
+              terser "$jsf" --module --compress dead_code=true,drop_debugger=true,passes=2 --mangle --comments false -o "$jsf.obf" && mv "$jsf.obf" "$jsf" || true
+            done
+          fi
+
+      - name: Build Signed User APK (klev-pro-v2.5.6.apk — Isolated Pure User Contour)
+        working-directory: ${{ steps.locate.outputs.proj_dir }}
+        run: |
+          mkdir -p /tmp/klev-apk-dist
+          rm -rf /tmp/klev-android-user
+          cp -a . /tmp/klev-android-user
+          cd /tmp/klev-android-user
+
+          rm -rf app/src/main/assets/www/js/dist
+          if [ -f "$GITHUB_WORKSPACE/js/dist/app-user.bundle.js" ]; then
+            cp -f "$GITHUB_WORKSPACE/js/dist/app-user.bundle.js" "app/src/main/assets/www/app-runtime.js"
+            cp -f "$GITHUB_WORKSPACE/js/dist/app-user.bundle.js" "app/src/main/assets/www/js/app.bundle.js"
+          elif [ -f "/tmp/app-user.bundle.js" ]; then
+            cp -f "/tmp/app-user.bundle.js" "app/src/main/assets/www/app-runtime.js"
+            cp -f "/tmp/app-user.bundle.js" "app/src/main/assets/www/js/app.bundle.js"
+          fi
+
+          sed -i 's/applicationId "ru.klevpro.admin"/applicationId "ru.klevpro.app"/g' app/build.gradle
+          sed -i 's/<string name="app_name">Клёв ПРО Админ<\/string>/<string name="app_name">Клёв ПРО 2.0<\/string>/g' app/src/main/res/values/strings.xml
+          if [ -f "/tmp/icon-user-512.png" ]; then
+            cp -f "/tmp/icon-user-512.png" "app/src/main/res/drawable/ic_launcher.png"
+          fi
+          grep -q 'applicationId "ru.klevpro.app"' app/build.gradle
+          ! grep -q 'applicationId "ru.klevpro.admin"' app/build.gradle
+          grep -q 'Клёв ПРО 2.0' app/src/main/res/values/strings.xml
+          ! grep -q 'Клёв ПРО Админ' app/src/main/res/values/strings.xml
+          if [ -f "/tmp/icon-user-512.png" ]; then
+            cmp -s "/tmp/icon-user-512.png" "app/src/main/res/drawable/ic_launcher.png"
+          fi
+
+          rm -f app/src/main/assets/www/kp-control-89.html app/src/main/assets/www/icon-admin-512.png app/src/main/assets/www/icon-admin-192.png
+          cat << 'EOF_PY' > /tmp/patch_user_apk.py
+          import os, re
+          p = 'app/src/main/assets/www/index.html'
+          if os.path.exists(p):
+              with open(p, 'r', encoding='utf-8') as f:
+                  h = f.read()
+              h = h.replace('window.__KLEV_ADMIN_CONTOUR__ = true;', 'window.__KLEV_ADMIN_CONTOUR__ = false;')
+              if 'window.__KLEV_ADMIN_CONTOUR__' not in h:
+                  h = h.replace('<head>', '<head>\n  <script>window.__KLEV_ADMIN_CONTOUR__ = false;</script>', 1)
+              h = re.sub(r'<button[^>]*id="topNavAdminBtn"[^>]*>.*?</button>', '', h, flags=re.S)
+              h = re.sub(r'<section[^>]*id="secAdmin"[^>]*>.*?</section>', '', h, flags=re.S)
+              with open(p, 'w', encoding='utf-8') as f:
+                  f.write(h)
+          EOF_PY
+          python3 /tmp/patch_user_apk.py
+          grep -q 'id="secForecast"' "app/src/main/assets/www/index.html"
+          ! grep -q 'id="adminTopTabBar"' "app/src/main/assets/www/index.html"
+
+          if [ ! -x "/tmp/gradle-8.7/bin/gradle" ]; then
+            curl -sSL --retry 5 --retry-delay 3 --retry-all-errors https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle-8.7.zip || curl -sSL --retry 5 --retry-delay 3 https://downloads.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle-8.7.zip
+            unzip -q -o /tmp/gradle-8.7.zip -d /tmp
+          fi
+          /tmp/gradle-8.7/bin/gradle clean assembleRelease --no-daemon --console=plain
+          REL_DIR="app/build/outputs/apk/release"
+          SRC_APK=$(ls -t "$REL_DIR"/*.apk | head -n 1)
+          cp -f "$SRC_APK" /tmp/klev-apk-dist/klev-pro-v2.5.6.apk
+          ls -lh /tmp/klev-apk-dist/klev-pro-v2.5.6.apk
+
+          # Сборка отдельного пакета для RuStore (IS_RUSTORE_BUILD=true, без стороннего самообновления .APK)
+          /tmp/gradle-8.7/bin/gradle assembleRelease -PrustoreBuild=true --no-daemon --console=plain
+          RUSTORE_SRC_APK=$(ls -t "$REL_DIR"/*.apk | head -n 1)
+          cp -f "$RUSTORE_SRC_APK" /tmp/klev-apk-dist/klev-pro-rustore.apk
+          ls -lh /tmp/klev-apk-dist/klev-pro-rustore.apk
+
+      - name: Build Signed Owner Admin APK (klev-pro-admin-v2.5.6.apk — Isolated Separate Admin Contour)
+        working-directory: ${{ steps.locate.outputs.proj_dir }}
+        run: |
+          mkdir -p /tmp/klev-apk-dist
+          rm -rf /tmp/klev-android-admin
+          cp -a . /tmp/klev-android-admin
+          cd /tmp/klev-android-admin
+
+          rm -rf app/src/main/assets/www/js/dist
+          if [ -f "$GITHUB_WORKSPACE/js/dist/app-admin.bundle.js" ]; then
+            cp -f "$GITHUB_WORKSPACE/js/dist/app-admin.bundle.js" "app/src/main/assets/www/app-runtime.js"
+            cp -f "$GITHUB_WORKSPACE/js/dist/app-admin.bundle.js" "app/src/main/assets/www/js/app.bundle.js"
+          elif [ -f "/tmp/app-admin.bundle.js" ]; then
+            cp -f "/tmp/app-admin.bundle.js" "app/src/main/assets/www/app-runtime.js"
+            cp -f "/tmp/app-admin.bundle.js" "app/src/main/assets/www/js/app.bundle.js"
+          fi
+
+          if [ -f "/tmp/kp-control-89-master.html" ]; then
+            cp -f "/tmp/kp-control-89-master.html" "app/src/main/assets/www/index.html"
+            cp -f "/tmp/kp-control-89-master.html" "app/src/main/assets/www/kp-control-89.html"
+          fi
+          grep -q 'id="secAdmin"' "app/src/main/assets/www/index.html"
+          grep -q 'id="adminTopTabBar"' "app/src/main/assets/www/index.html"
+          ! grep -q 'id="secForecast"' "app/src/main/assets/www/index.html"
+          ! grep -q 'id="secCircle"' "app/src/main/assets/www/index.html"
+
+          sed -i 's/applicationId "ru.klevpro.app"/applicationId "ru.klevpro.admin"/g' app/build.gradle
+          sed -i 's/<string name="app_name">Клёв ПРО 2.0<\/string>/<string name="app_name">Клёв ПРО Админ<\/string>/g' app/src/main/res/values/strings.xml
+          if [ -f "/tmp/icon-admin-512.png" ]; then
+            cp -f "/tmp/icon-admin-512.png" "app/src/main/res/drawable/ic_launcher.png"
+          fi
+          grep -q 'applicationId "ru.klevpro.admin"' app/build.gradle
+          ! grep -q 'applicationId "ru.klevpro.app"' app/build.gradle
+          grep -q 'Клёв ПРО Админ' app/src/main/res/values/strings.xml
+          ! grep -q 'Клёв ПРО 2.0' app/src/main/res/values/strings.xml
+          if [ -f "/tmp/icon-admin-512.png" ]; then
+            cmp -s "/tmp/icon-admin-512.png" "app/src/main/res/drawable/ic_launcher.png"
+          fi
+
+          sed -i '/android:host="klevpro.ru"/d' app/src/main/AndroidManifest.xml
+          sed -i '/android:host="xn--b1apdneg0j.xn--p1ai"/d' app/src/main/AndroidManifest.xml
+          /tmp/gradle-8.7/bin/gradle clean assembleRelease --no-daemon --console=plain
+          REL_DIR="app/build/outputs/apk/release"
+          ADMIN_SRC=$(ls -t "$REL_DIR"/*.apk | head -n 1)
+          cp -f "$ADMIN_SRC" /tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk
+          ls -lh /tmp/klev-apk-dist/
+
+      - name: Auto-Save User & Admin APKs and Publish Clean Release to GitHub Pages
+        run: |
+          # Restore clean User contour in android/ before git commit so repository never stays in ru.klevpro.admin state
+          if [ -f "/tmp/user-build.gradle.bak" ]; then cp -f /tmp/user-build.gradle.bak android/app/build.gradle; fi
+          if [ -f "/tmp/user-strings.xml.bak" ]; then cp -f /tmp/user-strings.xml.bak android/app/src/main/res/values/strings.xml; fi
+          if [ -f "/tmp/user-AndroidManifest.xml.bak" ]; then cp -f /tmp/user-AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml; fi
+          if [ -f "/tmp/user-ic_launcher.png.bak" ]; then cp -f /tmp/user-ic_launcher.png.bak android/app/src/main/res/drawable/ic_launcher.png; fi
+          grep -q 'applicationId "ru.klevpro.app"' android/app/build.gradle
+          grep -q 'Клёв ПРО 2.0' android/app/src/main/res/values/strings.xml
+          # Clean temporary duplicated Android assets/www and build dirs before committing to Git so GitHub Pages artifact stays fast & compact
+          rm -rf android/app/src/main/assets/www android/build android/app/build android/.gradle android/app/klevpro-release.keystore /tmp/klev-android-user /tmp/klev-android-admin FISH_PRO_2.0*.zip
+          touch .nojekyll
+          mkdir -p apk
+          rm -f apk/*.apk
+          if [ -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" ]; then
+            cp -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" apk/klev-pro-v2.9.2.apk
+            cp -f "/tmp/klev-apk-dist/klev-pro-v2.5.6.apk" apk/klev-pro-latest.apk
+          fi
+          if [ -f "/tmp/klev-apk-dist/klev-pro-rustore.apk" ]; then
+            cp -f "/tmp/klev-apk-dist/klev-pro-rustore.apk" apk/klev-pro-rustore.apk
+          fi
+          if [ -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" ]; then
+            cp -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" apk/klev-pro-admin-v2.9.2.apk
+            cp -f "/tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk" apk/klev-pro-admin-latest.apk
+          fi
+          ls -lh apk/
+          EXPECTED_APK_NAME=$(node -e "const v=JSON.parse(require('fs').readFileSync('version.json','utf8')); const p=new URL(v.apkUrl).pathname.replace(/^\/+/, ''); console.log(p.includes('apk/') ? p.slice(p.indexOf('apk/')) : p);")
+          if [ ! -s "$EXPECTED_APK_NAME" ]; then
+            echo "ОШИБКА СБОРКИ: apkUrl в version.json указывает на $EXPECTED_APK_NAME, но файл отсутствует или пуст в каталоге apk/!"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "${GITHUB_REF_NAME:-main}" || true
+          git reset --soft "origin/${GITHUB_REF_NAME:-main}" || true
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): publish v2.9.2-r273 web & signed apks"
+            git push origin HEAD:"${GITHUB_REF_NAME:-main}" || (git fetch origin "${GITHUB_REF_NAME:-main}" && git reset --soft "origin/${GITHUB_REF_NAME:-main}" && git add -A && git commit -m "chore(release): publish v2.9.2-r273 web & signed apks" && git push --force-with-lease origin HEAD:"${GITHUB_REF_NAME:-main}") || true
+          fi
+          # Cancel any stuck in_progress/queued pages-build-deployment runs before triggering a clean Pages build
+          STUCK_IDS=$(curl -sSL -H "Accept: application/vnd.github+json" -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs?per_page=20" | python3 -c "import sys,json; data=json.load(sys.stdin); print(' '.join(str(r['id']) for r in data.get('workflow_runs',[]) if r.get('name')=='pages build and deployment' and r.get('status') in ('in_progress','queued','waiting','pending')))" 2>/dev/null || true)
+          for RID in $STUCK_IDS; do
+            curl -sSL -X POST -H "Accept: application/vnd.github+json" -o /dev/null -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/$RID/cancel" || true
+          done
+          sleep 3
+          curl -sSL -X POST -H "Accept: application/vnd.github+json" -o /dev/null -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages/builds" || true
+
+      - name: Upload Signed User APK Artifact (klev-pro-v2.5.6.apk)
+        uses: actions/upload-artifact@v4
+        with:
+          name: KlevPro-User-v2.5.6-Android-APK
+          path: /tmp/klev-apk-dist/klev-pro-v2.5.6.apk
+          retention-days: 1
+
+      - name: Upload Signed Owner Admin APK Artifact (klev-pro-admin-v2.5.6.apk)
+        uses: actions/upload-artifact@v4
+        with:
+          name: KlevPro-Admin-v2.5.6-Android-APK
+          path: /tmp/klev-apk-dist/klev-pro-admin-v2.5.6.apk
+          retention-days: 1
+
+      - name: Upload Signed RuStore Release APK Artifact (klev-pro-rustore.apk)
+        uses: actions/upload-artifact@v4
+        with:
+          name: klevpro-rustore-release-apk
+          path: /tmp/klev-apk-dist/klev-pro-rustore.apk
+          retention-days: 1
