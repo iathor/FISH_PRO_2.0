@@ -1195,7 +1195,7 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
     ? 0
     : (Number.isFinite(opts.tileNetworkBudgetMs) ? Math.max(0, Number(opts.tileNetworkBudgetMs)) : (Array.isArray(providedElements) && providedElements.length > 0 ? 750 : 900));
   // Параллельно с загрузкой водного графа подгружаем 3D-высоты DEM и спутниковую постоянность воды JRC (кеш мгновенно, сеть с жёстким лимитом)
-  const demPromise = (mode === 'boat' && opts.useDem !== false && demMod?.loadDemFieldForGrid)
+  const demPromise = ((mode === 'boat' || mode === 'snowmobile' || mode === 'offroad') && opts.useDem !== false && demMod?.loadDemFieldForGrid)
     ? demMod.loadDemFieldForGrid(G, { offline: tilesOfflineOnly, maxNetworkBudgetMs: tileBudgetMs }).catch(() => ({ elevations: null, hasData: false }))
     : Promise.resolve({ elevations: null, hasData: false });
   const jrcPromise = (mode === 'boat' && opts.useJrc !== false && demMod?.loadWaterOccurrenceFieldForGrid)
@@ -1261,6 +1261,8 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
     let demStats = null;
     if (mode === 'boat' && demField?.hasData && demField.elevations && demMod?.applyDemWaterCostModifiers) {
       demStats = demMod.applyDemWaterCostModifiers(G, grid, demField.elevations);
+    } else if ((mode === 'snowmobile' || mode === 'offroad') && demField?.hasData && demField.elevations && demMod?.applyDemSlopeCostModifiers) {
+      demStats = demMod.applyDemSlopeCostModifiers(G, grid, demField.elevations, mode);
     }
     if (jrcStats?.jrcUsed) {
       demStats = {

@@ -1370,3 +1370,78 @@ export function analyzeRiverProfileElevation(G, elevations, points) {
     totalDropM: Math.round((maxE - minE) * 10) / 10
   };
 }
+
+
+/**
+ * Применяет штрафы за крутой рельеф (овраги, крутые берега, обрывы) по DEM-высотaм
+ * для маршрутов снегохода ('snowmobile') и квадроцикла ('offroad').
+ * - Уклон >= 32 град: обрыв / овраг — непроходимо (Infinity)
+ * - Уклон 22..32 град: крутой склон — высокий штраф (3.8x - 4.5x)
+ * - Уклон 15..22 град: ощутимый уклон — умеренный штраф (1.8x - 2.1x)
+ */
+export function applyDemSlopeCostModifiers(G, grid, elevations, mode = 'snowmobile') {
+  const empty = { demSlopeUsed: false, steepBlockedCells: 0, slopePenalizedCells: 0, maxSlopeDeg: 0 };
+  if (!G || !grid || !elevations || grid.length !== elevations.length) return empty;
+  const cols = G.cols;
+  const rows = G.rows;
+  const cellM = Math.max(8, Number(G.cellM || 40));
+  const radToDeg = 180 / Math.PI;
+  const isSnow = mode === 'snowmobile';
+
+  let sampledCells = 0;
+  let steepBlockedCells = 0;
+  let slopePenalizedCells = 0;
+  let maxSlopeDeg = 0;
+
+  for (let y = 0; y < rows; y++) {
+    const rowOff = y * cols;
+    for (let x = 0; x < cols; x++) {
+      const i = rowOff + x;
+      const base = grid[i];
+      if (!Number.isFinite(base)) continue;
+      const e = elevations[i];
+      if (!Number.isFinite(e) || e <= -400 || e >= 9000) continue;
+      sampledCells++;
+
+      let maxDiff = 0;
+      if (x > 0) {
+        const ne = elevations[i - 1];
+        if (Number.isFinite(ne) && ne > -400 && ne < 9000) maxDiff = Math.max(maxDiff, Math.abs(e - ne));
+      }
+      if (x + 1 < cols) {
+        const ne = elevations[i + 1];
+        if (Number.isFinite(ne) && ne > -400 && ne < 9000) maxDiff = Math.max(maxDiff, Math.abs(e - ne));
+      }
+      if (y > 0) {
+        const ne = elevations[i - cols];
+        if (Number.isFinite(ne) && ne > -400 && ne < 9000) maxDiff = Math.max(maxDiff, Math.abs(e - ne));
+      }
+      if (y + 1 < rows) {
+        const ne = elevations[i + cols];
+        if (Number.isFinite(ne) && ne > -400 && ne < 9000) maxDiff = Math.max(maxDiff, Math.abs(e - ne));
+      }
+      if (maxDiff <= 0.1) continue;
+
+      const slopeDeg = Math.atan2(maxDiff, cellM) * radToDeg;
+      if (slopeDeg > maxSlopeDeg) maxSlopeDeg = slopeDeg;
+
+      if (slopeDeg >= 32) {
+        grid[i] = Infinity;
+        steepBlockedCells++;
+      } else if (slopeDeg >= 22) {
+        grid[i] = Math.max(base, 1.0) * (isSnow ? 4.5 : 3.8);
+        slopePenalizedCells++;
+      } else if (slopeDeg >= 15) {
+        grid[i] = Math.max(base, 1.0) * (isSnow ? 2.1 : 1.8);
+        slopePenalizedCells++;
+      }
+    }
+  }
+
+  return {
+    demSlopeUsed: sampledCells > 0,
+    steepBlockedCells,
+    slopePenalizedCells,
+    maxSlopeDeg: Math.round(maxSlopeDeg * 10) / 10
+  };
+}

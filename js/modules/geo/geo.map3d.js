@@ -54,19 +54,19 @@ export const MAP3D_STYLES = {
     id: 'night3d',
     name: 'Ночная 3D',
     shortName: 'Ночная 3D',
-    styleUrl: 'https://tiles.openfreemap.org/styles/dark',
-    bgColor: '#131d2e',
-    exaggeration: 1.5,
+    styleUrl: 'https://tiles.openfreemap.org/styles/liberty',
+    bgColor: '#263244',
+    exaggeration: 1.45,
     pitchDefault: 54,
-    hillshadeShadow: '#0b1220',
-    hillshadeHighlight: '#475569',
-    hillshadeAccent: '#1e293b',
-    hillshadeExaggeration: 0.48,
-    contourColor: 'rgba(125, 211, 252, 0.34)',
-    contourLabelColor: '#bae6fd',
-    routeColor: '#38bdf8',
-    routeGlow: '#7dd3fc',
-    buildingColor: '#334155',
+    hillshadeShadow: '#161f2e',
+    hillshadeHighlight: '#64748b',
+    hillshadeAccent: '#334155',
+    hillshadeExaggeration: 0.42,
+    contourColor: 'rgba(148, 163, 184, 0.32)',
+    contourLabelColor: '#e2e8f0',
+    routeColor: '#ff5a1f',
+    routeGlow: '#ff8a4c',
+    buildingColor: '#3b4a62',
     isDark: true
   },
   osm3d: {
@@ -649,6 +649,8 @@ export function createMap3dController(adapter = {}) {
   let _freehandCommittedStrokes = [];
   let _routeCanvasEl = null;
   let _routeCanvasCoords = [];
+  let _routeRoadCanvasCoords = [];
+  let _routeSlipwayPoint = null;
   let _routeProgressCoords = [];
   let _routeCanvasPalette = { line: '#ff5a1f', glow: '#ff8a4c', casing: '#0f172a' };
   let _lastRouteSignature = '';
@@ -885,7 +887,32 @@ export function createMap3dController(adapter = {}) {
       ctx.lineWidth = lineWidth;
       ctx.setLineDash(dashed ? [10, 6] : []);
       ctx.stroke();
-      ctx.restore();
+      if (_active && _routeSlipwayPoint && Number.isFinite(_routeSlipwayPoint.lat) && Number.isFinite(_routeSlipwayPoint.lon)) {
+      try {
+        const sp = _map.project([_routeSlipwayPoint.lon, _routeSlipwayPoint.lat]);
+        if (sp && sp.x >= -40 && sp.x <= w + 40 && sp.y >= -40 && sp.y <= h + 40) {
+          ctx.globalAlpha = 1.0;
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#06b6d4';
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 9.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('С', sp.x, sp.y + 0.5);
+          const lbl = String(_routeSlipwayPoint.name || 'Слип').slice(0, 22);
+          ctx.font = 'bold 11px sans-serif';
+          const tw = ctx.measureText(lbl).width + 12;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+          ctx.fillRect(sp.x - tw / 2, sp.y - 30, tw, 17);
+          ctx.fillStyle = '#67e8f9';
+          ctx.fillText(lbl, sp.x, sp.y - 21);
+        }
+      } catch (_es) {}
+    }
+
+    ctx.restore();
     };
 
     for (const stroke of _freehandCommittedStrokes) {
@@ -1045,8 +1072,9 @@ export function createMap3dController(adapter = {}) {
   function _redrawRouteCanvas() {
     if (!_containerEl || !_map) return;
     const hasRoute = _active && _routeCanvasCoords.length >= 2;
+    const hasRoadLeg = _active && _routeRoadCanvasCoords.length >= 2;
     const hasProgress = _active && _routeProgressCoords.length >= 2;
-    if (!hasRoute && !hasProgress && !_routeCanvasEl) return;
+    if (!hasRoute && !hasRoadLeg && !hasProgress && !_routeCanvasEl) return;
     const canvas = _ensureRouteCanvas();
     if (!canvas) return;
     const rect = _containerEl.getBoundingClientRect();
@@ -1063,7 +1091,7 @@ export function createMap3dController(adapter = {}) {
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    if (!hasRoute && !hasProgress) return;
+    if (!hasRoute && !hasRoadLeg && !hasProgress) return;
 
     const traceClippedSegs = (segs) => {
       ctx.beginPath();
@@ -1083,6 +1111,29 @@ export function createMap3dController(adapter = {}) {
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+
+    if (hasRoadLeg) {
+      const roadSegs = _projectClippedSegmentsToCanvas(_routeRoadCanvasCoords, w, h);
+      if (roadSegs.length > 0) {
+        traceClippedSegs(roadSegs);
+        ctx.globalAlpha = 0.25;
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 10.5;
+        ctx.stroke();
+
+        traceClippedSegs(roadSegs);
+        ctx.globalAlpha = 0.92;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 8.2;
+        ctx.stroke();
+
+        traceClippedSegs(roadSegs);
+        ctx.globalAlpha = 1.0;
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 5.0;
+        ctx.stroke();
+      }
+    }
 
     if (hasRoute) {
       const segs = _projectClippedSegmentsToCanvas(_routeCanvasCoords, w, h);
@@ -1483,23 +1534,23 @@ export function createMap3dController(adapter = {}) {
         const lid = String(lyr.id).toLowerCase();
         const srcLyr = String(lyr['source-layer'] || '').toLowerCase();
 
-        // 1. Сумеречная читаемая палитра для темного режима
+        // 1. Читаемая графитово-сумеречная палитра (на базе liberty: все дороги видны даже на солнце)
         if (isDark) {
           if (lyr.type === 'background') {
-            _map.setPaintProperty(lyr.id, 'background-color', '#182436');
-          } else if (lyr.type === 'fill' && (srcLyr === 'landuse' || lid.includes('land') || lid.includes('park') || lid.includes('residential'))) {
+            _map.setPaintProperty(lyr.id, 'background-color', '#2b3648');
+          } else if (lyr.type === 'fill' && (srcLyr === 'landuse' || srcLyr === 'landcover' || lid.includes('land') || lid.includes('park') || lid.includes('residential') || lid.includes('building'))) {
             if (!lid.includes('water') && !lid.includes('wood') && !lid.includes('forest') && !lid.includes('wetland')) {
-              _map.setPaintProperty(lyr.id, 'fill-color', '#1e2c40');
+              _map.setPaintProperty(lyr.id, 'fill-color', lid.includes('building') ? '#3b4a62' : '#324054');
             }
           } else if (lyr.type === 'fill' && (srcLyr === 'water' || lid.includes('water'))) {
-            _map.setPaintProperty(lyr.id, 'fill-color', '#1d4ed8');
+            _map.setPaintProperty(lyr.id, 'fill-color', '#1e64c8');
           } else if (lyr.type === 'line' && (srcLyr === 'waterway' || lid.includes('waterway') || lid.includes('river'))) {
             _map.setPaintProperty(lyr.id, 'line-color', '#38bdf8');
           } else if (lyr.type === 'symbol' && _map.getLayoutProperty(lyr.id, 'text-field')) {
             try {
-              _map.setPaintProperty(lyr.id, 'text-color', '#e2e8f0');
+              _map.setPaintProperty(lyr.id, 'text-color', '#f8fafc');
               _map.setPaintProperty(lyr.id, 'text-halo-color', '#0f172a');
-              _map.setPaintProperty(lyr.id, 'text-halo-width', 1.4);
+              _map.setPaintProperty(lyr.id, 'text-halo-width', 1.6);
             } catch (_et) {}
           }
         }
@@ -1529,17 +1580,17 @@ export function createMap3dController(adapter = {}) {
             _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#0f172a' : '#64748b');
             _map.setPaintProperty(lyr.id, 'line-opacity', 0.85);
           } else if (lid.includes('motorway') || lid.includes('trunk')) {
-            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#f59e0b' : '#f97316');
-            _map.setPaintProperty(lyr.id, 'line-opacity', 0.95);
+            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#fb923c' : '#ea580c');
+            _map.setPaintProperty(lyr.id, 'line-opacity', 0.98);
           } else if (lid.includes('primary') || lid.includes('secondary')) {
-            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#fbbf24' : '#facc15');
-            _map.setPaintProperty(lyr.id, 'line-opacity', 0.92);
-          } else if (lid.includes('tertiary') || lid.includes('minor') || lid.includes('street') || lid.includes('service')) {
-            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#94a3b8' : '#ffffff');
-            _map.setPaintProperty(lyr.id, 'line-opacity', isDark ? 0.82 : 0.92);
+            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#fde047' : '#eab308');
+            _map.setPaintProperty(lyr.id, 'line-opacity', 0.96);
+          } else if (lid.includes('tertiary') || lid.includes('minor') || lid.includes('street') || lid.includes('service') || lid.includes('road') || lid.includes('highway')) {
+            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#cbd5e1' : '#ffffff');
+            _map.setPaintProperty(lyr.id, 'line-opacity', isDark ? 0.92 : 0.94);
           } else if (lid.includes('track') || lid.includes('path')) {
-            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#cbd5e1' : '#78716c');
-            _map.setPaintProperty(lyr.id, 'line-opacity', 0.78);
+            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#94a3b8' : '#78716c');
+            _map.setPaintProperty(lyr.id, 'line-opacity', 0.86);
           }
         }
       }
@@ -1733,6 +1784,104 @@ export function createMap3dController(adapter = {}) {
     }
   }
 
+  function extractVisibleTerrainElements(bbox = null) {
+    if (!_map || !_styleLoaded) return null;
+    try {
+      const styleSources = _map.getStyle()?.sources || {};
+      const vecSourceKey = Object.keys(styleSources).find((k) => styleSources[k]?.type === 'vector' && k !== 'klev-contours');
+      if (!vecSourceKey) return null;
+
+      let swLat = -90, swLon = -180, neLat = 90, neLon = 180;
+      if (bbox && Number.isFinite(bbox.south) && Number.isFinite(bbox.north) && Number.isFinite(bbox.west) && Number.isFinite(bbox.east)) {
+        swLat = bbox.south; neLat = bbox.north; swLon = bbox.west; neLon = bbox.east;
+      }
+
+      const elements = extractVisibleWaterElements(bbox) || [];
+      let synthId = 950000000;
+      const seenKeys = new Set();
+
+      const ringIntersects = (ring) => {
+        if (!Array.isArray(ring) || ring.length < 2) return false;
+        let minLa = Infinity, maxLa = -Infinity, minLo = Infinity, maxLo = -Infinity;
+        for (const p of ring) {
+          if (p[1] < minLa) minLa = p[1];
+          if (p[1] > maxLa) maxLa = p[1];
+          if (p[0] < minLo) minLo = p[0];
+          if (p[0] > maxLo) maxLo = p[0];
+        }
+        return !(maxLa < swLat || minLa > neLat || maxLo < swLon || minLo > neLon);
+      };
+      const toGeom = (ring) => ring.map((p) => ({ lat: Number(p[1]), lon: Number(p[0]) }));
+
+      // 1. Дороги, грунтовки, просеки (transportation)
+      const roadFeats = _map.querySourceFeatures(vecSourceKey, { sourceLayer: 'transportation' }) || [];
+      for (const f of roadFeats) {
+        const g = f?.geometry;
+        if (!g) continue;
+        const cls = String(f?.properties?.class || 'track').toLowerCase();
+        const lines = g.type === 'LineString' ? [g.coordinates] : (g.type === 'MultiLineString' ? g.coordinates : []);
+        for (const line of lines) {
+          if (!line || line.length < 2 || !ringIntersects(line)) continue;
+          const k = `rd_${cls}_${line.length}_${line[0][0].toFixed(4)}_${line[0][1].toFixed(4)}`;
+          if (seenKeys.has(k)) continue;
+          seenKeys.add(k);
+          elements.push({
+            type: 'way',
+            id: ++synthId,
+            tags: { highway: cls, _source: 'maplibre_mvt' },
+            geometry: toGeom(line)
+          });
+        }
+      }
+
+      // 2. Лес и болота (landcover)
+      const lcFeats = _map.querySourceFeatures(vecSourceKey, { sourceLayer: 'landcover' }) || [];
+      for (const f of lcFeats) {
+        const g = f?.geometry;
+        if (!g) continue;
+        const cls = String(f?.properties?.class || '').toLowerCase();
+        if (cls !== 'wood' && cls !== 'forest' && cls !== 'wetland') continue;
+        const polys = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
+        for (const poly of polys) {
+          if (!poly || !poly[0] || poly[0].length < 3 || !ringIntersects(poly[0])) continue;
+          const k = `lc_${cls}_${poly[0].length}_${poly[0][0][0].toFixed(4)}_${poly[0][0][1].toFixed(4)}`;
+          if (seenKeys.has(k)) continue;
+          seenKeys.add(k);
+          elements.push({
+            type: 'way',
+            id: ++synthId,
+            tags: cls === 'wetland' ? { natural: 'wetland', _source: 'maplibre_mvt' } : { natural: 'wood', _source: 'maplibre_mvt' },
+            geometry: toGeom(poly[0])
+          });
+        }
+      }
+
+      // 3. Здания (building) — жёсткий барьер для снегохода и квадрика
+      const bldFeats = _map.querySourceFeatures(vecSourceKey, { sourceLayer: 'building' }) || [];
+      let bldCount = 0;
+      for (const f of bldFeats) {
+        if (bldCount >= 600) break;
+        const g = f?.geometry;
+        if (!g) continue;
+        const polys = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
+        for (const poly of polys) {
+          if (!poly || !poly[0] || poly[0].length < 3 || !ringIntersects(poly[0])) continue;
+          bldCount++;
+          elements.push({
+            type: 'way',
+            id: ++synthId,
+            tags: { building: 'yes', _source: 'maplibre_mvt' },
+            geometry: toGeom(poly[0])
+          });
+        }
+      }
+
+      return elements.length > 0 ? elements : null;
+    } catch (_e) {
+      return null;
+    }
+  }
+
   function _attachTerrainAndCustomLayers() {
     if (!_map || !_maplibregl) return;
     _origWaterPaintCache = new Map();
@@ -1901,14 +2050,23 @@ export function createMap3dController(adapter = {}) {
         });
       }
 
-      // Офлайн-квадраты (зелёный пунктир, ненавязчивый)
+      // Офлайн-квадраты (контрастный зелёный пунктир с мягкой подложкой для светлой и тёмной темы)
+      const isDarkOff = Boolean(cfg?.isDark);
       ensureSource('klev-offline-squares-src');
       if (!_map.getLayer('klev-offline-squares-fill')) {
         _map.addLayer({
           id: 'klev-offline-squares-fill',
           type: 'fill',
           source: 'klev-offline-squares-src',
-          paint: { 'fill-color': '#22c55e', 'fill-opacity': 0.035 }
+          paint: { 'fill-color': isDarkOff ? '#4ade80' : '#16a34a', 'fill-opacity': isDarkOff ? 0.05 : 0.06 }
+        });
+      }
+      if (!_map.getLayer('klev-offline-squares-casing')) {
+        _map.addLayer({
+          id: 'klev-offline-squares-casing',
+          type: 'line',
+          source: 'klev-offline-squares-src',
+          paint: { 'line-color': isDarkOff ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.85)', 'line-width': 4.2, 'line-opacity': 0.75 }
         });
       }
       if (!_map.getLayer('klev-offline-squares-line')) {
@@ -1916,18 +2074,26 @@ export function createMap3dController(adapter = {}) {
           id: 'klev-offline-squares-line',
           type: 'line',
           source: 'klev-offline-squares-src',
-          paint: { 'line-color': '#22c55e', 'line-width': 1.8, 'line-dasharray': [5, 5], 'line-opacity': 0.62 }
+          paint: { 'line-color': isDarkOff ? '#4ade80' : '#15803d', 'line-width': 2.6, 'line-dasharray': [5, 4], 'line-opacity': 0.90 }
         });
       }
 
-      // Офлайн-коридоры (бирюзовый пунктир, ненавязчивый)
+      // Офлайн-коридоры (контрастный бирюзовый пунктир с мягкой подложкой для светлой и тёмной темы)
       ensureSource('klev-offline-corridors-src');
       if (!_map.getLayer('klev-offline-corridors-fill')) {
         _map.addLayer({
           id: 'klev-offline-corridors-fill',
           type: 'fill',
           source: 'klev-offline-corridors-src',
-          paint: { 'fill-color': '#06b6d4', 'fill-opacity': 0.05 }
+          paint: { 'fill-color': isDarkOff ? '#22d3ee' : '#0891b2', 'fill-opacity': isDarkOff ? 0.06 : 0.07 }
+        });
+      }
+      if (!_map.getLayer('klev-offline-corridors-casing')) {
+        _map.addLayer({
+          id: 'klev-offline-corridors-casing',
+          type: 'line',
+          source: 'klev-offline-corridors-src',
+          paint: { 'line-color': isDarkOff ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.85)', 'line-width': 4.4, 'line-opacity': 0.75 }
         });
       }
       if (!_map.getLayer('klev-offline-corridors-line')) {
@@ -1935,7 +2101,7 @@ export function createMap3dController(adapter = {}) {
           id: 'klev-offline-corridors-line',
           type: 'line',
           source: 'klev-offline-corridors-src',
-          paint: { 'line-color': '#22d3ee', 'line-width': 2.0, 'line-dasharray': [5, 4], 'line-opacity': 0.72 }
+          paint: { 'line-color': isDarkOff ? '#22d3ee' : '#0e7490', 'line-width': 2.8, 'line-dasharray': [5, 4], 'line-opacity': 0.92 }
         });
       }
 
@@ -2379,7 +2545,12 @@ export function createMap3dController(adapter = {}) {
         const coords = _normalizeRouteCoords(payload.routePoints || []);
         const routeSig = _computeRouteSignature(coords);
         const routeChanged = routeSig !== _lastRouteSignature;
-        if (routeChanged) {
+        const roadCoords = Array.isArray(payload.routeRoadPoints) ? _normalizeRouteCoords(payload.routeRoadPoints) : [];
+        _routeRoadCanvasCoords = roadCoords;
+        _routeSlipwayPoint = (payload.slipwayPoint && Number.isFinite(Number(payload.slipwayPoint.lat)) && Number.isFinite(Number(payload.slipwayPoint.lon)))
+          ? { lat: Number(payload.slipwayPoint.lat), lon: Number(payload.slipwayPoint.lon), name: String(payload.slipwayPoint.name || 'Слип') }
+          : null;
+        if (routeChanged || roadCoords.length > 0) {
           _lastRouteSignature = routeSig;
           _routeCanvasCoords = coords;
           const routeFeatures = coords.length >= 2
@@ -3344,6 +3515,7 @@ export function createMap3dController(adapter = {}) {
     getOfflineStats: getMap3dOfflineStats,
     clearOfflineCache: clearMap3dOfflineCache,
     extractVisibleWaterElements,
+    extractVisibleTerrainElements,
     getView,
     setCenterZoom,
     setBearing,
