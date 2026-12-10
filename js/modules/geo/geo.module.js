@@ -3226,6 +3226,35 @@ let currentTileLayer = null;
 let currentLayerKey = 'yandex_hybrid';
 let _map3dCtrl = null;
 let _map3dAutoInitDone = false;
+let _map3dThemeObserver = null;
+
+function _resolveAutoMap3dStyleForAppTheme() {
+  const appTheme = typeof document !== 'undefined'
+    ? String(document.documentElement.getAttribute('data-theme') || 'dark').toLowerCase()
+    : 'dark';
+  return (appTheme === 'light') ? 'terrain3d' : 'night3d';
+}
+
+function _ensureMap3dThemeAutoSync() {
+  if (_map3dThemeObserver || typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;
+  try {
+    let lastAppliedTheme = String(document.documentElement.getAttribute('data-theme') || '');
+    _map3dThemeObserver = new MutationObserver(() => {
+      const curTheme = String(document.documentElement.getAttribute('data-theme') || '');
+      if (!curTheme || curTheme === lastAppliedTheme) return;
+      lastAppliedTheme = curTheme;
+      if (_map3dCtrl && _map3dCtrl.isActive()) {
+        const autoStyle = _resolveAutoMap3dStyleForAppTheme();
+        if (typeof _map3dCtrl.getStyleId === 'function' && _map3dCtrl.getStyleId() !== autoStyle) {
+          _map3dCtrl.setStyle(autoStyle, true).then(() => {
+            try { _map3dCtrl.syncData(_buildMap3dSnapshotData()); } catch (_e) {}
+          }).catch(() => {});
+        }
+      }
+    });
+    _map3dThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  } catch (_e) {}
+}
 let _map3dPrefetching = false;
 let _map3dPrefetchLabel = '';
 
@@ -6445,11 +6474,17 @@ function _updateLiveGpsTelemetryFromPositionInner(pos) {
       }
     }
     if (_map3dCtrl && _map3dCtrl.isActive() && _liveGpsFix && _liveGpsFix.hasRealFix) {
+      const eff3dHeading = (_isUserMoving && Number.isFinite(_liveGpsFix.heading) && _liveGpsFix.heading >= 0)
+        ? Number(_liveGpsFix.heading)
+        : Number(_arcCompassHeadingDeg || 0);
       _map3dCtrl.updateLiveGps({
         lat: _liveGpsFix.lat,
         lon: _liveGpsFix.lon,
         speed: spMs,
-        heading: _liveGpsFix.heading
+        heading: eff3dHeading,
+        isMoving: Boolean(_isUserMoving),
+        followCamera: Boolean(_isMapCenteredOnUser && !_isMapGestureActive),
+        compassMode: _arcGpsCompassState === 'compass'
       });
     }
   } catch (_e) {}
@@ -9737,7 +9772,7 @@ async function _getWaterElementsForGrid(G) {
   }
   const isLongRiverSpan = (Number(G.directKm) > 25) || (tiles.length > 16);
   const buildFastRiverOnlyQuery = (bboxStr) =>
-    `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${bboxStr});relation["waterway"="riverbank"](${bboxStr}););out geom;`;
+    `[out:json][timeout:12];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${bboxStr});way["water"="river"](${bboxStr});relation["water"="river"](${bboxStr});relation["waterway"="riverbank"](${bboxStr});way["natural"~"^(sand|shoal|shingle|beach)$"](${bboxStr});way["place"~"^(island|islet)$"](${bboxStr}););out geom;`;
 
   // Для дальних маршрутов (> 25 км или > 16 тайлов) сразу запрашиваем ультралёгкий граф русел рек без тяжёлых полигонов (ответ 1-2 сек)
   if (tiles.length === 0 || isLongRiverSpan) {
@@ -10976,20 +11011,21 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
         // Fallback к векторному графовому речному роутеру (waterway + BUILTIN_RIVER_HYDRO_WAYS + сшивка притоков 2.2 км),
         // чтобы при разрывах или отсутствии полигонов на широких реках маршрут всё равно шёл по руслу, а не по прямой
       } catch (_e) {}
-    }
-    try {
-      const gridRes = await routeOnGrid(a, b, 'boat', {
-        iceState: effIceBoat,
-        queryOverpass: _queryOverpassJson,
-        offline: _forceOfflineTestMode
-      });
-      if (gridRes && Array.isArray(gridRes.points) && gridRes.points.length >= 2) {
-        return gridRes.points;
+    } else {
+      try {
+        const gridRes = await routeOnGrid(a, b, 'boat', {
+          iceState: effIceBoat,
+          queryOverpass: _queryOverpassJson,
+          offline: _forceOfflineTestMode
+        });
+        if (gridRes && Array.isArray(gridRes.points) && gridRes.points.length >= 2) {
+          return gridRes.points;
+        }
+      } catch (_e) {}
+      const navRes = await findWaterNavMeshPath(a, b);
+      if (navRes && Array.isArray(navRes.points) && navRes.points.length >= 2) {
+        return navRes.points;
       }
-    } catch (_e) {}
-    const navRes = await findWaterNavMeshPath(a, b);
-    if (navRes && Array.isArray(navRes.points) && navRes.points.length >= 2) {
-      return navRes.points;
     }
   } else if (transportMode === 'snowmobile') {
     try {
@@ -11185,12 +11221,12 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
       }
     }
 
-    // Для лодки: сшиваем устья притоков с основными реками только в реальном радиусе до 0.65 км (без перескоков через сушу)
+    // Для лодки: сшиваем устья притоков и разрывы OSM-осей рек (до 1.1 км с повышенным штрафом)
     if (transportMode === 'boat' && nodes.size >= 2) {
       const allNodesArr = Array.from(nodes.values());
       for (const ep of wayEndpoints) {
         let bestOther = null;
-        let bestDist = 0.65;
+        let bestDist = 1.1;
         for (const cand of allNodesArr) {
           if (cand.key === ep.key || ep.adj.has(cand.key)) continue;
           const d = calcHaversineKm(ep.lat, ep.lon, cand.lat, cand.lon);
@@ -11201,8 +11237,8 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
             bestOther = cand;
           }
         }
-        if (bestOther && bestDist <= 0.65) {
-          addEdge(ep, bestOther, 1.25);
+        if (bestOther && bestDist <= 1.1) {
+          addEdge(ep, bestOther, bestDist <= 0.5 ? 1.25 : 1.55);
         }
       }
     }
@@ -11246,7 +11282,7 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
     const openSet = new Set([startNode.key]);
     let visitedCount = 0;
 
-    while (openSet.size > 0 && visitedCount < 25000) {
+    while (openSet.size > 0 && visitedCount < 60000) {
       visitedCount++;
       let currentKey = null;
       let bestF = Infinity;
@@ -11687,7 +11723,7 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
       return anchors;
     };
     const boatChain = (isFreehand && chain.length >= 2)
-      ? _resampleFreehandBoatChain(chain, 55, 4)
+      ? _resampleFreehandBoatChain(chain, 32, 6)
       : (chain.length === 1 ? [startPt, chain[0]] : chain);
     const guideStroke = (isFreehand && chain.length >= 2) ? chain : null;
     const totalLegs = Math.max(1, boatChain.length - 1);
@@ -13024,12 +13060,14 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
   }
   if (!_map3dAutoInitDone && mapBoxSlot && mapBoxSlot.offsetParent !== null) {
     _map3dAutoInitDone = true;
-    const prefer2d = (() => { try { return localStorage.getItem('klev_map_prefer_2d') === '1'; } catch (_e) { return false; } })();
-    if (!prefer2d && !(_map3dCtrl && _map3dCtrl.isActive())) {
+    _ensureMap3dThemeAutoSync();
+    // Принудительно открываем 3D-карту по умолчанию и очищаем устаревший флаг 2D-предпочтения
+    try { localStorage.removeItem('klev_map_prefer_2d'); } catch (_e) {}
+    if (!(_map3dCtrl && _map3dCtrl.isActive())) {
       const ctrl = _getOrCreateMap3dController();
       const c = _getActiveMapCenter(s);
       const cZoom = _getActiveMapZoom();
-      const targetStyle = (typeof ctrl.getStyleId === 'function' && ctrl.getStyleId()) || 'terrain3d';
+      const targetStyle = _resolveAutoMap3dStyleForAppTheme();
       ctrl.activate(targetStyle, { lat: c.lat, lon: c.lng, zoom: cZoom }).then((ok) => {
         if (ok) {
           ctrl.setVisualFilters({
@@ -13138,7 +13176,7 @@ function bindArcMobileMapEvents(container) {
           }
         }
         currentLayerKey = lk;
-        try { localStorage.setItem('klev_map_prefer_2d', '1'); } catch (_e) {}
+        // Переключение на 2D Гибрид действует только в текущей сессии; при следующем запуске снова откроется 3D
         rebuildActiveMapTileLayer();
         updateLiveUserGpsMarkerOnMap();
         render(container);

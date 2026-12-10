@@ -32,13 +32,13 @@ function writeTextIfChanged(relPath, nextContent) {
 }
 
 // ============================================================================
-// 0. Целевые константы релиза v2.9.3 r305 и чтение единого источника VERSION
+// 0. Целевые константы релиза v2.9.3 r306 и чтение единого источника VERSION
 // ============================================================================
 const TARGET_VERSION = '2.9.3';
-const TARGET_REVISION = 'r305';
-const TARGET_BUILD_NUMBER = 305;
-const TARGET_VERSION_CODE = 293305;
-const MIGRATION_KEY = 'klev_pro_migrated_v293_r305_clean';
+const TARGET_REVISION = 'r306';
+const TARGET_BUILD_NUMBER = 306;
+const TARGET_VERSION_CODE = 293306;
+const MIGRATION_KEY = 'klev_pro_migrated_v293_r306_clean';
 const TARGET_APK_URL = 'https://klevpro.ru/apk/klev-pro.apk';
 const TARGET_APK_FALLBACK_URLS = [
   'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro.apk'
@@ -48,7 +48,7 @@ let RELEASE_NOTES_DATA = {
   apkUrl: TARGET_APK_URL,
   apkFallbackUrls: TARGET_APK_FALLBACK_URLS,
   cumulativeSince250: [
-    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r305).',
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r306).',
     '',
     'Главные дополнения и новые функции начиная с версии 2.5.0:',
     '1. Карта и навигация на водоёме: построение водных маршрутов для лодки с обходом островов и учётом фарватера, зимние маршруты для снегохода по льду и зимникам, запись трека и возврат по маршруту с голосовыми подсказками.',
@@ -60,10 +60,10 @@ let RELEASE_NOTES_DATA = {
     '',
     'Исправлены ошибки в работе карты, навигации, журнала уловов и расчёта прогноза.',
     '',
-    'Скачать актуальный установочный файл APK (v2.9.3 r305): ' + TARGET_APK_URL
+    'Скачать актуальный установочный файл APK (v2.9.3 r306): ' + TARGET_APK_URL
   ].join('\n'),
   cumulativeSince283: [
-    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r305).',
+    'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r306).',
     '',
     'Новые функции и дополнения начиная с версии 2.8.0:',
     '1. Водная и зимняя маршрутизация: автоматическое построение маршрутов для лодки по руслу и фарватеру в обход островов и берегов, а также зимних маршрутов для снегохода.',
@@ -73,16 +73,16 @@ let RELEASE_NOTES_DATA = {
     '',
     'Исправлены ошибки в работе карты, компаса, журнала уловов и синхронизации прогноза.',
     '',
-    'Скачать актуальный установочный файл APK (v2.9.3 r305): ' + TARGET_APK_URL
+    'Скачать актуальный установочный файл APK (v2.9.3 r306): ' + TARGET_APK_URL
   ].join('\n'),
   releases: [
     {
       version: '2.9.3',
-      revision: 'r305',
-      buildNumber: 305,
-      versionCode: 293305,
+      revision: 'r306',
+      buildNumber: 306,
+      versionCode: 293306,
       date: '2026-12-08',
-      title: 'Обновление Клёв ПРО 2.0 (v2.9.3 r305)',
+      title: 'Обновление Клёв ПРО 2.0 (v2.9.3 r306)',
       changes: [
         'Персональный список изменений: приложение показывает только те новые функции, которые вышли после вашей установленной версии и ревизии.',
         'Прямое получение обновлений: добавлена поддержка уведомлений о выходе новой сборки с быстрой загрузкой установочного файла APK.',
@@ -490,11 +490,11 @@ async function consumeAiUserChunkQuota(env, fisherId, addChunks = 1) {
   }
 
   // Вставляем проверку verifyAiVisionBetaAccess, TTL AI_CHK_* и поддержку /api/ai/identify-fish/chunk
-  const oldIdentifyHeaderRe = /if\s*\(\s*(?:reqUrl\.pathname\.endsWith\('\/api\/ai\/identify-fish'\)|matchWorkerRoute\(normPath,\s*'\/api\/ai\/identify-fish'[^)]*\))\s*&&\s*\(request\.method\s*===\s*'POST'\s*\|\|\s*request\.method\s*===\s*'GET'\s*\|\|\s*reqUrl\.searchParams\.has\('payload'\)\)\)\s*\{\s*try\s*\{\s*await ensurePersistentStateLoaded\(env\);\s*const b = await readWorkerRequestPayload\(request,\s*reqUrl,\s*4194305\);/;
+  const oldIdentifyHeaderRe = /if\s*\(\s*(?:reqUrl\.pathname\.endsWith\('\/api\/ai\/identify-fish'\)|matchWorkerRoute\(normPath,\s*'\/api\/ai\/identify-fish'[^)]*\))\s*&&\s*\(request\.method\s*===\s*'POST'\s*\|\|\s*request\.method\s*===\s*'GET'\s*\|\|\s*reqUrl\.searchParams\.has\('payload'\)\)\)\s*\{\s*try\s*\{\s*await ensurePersistentStateLoaded\(env\);\s*const b = await readWorkerRequestPayload\(request,\s*reqUrl,\s*4194306\);/;
   const newIdentifyHeader = `if (matchWorkerRoute(normPath, '/api/ai/identify-fish', '/api/ai/identify-fish/chunk') && (request.method === 'POST' || request.method === 'GET' || reqUrl.searchParams.has('payload'))) {
    try {
     await ensurePersistentStateLoaded(env);
-    const b = await readWorkerRequestPayload(request, reqUrl, 4194305);
+    const b = await readWorkerRequestPayload(request, reqUrl, 4194306);
     const aiAuth = await verifyAiVisionBetaAccess(request, reqUrl, b, env);
     if (!aiAuth.allowed) {
      return new Response(JSON.stringify({ ok: false, error: 'Forbidden' }), { status: 403, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json;charset=utf-8' } });

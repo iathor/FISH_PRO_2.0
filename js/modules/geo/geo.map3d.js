@@ -2566,35 +2566,57 @@ export function createMap3dController(adapter = {}) {
   function updateLiveGps(gps) {
     if (!gps || !Number.isFinite(Number(gps.lat)) || !Number.isFinite(Number(gps.lon))) return;
     syncData({ userGps: gps });
-    if (!_active || !_liveNavActive || !_map || _flyoverActive) return;
+    if (!_active || !_map || _flyoverActive) return;
 
     const now = Date.now();
-    if (now - _liveLastCameraTs < 450) return;
-    _liveLastCameraTs = now;
+    if (now - _liveLastCameraTs < 420) return;
 
     const speedMs = Math.max(0, Number(gps.speed || 0));
     const speedKmh = speedMs * 3.6;
     const rawHeading = Number(gps.heading);
-    if (Number.isFinite(rawHeading) && rawHeading >= 0 && speedMs >= 0.7) {
+    if (Number.isFinite(rawHeading) && rawHeading >= 0 && (speedMs >= 0.7 || gps.compassMode)) {
       _liveSmoothBearing = _lerpAngleDeg(_liveSmoothBearing, rawHeading, 0.28);
     }
 
-    const adaptiveZoom = speedKmh > 32 ? 13.8 : (speedKmh > 18 ? 14.5 : (speedKmh > 6 ? 15.0 : 15.5));
-    const h = _containerEl?.clientHeight || 640;
+    // Режим 1: Активное 3D-ведение по маршруту
+    if (_liveNavActive) {
+      _liveLastCameraTs = now;
+      const adaptiveZoom = speedKmh > 32 ? 13.8 : (speedKmh > 18 ? 14.5 : (speedKmh > 6 ? 15.0 : 15.5));
+      const h = _containerEl?.clientHeight || 640;
+      try {
+        _markProgrammaticMove(480);
+        _map.easeTo({
+          center: [Number(gps.lon), Number(gps.lat)],
+          bearing: _liveSmoothBearing,
+          pitch: 58,
+          zoom: adaptiveZoom,
+          padding: { top: Math.round(h * 0.42), bottom: 40, left: 0, right: 0 },
+          duration: 420,
+          essential: true
+        });
+      } catch (_e) {
+        _programmaticMove = false;
+      }
+      return;
+    }
 
-    try {
-      _programmaticMove = true;
-      _map.easeTo({
-        center: [Number(gps.lon), Number(gps.lat)],
-        bearing: _liveSmoothBearing,
-        pitch: 58,
-        zoom: adaptiveZoom,
-        padding: { top: Math.round(h * 0.42), bottom: 40, left: 0, right: 0 },
-        duration: 420
-      });
-      _programmaticMove = false;
-    } catch (_e) {
-      _programmaticMove = false;
+    // Режим 2: Свободное следование за пользователем в 3D (аналогично 2D Яндекс Гибриду при включённом GPS/Компасе)
+    if (gps.followCamera === true) {
+      _liveLastCameraTs = now;
+      try {
+        _markProgrammaticMove(420);
+        const easeOpts = {
+          center: [Number(gps.lon), Number(gps.lat)],
+          duration: 360,
+          essential: true
+        };
+        if (gps.compassMode === true && Number.isFinite(_liveSmoothBearing)) {
+          easeOpts.bearing = _liveSmoothBearing;
+        }
+        _map.easeTo(easeOpts);
+      } catch (_e) {
+        _programmaticMove = false;
+      }
     }
   }
 

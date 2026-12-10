@@ -1076,6 +1076,7 @@ export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
   }
   return {
     points,
+    elements,
     distanceKm: Number(distanceKm.toFixed(3)),
     stats: {
       cols: G.cols,
@@ -1217,7 +1218,7 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
       if (typeof getElements === 'function') {
         elements = await getElements(G, mode);
       } else if (typeof queryOverpass === 'function') {
-        const fastBoatQ = `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr}););out geom;`;
+        const fastBoatQ = `[out:json][timeout:12];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["water"="river"](${G.bboxStr});relation["water"="river"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`;
         const q = mode === 'boat'
           ? (G.directKm > 25
               ? fastBoatQ
@@ -1289,7 +1290,7 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
     if (typeof getElements === 'function') {
       liveEls = await getElements(G, mode).catch(() => null);
     } else if (typeof queryOverpass === 'function') {
-      const liveQ = `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr}););out geom;`;
+      const liveQ = `[out:json][timeout:12];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["water"="river"](${G.bboxStr});relation["water"="river"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`;
       const liveData = await queryOverpass(liveQ, 11000).catch(() => null);
       liveEls = liveData?.elements;
     }

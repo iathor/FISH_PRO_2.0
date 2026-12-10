@@ -512,7 +512,7 @@ export async function routeBoatRobust(a, b, opts = {}) {
     for (let i = 1; i < pts.length; i++) {
       acc += distM(pts[i - 1], pts[i]);
       if (acc >= 20000 || i === pts.length - 1) {
-        const leg = await routeOnGrid(legStart, pts[i], 'boat', { ...opts, padRatio: 0.35, minPadM: 1500, maxCells: 140000, offlineTilesOnly: true, tileNetworkBudgetMs: 0 });
+        const leg = await routeOnGrid(legStart, pts[i], 'boat', { ...opts, elements: (Array.isArray(coarse.elements) && coarse.elements.length > 0) ? coarse.elements : opts.elements, padRatio: 0.35, minPadM: 1500, maxCells: 140000, offlineTilesOnly: true, tileNetworkBudgetMs: 0 });
         if (leg && leg.points.length >= 2) {
           out.push(...leg.points.slice(1));
           refined++;
