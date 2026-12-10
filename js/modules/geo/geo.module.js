@@ -1,8 +1,8 @@
 import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r286';
 import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r286';
 import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
-import { createMap3dController, MAP3D_STYLES, getMap3dOfflineStats, clearMap3dOfflineCache } from './geo.map3d.js?v=2.9.3-r299';
-import { prefetchOfflineWaterHydroForArea, getOfflineWaterHydroStats, clearOfflineWaterHydroCache } from './geo.dem-sampler.js?v=2.9.3-r299';
+import { createMap3dController, MAP3D_STYLES, getMap3dOfflineStats, clearMap3dOfflineCache } from './geo.map3d.js?v=2.9.3-r300';
+import { prefetchOfflineWaterHydroForArea, getOfflineWaterHydroStats, clearOfflineWaterHydroCache } from './geo.dem-sampler.js?v=2.9.3-r300';
 import {
   ARC_TRANSPORT_MODES as _BASE_ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -3020,8 +3020,9 @@ if (typeof window !== 'undefined') {
   window.__KLEV_FOCUS_MAP_CIRCLE__ = focusCircleOnMap;
 }
 let currentTileLayer = null;
-let currentLayerKey = 'yandex_map';
+let currentLayerKey = 'yandex_hybrid';
 let _map3dCtrl = null;
+let _map3dAutoInitDone = false;
 let _map3dPrefetching = false;
 let _map3dPrefetchLabel = '';
 
@@ -9516,14 +9517,22 @@ async function _getWaterElementsForGrid(G) {
       tiles.push(`${la.toFixed(2)}_${lo.toFixed(2)}`);
     }
   }
-  if (tiles.length === 0 || tiles.length > 36) return null;
+  const isLongRiverSpan = (Number(G.directKm) > 25) || (tiles.length > 16);
+  const buildFastRiverOnlyQuery = (bboxStr) =>
+    `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${bboxStr});relation["waterway"="riverbank"](${bboxStr}););out geom;`;
+
+  // Для дальних маршрутов (> 25 км или > 16 тайлов) сразу запрашиваем лёгкий граф русел рек без 50 000 мелких тундровых озёр
+  if (tiles.length === 0 || isLongRiverSpan) {
+    const fbLong = await _queryOverpassJson(buildFastRiverOnlyQuery(G.bboxStr), 7000);
+    return (fbLong && Array.isArray(fbLong.elements) && fbLong.elements.length > 0) ? fbLong.elements : null;
+  }
 
   const seen = new Set();
   const out = [];
   const res = await Promise.all(tiles.map(async (t) => {
     try {
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 7500) : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 5500) : null;
       try {
         const r = await fetch(wrapApkProxyForWorker(`${WORKER}/api/water?t=${t}`), { signal: ctrl?.signal });
         if (!r || !r.ok) return null;
@@ -9538,12 +9547,23 @@ async function _getWaterElementsForGrid(G) {
   }));
 
   if (res.some(x => x === null)) {
-    if (tiles.length <= 4) {
-      const q = `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr}););out geom;`;
-      const fb = await _queryOverpassJson(q, 5500);
-      return (fb && Array.isArray(fb.elements) && fb.elements.length > 0) ? fb.elements : null;
+    const q = tiles.length <= 4
+      ? `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr}););out geom;`
+      : buildFastRiverOnlyQuery(G.bboxStr);
+    const fb = await _queryOverpassJson(q, 6500);
+    if (fb && Array.isArray(fb.elements) && fb.elements.length > 0) return fb.elements;
+    const partial = [];
+    for (const els of res) {
+      if (!Array.isArray(els)) continue;
+      for (const el of els) {
+        if (!el) continue;
+        const k = `${el.type || ''}${el.id || ''}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        partial.push(el);
+      }
     }
-    return null;
+    return partial.length > 0 ? partial : null;
   }
 
   for (const els of res) {
@@ -10719,10 +10739,13 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
         const res = await routeBoatRobust(a, b, {
           iceState: effectiveBoatIce,
           ignoreWinterIce: _boatWinterOverrideConfirmed,
+          elements: Array.isArray(extraOpts?.elements) && extraOpts.elements.length > 0 ? extraOpts.elements : undefined,
           getElements: _getWaterElementsForGrid,
           queryOverpass: _queryOverpassJson,
           offline: _forceOfflineTestMode,
           guideLine: Array.isArray(extraOpts?.guideLine) ? extraOpts.guideLine : undefined,
+          snapStartToWaterOnly: Boolean(extraOpts?.snapStartToWaterOnly),
+          snapGoalToWaterOnly: Boolean(extraOpts?.snapGoalToWaterOnly),
           onProgress: typeof extraOpts?.onProgress === 'function' ? extraOpts.onProgress : undefined
         });
         if (typeof window !== 'undefined') window.__KLEV_BOAT_DIAG__ = res.diag || null;
@@ -11393,14 +11416,37 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
     const guideStroke = (isFreehand && chain.length >= 2) ? chain : null;
     const totalLegs = Math.max(1, boatChain.length - 1);
 
+    // Если пользователь поставил несколько точек по реке (например 12 точек на 140 км),
+    // загружаем граф русел ОДНИМ запросом на весь коридор вместо 11 последовательных HTTP-запросов
+    let sharedCorridorElements = null;
+    if (totalLegs > 1 && !_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      let minLa = Infinity, maxLa = -Infinity, minLo = Infinity, maxLo = -Infinity;
+      for (const pt of boatChain) {
+        if (pt[0] < minLa) minLa = pt[0];
+        if (pt[0] > maxLa) maxLa = pt[0];
+        if (pt[1] < minLo) minLo = pt[1];
+        if (pt[1] > maxLo) maxLo = pt[1];
+      }
+      const spanKm = calcHaversineKm(minLa, minLo, maxLa, maxLo);
+      const padLat = Math.max(0.05, (maxLa - minLa) * 0.16);
+      const padLon = Math.max(0.09, (maxLo - minLo) * 0.16);
+      const bboxAll = `${(minLa - padLat).toFixed(4)},${(minLo - padLon).toFixed(4)},${(maxLa + padLat).toFixed(4)},${(maxLo + padLon).toFixed(4)}`;
+      reportProg(22, 'Загрузка русла реки на весь маршрут...');
+      sharedCorridorElements = await _getWaterElementsForGrid({ bboxStr: bboxAll, directKm: spanKm }).catch(() => null);
+      if (myBuildSeq !== _arcRouteBuildSeq) return null;
+    }
+
     for (let i = 0; i < totalLegs; i++) {
       if (myBuildSeq !== _arcRouteBuildSeq) return null;
       const a = boatChain[i];
       const b = boatChain[i + 1];
-      const legBasePct = Math.round(15 + (i / totalLegs) * 75);
-      const legSpanPct = Math.max(10, Math.round(75 / totalLegs));
+      const legBasePct = Math.round(25 + (i / totalLegs) * 68);
+      const legSpanPct = Math.max(8, Math.round(68 / totalLegs));
       const waterSeg = await _buildOsmNetworkPathBetween(a, b, 'boat', {
         guideLine: guideStroke,
+        elements: sharedCorridorElements,
+        snapStartToWaterOnly: i > 0,
+        snapGoalToWaterOnly: i < totalLegs - 1,
         onProgress: (pVal, pLbl) => {
           const mapped = Math.min(95, legBasePct + Math.round((Math.max(0, pVal - 15) / 85) * legSpanPct));
           reportProg(mapped, pLbl);
@@ -12566,7 +12612,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
       ` : ''}
 
       <!-- Шкала прогресса построения маршрута (0-100%) с кнопкой Отмена -->
-      <div class="klev-arc-glass" id="arcRouteBuildProgressBanner" style="position:absolute;bottom:calc(168px + env(safe-area-inset-bottom, 0px));left:12px;right:12px;z-index:948;border-radius:16px;padding:10px 12px;display:${_arcRouteBuildState.active ? 'flex' : 'none'};flex-direction:column;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,0.42);">
+      <div class="klev-arc-glass" id="arcRouteBuildProgressBanner" style="position:absolute;bottom:calc(${_arcRouteBuilderMode === 'waypoints' ? '256px' : '156px'} + env(safe-area-inset-bottom, 0px));left:12px;right:12px;z-index:948;border-radius:16px;padding:10px 12px;display:${_arcRouteBuildState.active ? 'flex' : 'none'};flex-direction:column;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,0.42);">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
           <span id="arcRouteBuildProgressLabel" style="font-size:13px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(_arcRouteBuildState.label || 'Построение маршрута...')}</span>
           <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
@@ -12698,6 +12744,29 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
   if (mapBoxSlot && mapBoxSlot.offsetParent !== null && (!mapInstance || mapInstance._container !== mapBoxSlot)) {
     renderMap(mapBoxSlot);
   }
+  if (!_map3dAutoInitDone && mapBoxSlot && mapBoxSlot.offsetParent !== null) {
+    _map3dAutoInitDone = true;
+    const prefer2d = (() => { try { return localStorage.getItem('klev_map_prefer_2d') === '1'; } catch (_e) { return false; } })();
+    if (!prefer2d && !(_map3dCtrl && _map3dCtrl.isActive())) {
+      const ctrl = _getOrCreateMap3dController();
+      const c = _getActiveMapCenter(s);
+      const cZoom = _getActiveMapZoom();
+      const targetStyle = (typeof ctrl.getStyleId === 'function' && ctrl.getStyleId()) || 'terrain3d';
+      ctrl.activate(targetStyle, { lat: c.lat, lon: c.lng, zoom: cZoom }).then((ok) => {
+        if (ok) {
+          ctrl.setVisualFilters({
+            hydro: Boolean(yandexMapFilters.hydro),
+            labels: Boolean(yandexMapFilters.labels),
+            dim: Boolean(yandexMapFilters.dim),
+            riverFlow: Boolean(_arcRiverFlowEnabled)
+          });
+          ctrl.syncData(_buildMap3dSnapshotData());
+          const secGeo = document.getElementById('secGeo');
+          if (secGeo) render(secGeo);
+        }
+      }).catch(() => {});
+    }
+  }
   updateLiveUserGpsMarkerOnMap();
   _applyLiveMapCanvasCompassRotation();
   renderArcRouteDraftAndActiveOnMap();
@@ -12791,6 +12860,7 @@ function bindArcMobileMapEvents(container) {
           }
         }
         currentLayerKey = lk;
+        try { localStorage.setItem('klev_map_prefer_2d', '1'); } catch (_e) {}
         rebuildActiveMapTileLayer();
         updateLiveUserGpsMarkerOnMap();
         render(container);
@@ -12809,6 +12879,7 @@ function bindArcMobileMapEvents(container) {
       _arcActivePopover = null;
       const ok = await ctrl.activate(stId, { lat: c.lat, lon: c.lng, zoom: cZoom });
       if (ok) {
+        try { localStorage.removeItem('klev_map_prefer_2d'); } catch (_e) {}
         ctrl.setVisualFilters({
           hydro: Boolean(yandexMapFilters.hydro),
           labels: Boolean(yandexMapFilters.labels),

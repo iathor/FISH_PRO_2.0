@@ -8,7 +8,7 @@
 let _demSamplerMod = null;
 const _demSamplerLoadPromise = (async () => {
   try {
-    _demSamplerMod = await import('./geo.dem-sampler.js?v=2.9.3-r299');
+    _demSamplerMod = await import('./geo.dem-sampler.js?v=2.9.3-r300');
   } catch (_e) {
     _demSamplerMod = null;
   }
@@ -574,7 +574,7 @@ function _lineOfSight(grid, cols, p0, p1, shoreDist = null, minShoreCells = 0) {
     const cy = Math.round(y0 + (y1 - y0) * t);
     const idx = cy * cols + cx;
     const c = grid[idx];
-    if (!Number.isFinite(c) || c > baseCost * 1.35 + 0.5) return false;
+    if (!Number.isFinite(c) || c > baseCost * 1.15 + 0.25) return false;
     if (shoreDist && minShoreCells > 0 && shoreDist[idx] < minShoreCells) return false;
   }
   return true;
@@ -798,7 +798,7 @@ function _applyGuideLineWaterBonus(G, grid, guideLine) {
   return out;
 }
 
-function _bridgeShortWaterGaps(G, baseGrid, elements, bridgeMeters = 240) {
+function _bridgeShortWaterGaps(G, baseGrid, elements, bridgeMeters = 110) {
   if (!G || !baseGrid) return null;
   const cols = G.cols;
   const rows = G.rows;
@@ -816,7 +816,7 @@ function _bridgeShortWaterGaps(G, baseGrid, elements, bridgeMeters = 240) {
   const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
   for (let step = 1; step <= rad && frontier.length > 0; step++) {
     const next = [];
-    const penCost = 14.0 + step * 3.5;
+    const penCost = 120.0 + step * 40.0;
     for (let f = 0; f < frontier.length; f++) {
       const idx = frontier[f];
       const cx = idx % cols;
@@ -909,15 +909,15 @@ export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
   const hMin = mode === 'boat' ? (hasFairway ? 0.72 : 0.72) : 0.6;
   const hWeight = Number(opts.heuristicWeight) || (mode === 'boat' ? 1.22 : 1.0);
   let activeGrid = workGrid;
-  let rawPath = astarGrid(workGrid, G.cols, G.rows, startCell, goalCell, shore, mode === 'boat' ? 1.5 : 0, hMin, hWeight);
+  let rawPath = astarGrid(workGrid, G.cols, G.rows, startCell, goalCell, shore, mode === 'boat' ? 3.5 : 0, hMin, hWeight);
   let bridgedGapUsed = false;
   if ((!rawPath || rawPath.length < 2) && mode === 'boat' && opts.allowGapBridging !== false) {
-    const bridgedGrid = _bridgeShortWaterGaps(G, workGrid, elements, Number(opts.gapBridgeMeters) || 260);
+    const bridgedGrid = _bridgeShortWaterGaps(G, workGrid, elements, Number(opts.gapBridgeMeters) || 110);
     if (bridgedGrid) {
       const bStart = nearestPassable(bridgedGrid, G.cols, G.rows, rawStart[0], rawStart[1], snapMaxCells);
       const bGoal = nearestPassable(bridgedGrid, G.cols, G.rows, rawGoal[0], rawGoal[1], snapMaxCells);
       if (bStart && bGoal) {
-        rawPath = astarGrid(bridgedGrid, G.cols, G.rows, bStart, bGoal, shore, 0.8, 0.72, hWeight);
+        rawPath = astarGrid(bridgedGrid, G.cols, G.rows, bStart, bGoal, shore, 2.2, 0.72, hWeight);
         if (rawPath && rawPath.length >= 2) {
           bridgedGapUsed = true;
           activeGrid = bridgedGrid;
@@ -931,12 +931,16 @@ export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
     ? { maxSpanSteps: 4, shoreDist: shore, minShoreCells: 2 }
     : { maxSpanSteps: 40 });
   const points = smoothed.map(([cx, cy]) => G.toLatLon(cx, cy));
-  if (mode === 'boat' && snapStartM > 300) {
+  if (mode === 'boat' && opts.snapStartToWaterOnly) {
+    // Промежуточная точка лодочного маршрута строго на воде, без залёта на сушу
+  } else if (mode === 'boat' && snapStartM > 300) {
     points.unshift([a[0], a[1]]);
   } else {
     points[0] = [a[0], a[1]];
   }
-  if (mode === 'boat' && snapGoalM > 300) {
+  if (mode === 'boat' && opts.snapGoalToWaterOnly) {
+    // Промежуточная точка лодочного маршрута строго на воде, без залёта на сушу
+  } else if (mode === 'boat' && snapGoalM > 300) {
     points.push([b[0], b[1]]);
   } else {
     points[points.length - 1] = [b[0], b[1]];
@@ -1091,7 +1095,9 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
         elements = await getElements(G, mode);
       } else if (typeof queryOverpass === 'function') {
         const q = mode === 'boat'
-          ? `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr}););out geom;`
+          ? (G.directKm > 25
+              ? `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr}););out geom;`
+              : `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr}););out geom;`)
           : `[out:json][timeout:8];(way["highway"~"^(track|path|winter_road|service|unclassified|residential)$"](${G.bboxStr});way["winter_road"="yes"](${G.bboxStr});way["ice_road"="yes"](${G.bboxStr});way["man_made"="cutline"](${G.bboxStr});way["natural"~"^(water|wood|wetland)$"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"~"^(forest|reservoir)$"](${G.bboxStr});way["building"](${G.bboxStr});way["barrier"~"^(fence|wall)$"](${G.bboxStr}););out geom;`;
         const data = await queryOverpass(q, 5500);
         elements = data?.elements;
@@ -1140,7 +1146,7 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
   }
 
   // Fallback для малых неразмеченных рек: если OSM-воды нет или путь разорван, идём по тальвегу 3D-рельефа DEM
-  if (!solved && mode === 'boat' && demField?.hasData && demField.elevations && opts.allowDemThalwegFallback !== false) {
+  if (!solved && mode === 'boat' && (!Array.isArray(elements) || elements.length === 0) && demField?.hasData && demField.elevations && opts.allowDemThalwegFallback !== false) {
     const demGrid = _buildDemThalwegFallbackGrid(G, demField.elevations);
     if (demGrid) {
       solved = solveRouteOnPreparedGrid(G, demGrid, ptA, ptB, {

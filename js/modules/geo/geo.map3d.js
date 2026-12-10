@@ -45,8 +45,8 @@ export const MAP3D_STYLES = {
     hillshadeExaggeration: 0.62,
     contourColor: 'rgba(120, 82, 48, 0.52)',
     contourLabelColor: '#5c3a21',
-    routeColor: '#0284c7',
-    routeGlow: '#38bdf8',
+    routeColor: '#ff5a1f',
+    routeGlow: '#ff8a4c',
     buildingColor: '#cbd5e1',
     isDark: false
   },
@@ -1674,7 +1674,7 @@ export function createMap3dController(adapter = {}) {
         _map.getSource('klev-route-src').setData({ type: 'FeatureCollection', features: routeFeatures });
         try {
           const trMode = String(payload.routeTransport || 'car');
-          const isDarkNow = Boolean(MAP3D_STYLES[_currentStyleId]?.isDark);
+          const isDarkNow = Boolean(MAP3D_STYLES[_styleId]?.isDark);
           const routePalette = {
             boat: { line: '#ff5a1f', glow: '#ff8a4c' },
             car: { line: isDarkNow ? '#38bdf8' : '#2563eb', glow: '#60a5fa' },
