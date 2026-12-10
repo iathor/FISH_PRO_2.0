@@ -2406,13 +2406,21 @@ export async function authenticateAndSyncAccount(rawLogin, rawPassword, mode = '
   if (!creds.isOwnerCandidate && isLoginOwnerMatch(rawTgUname)) {
     rawTgUname = '';
   }
-  const snapshot = {
-    ...buildProfileCloudSnapshot(store.getState()),
-    login: creds.login,
-    callsign: creds.callsign,
-    previousFisherId: previousReserveId,
-    deviceId: storage.getDeviceId ? storage.getDeviceId() : (prevUp.deviceId || 'dev_local')
-  };
+  const isLightweightAdminAuth = Boolean(isAdminContourActive() || (creds.isOwnerCandidate && mode === 'login'));
+  const snapshot = isLightweightAdminAuth
+    ? {
+        login: creds.login,
+        callsign: creds.callsign,
+        previousFisherId: previousReserveId,
+        deviceId: storage.getDeviceId ? storage.getDeviceId() : (prevUp.deviceId || 'dev_local')
+      }
+    : {
+        ...buildProfileCloudSnapshot(store.getState()),
+        login: creds.login,
+        callsign: creds.callsign,
+        previousFisherId: previousReserveId,
+        deviceId: storage.getDeviceId ? storage.getDeviceId() : (prevUp.deviceId || 'dev_local')
+      };
   let cloudSynced = false;
   let finalFisherId = effectiveFisherId;
   try {

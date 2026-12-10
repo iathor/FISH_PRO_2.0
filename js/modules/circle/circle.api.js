@@ -604,10 +604,9 @@ export async function workerFetch(endpointOrUrl, options = {}, timeoutMs = 6500,
       ...(_pinnedDbGatewayKind && _pinnedDbGatewayKind !== 'auto' ? [_pinnedDbGatewayKind] : []),
       ...(_lastWorkingGatewayKind ? [_lastWorkingGatewayKind] : []),
       ...(_customDbRelayBridgeUrl ? ['relay_custom_bridge'] : []),
-      'relay_hexlet_json',
       'relay_hexlet_raw',
+      'relay_hexlet_json',
       'relay_everyorigin',
-      'relay_vercel_seven',
       'direct_get_payload',
       'direct'
     ]));
@@ -628,7 +627,6 @@ export async function workerFetch(endpointOrUrl, options = {}, timeoutMs = 6500,
       ...(_customDbRelayBridgeUrl ? ['relay_custom_bridge'] : []),
       'relay_hexlet_raw',
       'relay_hexlet_json',
-      'relay_vercel_seven',
       'relay_everyorigin'
     ].filter(k => k !== excludeKind);
     const candidates = relayOrder.map(k =>

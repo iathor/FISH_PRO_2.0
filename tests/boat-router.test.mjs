@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -217,4 +218,53 @@ ok('evaluateRouteSegments (waterKm/gapKm/hasGaps) и фоллбэк GPS', segEva
     'smoothBoatCurveOnGrid: плавное скругление 90-градусного угла без выхода на сушу',
     endpointsKept && curved.length > 3 && maxTurnDeg < 65 && !crossedLand
   );
+}
+
+// --- Тест r302: JRC Global Surface Water Occurrence (косы/острова/фарватер) и защита inner-островов ---
+{
+  const demSrc = fs.readFileSync(path.resolve(process.cwd(), 'js/modules/geo/geo.dem-sampler.js'), 'utf8');
+  const demMod = await import('data:text/javascript;base64,' + Buffer.from(demSrc, 'utf8').toString('base64'));
+  assert.strictEqual(demMod.decodeJrcOccurrencePixel(0, 0, 0, 0), 0, 'Прозрачный пиксель JRC = 0% воды (суша)');
+  assert.ok(demMod.decodeJrcOccurrencePixel(219, 0, 35, 36) < 25, 'Розовый пиксель JRC = сезонная коса (<25%)');
+  assert.ok(demMod.decodeJrcOccurrencePixel(25, 0, 229, 230) >= 85, 'Синий пиксель JRC = глубокий фарватер (>=85%)');
+
+  // Сетка 12x12 воды: по центру незамапленный остров (0%) и коса (18%), по краям глубокий канал (95%)
+  const Gmock = { cols: 12, rows: 12, cellM: 40 };
+  const grid = new Float32Array(144).fill(1.0);
+  const occ = new Uint8Array(144).fill(95);
+  for (let y = 3; y <= 8; y++) {
+    for (let x = 3; x <= 8; x++) occ[y * 12 + x] = 0; // сухой остров 6x6
+  }
+  for (let x = 2; x <= 9; x++) occ[2 * 12 + x] = 18; // песчаная коса по кромке
+  const jrcRes = demMod.applyWaterOccurrenceCostModifiers(Gmock, grid, occ);
+  assert.strictEqual(jrcRes.jrcUsed, true, 'JRC-модификатор должен активироваться');
+  assert.ok(jrcRes.islandsBlockedCells > 0, 'Внутренние сухие ячейки острова должны блокироваться как Infinity');
+  assert.strictEqual(grid[5 * 12 + 5], Infinity, 'Центр острова (0% воды) должен стать Infinity');
+  assert.ok(grid[2 * 12 + 5] >= 8.0, 'Песчаная коса (18% воды) должна получить жёсткий штраф');
+  assert.ok(grid[0 * 12 + 0] < 0.85, 'Глубокий фарватер (95% воды) должен получить бонус стоимости');
+  console.log('OK   JRC Global Surface Water: блокировка незамапленных островов, штраф кос и приоритет фарватера');
+
+  // Защита inner-острова в multipolygon даже при наложении линейной оси waterway=river
+  const G2 = chooseGrid([66.00, 78.30], [66.02, 78.30], 0.35, 600, 40000);
+  const outer = [[65.995, 78.28], [66.025, 78.28], [66.025, 78.32], [65.995, 78.32], [65.995, 78.28]];
+  const inner = [[66.007, 78.295], [66.013, 78.295], [66.013, 78.305], [66.007, 78.305], [66.007, 78.295]];
+  const elementsWithIsland = [
+    {
+      type: 'relation',
+      tags: { natural: 'water', water: 'river' },
+      members: [
+        { type: 'way', role: 'outer', geometry: outer.map(([lat, lon]) => ({ lat, lon })) },
+        { type: 'way', role: 'inner', geometry: inner.map(([lat, lon]) => ({ lat, lon })) }
+      ]
+    },
+    {
+      type: 'way',
+      tags: { waterway: 'river' },
+      geometry: [{ lat: 65.998, lon: 78.30 }, { lat: 66.010, lon: 78.30 }, { lat: 66.022, lon: 78.30 }]
+    }
+  ];
+  const gIsl = buildCostGridFromElements(G2, elementsWithIsland, 'boat');
+  const [icx, icy] = G2.toCell(66.010, 78.300);
+  assert.strictEqual(gIsl[icy * G2.cols + icx], Infinity, 'Остров (role=inner) не должен затираться осью waterway=river');
+  console.log('OK   Защита role=inner острова от перезаписи осью waterway=river');
 }

@@ -842,30 +842,25 @@ export function createMap3dController(adapter = {}) {
     if (!hasLive && !hasCommitted) return;
 
     const drawStroke = (coords, color, lineWidth, dashed) => {
-      if (!Array.isArray(coords) || coords.length < 2) return;
-      const pts = [];
-      for (let i = 0; i < coords.length; i++) {
-        try {
-          const p = _map.project([coords[i][0], coords[i][1]]);
-          if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) pts.push(p);
-        } catch (_e) {}
-      }
-      if (pts.length < 2) return;
+      const segs = _projectClippedSegmentsToCanvas(coords, w, h);
+      if (segs.length === 0) return;
+      const traceSegs = () => {
+        ctx.beginPath();
+        for (let i = 0; i < segs.length; i++) {
+          const s = segs[i];
+          ctx.moveTo(s[0], s[1]);
+          ctx.lineTo(s[2], s[3]);
+        }
+      };
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      // Dark outline for contrast over terrain
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      traceSegs();
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
       ctx.lineWidth = lineWidth + 3;
       ctx.setLineDash(dashed ? [10, 6] : []);
       ctx.stroke();
-      // Main bright stroke
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      traceSegs();
       ctx.strokeStyle = color;
       ctx.lineWidth = lineWidth;
       ctx.setLineDash(dashed ? [10, 6] : []);
@@ -912,6 +907,121 @@ export function createMap3dController(adapter = {}) {
     return canvas;
   }
 
+  // Защита от артефактов 3D-проекции (гигантских диагональных линий при заходе вершин за камеру):
+  // 1) Клиппинг в 3D clip-space против ближней плоскости камеры (w > eps) через mercatorMatrix MapLibre
+  // 2) Клиппинг Liang-Barsky по границам экрана с буфером + защита от переворота знака за горизонтом
+  function _clipSegment2D(x0, y0, x1, y1, xmin, ymin, xmax, ymax) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    let t0 = 0;
+    let t1 = 1;
+    const p = [-dx, dx, -dy, dy];
+    const q = [x0 - xmin, xmax - x0, y0 - ymin, ymax - y0];
+    for (let i = 0; i < 4; i++) {
+      if (p[i] === 0) {
+        if (q[i] < 0) return null;
+      } else {
+        const r = q[i] / p[i];
+        if (p[i] < 0) {
+          if (r > t1) return null;
+          if (r > t0) t0 = r;
+        } else {
+          if (r < t0) return null;
+          if (r < t1) t1 = r;
+        }
+      }
+    }
+    return [x0 + t0 * dx, y0 + t0 * dy, x0 + t1 * dx, y0 + t1 * dy];
+  }
+
+  function _projectClippedSegmentsToCanvas(coords, w, h) {
+    if (!_map || !Array.isArray(coords) || coords.length < 2) return [];
+    const pad = 64;
+    const xmin = -pad;
+    const ymin = -pad;
+    const xmax = w + pad;
+    const ymax = h + pad;
+    const segs = [];
+    const tr = _map.transform;
+    const m = tr && (tr.mercatorMatrix || tr.projMatrix);
+    const useMatrix = Boolean(m && m.length >= 16);
+
+    if (useMatrix) {
+      const m0 = m[0], m1 = m[1], m3 = m[3];
+      const m4 = m[4], m5 = m[5], m7 = m[7];
+      const m12 = m[12], m13 = m[13], m15 = m[15];
+      const halfW = w * 0.5;
+      const halfH = h * 0.5;
+      const EPS_W = 1e-5;
+      const toClip = (lon, lat) => {
+        const mx = (lon + 180) / 360;
+        const sinLat = Math.sin(Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI / 180);
+        const my = 0.5 - 0.25 * Math.log((1 + sinLat) / (1 - sinLat)) / Math.PI;
+        return [
+          m0 * mx + m4 * my + m12,
+          m1 * mx + m5 * my + m13,
+          m3 * mx + m7 * my + m15
+        ];
+      };
+      let prev = null;
+      for (let i = 0; i < coords.length; i++) {
+        const c = coords[i];
+        if (!Array.isArray(c) || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) {
+          prev = null;
+          continue;
+        }
+        const cur = toClip(c[0], c[1]);
+        if (prev) {
+          let x0 = prev[0], y0 = prev[1], w0 = prev[2];
+          let x1 = cur[0], y1 = cur[1], w1 = cur[2];
+          if (w0 > EPS_W || w1 > EPS_W) {
+            if (w0 <= EPS_W) {
+              const t = (EPS_W - w0) / (w1 - w0);
+              x0 = x0 + t * (x1 - x0);
+              y0 = y0 + t * (y1 - y0);
+              w0 = EPS_W;
+            } else if (w1 <= EPS_W) {
+              const t = (EPS_W - w0) / (w1 - w0);
+              x1 = x0 + t * (x1 - x0);
+              y1 = y0 + t * (y1 - y0);
+              w1 = EPS_W;
+            }
+            const sx0 = (x0 / w0 + 1) * halfW;
+            const sy0 = (1 - y0 / w0) * halfH;
+            const sx1 = (x1 / w1 + 1) * halfW;
+            const sy1 = (1 - y1 / w1) * halfH;
+            if (Number.isFinite(sx0) && Number.isFinite(sy0) && Number.isFinite(sx1) && Number.isFinite(sy1)) {
+              const clipped = _clipSegment2D(sx0, sy0, sx1, sy1, xmin, ymin, xmax, ymax);
+              if (clipped) segs.push(clipped);
+            }
+          }
+        }
+        prev = cur;
+      }
+      return segs;
+    }
+
+    // Fallback если mercatorMatrix недоступен: _map.project + жесткий 2D-клиппинг и отсев выбросов за камеру
+    const maxReasonable = Math.max(w, h) * 8;
+    let prevPt = null;
+    for (let i = 0; i < coords.length; i++) {
+      let p = null;
+      try {
+        p = _map.project([coords[i][0], coords[i][1]]);
+      } catch (_e) { p = null; }
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || Math.abs(p.x) > maxReasonable || Math.abs(p.y) > maxReasonable) {
+        prevPt = null;
+        continue;
+      }
+      if (prevPt) {
+        const clipped = _clipSegment2D(prevPt.x, prevPt.y, p.x, p.y, xmin, ymin, xmax, ymax);
+        if (clipped) segs.push(clipped);
+      }
+      prevPt = p;
+    }
+    return segs;
+  }
+
   function _redrawRouteCanvas() {
     if (!_containerEl || !_map) return;
     const hasRoute = _active && _routeCanvasCoords.length >= 2;
@@ -935,24 +1045,18 @@ export function createMap3dController(adapter = {}) {
     ctx.clearRect(0, 0, w, h);
     if (!hasRoute && !hasProgress) return;
 
-    const projectCoords = (coords) => {
-      const pts = [];
-      for (let i = 0; i < coords.length; i++) {
-        try {
-          const p = _map.project([coords[i][0], coords[i][1]]);
-          if (p && Number.isFinite(p.x) && Number.isFinite(p.y) && Math.abs(p.x) < 1e5 && Math.abs(p.y) < 1e5) {
-            pts.push(p);
-          }
-        } catch (_e) {}
-      }
-      return pts;
-    };
-
-    const tracePolyline = (pts) => {
+    const traceClippedSegs = (segs) => {
       ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length; i++) {
-        ctx.lineTo(pts[i].x, pts[i].y);
+      let prevX = NaN;
+      let prevY = NaN;
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        if (Math.abs(s[0] - prevX) > 0.75 || Math.abs(s[1] - prevY) > 0.75) {
+          ctx.moveTo(s[0], s[1]);
+        }
+        ctx.lineTo(s[2], s[3]);
+        prevX = s[2];
+        prevY = s[3];
       }
     };
 
@@ -961,25 +1065,25 @@ export function createMap3dController(adapter = {}) {
     ctx.lineJoin = 'round';
 
     if (hasRoute) {
-      const pts = projectCoords(_routeCanvasCoords);
-      if (pts.length >= 2) {
+      const segs = _projectClippedSegmentsToCanvas(_routeCanvasCoords, w, h);
+      if (segs.length > 0) {
         const pal = _routeCanvasPalette || { line: '#ff5a1f', glow: '#ff8a4c', casing: '#0f172a' };
         // Soft outer glow
-        tracePolyline(pts);
+        traceClippedSegs(segs);
         ctx.globalAlpha = 0.28;
         ctx.strokeStyle = pal.glow || '#ff8a4c';
         ctx.lineWidth = 11;
         ctx.stroke();
 
         // Dark contrast casing
-        tracePolyline(pts);
+        traceClippedSegs(segs);
         ctx.globalAlpha = 0.92;
         ctx.strokeStyle = pal.casing || '#0f172a';
         ctx.lineWidth = 8.6;
         ctx.stroke();
 
         // Bright route core
-        tracePolyline(pts);
+        traceClippedSegs(segs);
         ctx.globalAlpha = 1.0;
         ctx.strokeStyle = pal.line || '#ff5a1f';
         ctx.lineWidth = 5.2;
@@ -988,9 +1092,9 @@ export function createMap3dController(adapter = {}) {
     }
 
     if (hasProgress) {
-      const progPts = projectCoords(_routeProgressCoords);
-      if (progPts.length >= 2) {
-        tracePolyline(progPts);
+      const progSegs = _projectClippedSegmentsToCanvas(_routeProgressCoords, w, h);
+      if (progSegs.length > 0) {
+        traceClippedSegs(progSegs);
         ctx.globalAlpha = 0.98;
         ctx.strokeStyle = '#10b981';
         ctx.lineWidth = 5.4;

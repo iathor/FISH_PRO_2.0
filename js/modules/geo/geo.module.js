@@ -9723,7 +9723,7 @@ async function _getWaterElementsForGrid(G) {
   }
   const isLongRiverSpan = (Number(G.directKm) > 25) || (tiles.length > 16);
   const buildFastRiverOnlyQuery = (bboxStr) =>
-    `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${bboxStr});relation["waterway"="riverbank"](${bboxStr}););out geom;`;
+    `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${bboxStr});relation["waterway"="riverbank"](${bboxStr});way["natural"="water"]["water"="river"](${bboxStr});relation["natural"="water"]["water"="river"](${bboxStr});way["place"~"^(island|islet)$"](${bboxStr});relation["place"~"^(island|islet)$"](${bboxStr});way["natural"~"^(sand|shoal|shingle|beach)$"](${bboxStr}););out geom;`;
 
   // Для дальних маршрутов (> 25 км или > 16 тайлов) сразу запрашиваем лёгкий граф русел рек без 50 000 мелких тундровых озёр
   if (tiles.length === 0 || isLongRiverSpan) {
@@ -11613,9 +11613,33 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
       return null;
     }
 
-    // Единый быстрый проход A -> B без лишнего предварительного fetchStrictRiverWays и без сухопутных «аппендицитов»
+    // Для рисования пальцем (freehand) разбиваем линию на опорные участки по ~12-16 км (до 12 сегментов),
+    // чтобы длинные штрихи (>30 км) не схлопывались в прямую A->B и шли точно по нарисованному руслу с высокой точностью сетки
+    const _resampleFreehandBoatChain = (pts, targetLegKm = 14, maxLegs = 12) => {
+      if (!Array.isArray(pts) || pts.length <= 2) return pts ? pts.slice() : [];
+      let totalKm = 0;
+      for (let k = 1; k < pts.length; k++) {
+        totalKm += calcHaversineKm(pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1]);
+      }
+      if (totalKm <= targetLegKm * 1.15) return [pts[0], pts[pts.length - 1]];
+      const legStepKm = Math.max(targetLegKm, totalKm / maxLegs);
+      const anchors = [pts[0]];
+      let accKm = 0;
+      for (let k = 1; k < pts.length - 1; k++) {
+        accKm += calcHaversineKm(pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1]);
+        if (accKm >= legStepKm) {
+          const remainKm = calcHaversineKm(pts[k][0], pts[k][1], pts[pts.length - 1][0], pts[pts.length - 1][1]);
+          if (remainKm >= Math.min(4, legStepKm * 0.35)) {
+            anchors.push(pts[k]);
+            accKm = 0;
+          }
+        }
+      }
+      anchors.push(pts[pts.length - 1]);
+      return anchors;
+    };
     const boatChain = (isFreehand && chain.length >= 2)
-      ? [chain[0], chain[chain.length - 1]]
+      ? _resampleFreehandBoatChain(chain, 14, 12)
       : (chain.length === 1 ? [startPt, chain[0]] : chain);
     const guideStroke = (isFreehand && chain.length >= 2) ? chain : null;
     const totalLegs = Math.max(1, boatChain.length - 1);

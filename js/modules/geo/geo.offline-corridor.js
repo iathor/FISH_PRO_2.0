@@ -19,6 +19,7 @@ import {
   getCachedWaterElementsForBbox,
   saveWaterElementsForBbox,
   prefetchDemTilesForCoords,
+  prefetchWaterOccurrenceTilesForCoords,
   deleteDemTilesByKeys,
   deleteHydroSectorsByKeys
 } from './geo.dem-sampler.js?v=2.9.3-r301';
@@ -597,6 +598,14 @@ export async function downloadOfflineCorridor({
     if (Array.isArray(demResult?.urlKeys)) {
       demUrlKeys = demResult.urlKeys;
     }
+    // Дополнительно кешируем лёгкие спутниковые тайлы JRC постоянности воды (косы/фарватер) для офлайн-роутинга
+    try {
+      const jrcRes = await prefetchWaterOccurrenceTilesForCoords(plan.demTiles, { signal });
+      totalBytes += Number(jrcRes?.bytes || 0);
+      if (Array.isArray(jrcRes?.urlKeys) && jrcRes.urlKeys.length > 0) {
+        demUrlKeys = demUrlKeys.concat(jrcRes.urlKeys);
+      }
+    } catch (_eJrc) {}
   }
 
   const aborted = Boolean(signal?.aborted);

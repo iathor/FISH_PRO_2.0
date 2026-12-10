@@ -905,3 +905,377 @@ export async function deleteHydroSectorsByKeys(sectorKeys) {
     }
   });
 }
+
+// ============================================================================
+// EC JRC Global Surface Water Occurrence (30м Landsat 1984-2021, CC BY 4.0)
+// Спутниковая постоянность воды (0-100%): отличает глубокий фарватер (85-100%)
+// от песчаных кос и сезонных отмелей (1-55%) и незамапленных островов (0%).
+// ============================================================================
+const JRC_WATER_OCC_URL = 'https://storage.googleapis.com/global-surface-water/tiles2021/occurrence/{z}/{x}/{y}.png';
+const MAX_RAM_JRC_TILES = _isIosDevice ? 32 : 64;
+const _jrcRamCache = new Map();
+
+function _putRamJrcTile(key, entry) {
+  if (_jrcRamCache.has(key)) _jrcRamCache.delete(key);
+  _jrcRamCache.set(key, entry);
+  while (_jrcRamCache.size > MAX_RAM_JRC_TILES) {
+    const oldestKey = _jrcRamCache.keys().next().value;
+    _jrcRamCache.delete(oldestKey);
+  }
+}
+
+/**
+ * Декодирует RGBA-пиксель тайла EC JRC Global Surface Water Occurrence в процент
+ * постоянности воды (0..100): 0 = суша/остров, 1..55 = сезонная коса/мель, 85..100 = глубокий фарватер.
+ * @param {number} r
+ * @param {number} g
+ * @param {number} b
+ * @param {number} a
+ * @returns {number}
+ */
+export function decodeJrcOccurrencePixel(r, g, b, a) {
+  if (!Number.isFinite(a) || a < 8) return 0;
+  const blue = Number.isFinite(b) ? b : 0;
+  return Math.max(1, Math.min(100, Math.round((blue / 255) * 100)));
+}
+
+/**
+ * Возвращает URL-ключ тайла JRC Water Occurrence в IndexedDB (klev_map3d_tiles_v1).
+ */
+export function getWaterOccurrenceTileUrlKey(z, x, y) {
+  return JRC_WATER_OCC_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+}
+
+async function _decodeBlobToUint8Occurrence(blob) {
+  if (!blob || typeof document === 'undefined') return null;
+  let bitmap = null;
+  let imgUrl = null;
+  const canvas = document.createElement('canvas');
+  try {
+    let w = 256;
+    let h = 256;
+    if (typeof createImageBitmap === 'function') {
+      bitmap = await createImageBitmap(blob);
+      w = bitmap.width || 256;
+      h = bitmap.height || 256;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return null;
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      const imgData = ctx.getImageData(0, 0, w, h).data;
+      const out = new Uint8Array(w * h);
+      for (let i = 0, j = 0; i < out.length; i++, j += 4) {
+        out[i] = decodeJrcOccurrencePixel(imgData[j], imgData[j + 1], imgData[j + 2], imgData[j + 3]);
+      }
+      return { data: out, size: w, ts: Date.now() };
+    }
+    imgUrl = URL.createObjectURL(blob);
+    const img = await new Promise((res, rej) => {
+      const el = new Image();
+      el.onload = () => res(el);
+      el.onerror = rej;
+      el.src = imgUrl;
+    });
+    w = img.naturalWidth || 256;
+    h = img.naturalHeight || 256;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, w, h);
+    const imgData = ctx.getImageData(0, 0, w, h).data;
+    const out = new Uint8Array(w * h);
+    for (let i = 0, j = 0; i < out.length; i++, j += 4) {
+      out[i] = decodeJrcOccurrencePixel(imgData[j], imgData[j + 1], imgData[j + 2], imgData[j + 3]);
+    }
+    return { data: out, size: w, ts: Date.now() };
+  } catch (_e) {
+    return null;
+  } finally {
+    if (bitmap && typeof bitmap.close === 'function') {
+      try { bitmap.close(); } catch (_e) {}
+    }
+    if (imgUrl) {
+      try { URL.revokeObjectURL(imgUrl); } catch (_e) {}
+    }
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+async function _loadWaterOccurrenceTile(z, x, y, offlineOnly = false) {
+  const ramKey = `jrc:${z}/${x}/${y}`;
+  if (_jrcRamCache.has(ramKey)) {
+    const cached = _jrcRamCache.get(ramKey);
+    _putRamJrcTile(ramKey, cached);
+    return { entry: cached, fromCache: true };
+  }
+  const url = getWaterOccurrenceTileUrlKey(z, x, y);
+  const cachedBlob = await _readMap3dTileBlob(url);
+  if (cachedBlob) {
+    const decoded = await _decodeBlobToUint8Occurrence(cachedBlob);
+    if (decoded) {
+      _putRamJrcTile(ramKey, decoded);
+      return { entry: decoded, fromCache: true };
+    }
+  }
+  if (offlineOnly || typeof fetch !== 'function') {
+    return { entry: null, fromCache: false };
+  }
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const tid = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
+  try {
+    const resp = await fetch(url, { signal: ctrl?.signal });
+    if (tid) clearTimeout(tid);
+    if (!resp.ok) return { entry: null, fromCache: false };
+    const buf = await resp.arrayBuffer();
+    if (!buf || buf.byteLength < 64) return { entry: null, fromCache: false };
+    const ctype = resp.headers.get('content-type') || 'image/png';
+    const netBlob = new Blob([buf], { type: ctype });
+    const decoded = await _decodeBlobToUint8Occurrence(netBlob);
+    if (decoded) {
+      _putRamJrcTile(ramKey, decoded);
+      _writeMap3dTileBuffer(url, buf, ctype).catch(() => {});
+      return { entry: decoded, fromCache: false };
+    }
+  } catch (_e) {
+    if (tid) clearTimeout(tid);
+  }
+  return { entry: null, fromCache: false };
+}
+
+/**
+ * Загружает поле спутниковой постоянности воды JRC (Uint8Array: 0..100, 255 = нет данных)
+ * под сетку маршрута G. Безопасно для iOS WebKit (чанковое декодирование + LRU).
+ */
+export async function loadWaterOccurrenceFieldForGrid(G, opts = {}) {
+  if (!G || !G.cols || !G.rows || typeof G.toLatLon !== 'function') {
+    return { occurrence: null, hasData: false, tileCount: 0, fromCacheCount: 0 };
+  }
+  const n = G.cols * G.rows;
+  const cellM = Number(G.cellM || 40);
+  const z = Number(opts.occZoom) || (cellM <= 65 ? 12 : 11);
+  const maxTiles = Number(opts.maxTiles) || (_isIosDevice ? 18 : 28);
+  const offlineOnly = Boolean(opts.offline);
+
+  const sw = G.toLatLon(0, G.rows - 1);
+  const ne = G.toLatLon(G.cols - 1, 0);
+  const minLat = Math.min(sw[0], ne[0]);
+  const maxLat = Math.max(sw[0], ne[0]);
+  const minLon = Math.min(sw[1], ne[1]);
+  const maxLon = Math.max(sw[1], ne[1]);
+
+  const [fx0, fy0] = _latLonToTileFloat(maxLat, minLon, z);
+  const [fx1, fy1] = _latLonToTileFloat(minLat, maxLon, z);
+  const txMin = Math.max(0, Math.floor(Math.min(fx0, fx1)));
+  const txMax = Math.min((1 << z) - 1, Math.floor(Math.max(fx0, fx1)));
+  const tyMin = Math.max(0, Math.floor(Math.min(fy0, fy1)));
+  const tyMax = Math.min((1 << z) - 1, Math.floor(Math.max(fy0, fy1)));
+
+  const needed = [];
+  for (let ty = tyMin; ty <= tyMax; ty++) {
+    for (let tx = txMin; tx <= txMax; tx++) {
+      needed.push([tx, ty]);
+    }
+  }
+  if (needed.length === 0 || needed.length > maxTiles) {
+    return { occurrence: null, hasData: false, tileCount: 0, fromCacheCount: 0 };
+  }
+
+  const tileMap = new Map();
+  let fromCacheCount = 0;
+  for (let i = 0; i < needed.length; i += DECODE_BATCH_SIZE) {
+    const batch = needed.slice(i, i + DECODE_BATCH_SIZE);
+    const results = await Promise.all(batch.map(([tx, ty]) => _loadWaterOccurrenceTile(z, tx, ty, offlineOnly)));
+    batch.forEach(([tx, ty], idx) => {
+      const r = results[idx];
+      if (r && r.entry) {
+        tileMap.set(`${tx}_${ty}`, r.entry);
+        if (r.fromCache) fromCacheCount++;
+      }
+    });
+  }
+  if (tileMap.size === 0) {
+    return { occurrence: null, hasData: false, tileCount: 0, fromCacheCount: 0 };
+  }
+
+  const occurrence = new Uint8Array(n);
+  occurrence.fill(255);
+  let validCount = 0;
+  for (let cy = 0; cy < G.rows; cy++) {
+    for (let cx = 0; cx < G.cols; cx++) {
+      const [lat, lon] = G.toLatLon(cx, cy);
+      const [fx, fy] = _latLonToTileFloat(lat, lon, z);
+      const tx = Math.floor(fx);
+      const ty = Math.floor(fy);
+      const tile = tileMap.get(`${tx}_${ty}`);
+      if (!tile) continue;
+      const sz = tile.size;
+      const px = Math.min(sz - 1, Math.max(0, Math.floor((fx - tx) * sz)));
+      const py = Math.min(sz - 1, Math.max(0, Math.floor((fy - ty) * sz)));
+      occurrence[cy * G.cols + cx] = tile.data[py * sz + px];
+      validCount++;
+    }
+  }
+  return {
+    occurrence,
+    hasData: validCount > Math.max(16, n * 0.05),
+    tileCount: tileMap.size,
+    fromCacheCount
+  };
+}
+
+/**
+ * Предзагружает тайлы JRC Water Occurrence для офлайн-коридора в klev_map3d_tiles_v1.
+ */
+export async function prefetchWaterOccurrenceTilesForCoords(tileCoords, opts = {}) {
+  const list = Array.isArray(tileCoords) ? tileCoords : [];
+  const total = list.length;
+  const signal = opts.signal || null;
+  const batchSize = _isIosDevice ? 2 : 4;
+  let downloaded = 0;
+  let cached = 0;
+  let failed = 0;
+  let bytes = 0;
+  const urlKeys = [];
+  if (total === 0) return { total: 0, downloaded: 0, cached: 0, failed: 0, bytes: 0, urlKeys };
+
+  const fetchOne = async (coord) => {
+    if (!coord || signal?.aborted) return;
+    const z = Number(coord.z);
+    const x = Number(coord.x);
+    const y = Number(coord.y);
+    if (!Number.isFinite(z) || !Number.isFinite(x) || !Number.isFinite(y) || z > 13) return;
+    const url = getWaterOccurrenceTileUrlKey(z, x, y);
+    const chk = await _checkMap3dTileCached(url);
+    if (chk.cached) {
+      cached++;
+      bytes += chk.size;
+      urlKeys.push(url);
+      return;
+    }
+    if (typeof fetch !== 'function' || signal?.aborted) {
+      failed++;
+      return;
+    }
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+    try {
+      const resp = await fetch(url, { signal: ctrl?.signal });
+      if (tid) clearTimeout(tid);
+      if (!resp.ok) { failed++; return; }
+      const buf = await resp.arrayBuffer();
+      if (!buf || buf.byteLength < 64) { failed++; return; }
+      const ctype = resp.headers.get('content-type') || 'image/png';
+      await _writeMap3dTileBuffer(url, buf, ctype);
+      downloaded++;
+      bytes += buf.byteLength;
+      urlKeys.push(url);
+    } catch (_e) {
+      if (tid) clearTimeout(tid);
+      failed++;
+    }
+  };
+
+  for (let i = 0; i < total; i += batchSize) {
+    if (signal?.aborted) break;
+    await Promise.all(list.slice(i, i + batchSize).map(fetchOne));
+  }
+  return { total, downloaded, cached, failed, bytes, urlKeys };
+}
+
+/**
+ * Применяет спутниковую постоянность воды JRC (0..100%) к водной сетке стоимости (чистая функция для Node-тестов):
+ * - Незамапленные острова и сухие косы (0% воды со всех сторон) блокируются как Infinity (или жесткий штраф)
+ * - Сезонные песчаные косы и отмели (1..58%) получают высокий штраф стоимости (4.8x - 10.5x)
+ * - Глубокий постоянный фарватер (85..100%) получает приоритет (0.70x)
+ * Защита малых рек (<30 м): если в сетке слишком мало пикселей постоянной воды, жёсткая блокировка не применяется.
+ */
+export function applyWaterOccurrenceCostModifiers(G, grid, occurrence, opts = {}) {
+  const emptyRes = {
+    jrcUsed: false,
+    islandsBlockedCells: 0,
+    shoalPenalizedCells: 0,
+    deepChannelBoostedCells: 0
+  };
+  if (!G || !grid || !occurrence || grid.length !== occurrence.length) return emptyRes;
+
+  const cols = G.cols;
+  const rows = G.rows;
+  const n = cols * rows;
+  let waterSampled = 0;
+  let permanentWaterCells = 0;
+
+  for (let i = 0; i < n; i++) {
+    if (!Number.isFinite(grid[i])) continue;
+    const occ = occurrence[i];
+    if (occ === 255) continue;
+    waterSampled++;
+    if (occ >= 70) permanentWaterCells++;
+  }
+
+  // Защита малых лесных рек шириной <30 м, неразличимых на 30-метровом Landsat
+  if (waterSampled < 8 || permanentWaterCells < 4) {
+    return emptyRes;
+  }
+  const allowHardIslandBlock = (permanentWaterCells / waterSampled) >= 0.22 && opts.allowHardIslandBlock !== false;
+
+  let islandsBlockedCells = 0;
+  let shoalPenalizedCells = 0;
+  let deepChannelBoostedCells = 0;
+
+  for (let y = 0; y < rows; y++) {
+    const rowOff = y * cols;
+    for (let x = 0; x < cols; x++) {
+      const i = rowOff + x;
+      const base = grid[i];
+      if (!Number.isFinite(base)) continue;
+      const occ = occurrence[i];
+      if (occ === 255) continue;
+
+      if (occ === 0) {
+        // Проверяем, что это реальный остров/сухая коса (соседи тоже сухие или <=15%), а не пограничный пиксель у берега
+        let dryNeighbors = 0;
+        let checkedNeighbors = 0;
+        if (x > 0) { checkedNeighbors++; if (occurrence[i - 1] <= 15) dryNeighbors++; }
+        if (x + 1 < cols) { checkedNeighbors++; if (occurrence[i + 1] <= 15) dryNeighbors++; }
+        if (y > 0) { checkedNeighbors++; if (occurrence[i - cols] <= 15) dryNeighbors++; }
+        if (y + 1 < rows) { checkedNeighbors++; if (occurrence[i + cols] <= 15) dryNeighbors++; }
+
+        if (allowHardIslandBlock && checkedNeighbors >= 3 && dryNeighbors === checkedNeighbors) {
+          grid[i] = Infinity;
+          islandsBlockedCells++;
+        } else {
+          grid[i] = Math.max(base, 1.0) * 14.0;
+          shoalPenalizedCells++;
+        }
+      } else if (occ < 30) {
+        // Песчаная коса / мелководье, заливаемое только в паводок
+        grid[i] = Math.max(base, 1.0) * 10.5;
+        shoalPenalizedCells++;
+      } else if (occ < 58) {
+        // Сезонная отмель / перекат
+        grid[i] = Math.max(base, 1.0) * 4.8;
+        shoalPenalizedCells++;
+      } else if (occ < 78) {
+        // Прибрежная мель
+        grid[i] = Math.max(base, 1.0) * 1.9;
+      } else if (occ >= 88) {
+        // Постоянный глубокий фарватер (вода 88-100% наблюдений за 37 лет)
+        grid[i] = Math.max(0.60, base * 0.70);
+        deepChannelBoostedCells++;
+      } else {
+        // Устойчивая вода 78-87%
+        grid[i] = Math.max(0.72, base * 0.86);
+      }
+    }
+  }
+
+  return {
+    jrcUsed: true,
+    islandsBlockedCells,
+    shoalPenalizedCells,
+    deepChannelBoostedCells
+  };
+}

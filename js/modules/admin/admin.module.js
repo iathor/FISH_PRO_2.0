@@ -2282,13 +2282,27 @@ function bindAdminSectionEvents(container, users) {
         showToast('Введите мастер-пароль Владельца', 'warn');
         return;
       }
+      const prevLabel = inlinePassBtn.textContent || 'Подключить базу D1';
       inlinePassBtn.disabled = true;
       inlinePassBtn.textContent = 'Подключение к D1...';
-      await authenticateAndSyncAccount('iAthor', pVal, 'login', '89');
-      if (getServerAdminSessionToken()) {
-        saveAdminCredentialsToStorage({ login: 'iAthor', adminSessionToken: getServerAdminSessionToken() });
+      try {
+        const authRes = await authenticateAndSyncAccount('iAthor', pVal, 'login', '89');
+        const token = getServerAdminSessionToken();
+        if (!authRes?.ok || !token) {
+          showToast(authRes?.error || 'Не удалось подключиться к D1. Проверьте мастер-пароль и шлюз связи.', 'bad');
+          return;
+        }
+        saveAdminCredentialsToStorage({ login: 'iAthor', adminSessionToken: token });
+        const dash = await fetchSuperAdminDashboardData(true);
+        if (!dash) {
+          showToast('Сессия D1 открыта, но данные консоли не загрузились. Нажмите обновить.', 'warn');
+        }
+      } catch (err) {
+        showToast(`Ошибка подключения к D1: ${err?.message || 'таймаут шлюза'}`, 'bad');
+      } finally {
+        inlinePassBtn.disabled = false;
+        inlinePassBtn.textContent = prevLabel;
       }
-      await fetchSuperAdminDashboardData(true);
     };
     inlinePassBtn.addEventListener('click', submitInlinePass);
     container.querySelector('#admInlineMasterPassInput')?.addEventListener('keydown', (e) => {

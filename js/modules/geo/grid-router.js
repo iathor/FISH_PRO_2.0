@@ -8,7 +8,7 @@
 let _demSamplerMod = null;
 const _demSamplerLoadPromise = (async () => {
   try {
-    _demSamplerMod = await import('./geo.dem-sampler.js?v=2.9.3-r301');
+    _demSamplerMod = await import('./geo.dem-sampler.js?v=2.9.3-r302');
   } catch (_e) {
     _demSamplerMod = null;
   }
@@ -620,11 +620,13 @@ export function smoothBoatCurveOnGrid(G, grid, shoreDist, points, opts = {}) {
   if (passes === 0) return points.slice();
   const minShore = Number.isFinite(opts.minShoreCells) ? opts.minShoreCells : 2;
 
+  const maxSafeCost = Number.isFinite(opts.maxSafeCost) ? opts.maxSafeCost : 2.2;
   const isSafeWaterLL = (lat, lon) => {
     const [cx, cy] = G.toCell(lat, lon);
     if (cx < 0 || cx >= G.cols || cy < 0 || cy >= G.rows) return false;
     const idx = cy * G.cols + cx;
-    if (!Number.isFinite(grid[idx])) return false;
+    const c = grid[idx];
+    if (!Number.isFinite(c) || c > maxSafeCost) return false;
     if (shoreDist && shoreDist[idx] < minShore) return false;
     return true;
   };
@@ -685,7 +687,9 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
 
   if (mode === 'boat') {
     grid.fill(Infinity);
-    // 1. Площадные водоёмы (relations + closed ways)
+    const allInnerIslandRings = [];
+    let hasWaterAreas = false;
+    // 1. Площадные водоёмы (relations + closed ways); все inner-острова собираем и вырезаем ПОСЛЕ заливки всех полигонов и осей рек
     for (const el of safeElements) {
       const t = el.tags || {};
       const isWaterArea = t.natural === 'water' || t.waterway === 'riverbank' || t.landuse === 'reservoir' || t.water;
@@ -693,17 +697,20 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
       if (el.type === 'relation' && Array.isArray(el.members)) {
         const outers = assembleRings(el.members, 'outer', diag);
         const inners = assembleRings(el.members, 'inner', diag);
+        if (outers.length > 0) hasWaterAreas = true;
         fillFeature(grid, G, outers, inners, 1.0, 'min');
+        if (inners.length > 0) allInnerIslandRings.push(...inners);
         if (G.cellM >= 60) {
           for (const r of outers) stampLine(grid, G, r, 0, 1.0, 'min');
         }
       } else if (el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length >= 3) {
         const ring = el.geometry.map(pt => [pt.lat, pt.lon]);
+        hasWaterAreas = true;
         fillFeature(grid, G, [ring], [], 1.0, 'min');
         if (G.cellM >= 60) stampLine(grid, G, ring, 0, 1.0, 'min');
       }
     }
-    // 2. Линейные реки, протоки и судовой ход
+    // 2. Линейные реки, протоки и судовой ход (при наличии площадных полигонов не раздуваем ось реки поверх островов)
     for (const el of safeElements) {
       const t = el.tags || {};
       if (el.type !== 'way' || !Array.isArray(el.geometry) || el.geometry.length < 2) continue;
@@ -712,11 +719,18 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
         stampLine(grid, G, line, Math.max(1, Math.round(30 / G.cellM)), 0.75, 'min');
       } else if (t.waterway === 'river' || t.waterway === 'canal' || t.waterway === 'stream') {
         const line = el.geometry.map(pt => [pt.lat, pt.lon]);
-        const rad = t.waterway === 'river' ? Math.max(1, Math.round(45 / G.cellM)) : Math.max(1, Math.round(25 / G.cellM));
+        const rad = t.waterway === 'river'
+          ? (hasWaterAreas ? Math.max(0, Math.round(22 / G.cellM)) : Math.max(1, Math.round(45 / G.cellM)))
+          : Math.max(0, Math.round(20 / G.cellM));
         stampLine(grid, G, line, rad, 1.0, 'min');
       }
     }
-    // 2.5. Песчаные косы, отмели, мели и островки — барьер суши для distToLand
+    // 2.4. Повторное гарантированное вырезание всех островов (role=inner) из multipolygon после штамповки осей рек
+    for (const hole of allInnerIslandRings) {
+      _scanlineFillRing(grid, G, hole, Infinity, 'set');
+      if (G.cellM >= 45) stampLine(grid, G, hole, 0, Infinity, 'set');
+    }
+    // 2.5. Песчаные косы, отмели, мели и островки — жёсткий барьер суши для distToLand
     const shoalNaturals = new Set(['sand', 'shoal', 'shingle', 'beach', 'mud', 'bare_rock']);
     for (const el of safeElements) {
       const t = el.tags || {};
@@ -728,13 +742,13 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
       if (el.type === 'relation' && Array.isArray(el.members)) {
         const outers = assembleRings(el.members, 'outer', diag);
         fillFeature(grid, G, outers, [], Infinity, 'set');
-        if (G.cellM >= 60) {
+        if (G.cellM >= 45) {
           for (const r of outers) stampLine(grid, G, r, 0, Infinity, 'set');
         }
       } else if (el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length >= 3) {
         const ring = el.geometry.map(pt => [pt.lat, pt.lon]);
         fillFeature(grid, G, [ring], [], Infinity, 'set');
-        if (G.cellM >= 60) stampLine(grid, G, ring, 0, Infinity, 'set');
+        if (G.cellM >= 45) stampLine(grid, G, ring, 0, Infinity, 'set');
       }
     }
     // 3. Плотины, дамбы и водопады — жёсткий барьер
@@ -896,13 +910,13 @@ function _applyGuideLineWaterBonus(G, grid, guideLine) {
   return out;
 }
 
-function _bridgeShortWaterGaps(G, baseGrid, elements, bridgeMeters = 110) {
+function _bridgeShortWaterGaps(G, baseGrid, elements, bridgeMeters = 75) {
   if (!G || !baseGrid) return null;
   const cols = G.cols;
   const rows = G.rows;
   const n = cols * rows;
   const bridged = new Float32Array(baseGrid);
-  const rad = Math.max(2, Math.min(8, Math.ceil(bridgeMeters / Math.max(20, G.cellM))));
+  const rad = Math.max(1, Math.min(4, Math.ceil(bridgeMeters / Math.max(20, G.cellM))));
   // Многошаговая дилатация: заполняем короткие разрывы OSM (перекаты/мосты/малые реки) высокой ценой 18.0
   let frontier = [];
   for (let i = 0; i < n; i++) {
@@ -1008,10 +1022,10 @@ export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
   const hWeight = Number(opts.heuristicWeight) || (mode === 'boat' ? 1.22 : 1.0);
   let activeGrid = workGrid;
   const boatTurnPenalty = mode === 'boat' ? 0.45 : 0;
-  let rawPath = astarGrid(workGrid, G.cols, G.rows, startCell, goalCell, shore, mode === 'boat' ? 3.5 : 0, hMin, hWeight, boatTurnPenalty);
+  let rawPath = astarGrid(workGrid, G.cols, G.rows, startCell, goalCell, shore, mode === 'boat' ? 6.0 : 0, hMin, hWeight, boatTurnPenalty);
   let bridgedGapUsed = false;
   if ((!rawPath || rawPath.length < 2) && mode === 'boat' && opts.allowGapBridging !== false) {
-    const bridgedGrid = _bridgeShortWaterGaps(G, workGrid, elements, Number(opts.gapBridgeMeters) || 110);
+    const bridgedGrid = _bridgeShortWaterGaps(G, workGrid, elements, Number(opts.gapBridgeMeters) || 75);
     if (bridgedGrid) {
       const bStart = nearestPassable(bridgedGrid, G.cols, G.rows, rawStart[0], rawStart[1], snapMaxCells);
       const bGoal = nearestPassable(bridgedGrid, G.cols, G.rows, rawGoal[0], rawGoal[1], snapMaxCells);
@@ -1175,10 +1189,13 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
 
   await _demSamplerLoadPromise;
   const demMod = _demSamplerMod;
-  // Параллельно с загрузкой водного графа подгружаем 3D-высоты DEM (из IndexedDB или сети)
+  // Параллельно с загрузкой водного графа подгружаем 3D-высоты DEM и спутниковую постоянность воды JRC (косы/фарватер)
   const demPromise = (mode === 'boat' && opts.useDem !== false && demMod?.loadDemFieldForGrid)
     ? demMod.loadDemFieldForGrid(G, { offline }).catch(() => ({ elevations: null, hasData: false }))
     : Promise.resolve({ elevations: null, hasData: false });
+  const jrcPromise = (mode === 'boat' && opts.useJrc !== false && demMod?.loadWaterOccurrenceFieldForGrid)
+    ? demMod.loadWaterOccurrenceFieldForGrid(G, { offline }).catch(() => ({ occurrence: null, hasData: false }))
+    : Promise.resolve({ occurrence: null, hasData: false });
 
   if (!elements) {
     const t0 = Date.now();
@@ -1198,7 +1215,7 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
       } else if (typeof queryOverpass === 'function') {
         const q = mode === 'boat'
           ? (G.directKm > 25
-              ? `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach|mud|bare_rock)$"](${G.bboxStr});relation["natural"~"^(sand|shoal|shingle|beach|mud)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr});relation["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`
+              ? `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr});way["natural"="water"]["water"="river"](${G.bboxStr});relation["natural"="water"]["water"="river"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach|mud|bare_rock)$"](${G.bboxStr});relation["natural"~"^(sand|shoal|shingle|beach|mud)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr});relation["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`
               : `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach|mud|bare_rock)$"](${G.bboxStr});relation["natural"~"^(sand|shoal|shingle|beach|mud)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr});relation["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`)
           : `[out:json][timeout:8];(way["highway"~"^(track|path|winter_road|service|unclassified|residential)$"](${G.bboxStr});way["winter_road"="yes"](${G.bboxStr});way["ice_road"="yes"](${G.bboxStr});way["man_made"="cutline"](${G.bboxStr});way["natural"~"^(water|wood|wetland)$"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"~"^(forest|reservoir)$"](${G.bboxStr});way["building"](${G.bboxStr});way["barrier"~"^(fence|wall)$"](${G.bboxStr}););out geom;`;
         const data = await queryOverpass(q, 5500);
@@ -1221,19 +1238,32 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
   if (typeof opts.onProgress === 'function') {
     try { opts.onProgress(45, 'Анализ рельефа 3D DEM...'); } catch (_e) {}
   }
-  const demField = await demPromise;
+  const [demField, jrcField] = await Promise.all([demPromise, jrcPromise]);
   const ringDiag = { unclosedRings: 0 };
 
   if (typeof opts.onProgress === 'function') {
-    try { opts.onProgress(75, mode === 'boat' ? 'Поиск пути по воде...' : 'Расчёт маршрута...'); } catch (_e) {}
+    try { opts.onProgress(75, mode === 'boat' ? 'Поиск глубокого русла...' : 'Расчёт маршрута...'); } catch (_e) {}
   }
 
   let solved = null;
   if (Array.isArray(elements) && elements.length > 0) {
     const grid = buildCostGridFromElements(G, elements, mode, iceState, ringDiag);
+    let jrcStats = null;
+    if (mode === 'boat' && jrcField?.hasData && jrcField.occurrence && demMod?.applyWaterOccurrenceCostModifiers) {
+      jrcStats = demMod.applyWaterOccurrenceCostModifiers(G, grid, jrcField.occurrence);
+    }
     let demStats = null;
     if (mode === 'boat' && demField?.hasData && demField.elevations && demMod?.applyDemWaterCostModifiers) {
       demStats = demMod.applyDemWaterCostModifiers(G, grid, demField.elevations);
+    }
+    if (jrcStats?.jrcUsed) {
+      demStats = {
+        ...(demStats || {}),
+        jrcUsed: true,
+        shoalPenalizedCells: Number(demStats?.shoalPenalizedCells || 0) + Number(jrcStats.shoalPenalizedCells || 0),
+        thalwegBoostedCells: Number(demStats?.thalwegBoostedCells || 0) + Number(jrcStats.deepChannelBoostedCells || 0),
+        jrcIslandsBlocked: Number(jrcStats.islandsBlockedCells || 0)
+      };
     }
     solved = solveRouteOnPreparedGrid(G, grid, ptA, ptB, {
       ...opts,
