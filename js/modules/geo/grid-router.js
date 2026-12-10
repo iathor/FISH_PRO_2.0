@@ -1223,21 +1223,17 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
               ? fastBoatQ
               : `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach|mud|bare_rock)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`)
           : `[out:json][timeout:8];(way["highway"~"^(track|path|winter_road|service|unclassified|residential)$"](${G.bboxStr});way["winter_road"="yes"](${G.bboxStr});way["ice_road"="yes"](${G.bboxStr});way["man_made"="cutline"](${G.bboxStr});way["natural"~"^(water|wood|wetland)$"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"~"^(forest|reservoir)$"](${G.bboxStr});way["building"](${G.bboxStr});way["barrier"~"^(fence|wall)$"](${G.bboxStr}););out geom;`;
-        let data = await queryOverpass(q, 5500);
+        let data = await queryOverpass(q, 11000);
         elements = data?.elements;
         if (mode === 'boat' && G.directKm <= 25 && (!Array.isArray(elements) || elements.length === 0)) {
-          data = await queryOverpass(fastBoatQ, 4500);
+          data = await queryOverpass(fastBoatQ, 9000);
           elements = data?.elements;
         }
       } else {
         return null;
       }
       fetchMs = Date.now() - t0;
-      if (Array.isArray(elements) && elements.length > 0) {
-        if (mode === 'boat' && hasBboxNums && demMod?.saveWaterElementsForBbox) {
-          demMod.saveWaterElementsForBbox(bboxParts[0], bboxParts[1], bboxParts[2], bboxParts[3], elements).catch(() => {});
-        }
-      } else {
+      if (!Array.isArray(elements) || elements.length === 0) {
         elements = [];
       }
     }
@@ -1284,6 +1280,54 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
       demStats,
       fromHydroCache
     });
+  }
+
+  // Если локальный кеш секторов оказался неполным и путь не построился — повторяем запрос по живому Overpass
+  if (!solved && fromHydroCache && !offline && mode === 'boat') {
+    const tLive = Date.now();
+    let liveEls = null;
+    if (typeof getElements === 'function') {
+      liveEls = await getElements(G, mode).catch(() => null);
+    } else if (typeof queryOverpass === 'function') {
+      const liveQ = `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr}););out geom;`;
+      const liveData = await queryOverpass(liveQ, 11000).catch(() => null);
+      liveEls = liveData?.elements;
+    }
+    if (Array.isArray(liveEls) && liveEls.length > 0) {
+      elements = liveEls;
+      fromHydroCache = false;
+      fetchMs += (Date.now() - tLive);
+      _gridOverpassCache.set(cacheKey, elements);
+      const liveRingDiag = { unclosedRings: 0 };
+      const liveGrid = buildCostGridFromElements(G, elements, mode, iceState, liveRingDiag);
+      let liveJrcStats = null;
+      if (jrcField?.hasData && jrcField.occurrence && demMod?.applyWaterOccurrenceCostModifiers) {
+        liveJrcStats = demMod.applyWaterOccurrenceCostModifiers(G, liveGrid, jrcField.occurrence);
+      }
+      let liveDemStats = null;
+      if (demField?.hasData && demField.elevations && demMod?.applyDemWaterCostModifiers) {
+        liveDemStats = demMod.applyDemWaterCostModifiers(G, liveGrid, demField.elevations);
+      }
+      if (liveJrcStats?.jrcUsed) {
+        liveDemStats = {
+          ...(liveDemStats || {}),
+          jrcUsed: true,
+          shoalPenalizedCells: Number(liveDemStats?.shoalPenalizedCells || 0) + Number(liveJrcStats.shoalPenalizedCells || 0),
+          thalwegBoostedCells: Number(liveDemStats?.thalwegBoostedCells || 0) + Number(liveJrcStats.deepChannelBoostedCells || 0),
+          jrcIslandsBlocked: Number(liveJrcStats.islandsBlockedCells || 0)
+        };
+      }
+      solved = solveRouteOnPreparedGrid(G, liveGrid, ptA, ptB, {
+        ...opts,
+        mode,
+        iceState,
+        elements,
+        unclosedRings: liveRingDiag.unclosedRings,
+        fetchMs,
+        demStats: liveDemStats,
+        fromHydroCache: false
+      });
+    }
   }
 
   // Fallback для малых неразмеченных рек: если OSM-воды нет или путь разорван, идём по тальвегу 3D-рельефа DEM

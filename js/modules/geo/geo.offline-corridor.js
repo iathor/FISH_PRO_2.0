@@ -548,7 +548,7 @@ export async function downloadOfflineCorridor({
           if (signal?.aborted) break;
           const els = Array.isArray(data?.elements) ? data.elements : [];
           const slim = compactWaterElements(els);
-          await saveWaterElementsForBbox(b.s, b.w, b.n, b.e, els);
+          if (els.length > 0) await saveWaterElementsForBbox(b.s, b.w, b.n, b.e, els, { fullSector: true });
           totalBytes += JSON.stringify(slim).length;
           hydroDownloaded++;
           hydroElements += slim.length;

@@ -752,7 +752,7 @@ export async function getCachedWaterElementsForBbox(south, west, north, east) {
         const req = store.get(k);
         req.onsuccess = () => {
           const rec = req.result;
-          if (rec && Array.isArray(rec.elements) && (now - Number(rec.ts || 0)) < HYDRO_TTL_MS) {
+          if (rec && rec.fullSector === true && Array.isArray(rec.elements) && rec.elements.length > 0 && (now - Number(rec.ts || 0)) < HYDRO_TTL_MS) {
             hitCount++;
             for (const el of rec.elements) {
               const uid = `${el.type}_${el.id}`;
@@ -777,12 +777,13 @@ export async function getCachedWaterElementsForBbox(south, west, north, east) {
   return hitCount === keys.length ? merged : null;
 }
 
-export async function saveWaterElementsForBbox(south, west, north, east, elements) {
+export async function saveWaterElementsForBbox(south, west, north, east, elements, opts = {}) {
   const db = await _openHydroIdb();
-  if (!db || !Array.isArray(elements)) return;
+  if (!db || !Array.isArray(elements) || elements.length === 0 || opts?.fullSector !== true) return;
   const keys = _sectorKeysForBbox(south, west, north, east);
   if (keys.length === 0 || keys.length > 64) return;
   const slim = compactWaterElements(elements);
+  if (!slim.length) return;
   const now = Date.now();
   const approxBytes = JSON.stringify(slim).length;
   const perSectorBytes = Math.round(approxBytes / keys.length);
@@ -792,7 +793,7 @@ export async function saveWaterElementsForBbox(south, west, north, east, element
       const tx = db.transaction(HYDRO_IDB_STORE, 'readwrite');
       const store = tx.objectStore(HYDRO_IDB_STORE);
       for (const k of keys) {
-        store.put({ elements: slim, ts: now, size: perSectorBytes }, k);
+        store.put({ elements: slim, ts: now, size: perSectorBytes, fullSector: true }, k);
       }
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
@@ -845,7 +846,7 @@ export async function prefetchOfflineWaterHydroForArea(centerLat, centerLon, rad
         const q = `[out:json][timeout:18];(way["waterway"~"^(river|canal|stream|fairway|dam|weir)$"](${bboxStr});way["natural"="water"](${bboxStr});relation["natural"="water"](${bboxStr});way["natural"~"^(sand|shoal|shingle|beach|mud)$"](${bboxStr});way["place"~"^(island|islet)$"](${bboxStr}););out geom;`;
         const data = await queryOverpassFn(q);
         const els = Array.isArray(data?.elements) ? data.elements : [];
-        await saveWaterElementsForBbox(b.s, b.w, b.n, b.e, els);
+        if (els.length > 0) await saveWaterElementsForBbox(b.s, b.w, b.n, b.e, els, { fullSector: true });
         totalEls += els.length;
       }
     } catch (_e) {}

@@ -9741,7 +9741,7 @@ async function _getWaterElementsForGrid(G) {
 
   // Для дальних маршрутов (> 25 км или > 16 тайлов) сразу запрашиваем ультралёгкий граф русел рек без тяжёлых полигонов (ответ 1-2 сек)
   if (tiles.length === 0 || isLongRiverSpan) {
-    const fbLong = await _queryOverpassJson(buildFastRiverOnlyQuery(G.bboxStr), 7000);
+    const fbLong = await _queryOverpassJson(buildFastRiverOnlyQuery(G.bboxStr), 11500);
     return (fbLong && Array.isArray(fbLong.elements) && fbLong.elements.length > 0) ? fbLong.elements : null;
   }
 
@@ -9750,7 +9750,7 @@ async function _getWaterElementsForGrid(G) {
   const res = await Promise.all(tiles.map(async (t) => {
     try {
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 5500) : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
       try {
         const r = await fetch(wrapApkProxyForWorker(`${WORKER}/api/water?t=${t}`), { signal: ctrl?.signal });
         if (!r || !r.ok) return null;
@@ -9768,9 +9768,9 @@ async function _getWaterElementsForGrid(G) {
     const q = tiles.length <= 4
       ? `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach)$"](${G.bboxStr}););out geom;`
       : buildFastRiverOnlyQuery(G.bboxStr);
-    let fb = await _queryOverpassJson(q, 5500);
+    let fb = await _queryOverpassJson(q, 11000);
     if ((!fb || !Array.isArray(fb.elements) || fb.elements.length === 0) && tiles.length <= 4) {
-      fb = await _queryOverpassJson(buildFastRiverOnlyQuery(G.bboxStr), 4500);
+      fb = await _queryOverpassJson(buildFastRiverOnlyQuery(G.bboxStr), 9000);
     }
     if (fb && Array.isArray(fb.elements) && fb.elements.length > 0) return fb.elements;
     const partial = [];
@@ -11044,7 +11044,7 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
     if (elements.length === 0 && !_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
       let q = '';
       if (transportMode === 'boat') {
-        q = `[out:json][timeout:6];way["waterway"~"^(river|stream|canal|fairway)$"](${bbox});out geom;`;
+        q = `[out:json][timeout:10];way["waterway"~"^(river|stream|canal|fairway)$"](${bbox});out geom;`;
       } else if (transportMode === 'atv') {
         q = `[out:json][timeout:6];way["highway"~"^(track|unclassified|service|path|bridleway|tertiary|secondary|residential|footway)$"](${bbox});out geom;`;
       } else if (transportMode === 'snowmobile') {
@@ -11057,7 +11057,7 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
       } else {
         q = `[out:json][timeout:6];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|service|track|living_street)$"](${bbox});out geom;`;
       }
-      const data = await _queryOverpassJson(q, 4200);
+      const data = await _queryOverpassJson(q, transportMode === 'boat' ? 11000 : 8500);
       if (data && Array.isArray(data.elements)) {
         elements = data.elements;
       }
@@ -11073,9 +11073,25 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
       }
       return n;
     };
+    const boatGuidePts = (transportMode === 'boat' && Array.isArray(extraOpts?.guideLine) && extraOpts.guideLine.length >= 2)
+      ? extraOpts.guideLine.filter((p) => Array.isArray(p) && p.length >= 2 && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1])))
+      : null;
+    const guideStride = boatGuidePts && boatGuidePts.length > 60 ? Math.ceil(boatGuidePts.length / 60) : 1;
     const addEdge = (n1, n2, weightFactor = 1.0) => {
       if (!n1 || !n2 || n1.key === n2.key) return;
-      const d = calcHaversineKm(n1.lat, n1.lon, n2.lat, n2.lon) * weightFactor;
+      let effWeight = weightFactor;
+      if (boatGuidePts) {
+        const midLat = (n1.lat + n2.lat) * 0.5;
+        const midLon = (n1.lon + n2.lon) * 0.5;
+        let minGuideKm = Infinity;
+        for (let gi = 0; gi < boatGuidePts.length; gi += guideStride) {
+          const gd = calcHaversineKm(midLat, midLon, boatGuidePts[gi][0], boatGuidePts[gi][1]);
+          if (gd < minGuideKm) minGuideKm = gd;
+        }
+        if (minGuideKm <= 0.45) effWeight *= 0.72;
+        else if (minGuideKm <= 1.1) effWeight *= 0.86;
+      }
+      const d = calcHaversineKm(n1.lat, n1.lon, n2.lat, n2.lon) * effWeight;
       const prev1 = n1.adj.get(n2.key);
       if (prev1 === undefined || d < prev1) {
         n1.adj.set(n2.key, d);
@@ -11109,19 +11125,8 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
       }
     }
 
-    // Для лодки всегда включаем встроенный гидрографический каркас рек + кэш рек с шагом 50 метров (0.05 км)
+    // Для лодки используем только реальные русла OSM (без приблизительных захардкоженных каркасов BUILTIN_RIVER_HYDRO_WAYS)
     if (transportMode === 'boat') {
-      const builtinWays = _getBuiltinRiverWaysNear(minLat, minLon, maxLat, maxLon);
-      for (const bw of builtinWays) {
-        const densePts = _densifyWayGeometry(bw.pts, 0.05);
-        let prevNode = null;
-        for (let i = 0; i < densePts.length; i++) {
-          const curNode = getOrAddNode(densePts[i][0], densePts[i][1]);
-          if (prevNode) addEdge(prevNode, curNode, 0.90);
-          if (i === 0 || i === densePts.length - 1) wayEndpoints.push(curNode);
-          prevNode = curNode;
-        }
-      }
       _osmRiverWaysCache.forEach((cachedList) => {
         if (!Array.isArray(cachedList)) return;
         for (const cw of cachedList) {
@@ -11180,23 +11185,23 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
       }
     }
 
-    // Для лодки: сшиваем устья притоков с основными реками (в радиусе до 2.2 км)
+    // Для лодки: сшиваем устья притоков с основными реками только в реальном радиусе до 0.65 км (без перескоков через сушу)
     if (transportMode === 'boat' && nodes.size >= 2) {
       const allNodesArr = Array.from(nodes.values());
       for (const ep of wayEndpoints) {
         let bestOther = null;
-        let bestDist = 2.2;
+        let bestDist = 0.65;
         for (const cand of allNodesArr) {
           if (cand.key === ep.key || ep.adj.has(cand.key)) continue;
           const d = calcHaversineKm(ep.lat, ep.lon, cand.lat, cand.lon);
-          if (d <= 0.35) {
+          if (d <= 0.25) {
             addEdge(ep, cand, 1.10);
           } else if (d < bestDist) {
             bestDist = d;
             bestOther = cand;
           }
         }
-        if (bestOther && bestDist <= 2.2) {
+        if (bestOther && bestDist <= 0.65) {
           addEdge(ep, bestOther, 1.25);
         }
       }
@@ -11213,7 +11218,7 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
       if (db < minEndD) { minEndD = db; endNode = n; }
     });
 
-    const maxSnapDistKm = transportMode === 'boat' ? 15.0 : 4.5;
+    const maxSnapDistKm = transportMode === 'boat' ? 2.5 : 4.5;
     if (!startNode || !endNode || minStartD > maxSnapDistKm || minEndD > maxSnapDistKm) return null;
 
     // Если точки старта и финиша оказались рядом с одним узлом реки, берём соседний узел по руслу реки
