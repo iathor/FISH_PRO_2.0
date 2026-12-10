@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 def ciRunNum = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInteger()
-def effVerCode = 293302 + ciRunNum
+def effVerCode = 293303 + ciRunNum
 
 android {
     namespace 'ru.klevpro.app'
@@ -12,7 +12,7 @@ android {
         minSdk 24
         targetSdk 34
         versionCode effVerCode
-        versionName "2.9.3-r302"
+        versionName "2.9.3-r303"
         buildConfigField "boolean", "IS_RUSTORE_BUILD", (project.hasProperty("rustoreBuild") && Boolean.parseBoolean(project.property("rustoreBuild").toString())) ? "true" : "false"
     }
     buildFeatures {

@@ -472,8 +472,12 @@ export async function routeBoatRobust(a, b, opts = {}) {
     fromHydroCache: false
   };
   let coarse = null;
-  for (const step of LADDER) {
-    const r = await routeOnGrid(a, b, 'boat', { ...opts, ...step });
+  for (let stepIdx = 0; stepIdx < LADDER.length; stepIdx++) {
+    const step = LADDER[stepIdx];
+    const stepOpts = stepIdx > 0
+      ? { ...opts, ...step, offlineTilesOnly: true, tileNetworkBudgetMs: 0 }
+      : { ...opts, ...step };
+    const r = await routeOnGrid(a, b, 'boat', stepOpts);
     diag.tries.push({
       ...step,
       ok: !!r,
@@ -507,7 +511,7 @@ export async function routeBoatRobust(a, b, opts = {}) {
     for (let i = 1; i < pts.length; i++) {
       acc += distM(pts[i - 1], pts[i]);
       if (acc >= 20000 || i === pts.length - 1) {
-        const leg = await routeOnGrid(legStart, pts[i], 'boat', { ...opts, padRatio: 0.35, minPadM: 1500, maxCells: 140000 });
+        const leg = await routeOnGrid(legStart, pts[i], 'boat', { ...opts, padRatio: 0.35, minPadM: 1500, maxCells: 140000, offlineTilesOnly: true, tileNetworkBudgetMs: 0 });
         if (leg && leg.points.length >= 2) {
           out.push(...leg.points.slice(1));
           refined++;

@@ -25,6 +25,14 @@ const DECODE_BATCH_SIZE = _isIosDevice ? 2 : 4;
 const _demRamCache = new Map();
 let _map3dDbPromise = null;
 let _hydroDbPromise = null;
+const NET_TILE_COOLDOWN_MS = 10 * 60 * 1000;
+let _demNetBlockedUntil = 0;
+let _jrcNetBlockedUntil = 0;
+
+export function resetTileNetworkCircuitBreakers() {
+  _demNetBlockedUntil = 0;
+  _jrcNetBlockedUntil = 0;
+}
 
 /**
  * Декодирует RGB пиксель формата Mapzen/Mapterhorn Terrarium в высоту в метрах.
@@ -180,7 +188,7 @@ async function _decodeBlobToInt16Dem(blob) {
   }
 }
 
-async function _loadDemTile(z, x, y, offlineOnly = false) {
+async function _loadDemTile(z, x, y, offlineOnly = false, netTimeoutMs = 900) {
   const ramKey = `${z}/${x}/${y}`;
   if (_demRamCache.has(ramKey)) {
     const cached = _demRamCache.get(ramKey);
@@ -202,14 +210,15 @@ async function _loadDemTile(z, x, y, offlineOnly = false) {
     }
   }
 
-  if (offlineOnly || typeof fetch !== 'function') {
+  if (offlineOnly || typeof fetch !== 'function' || netTimeoutMs <= 0 || Date.now() < _demNetBlockedUntil) {
     return { entry: null, fromCache: false };
   }
 
-  // 2. Загружаем из сети с таймаутом и сохраняем в IndexedDB
+  // 2. Загружаем из сети с жёстким коротким таймаутом и circuit-breaker защитой от зависания
+  const perReqTimeout = Math.max(250, Math.min(1400, Number(netTimeoutMs) || 900));
   for (const url of [primaryUrl, fallbackUrl]) {
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const tid = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), perReqTimeout) : null;
     try {
       const resp = await fetch(url, { signal: ctrl?.signal });
       if (tid) clearTimeout(tid);
@@ -228,6 +237,7 @@ async function _loadDemTile(z, x, y, offlineOnly = false) {
       if (tid) clearTimeout(tid);
     }
   }
+  _demNetBlockedUntil = Date.now() + NET_TILE_COOLDOWN_MS;
   return { entry: null, fromCache: false };
 }
 
@@ -278,11 +288,17 @@ export async function loadDemFieldForGrid(G, opts = {}) {
     return { elevations: null, hasData: false, tileCount: 0, fromCacheCount: 0 };
   }
 
+  const maxNetworkBudgetMs = offlineOnly
+    ? 0
+    : (Number.isFinite(opts.maxNetworkBudgetMs) ? Math.max(0, Number(opts.maxNetworkBudgetMs)) : 1100);
+  const tNetStart = Date.now();
   const tileMap = new Map();
   let fromCacheCount = 0;
   for (let i = 0; i < needed.length; i += DECODE_BATCH_SIZE) {
     const batch = needed.slice(i, i + DECODE_BATCH_SIZE);
-    const results = await Promise.all(batch.map(([tx, ty]) => _loadDemTile(z, tx, ty, offlineOnly)));
+    const remBudget = maxNetworkBudgetMs > 0 ? (maxNetworkBudgetMs - (Date.now() - tNetStart)) : 0;
+    const batchOffline = offlineOnly || remBudget <= 120 || Date.now() < _demNetBlockedUntil;
+    const results = await Promise.all(batch.map(([tx, ty]) => _loadDemTile(z, tx, ty, batchOffline, remBudget)));
     batch.forEach(([tx, ty], idx) => {
       const r = results[idx];
       if (r && r.entry) {
@@ -1004,7 +1020,7 @@ async function _decodeBlobToUint8Occurrence(blob) {
   }
 }
 
-async function _loadWaterOccurrenceTile(z, x, y, offlineOnly = false) {
+async function _loadWaterOccurrenceTile(z, x, y, offlineOnly = false, netTimeoutMs = 800) {
   const ramKey = `jrc:${z}/${x}/${y}`;
   if (_jrcRamCache.has(ramKey)) {
     const cached = _jrcRamCache.get(ramKey);
@@ -1020,15 +1036,21 @@ async function _loadWaterOccurrenceTile(z, x, y, offlineOnly = false) {
       return { entry: decoded, fromCache: true };
     }
   }
-  if (offlineOnly || typeof fetch !== 'function') {
+  if (offlineOnly || typeof fetch !== 'function' || netTimeoutMs <= 0 || Date.now() < _jrcNetBlockedUntil) {
     return { entry: null, fromCache: false };
   }
+  const perReqTimeout = Math.max(250, Math.min(1100, Number(netTimeoutMs) || 800));
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const tid = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
+  const tid = ctrl ? setTimeout(() => ctrl.abort(), perReqTimeout) : null;
   try {
     const resp = await fetch(url, { signal: ctrl?.signal });
     if (tid) clearTimeout(tid);
-    if (!resp.ok) return { entry: null, fromCache: false };
+    if (!resp.ok) {
+      if (resp.status >= 500 || resp.status === 403 || resp.status === 429) {
+        _jrcNetBlockedUntil = Date.now() + NET_TILE_COOLDOWN_MS;
+      }
+      return { entry: null, fromCache: false };
+    }
     const buf = await resp.arrayBuffer();
     if (!buf || buf.byteLength < 64) return { entry: null, fromCache: false };
     const ctype = resp.headers.get('content-type') || 'image/png';
@@ -1041,6 +1063,7 @@ async function _loadWaterOccurrenceTile(z, x, y, offlineOnly = false) {
     }
   } catch (_e) {
     if (tid) clearTimeout(tid);
+    _jrcNetBlockedUntil = Date.now() + NET_TILE_COOLDOWN_MS;
   }
   return { entry: null, fromCache: false };
 }
@@ -1083,11 +1106,17 @@ export async function loadWaterOccurrenceFieldForGrid(G, opts = {}) {
     return { occurrence: null, hasData: false, tileCount: 0, fromCacheCount: 0 };
   }
 
+  const maxNetworkBudgetMs = offlineOnly
+    ? 0
+    : (Number.isFinite(opts.maxNetworkBudgetMs) ? Math.max(0, Number(opts.maxNetworkBudgetMs)) : 850);
+  const tNetStart = Date.now();
   const tileMap = new Map();
   let fromCacheCount = 0;
   for (let i = 0; i < needed.length; i += DECODE_BATCH_SIZE) {
     const batch = needed.slice(i, i + DECODE_BATCH_SIZE);
-    const results = await Promise.all(batch.map(([tx, ty]) => _loadWaterOccurrenceTile(z, tx, ty, offlineOnly)));
+    const remBudget = maxNetworkBudgetMs > 0 ? (maxNetworkBudgetMs - (Date.now() - tNetStart)) : 0;
+    const batchOffline = offlineOnly || remBudget <= 120 || Date.now() < _jrcNetBlockedUntil;
+    const results = await Promise.all(batch.map(([tx, ty]) => _loadWaterOccurrenceTile(z, tx, ty, batchOffline, remBudget)));
     batch.forEach(([tx, ty], idx) => {
       const r = results[idx];
       if (r && r.entry) {

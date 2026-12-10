@@ -4001,6 +4001,19 @@ async function selectTemporaryMapSpot(lat, lon) {
   }
 }
 
+function _syncMap3dCamera(lat, lon, targetZoom = null, animate = true) {
+  if (!_isMap3dActive() || !_map3dCtrl || typeof _map3dCtrl.setCenterZoom !== 'function') return;
+  const rLat = Number(lat);
+  const rLon = Number(lon);
+  if (!Number.isFinite(rLat) || !Number.isFinite(rLon)) return;
+  const z3d = Number.isFinite(targetZoom)
+    ? clamp(targetZoom, 5, 16)
+    : clamp(_getActiveMapZoom() || 11.5, 5, 16);
+  try {
+    _map3dCtrl.setCenterZoom(rLat, rLon, z3d, animate, animate ? { duration: 750 } : {});
+  } catch (_e) {}
+}
+
 export async function setLocation(lat, lon, skipReverseGeo = false, targetZoomOverride = null) {
   const rLat = Math.round(Number(lat) * 1000000) / 1000000;
   const rLon = Math.round(Number(lon) * 1000000) / 1000000;
@@ -4031,6 +4044,7 @@ export async function setLocation(lat, lon, skipReverseGeo = false, targetZoomOv
       mapInstance.setView([rLat, rLon], z);
     }
   }
+  _syncMap3dCamera(rLat, rLon, Number.isFinite(targetZoomOverride) ? targetZoomOverride : null, true);
   const st = store.getState();
   const prof = WATER_PROFILES[st.water] || WATER_PROFILES.small_river;
   if (st.depth < prof.minD || st.depth > prof.maxD) {
@@ -9723,9 +9737,9 @@ async function _getWaterElementsForGrid(G) {
   }
   const isLongRiverSpan = (Number(G.directKm) > 25) || (tiles.length > 16);
   const buildFastRiverOnlyQuery = (bboxStr) =>
-    `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${bboxStr});relation["waterway"="riverbank"](${bboxStr});way["natural"="water"]["water"="river"](${bboxStr});relation["natural"="water"]["water"="river"](${bboxStr});way["place"~"^(island|islet)$"](${bboxStr});relation["place"~"^(island|islet)$"](${bboxStr});way["natural"~"^(sand|shoal|shingle|beach)$"](${bboxStr}););out geom;`;
+    `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${bboxStr});relation["waterway"="riverbank"](${bboxStr}););out geom;`;
 
-  // Для дальних маршрутов (> 25 км или > 16 тайлов) сразу запрашиваем лёгкий граф русел рек без 50 000 мелких тундровых озёр
+  // Для дальних маршрутов (> 25 км или > 16 тайлов) сразу запрашиваем ультралёгкий граф русел рек без тяжёлых полигонов (ответ 1-2 сек)
   if (tiles.length === 0 || isLongRiverSpan) {
     const fbLong = await _queryOverpassJson(buildFastRiverOnlyQuery(G.bboxStr), 7000);
     return (fbLong && Array.isArray(fbLong.elements) && fbLong.elements.length > 0) ? fbLong.elements : null;
@@ -9752,9 +9766,12 @@ async function _getWaterElementsForGrid(G) {
 
   if (res.some(x => x === null)) {
     const q = tiles.length <= 4
-      ? `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr}););out geom;`
+      ? `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach)$"](${G.bboxStr}););out geom;`
       : buildFastRiverOnlyQuery(G.bboxStr);
-    const fb = await _queryOverpassJson(q, 6500);
+    let fb = await _queryOverpassJson(q, 5500);
+    if ((!fb || !Array.isArray(fb.elements) || fb.elements.length === 0) && tiles.length <= 4) {
+      fb = await _queryOverpassJson(buildFastRiverOnlyQuery(G.bboxStr), 4500);
+    }
     if (fb && Array.isArray(fb.elements) && fb.elements.length > 0) return fb.elements;
     const partial = [];
     for (const els of res) {
@@ -10947,6 +10964,8 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
           getElements: _getWaterElementsForGrid,
           queryOverpass: _queryOverpassJson,
           offline: _forceOfflineTestMode,
+          offlineTilesOnly: Boolean(extraOpts?.offlineTilesOnly),
+          tileNetworkBudgetMs: Number.isFinite(extraOpts?.tileNetworkBudgetMs) ? extraOpts.tileNetworkBudgetMs : undefined,
           guideLine: Array.isArray(extraOpts?.guideLine) ? extraOpts.guideLine : undefined,
           snapStartToWaterOnly: Boolean(extraOpts?.snapStartToWaterOnly),
           snapGoalToWaterOnly: Boolean(extraOpts?.snapGoalToWaterOnly),
@@ -11639,7 +11658,7 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
       return anchors;
     };
     const boatChain = (isFreehand && chain.length >= 2)
-      ? _resampleFreehandBoatChain(chain, 14, 12)
+      ? _resampleFreehandBoatChain(chain, 18, 8)
       : (chain.length === 1 ? [startPt, chain[0]] : chain);
     const guideStroke = (isFreehand && chain.length >= 2) ? chain : null;
     const totalLegs = Math.max(1, boatChain.length - 1);
@@ -11673,6 +11692,8 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
       const waterSeg = await _buildOsmNetworkPathBetween(a, b, 'boat', {
         guideLine: guideStroke,
         elements: sharedCorridorElements,
+        offlineTilesOnly: i > 0,
+        tileNetworkBudgetMs: i === 0 ? 850 : 0,
         snapStartToWaterOnly: i > 0,
         snapGoalToWaterOnly: i < totalLegs - 1,
         onProgress: (pVal, pLbl) => {
@@ -13229,8 +13250,11 @@ function bindArcMobileMapEvents(container) {
     store.dispatch({ type: 'SET_WATER', payload: { water: wType, depth: defD, selectedWaterName: wName || '' } });
     const wLat = parseFloat(wLatStr);
     const wLon = parseFloat(wLonStr);
-    if (Number.isFinite(wLat) && Number.isFinite(wLon) && mapInstance) {
-      mapInstance.setView([wLat, wLon], Math.max(12, mapInstance.getZoom() || 12));
+    if (Number.isFinite(wLat) && Number.isFinite(wLon)) {
+      if (mapInstance) {
+        mapInstance.setView([wLat, wLon], Math.max(12, mapInstance.getZoom() || 12));
+      }
+      _syncMap3dCamera(wLat, wLon, Math.max(12, Math.min(14, _getActiveMapZoom() || 12)), true);
     }
   });
 
@@ -15418,9 +15442,12 @@ function _bindDesktopBathyControls(container, showDrawer = true, syncFilterButto
     store.dispatch({ type: 'SET_WATER', payload: { water: wType, depth: defD, selectedWaterName: wName || '' } });
     const wLat = parseFloat(wLatStr);
     const wLon = parseFloat(wLonStr);
-    if (Number.isFinite(wLat) && Number.isFinite(wLon) && mapInstance && mapMarker) {
-     mapMarker.setLatLng([wLat, wLon]);
-     mapInstance.setView([wLat, wLon], Math.max(11, mapInstance.getZoom() || 11));
+    if (Number.isFinite(wLat) && Number.isFinite(wLon)) {
+     if (mapInstance && mapMarker) {
+      mapMarker.setLatLng([wLat, wLon]);
+      mapInstance.setView([wLat, wLon], Math.max(11, mapInstance.getZoom() || 11));
+     }
+     _syncMap3dCamera(wLat, wLon, Math.max(11, Math.min(14, _getActiveMapZoom() || 11)), true);
     }
     showToast(`Выбран водоём: ${wName} (${getWaterTypeShortTag(wType)}) • Ихтиобаза привязана`, 'good');
    });

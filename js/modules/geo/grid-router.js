@@ -1189,12 +1189,16 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
 
   await _demSamplerLoadPromise;
   const demMod = _demSamplerMod;
-  // Параллельно с загрузкой водного графа подгружаем 3D-высоты DEM и спутниковую постоянность воды JRC (косы/фарватер)
+  const tilesOfflineOnly = offline || Boolean(opts.offlineTilesOnly);
+  const tileBudgetMs = tilesOfflineOnly
+    ? 0
+    : (Number.isFinite(opts.tileNetworkBudgetMs) ? Math.max(0, Number(opts.tileNetworkBudgetMs)) : (Array.isArray(providedElements) && providedElements.length > 0 ? 750 : 900));
+  // Параллельно с загрузкой водного графа подгружаем 3D-высоты DEM и спутниковую постоянность воды JRC (кеш мгновенно, сеть с жёстким лимитом)
   const demPromise = (mode === 'boat' && opts.useDem !== false && demMod?.loadDemFieldForGrid)
-    ? demMod.loadDemFieldForGrid(G, { offline }).catch(() => ({ elevations: null, hasData: false }))
+    ? demMod.loadDemFieldForGrid(G, { offline: tilesOfflineOnly, maxNetworkBudgetMs: tileBudgetMs }).catch(() => ({ elevations: null, hasData: false }))
     : Promise.resolve({ elevations: null, hasData: false });
   const jrcPromise = (mode === 'boat' && opts.useJrc !== false && demMod?.loadWaterOccurrenceFieldForGrid)
-    ? demMod.loadWaterOccurrenceFieldForGrid(G, { offline }).catch(() => ({ occurrence: null, hasData: false }))
+    ? demMod.loadWaterOccurrenceFieldForGrid(G, { offline: tilesOfflineOnly, maxNetworkBudgetMs: tileBudgetMs }).catch(() => ({ occurrence: null, hasData: false }))
     : Promise.resolve({ occurrence: null, hasData: false });
 
   if (!elements) {
@@ -1213,13 +1217,18 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
       if (typeof getElements === 'function') {
         elements = await getElements(G, mode);
       } else if (typeof queryOverpass === 'function') {
+        const fastBoatQ = `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr}););out geom;`;
         const q = mode === 'boat'
           ? (G.directKm > 25
-              ? `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr});way["natural"="water"]["water"="river"](${G.bboxStr});relation["natural"="water"]["water"="river"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach|mud|bare_rock)$"](${G.bboxStr});relation["natural"~"^(sand|shoal|shingle|beach|mud)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr});relation["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`
-              : `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach|mud|bare_rock)$"](${G.bboxStr});relation["natural"~"^(sand|shoal|shingle|beach|mud)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr});relation["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`)
+              ? fastBoatQ
+              : `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach|mud|bare_rock)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`)
           : `[out:json][timeout:8];(way["highway"~"^(track|path|winter_road|service|unclassified|residential)$"](${G.bboxStr});way["winter_road"="yes"](${G.bboxStr});way["ice_road"="yes"](${G.bboxStr});way["man_made"="cutline"](${G.bboxStr});way["natural"~"^(water|wood|wetland)$"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"~"^(forest|reservoir)$"](${G.bboxStr});way["building"](${G.bboxStr});way["barrier"~"^(fence|wall)$"](${G.bboxStr}););out geom;`;
-        const data = await queryOverpass(q, 5500);
+        let data = await queryOverpass(q, 5500);
         elements = data?.elements;
+        if (mode === 'boat' && G.directKm <= 25 && (!Array.isArray(elements) || elements.length === 0)) {
+          data = await queryOverpass(fastBoatQ, 4500);
+          elements = data?.elements;
+        }
       } else {
         return null;
       }
