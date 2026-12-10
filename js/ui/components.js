@@ -1471,4 +1471,73 @@ if (typeof window !== 'undefined') {
 /**
  * Пункт 5 и Фаза 2 (2.3): Централизованная блокировка фонового скролла и стек модальных окон через modal-manager.js.
  */
+/**
+ * Одноразовое ненавязчивое уведомление о локальном веб-хранилище (localStorage / IndexedDB).
+ * Показывается только в веб-версии / мобильном браузере / Telegram Mini App (пропускается в нативной оболочке Capacitor).
+ */
+export function initWebStorageNoticeOnce() {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return null;
+  try {
+    if (window.Capacitor?.isNativePlatform?.()) return null;
+  } catch (_e) {}
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('klev_storage_notice_v1') === '1') {
+      return null;
+    }
+  } catch (_e) {}
+  const existing = document.getElementById('klevWebStorageNotice');
+  if (existing) return existing;
+
+  const banner = document.createElement('div');
+  banner.id = 'klevWebStorageNotice';
+  banner.setAttribute('role', 'region');
+  banner.setAttribute('aria-label', 'Уведомление о локальном хранилище');
+  banner.style.cssText = [
+    'position:fixed',
+    'left:50%',
+    'transform:translateX(-50%)',
+    'bottom:calc(env(safe-area-inset-bottom, 0px) + 72px)',
+    'z-index:9500',
+    'width:min(calc(100vw - 16px), 560px)',
+    'display:flex',
+    'align-items:center',
+    'justify-content:space-between',
+    'gap:8px',
+    'padding:8px 12px',
+    'border-radius:16px',
+    'background:var(--panel, rgba(17, 24, 39, 0.92))',
+    'backdrop-filter:blur(16px)',
+    '-webkit-backdrop-filter:blur(16px)',
+    'border:1px solid var(--border, rgba(148, 163, 184, 0.28))',
+    'box-shadow:0 8px 24px rgba(0, 0, 0, 0.45)',
+    'color:var(--text, #f1f5f9)',
+    'font-size:12px',
+    'line-height:1.35',
+    'pointer-events:auto'
+  ].join(';');
+
+  banner.innerHTML = `
+    <div style="flex:1;min-width:0;">
+      Приложение использует localStorage и IndexedDB для сохранения настроек, точек и офлайн-карт на устройстве.
+      <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent, #38bdf8);text-decoration:underline;font-weight:700;margin-left:4px;white-space:nowrap;">Политика</a>
+    </div>
+    <button type="button" id="klevWebStorageNoticeOkBtn" class="btn btn-sm" style="flex-shrink:0;min-height:32px;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:800;white-space:nowrap;">Понятно</button>
+  `;
+
+  const okBtn = banner.querySelector('#klevWebStorageNoticeOkBtn');
+  if (okBtn) {
+    okBtn.addEventListener('click', () => {
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('klev_storage_notice_v1', '1');
+        }
+      } catch (_e) {}
+      banner.remove();
+    });
+  }
+
+  document.body.appendChild(banner);
+  return banner;
+}
+
 bindGlobalOverlayScrollLock();

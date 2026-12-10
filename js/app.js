@@ -20,7 +20,7 @@ import {
 } from './core/telegram.js?v=2.9.2-r286';
 import { FISH_DB } from './data/species.js?v=2.9.2-r286';
 import { WATER_PROFILES } from './data/waters.js?v=2.9.2-r286';
-import { showToast, openModal, closeModal } from './ui/components.js?v=2.9.2-r286';
+import { showToast, openModal, closeModal, initWebStorageNoticeOnce } from './ui/components.js?v=2.9.2-r286';
 import { weatherModule } from './modules/weather/weather.module.js?v=2.9.2-r286';
 import { geoModule } from './modules/geo/geo.module.js?v=2.9.2-r286';
 import { fishModule } from './modules/fish/fish.module.js?v=2.9.2-r286';
@@ -1357,6 +1357,7 @@ function bootstrapApp() {
     if (sp) sp.classList.add('splash-hide');
   }, 7000);
   safeInit('updater', () => initReleaseUpdater());
+  safeInit('storageNotice', () => initWebStorageNoticeOnce());
   setTimeout(() => {
     if (circleModule && typeof circleModule.syncCurrentProfileToCloudIfLoggedIn === 'function') {
       circleModule.syncCurrentProfileToCloudIfLoggedIn().catch(() => {});

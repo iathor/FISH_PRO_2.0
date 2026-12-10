@@ -13,8 +13,8 @@ const DEM_FALLBACK_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrariu
 
 const HYDRO_IDB_NAME = 'klev_water_hydro_v1';
 const HYDRO_IDB_STORE = 'sectors';
-const HYDRO_SECTOR_LAT_DEG = 0.25; // ~27 км по широте
-const HYDRO_SECTOR_LON_DEG = 0.45; // ~20-30 км по долготе в РФ
+export const HYDRO_SECTOR_LAT_DEG = 0.25; // ~27 км по широте
+export const HYDRO_SECTOR_LON_DEG = 0.45; // ~20-30 км по долготе в РФ
 const HYDRO_TTL_MS = 30 * 24 * 3600 * 1000; // 30 дней
 
 const _isIosDevice = typeof navigator !== 'undefined' && /iP(hone|ad|od)/i.test(navigator.userAgent || '');
@@ -325,6 +325,172 @@ export async function loadDemFieldForGrid(G, opts = {}) {
 }
 
 /**
+ * Возвращает первичный и резервный URL-ключи DEM-тайла в IndexedDB (klev_map3d_tiles_v1).
+ * @param {number} z
+ * @param {number} x
+ * @param {number} y
+ * @returns {[string, string]}
+ */
+export function getDemTileUrlKeys(z, x, y) {
+  const primaryUrl = DEM_PRIMARY_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+  const fallbackUrl = DEM_FALLBACK_URL.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+  return [primaryUrl, fallbackUrl];
+}
+
+async function _checkMap3dTileCached(urlKey) {
+  const db = await _openMap3dIdb();
+  if (!db) return { cached: false, size: 0 };
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(MAP3D_IDB_STORE, 'readonly');
+      const req = tx.objectStore(MAP3D_IDB_STORE).get(urlKey);
+      req.onsuccess = () => {
+        const val = req.result;
+        if (!val) return resolve({ cached: false, size: 0 });
+        if (val instanceof Blob) return resolve({ cached: true, size: val.size || 0 });
+        if (val.data instanceof ArrayBuffer) return resolve({ cached: true, size: val.size || val.data.byteLength || 0 });
+        if (val.blob instanceof Blob) return resolve({ cached: true, size: val.size || val.blob.size || 0 });
+        resolve({ cached: false, size: 0 });
+      };
+      req.onerror = () => resolve({ cached: false, size: 0 });
+    } catch (_e) {
+      resolve({ cached: false, size: 0 });
+    }
+  });
+}
+
+/**
+ * Предзагружает DEM-тайлы по списку координат [{ z, x, y }] в klev_map3d_tiles_v1
+ * iOS-безопасными батчами (2 на iOS / 4 на Android и Desktop), пропуская уже закешированные.
+ * @param {Array<{z:number, x:number, y:number}>} tileCoords
+ * @param {{ onProgress?: Function, signal?: AbortSignal }} [opts]
+ * @returns {Promise<{ total: number, downloaded: number, cached: number, failed: number, bytes: number, urlKeys: string[] }>}
+ */
+export async function prefetchDemTilesForCoords(tileCoords, opts = {}) {
+  const list = Array.isArray(tileCoords) ? tileCoords : [];
+  const total = list.length;
+  const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
+  const signal = opts.signal || null;
+  const batchSize = _isIosDevice ? 2 : 4;
+
+  let downloaded = 0;
+  let cached = 0;
+  let failed = 0;
+  let bytes = 0;
+  let done = 0;
+  const urlKeys = [];
+
+  if (total === 0) {
+    return { total: 0, downloaded: 0, cached: 0, failed: 0, bytes: 0, urlKeys };
+  }
+
+  const fetchOne = async (coord) => {
+    if (!coord || signal?.aborted) return;
+    const z = Number(coord.z);
+    const x = Number(coord.x);
+    const y = Number(coord.y);
+    if (!Number.isFinite(z) || !Number.isFinite(x) || !Number.isFinite(y)) {
+      failed++;
+      return;
+    }
+    const [primaryUrl, fallbackUrl] = getDemTileUrlKeys(z, x, y);
+
+    const pCheck = await _checkMap3dTileCached(primaryUrl);
+    if (pCheck.cached) {
+      cached++;
+      bytes += pCheck.size;
+      urlKeys.push(primaryUrl);
+      return;
+    }
+    const fCheck = await _checkMap3dTileCached(fallbackUrl);
+    if (fCheck.cached) {
+      cached++;
+      bytes += fCheck.size;
+      urlKeys.push(fallbackUrl);
+      return;
+    }
+
+    if (typeof fetch !== 'function' || signal?.aborted) {
+      failed++;
+      return;
+    }
+
+    for (const url of [primaryUrl, fallbackUrl]) {
+      if (signal?.aborted) return;
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const onAbort = () => { try { ctrl?.abort(); } catch (_e) {} };
+      if (signal && ctrl) {
+        if (signal.aborted) { ctrl.abort(); return; }
+        signal.addEventListener('abort', onAbort, { once: true });
+      }
+      const tid = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+      try {
+        const resp = await fetch(url, { signal: ctrl?.signal });
+        if (tid) clearTimeout(tid);
+        if (signal && ctrl) signal.removeEventListener('abort', onAbort);
+        if (!resp.ok) continue;
+        const buf = await resp.arrayBuffer();
+        if (!buf || buf.byteLength < 64) continue;
+        const ctype = resp.headers.get('content-type') || (url.endsWith('.webp') ? 'image/webp' : 'image/png');
+        await _writeMap3dTileBuffer(url, buf, ctype);
+        downloaded++;
+        bytes += buf.byteLength;
+        urlKeys.push(url);
+        return;
+      } catch (_e) {
+        if (tid) clearTimeout(tid);
+        if (signal && ctrl) signal.removeEventListener('abort', onAbort);
+        if (signal?.aborted) return;
+      }
+    }
+    failed++;
+  };
+
+  for (let i = 0; i < total; i += batchSize) {
+    if (signal?.aborted) break;
+    const batch = list.slice(i, i + batchSize);
+    await Promise.all(batch.map((coord) => fetchOne(coord)));
+    done = Math.min(total, i + batch.length);
+    if (onProgress) {
+      try {
+        onProgress({ done, total, downloaded, cached, failed, bytes });
+      } catch (_e) {}
+    }
+  }
+
+  return { total, downloaded, cached, failed, bytes, urlKeys };
+}
+
+/**
+ * Удаляет указанные URL-ключи DEM-тайлов из IndexedDB (klev_map3d_tiles_v1).
+ * @param {string[]|Set<string>} urlKeys
+ * @returns {Promise<{ deleted: number }>}
+ */
+export async function deleteDemTilesByKeys(urlKeys) {
+  const keys = Array.isArray(urlKeys) ? urlKeys : (urlKeys instanceof Set ? Array.from(urlKeys) : []);
+  if (keys.length === 0) return { deleted: 0 };
+  const db = await _openMap3dIdb();
+  if (!db) return { deleted: 0 };
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(MAP3D_IDB_STORE, 'readwrite');
+      const store = tx.objectStore(MAP3D_IDB_STORE);
+      let count = 0;
+      for (const k of keys) {
+        if (typeof k === 'string' && k) {
+          store.delete(k);
+          count++;
+        }
+      }
+      tx.oncomplete = () => resolve({ deleted: count });
+      tx.onerror = () => resolve({ deleted: 0 });
+    } catch (_e) {
+      resolve({ deleted: 0 });
+    }
+  });
+}
+
+/**
  * Применяет 3D-высоты DEM к водной сетке стоимости маршрута (чистая функция, тестируемая в Node):
  * 1. Обход песчаных кос, отмелей и незамапленных островов внутри широких русел (штраф за возвышение над урезом воды).
  * 2. Прилипание к тальвегу (ложбине минимальных высот) малых рек и штраф за крутые береговые бровки.
@@ -377,8 +543,8 @@ export function applyDemWaterCostModifiers(G, grid, elevations, opts = {}) {
   let modifiedCells = 0;
   let shoalPenalizedCells = 0;
   let thalwegBoostedCells = 0;
-  const shoalStartM = Number(opts.shoalStartM ?? 0.55);
-  const islandBarrierM = Number(opts.islandBarrierM ?? 1.8);
+  const shoalStartM = Number(opts.shoalStartM ?? 0.35);
+  const islandBarrierM = Number(opts.islandBarrierM ?? 1.25);
 
   // Шаг 2: модифицируем стоимость водных ячеек по высоте относительно локального уреза и тальвега
   for (let y = 0; y < rows; y++) {
@@ -404,7 +570,7 @@ export function applyDemWaterCostModifiers(G, grid, elevations, opts = {}) {
           continue;
         }
         if (delta >= shoalStartM) {
-          const factor = 1 + Math.min(14, (delta - (shoalStartM - 0.05)) * 7.5);
+          const factor = 1 + Math.min(24, (delta - (shoalStartM - 0.05)) * 12.0);
           grid[idx] = baseCost * factor;
           shoalPenalizedCells++;
           modifiedCells++;
@@ -442,9 +608,9 @@ export function applyDemWaterCostModifiers(G, grid, elevations, opts = {}) {
           grid[idx] = baseCost * 4.5;
           shoalPenalizedCells++;
           modifiedCells++;
-        } else if (h <= localMean - 0.25) {
+        } else if (h <= localMean - 0.18) {
           // Ячейка лежит на дне русла (тальвег) — снижаем стоимость прохода
-          grid[idx] = Math.max(0.45, baseCost * 0.72);
+          grid[idx] = Math.max(0.42, baseCost * 0.58);
           thalwegBoostedCells++;
           modifiedCells++;
         }
@@ -500,11 +666,18 @@ function _sectorKeysForBbox(south, west, north, east) {
 }
 
 /**
+ * Возвращает список ключей секторов гидрографии для заданного bbox.
+ */
+export function sectorKeysForBbox(south, west, north, east) {
+  return _sectorKeysForBbox(south, west, north, east);
+}
+
+/**
  * Сжимает элементы Overpass, оставляя только нужную для водного роутера геометрию и теги.
  */
 export function compactWaterElements(elements) {
   if (!Array.isArray(elements)) return [];
-  const KEEP_TAGS = ['natural', 'waterway', 'water', 'landuse', 'intermittent', 'name'];
+  const KEEP_TAGS = ['natural', 'waterway', 'water', 'landuse', 'intermittent', 'name', 'place'];
   const out = [];
   for (const el of elements) {
     if (!el || !el.type) continue;
@@ -653,7 +826,7 @@ export async function prefetchOfflineWaterHydroForArea(centerLat, centerLon, rad
         totalEls += existing.length;
       } else {
         const bboxStr = `${b.s.toFixed(4)},${b.w.toFixed(4)},${b.n.toFixed(4)},${b.e.toFixed(4)}`;
-        const q = `[out:json][timeout:18];(way["waterway"~"^(river|canal|stream|fairway|dam|weir)$"](${bboxStr});way["natural"="water"](${bboxStr});relation["natural"="water"](${bboxStr}););out geom;`;
+        const q = `[out:json][timeout:18];(way["waterway"~"^(river|canal|stream|fairway|dam|weir)$"](${bboxStr});way["natural"="water"](${bboxStr});relation["natural"="water"](${bboxStr});way["natural"~"^(sand|shoal|shingle|beach|mud)$"](${bboxStr});way["place"~"^(island|islet)$"](${bboxStr}););out geom;`;
         const data = await queryOverpassFn(q);
         const els = Array.isArray(data?.elements) ? data.elements : [];
         await saveWaterElementsForBbox(b.s, b.w, b.n, b.e, els);
@@ -700,6 +873,35 @@ export async function clearOfflineWaterHydroCache() {
       tx.onerror = () => resolve();
     } catch (_e) {
       resolve();
+    }
+  });
+}
+
+/**
+ * Удаляет указанные ключи секторов гидрографии из IndexedDB (klev_water_hydro_v1).
+ * @param {string[]|Set<string>} sectorKeys
+ * @returns {Promise<{ deleted: number }>}
+ */
+export async function deleteHydroSectorsByKeys(sectorKeys) {
+  const keys = Array.isArray(sectorKeys) ? sectorKeys : (sectorKeys instanceof Set ? Array.from(sectorKeys) : []);
+  if (keys.length === 0) return { deleted: 0 };
+  const db = await _openHydroIdb();
+  if (!db) return { deleted: 0 };
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(HYDRO_IDB_STORE, 'readwrite');
+      const store = tx.objectStore(HYDRO_IDB_STORE);
+      let count = 0;
+      for (const k of keys) {
+        if (typeof k === 'string' && k) {
+          store.delete(k);
+          count++;
+        }
+      }
+      tx.oncomplete = () => resolve({ deleted: count });
+      tx.onerror = () => resolve({ deleted: 0 });
+    } catch (_e) {
+      resolve({ deleted: 0 });
     }
   });
 }

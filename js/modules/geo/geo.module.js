@@ -2,7 +2,8 @@ import { renderFishVisual } from '../../ui/svg.js?v=2.9.2-r286';
 import { MAP_LAYERS, SPOT_CATEGORIES, getCompatibleMethods } from '../../core/config.js?v=2.9.2-r286';
 import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
 import { createMap3dController, MAP3D_STYLES, getMap3dOfflineStats, clearMap3dOfflineCache } from './geo.map3d.js?v=2.9.3-r300';
-import { prefetchOfflineWaterHydroForArea, getOfflineWaterHydroStats, clearOfflineWaterHydroCache } from './geo.dem-sampler.js?v=2.9.3-r300';
+import { prefetchOfflineWaterHydroForArea, getOfflineWaterHydroStats, clearOfflineWaterHydroCache } from './geo.dem-sampler.js?v=2.9.3-r301';
+import { listOfflineCorridors, estimateCorridorPackPlan, downloadOfflineCorridor, deleteOfflineCorridor, computeCorridorLengthKm } from './geo.offline-corridor.js?v=2.9.3-r301';
 import {
   ARC_TRANSPORT_MODES as _BASE_ARC_TRANSPORT_MODES,
   calcHaversineKm,
@@ -2299,6 +2300,130 @@ export function renderOfflinePackPerimetersOnMap(mapInst, overlayGroup) {
   });
 }
 
+
+export async function openOfflineCorridorDownloadModal(rawPoints = [], defaultTitle = '') {
+  const pts = (Array.isArray(rawPoints) ? rawPoints : [])
+    .map((p) => Array.isArray(p) ? [Number(p[0]), Number(p[1])] : [Number(p?.lat), Number(p?.lon ?? p?.lng)])
+    .filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  if (pts.length < 2) {
+    showToast('Нарисуйте линию коридора (минимум 2 точки)', 'warn');
+    return;
+  }
+  const lenKm = computeCorridorLengthKm(pts);
+  let chosenHalfWidthKm = 4;
+  let corridorName = String(defaultTitle || '').trim() || `Коридор ${Math.max(1, Math.round(lenKm))} км`;
+  let activeAbortCtrl = null;
+
+  const titleHtml = '<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4 17l5-5 4 4 7-9" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Офлайн-коридор';
+  openModal(
+    titleHtml,
+    '<div id="offlineCorridorSaveRoot" style="display:flex;flex-direction:column;gap:12px;font-size:var(--fs-sm);"></div>',
+    (bodyEl) => {
+      const root = bodyEl.querySelector('#offlineCorridorSaveRoot');
+      if (!root) return;
+
+      const renderCorridorForm = () => {
+        const plan = estimateCorridorPackPlan(pts, { name: corridorName, halfWidthKm: chosenHalfWidthKm });
+        root.innerHTML = `
+          <div class="card" style="padding:12px;background:var(--card);border:1.5px solid var(--accent);display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <span style="font-weight:900;font-size:13px;color:var(--accent);">Сохранить коридор</span>
+              <span style="font-size:12px;color:var(--muted);">${plan.lengthKm} км</span>
+            </div>
+            <input type="text" id="offCorridorNameInput" class="input" maxlength="60" value="${escapeHtml(corridorName)}" placeholder="Название коридора (например, Пур - Тазовский)">
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
+              ${[2, 4, 8].map((w) => `
+                <button type="button" class="btn btn-sm ${chosenHalfWidthKm === w ? 'btn-accent' : ''}" data-corridor-width="${w}" style="min-height:40px;font-weight:800;width:100%;justify-content:center;">
+                  Ширина ${w * 2} км
+                </button>
+              `).join('')}
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:12px;">
+              <div><span style="color:var(--muted);display:block;">Сектора русел:</span><b>${plan.hydroBlockCount} шт.</b></div>
+              <div><span style="color:var(--muted);display:block;">3D-рельеф DEM:</span><b>${plan.demTileCount} тайлов</b></div>
+              <div><span style="color:var(--muted);display:block;">Оценка объёма:</span><b style="color:var(--accent);">~${plan.estimatedMb} МБ</b></div>
+              <div><span style="color:var(--muted);display:block;">Офлайн-роутинг:</span><b style="color:var(--good);">Мгновенный</b></div>
+            </div>
+            <div id="offCorridorProgressBox" style="display:none;flex-direction:column;gap:8px;padding:10px 12px;background:var(--panel);border:1.5px solid var(--good);border-radius:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800;">
+                <span id="offCorridorProgText" style="color:var(--good);min-width:0;flex:1;">Подготовка коридора...</span>
+                <span id="offCorridorProgPct" style="font-family:monospace;color:var(--accent);">0%</span>
+              </div>
+              <div style="width:100%;height:10px;border-radius:999px;background:rgba(148,163,184,0.28);overflow:hidden;">
+                <div id="offCorridorProgFill" style="width:0%;height:100%;background:linear-gradient(90deg,var(--accent),var(--good));transition:width 0.15s ease;"></div>
+              </div>
+              <button type="button" class="btn btn-sm" id="offCorridorCancelBtn" style="min-height:36px;width:100%;justify-content:center;color:var(--bad);border-color:var(--bad);font-weight:800;">Отменить загрузку</button>
+            </div>
+            <button type="button" class="btn btn-good" id="offCorridorStartBtn" style="width:100%;min-height:44px;font-weight:900;font-size:13.5px;justify-content:center;">
+              Скачать коридор (~${plan.estimatedMb} МБ)
+            </button>
+          </div>
+        `;
+
+        root.querySelector('#offCorridorNameInput')?.addEventListener('input', (ev) => {
+          corridorName = ev.target.value;
+        });
+        root.querySelectorAll('[data-corridor-width]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            chosenHalfWidthKm = parseInt(btn.getAttribute('data-corridor-width'), 10) || 4;
+            renderCorridorForm();
+          });
+        });
+        root.querySelector('#offCorridorCancelBtn')?.addEventListener('click', () => {
+          if (activeAbortCtrl) {
+            try { activeAbortCtrl.abort(); } catch (_e) {}
+          }
+        });
+        root.querySelector('#offCorridorStartBtn')?.addEventListener('click', async () => {
+          const finalName = (root.querySelector('#offCorridorNameInput')?.value || '').trim() || corridorName;
+          const startBtn = root.querySelector('#offCorridorStartBtn');
+          const progBox = root.querySelector('#offCorridorProgressBox');
+          const progText = root.querySelector('#offCorridorProgText');
+          const progPct = root.querySelector('#offCorridorProgPct');
+          const progFill = root.querySelector('#offCorridorProgFill');
+          if (startBtn) startBtn.style.display = 'none';
+          if (progBox) progBox.style.display = 'flex';
+          activeAbortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          try {
+            const res = await downloadOfflineCorridor({
+              name: finalName,
+              points: pts,
+              halfWidthKm: chosenHalfWidthKm,
+              includeDem: true,
+              includeHydro: true,
+              queryOverpassFn: _queryOverpassJson,
+              signal: activeAbortCtrl?.signal || null,
+              onProgress: (st) => {
+                if (progText) progText.textContent = st.text || 'Загрузка...';
+                if (progPct) progPct.textContent = `${st.pct || 0}%`;
+                if (progFill) progFill.style.width = `${st.pct || 0}%`;
+              }
+            });
+            activeAbortCtrl = null;
+            if (res?.ok && res.pack) {
+              closeModal();
+              showToast(`Коридор «${res.pack.name}» (${res.pack.lengthKm} км) сохранён для офлайн-маршрутов`, 'good');
+              openOfflineMapsManagerModal();
+            } else if (res?.aborted) {
+              showToast('Загрузка коридора остановлена', 'warn');
+              renderCorridorForm();
+            } else {
+              showToast('Не удалось загрузить офлайн-коридор', 'bad');
+              renderCorridorForm();
+            }
+          } catch (_e) {
+            activeAbortCtrl = null;
+            showToast('Ошибка загрузки офлайн-коридора', 'bad');
+            renderCorridorForm();
+          }
+        });
+      };
+
+      renderCorridorForm();
+    }
+  );
+}
+
 export async function openOfflineMapsManagerModal(rawOpts = {}) {
   const opts = (typeof rawOpts === 'number') ? { initialRadiusKm: rawOpts } : (rawOpts || {});
   const stNow = store.getState();
@@ -2373,6 +2498,7 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
         const packs = await getAllOfflineMapPacks();
         const stats3d = await getMap3dOfflineStats().catch(() => ({ tiles: 0, totalBytes: 0 }));
         const hydroStats = await getOfflineWaterHydroStats().catch(() => ({ sectors: 0, totalBytes: 0 }));
+        const corridors = await listOfflineCorridors().catch(() => []);
         if (!_inspectedPackIdInModal && packs.length > 0) {
           _inspectedPackIdInModal = packs[0].id;
         } else if (_inspectedPackIdInModal && !packs.some(p => p.id === _inspectedPackIdInModal)) {
@@ -2599,6 +2725,44 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
             </div>
           ` : ''}
 
+          <!-- Блок 2: Офлайн-коридоры (этап 2: 100-1000 км, рисование пальцем, именование и удаление) -->
+          <div class="card" style="padding:12px;background:var(--card);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div style="font-weight:900;font-size:13px;color:var(--text);">Офлайн-коридоры (${corridors.length})</div>
+              <span style="font-size:12px;color:var(--muted);">100–1000 км • русла + 3D DEM</span>
+            </div>
+            <div style="display:grid;grid-template-columns:${(_arcBuiltRoute && Array.isArray(_arcBuiltRoute.points) && _arcBuiltRoute.points.length >= 2) ? 'repeat(2,minmax(0,1fr))' : '1fr'};gap:8px;align-items:stretch;">
+              <button type="button" class="btn btn-sm btn-accent" id="offMapDrawCorridorBtn" style="min-height:40px;font-weight:800;width:100%;justify-content:center;">
+                Нарисовать коридор пальцем
+              </button>
+              ${(_arcBuiltRoute && Array.isArray(_arcBuiltRoute.points) && _arcBuiltRoute.points.length >= 2) ? `
+                <button type="button" class="btn btn-sm btn-good" id="offMapCorridorFromRouteBtn" style="min-height:40px;font-weight:800;width:100%;justify-content:center;">
+                  По текущему маршруту
+                </button>
+              ` : ''}
+            </div>
+            ${corridors.length > 0 ? `
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                ${corridors.map((cor) => `
+                  <div style="padding:8px 10px;background:var(--panel);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <div style="min-width:0;flex:1;">
+                      <div style="font-weight:800;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(cor.name || 'Коридор')}</div>
+                      <div style="font-size:12px;color:var(--muted);margin-top:2px;">${cor.lengthKm || 0} км • ширина ${(cor.halfWidthKm || 4) * 2} км • <b style="color:var(--good);">${formatBytesHuman(cor.totalBytes || 0)}</b></div>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-shrink:0;">
+                      <button type="button" class="btn btn-sm" data-corridor-goto="${escapeHtml(cor.id)}" style="min-height:32px;padding:0 8px;font-size:12px;">На карту</button>
+                      <button type="button" class="btn btn-sm" data-corridor-del="${escapeHtml(cor.id)}" style="min-height:32px;padding:0 8px;font-size:12px;color:var(--bad);border-color:rgba(239,68,68,0.4);">Удалить</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div style="padding:8px 10px;background:var(--panel);border:1px dashed var(--border);border-radius:10px;text-align:center;color:var(--muted);font-size:12px;">
+                Проведите пальцем вдоль реки, задайте имя и скачайте русло с 3D-рельефом для мгновенного офлайн-роутинга.
+              </div>
+            `}
+          </div>
+
           <!-- Блок 3: Компактный список сохранённых карт (как в чатах и точках — клик раскрывает действия) -->
           <div class="card" style="padding:12px;background:var(--card);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -2816,6 +2980,45 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
           await clearOfflineWaterHydroCache().catch(() => {});
           showToast('Кеш 3D-карт и водных русел очищен', 'good');
           await renderModalContent();
+        });
+        root.querySelector('#offMapDrawCorridorBtn')?.addEventListener('click', () => {
+          closeModal();
+          _arcExpandedPlaqueId = null;
+          _arcCorridorDrawActive = true;
+          _arcRouteBuilderMode = 'freehand';
+          _arcFreehandStrokes = [];
+          const secGeo = typeof document !== 'undefined' ? document.getElementById('secGeo') : null;
+          if (secGeo) render(secGeo);
+          showToast('Проведите пальцем вдоль реки и нажмите «Скачать коридор»', 'good');
+        });
+        root.querySelector('#offMapCorridorFromRouteBtn')?.addEventListener('click', () => {
+          const pts = Array.isArray(_arcBuiltRoute?.points) ? _arcBuiltRoute.points : [];
+          if (pts.length < 2) return;
+          closeModal();
+          openOfflineCorridorDownloadModal(pts, customAreaTitle ? `${customAreaTitle} (коридор)` : '');
+        });
+        root.querySelectorAll('[data-corridor-goto]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cid = btn.getAttribute('data-corridor-goto');
+            const cor = corridors.find((c) => c.id === cid);
+            if (!cor || !cor.bbox) return;
+            const midLat = (Number(cor.bbox.south) + Number(cor.bbox.north)) * 0.5;
+            const midLon = (Number(cor.bbox.west) + Number(cor.bbox.east)) * 0.5;
+            closeModal();
+            if (Number.isFinite(midLat) && Number.isFinite(midLon)) {
+              setLocation(midLat, midLon, false, 10);
+              showToast(`Переход к офлайн-коридору «${cor.name}»`, 'good');
+            }
+          });
+        });
+        root.querySelectorAll('[data-corridor-del]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const cid = btn.getAttribute('data-corridor-del');
+            if (!cid) return;
+            await deleteOfflineCorridor(cid).catch(() => {});
+            showToast('Офлайн-коридор удалён, память освобождена', 'good');
+            await renderModalContent();
+          });
         });
 
         root.querySelectorAll('[data-off-pack-redownload]').forEach(btn => {
@@ -8666,6 +8869,7 @@ let _arcOfflinePromptRadiusKm = null; // null | 50 | 120
 
 // Состояние конструктора маршрутов и ведения (п. 8.2.2, 8.2.3)
 let _arcRouteBuilderMode = null; // null | 'waypoints' | 'freehand'
+let _arcCorridorDrawActive = false;
 let _arcWaypointsDraft = []; // массив { lat, lon } (НЕ соединяются линией до нажатия «Закончить и построить маршрут»!)
 let _arcFreehandStrokes = []; // массив мазков, каждый мазок — массив [{lat, lon}, ...]
 let _arcBuiltRoute = null; // { mode, transport, points: [[lat,lon],...], distKm, etaMin, turns: [...], started: false, paused: false, currentTurnIdx: 0, offRouteAlerted: false }
@@ -12607,7 +12811,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
       <!-- П. 8.2.3: Подсказка режима рисования пальцем (1 палец — линия по карте, 2 пальца — сдвиг/зум карты) -->
       ${_arcRouteBuilderMode === 'freehand' ? `
         <div class="klev-arc-glass" style="position:absolute;top:34px;left:50%;transform:translateX(-50%);z-index:935;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;white-space:nowrap;pointer-events:none;">
-          1 палец — рисовать • 2 пальца — двигать карту
+          ${_arcCorridorDrawActive ? 'Офлайн-коридор: 1 палец — рисовать • 2 пальца — двигать' : '1 палец — рисовать • 2 пальца — двигать карту'}
         </div>
       ` : ''}
 
@@ -12645,7 +12849,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
             <svg class="k-ico" viewBox="0 0 24 24" fill="none"><polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <button type="button" class="btn btn-sm" id="arcFhUndoStrokeBtn" style="flex:1;min-height:42px;font-weight:800;">Отменить последнее действие (${_arcFreehandStrokes.length})</button>
-          <button type="button" class="btn btn-good" id="arcFhFinishBuildBtn" style="flex:1;min-height:42px;font-weight:900;">Завершить</button>
+          <button type="button" class="btn btn-good" id="arcFhFinishBuildBtn" style="flex:1;min-height:42px;font-weight:900;">${_arcCorridorDrawActive ? 'Скачать коридор' : 'Завершить'}</button>
         </div>
       ` : ''}
 
@@ -13740,6 +13944,7 @@ function bindArcMobileMapEvents(container) {
 
   container.querySelector('#arcFhBackBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
+    _arcCorridorDrawActive = false;
     _arcRouteBuilderMode = null;
     _arcFreehandStrokes = [];
     if (mapInstance && mapInstance.dragging) {
@@ -13766,9 +13971,22 @@ function bindArcMobileMapEvents(container) {
     _arcFreehandStrokes.forEach(st => {
       if (Array.isArray(st)) flatPts.push(...st);
     });
+    const wasCorridorDraw = _arcCorridorDrawActive;
+    _arcCorridorDrawActive = false;
     _arcRouteBuilderMode = null;
     if (mapInstance && mapInstance.dragging) {
       if (_arcGpsCompassState !== 'compass') { try { mapInstance.dragging.enable(); } catch (_e) {} }
+    }
+    if (wasCorridorDraw) {
+      _arcFreehandStrokes = [];
+      renderArcRouteDraftAndActiveOnMap();
+      render(container);
+      if (flatPts.length >= 2) {
+        openOfflineCorridorDownloadModal(flatPts);
+      } else {
+        showToast('Проведите пальцем по карте, чтобы задать коридор', 'warn');
+      }
+      return;
     }
     if (flatPts.length < 2) {
       renderArcRouteDraftAndActiveOnMap();

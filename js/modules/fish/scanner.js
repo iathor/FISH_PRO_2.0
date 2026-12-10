@@ -1905,6 +1905,9 @@ export function openFishPhotoScannerModal(options = {}) {
                   <span>Из галереи</span>
                 </button>
               </div>
+              <div style="font-size:12px;color:var(--muted);line-height:1.35;margin-top:8px;">
+                Загружайте фото улова без лиц и документов (EXIF удаляется автоматически)
+              </div>
               ${vipLimitBannerHtml}
             </div>
           ` : `

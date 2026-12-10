@@ -8,7 +8,7 @@
 let _demSamplerMod = null;
 const _demSamplerLoadPromise = (async () => {
   try {
-    _demSamplerMod = await import('./geo.dem-sampler.js?v=2.9.3-r300');
+    _demSamplerMod = await import('./geo.dem-sampler.js?v=2.9.3-r301');
   } catch (_e) {
     _demSamplerMod = null;
   }
@@ -478,7 +478,7 @@ export function nearestPassable(grid, cols, rows, sx, sy, maxR = 14) {
   return null;
 }
 
-export function astarGrid(grid, cols, rows, startCell, goalCell, shoreDist = null, shoreWeight = 0, hMin = 0.6, heuristicWeight = 1.0) {
+export function astarGrid(grid, cols, rows, startCell, goalCell, shoreDist = null, shoreWeight = 0, hMin = 0.6, heuristicWeight = 1.0, turnPenalty = 0) {
   const sIdx = startCell[1] * cols + startCell[0];
   const gIdx = goalCell[1] * cols + goalCell[0];
   if (!Number.isFinite(grid[sIdx]) || !Number.isFinite(grid[gIdx])) return null;
@@ -528,6 +528,10 @@ export function astarGrid(grid, cols, rows, startCell, goalCell, shoreDist = nul
     const cx = cur % cols;
     const cy = (cur / cols) | 0;
     const curG = gScore[cur];
+    const prev = turnPenalty > 0 ? came[cur] : -1;
+    const hasPrev = prev !== -1;
+    const pdx = hasPrev ? cx - (prev % cols) : 0;
+    const pdy = hasPrev ? cy - ((prev / cols) | 0) : 0;
 
     for (let d = 0; d < 8; d++) {
       const dir = DIRS[d];
@@ -550,9 +554,18 @@ export function astarGrid(grid, cols, rows, startCell, goalCell, shoreDist = nul
       let extra = 0;
       if (shoreDist && shoreWeight > 0) {
         const sd = shoreDist[nIdx];
-        if (sd < 6) extra = shoreWeight / (sd + 1);
+        if (sd < 8) {
+          extra = (shoreWeight * 2.0) / (sd + 0.8);
+        } else if (sd < 24) {
+          extra = (shoreWeight * 0.5) / (sd + 1);
+        }
       }
-      const candG = curG + stepLen * (cellCost + extra);
+      let turnCost = 0;
+      if (turnPenalty > 0 && hasPrev && (dx !== pdx || dy !== pdy)) {
+        const dot = pdx * dx + pdy * dy;
+        turnCost = dot > 0 ? turnPenalty * 0.35 : turnPenalty * 1.4;
+      }
+      const candG = curG + stepLen * (cellCost + extra) + turnCost;
       if (candG < gScore[nIdx]) {
         gScore[nIdx] = candG;
         came[nIdx] = cur;
@@ -599,6 +612,70 @@ export function smoothPath(grid, cols, path, opts = {}) {
   return out;
 }
 
+export function smoothBoatCurveOnGrid(G, grid, shoreDist, points, opts = {}) {
+  if (!G || !grid || !Array.isArray(points) || points.length < 3) {
+    return Array.isArray(points) ? points.slice() : [];
+  }
+  const passes = Number.isFinite(opts.passes) ? Math.max(0, Math.min(4, opts.passes | 0)) : 2;
+  if (passes === 0) return points.slice();
+  const minShore = Number.isFinite(opts.minShoreCells) ? opts.minShoreCells : 2;
+
+  const isSafeWaterLL = (lat, lon) => {
+    const [cx, cy] = G.toCell(lat, lon);
+    if (cx < 0 || cx >= G.cols || cy < 0 || cy >= G.rows) return false;
+    const idx = cy * G.cols + cx;
+    if (!Number.isFinite(grid[idx])) return false;
+    if (shoreDist && shoreDist[idx] < minShore) return false;
+    return true;
+  };
+
+  const isSafeSegLL = (p0, p1) => {
+    const mLat = (p0[0] + p1[0]) * 0.5;
+    const mLon = (p0[1] + p1[1]) * 0.5;
+    if (!isSafeWaterLL(mLat, mLon)) return false;
+    const [x0, y0] = G.toCell(p0[0], p0[1]);
+    const [x1, y1] = G.toCell(p1[0], p1[1]);
+    const distCells = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    if (distCells > 2) {
+      const steps = Math.min(12, distCells);
+      for (let s = 1; s < steps; s++) {
+        const t = s / steps;
+        if (!isSafeWaterLL(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+
+  let cur = points.slice();
+  for (let pass = 0; pass < passes; pass++) {
+    if (cur.length < 3) break;
+    const next = [cur[0]];
+    for (let i = 1; i < cur.length - 1; i++) {
+      const pPrev = cur[i - 1];
+      const pCur = cur[i];
+      const pNext = cur[i + 1];
+      const q = [0.25 * pPrev[0] + 0.75 * pCur[0], 0.25 * pPrev[1] + 0.75 * pCur[1]];
+      const r = [0.75 * pCur[0] + 0.25 * pNext[0], 0.75 * pCur[1] + 0.25 * pNext[1]];
+      const prevEmitted = next[next.length - 1];
+      if (
+        isSafeWaterLL(q[0], q[1]) &&
+        isSafeWaterLL(r[0], r[1]) &&
+        isSafeSegLL(q, r) &&
+        isSafeSegLL(prevEmitted, q)
+      ) {
+        next.push(q, r);
+      } else {
+        next.push(pCur);
+      }
+    }
+    next.push(cur[cur.length - 1]);
+    cur = next;
+  }
+  return cur;
+}
+
 const _gridOverpassCache = new Map();
 
 export function buildCostGridFromElements(G, elements, mode = 'boat', iceState = 'open_water', diag = null) {
@@ -637,6 +714,27 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
         const line = el.geometry.map(pt => [pt.lat, pt.lon]);
         const rad = t.waterway === 'river' ? Math.max(1, Math.round(45 / G.cellM)) : Math.max(1, Math.round(25 / G.cellM));
         stampLine(grid, G, line, rad, 1.0, 'min');
+      }
+    }
+    // 2.5. Песчаные косы, отмели, мели и островки — барьер суши для distToLand
+    const shoalNaturals = new Set(['sand', 'shoal', 'shingle', 'beach', 'mud', 'bare_rock']);
+    for (const el of safeElements) {
+      const t = el.tags || {};
+      const isShoalOrIsland =
+        t.place === 'island' ||
+        t.place === 'islet' ||
+        shoalNaturals.has(t.natural);
+      if (!isShoalOrIsland) continue;
+      if (el.type === 'relation' && Array.isArray(el.members)) {
+        const outers = assembleRings(el.members, 'outer', diag);
+        fillFeature(grid, G, outers, [], Infinity, 'set');
+        if (G.cellM >= 60) {
+          for (const r of outers) stampLine(grid, G, r, 0, Infinity, 'set');
+        }
+      } else if (el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length >= 3) {
+        const ring = el.geometry.map(pt => [pt.lat, pt.lon]);
+        fillFeature(grid, G, [ring], [], Infinity, 'set');
+        if (G.cellM >= 60) stampLine(grid, G, ring, 0, Infinity, 'set');
       }
     }
     // 3. Плотины, дамбы и водопады — жёсткий барьер
@@ -909,7 +1007,8 @@ export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
   const hMin = mode === 'boat' ? (hasFairway ? 0.72 : 0.72) : 0.6;
   const hWeight = Number(opts.heuristicWeight) || (mode === 'boat' ? 1.22 : 1.0);
   let activeGrid = workGrid;
-  let rawPath = astarGrid(workGrid, G.cols, G.rows, startCell, goalCell, shore, mode === 'boat' ? 3.5 : 0, hMin, hWeight);
+  const boatTurnPenalty = mode === 'boat' ? 0.45 : 0;
+  let rawPath = astarGrid(workGrid, G.cols, G.rows, startCell, goalCell, shore, mode === 'boat' ? 3.5 : 0, hMin, hWeight, boatTurnPenalty);
   let bridgedGapUsed = false;
   if ((!rawPath || rawPath.length < 2) && mode === 'boat' && opts.allowGapBridging !== false) {
     const bridgedGrid = _bridgeShortWaterGaps(G, workGrid, elements, Number(opts.gapBridgeMeters) || 110);
@@ -917,7 +1016,7 @@ export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
       const bStart = nearestPassable(bridgedGrid, G.cols, G.rows, rawStart[0], rawStart[1], snapMaxCells);
       const bGoal = nearestPassable(bridgedGrid, G.cols, G.rows, rawGoal[0], rawGoal[1], snapMaxCells);
       if (bStart && bGoal) {
-        rawPath = astarGrid(bridgedGrid, G.cols, G.rows, bStart, bGoal, shore, 2.2, 0.72, hWeight);
+        rawPath = astarGrid(bridgedGrid, G.cols, G.rows, bStart, bGoal, shore, 2.2, 0.72, hWeight, boatTurnPenalty);
         if (rawPath && rawPath.length >= 2) {
           bridgedGapUsed = true;
           activeGrid = bridgedGrid;
@@ -930,7 +1029,10 @@ export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
   const smoothed = smoothPath(activeGrid, G.cols, rawPath, mode === 'boat'
     ? { maxSpanSteps: 4, shoreDist: shore, minShoreCells: 2 }
     : { maxSpanSteps: 40 });
-  const points = smoothed.map(([cx, cy]) => G.toLatLon(cx, cy));
+  let points = smoothed.map(([cx, cy]) => G.toLatLon(cx, cy));
+  if (mode === 'boat' && points.length >= 3) {
+    points = smoothBoatCurveOnGrid(G, activeGrid, shore, points);
+  }
   if (mode === 'boat' && opts.snapStartToWaterOnly) {
     // Промежуточная точка лодочного маршрута строго на воде, без залёта на сушу
   } else if (mode === 'boat' && snapStartM > 300) {
@@ -1096,8 +1198,8 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
       } else if (typeof queryOverpass === 'function') {
         const q = mode === 'boat'
           ? (G.directKm > 25
-              ? `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr}););out geom;`
-              : `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr}););out geom;`)
+              ? `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach|mud|bare_rock)$"](${G.bboxStr});relation["natural"~"^(sand|shoal|shingle|beach|mud)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr});relation["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`
+              : `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["natural"="water"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"="reservoir"](${G.bboxStr});relation["landuse"="reservoir"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach|mud|bare_rock)$"](${G.bboxStr});relation["natural"~"^(sand|shoal|shingle|beach|mud)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr});relation["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`)
           : `[out:json][timeout:8];(way["highway"~"^(track|path|winter_road|service|unclassified|residential)$"](${G.bboxStr});way["winter_road"="yes"](${G.bboxStr});way["ice_road"="yes"](${G.bboxStr});way["man_made"="cutline"](${G.bboxStr});way["natural"~"^(water|wood|wetland)$"](${G.bboxStr});relation["natural"="water"](${G.bboxStr});way["landuse"~"^(forest|reservoir)$"](${G.bboxStr});way["building"](${G.bboxStr});way["barrier"~"^(fence|wall)$"](${G.bboxStr}););out geom;`;
         const data = await queryOverpass(q, 5500);
         elements = data?.elements;

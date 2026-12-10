@@ -90,7 +90,7 @@ export async function fetchOsmWaterElements(startLat, startLon, endLat, endLon, 
     return o.elements;
   }
   const bboxInfo = buildWaterRouteCorridorBbox(sLat, sLon, eLat, eLon, o.padRatio ?? 0.35);
-  const query = `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${bboxInfo.bboxStr});way["natural"="water"](${bboxInfo.bboxStr});relation["natural"="water"](${bboxInfo.bboxStr});way["landuse"="reservoir"](${bboxInfo.bboxStr});relation["landuse"="reservoir"](${bboxInfo.bboxStr}););out geom;`;
+  const query = `[out:json][timeout:8];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${bboxInfo.bboxStr});way["natural"="water"](${bboxInfo.bboxStr});relation["natural"="water"](${bboxInfo.bboxStr});way["landuse"="reservoir"](${bboxInfo.bboxStr});relation["landuse"="reservoir"](${bboxInfo.bboxStr});way["natural"~"^(sand|shoal|shingle|beach|mud|bare_rock)$"](${bboxInfo.bboxStr});relation["natural"~"^(sand|shoal|shingle|beach|mud)$"](${bboxInfo.bboxStr});way["place"~"^(island|islet)$"](${bboxInfo.bboxStr});relation["place"~"^(island|islet)$"](${bboxInfo.bboxStr}););out geom;`;
 
   if (typeof o.queryOverpass === 'function') {
     const data = await o.queryOverpass(query, o.timeoutMs || 5500);
@@ -145,6 +145,21 @@ export function stitchWaterWays(elements = []) {
         islandPolygons.push(...inners);
       } else if (el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length >= 3) {
         waterPolygons.push(el.geometry.map(pt => [pt.lat, pt.lon]));
+      }
+    } else if (
+      t.place === 'island' ||
+      t.place === 'islet' ||
+      t.natural === 'sand' ||
+      t.natural === 'shoal' ||
+      t.natural === 'shingle' ||
+      t.natural === 'beach' ||
+      t.natural === 'mud' ||
+      t.natural === 'bare_rock'
+    ) {
+      if (el.type === 'relation' && Array.isArray(el.members)) {
+        islandPolygons.push(...assembleRings(el.members, 'outer'));
+      } else if (el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length >= 3) {
+        islandPolygons.push(el.geometry.map(pt => [pt.lat, pt.lon]));
       }
     }
 
