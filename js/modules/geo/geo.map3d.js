@@ -55,18 +55,18 @@ export const MAP3D_STYLES = {
     name: 'Ночная 3D',
     shortName: 'Ночная 3D',
     styleUrl: 'https://tiles.openfreemap.org/styles/dark',
-    bgColor: '#070e1a',
+    bgColor: '#131d2e',
     exaggeration: 1.5,
     pitchDefault: 54,
-    hillshadeShadow: '#020617',
-    hillshadeHighlight: '#38bdf8',
-    hillshadeAccent: '#0f172a',
-    hillshadeExaggeration: 0.55,
-    contourColor: 'rgba(56, 189, 248, 0.36)',
-    contourLabelColor: '#7dd3fc',
+    hillshadeShadow: '#0b1220',
+    hillshadeHighlight: '#475569',
+    hillshadeAccent: '#1e293b',
+    hillshadeExaggeration: 0.48,
+    contourColor: 'rgba(125, 211, 252, 0.34)',
+    contourLabelColor: '#bae6fd',
     routeColor: '#38bdf8',
     routeGlow: '#7dd3fc',
-    buildingColor: '#1e293b',
+    buildingColor: '#334155',
     isDark: true
   },
   osm3d: {
@@ -743,38 +743,58 @@ export function createMap3dController(adapter = {}) {
     `;
   }
 
+  let _userGpsLastLatLon = null;
+  let _userGpsRenderBound = false;
+
+  function _repositionUnoccludedUserGpsEl() {
+    if (!_map || !_userGpsMarkerEl || !_userGpsLastLatLon) return;
+    try {
+      const pt = _map.project([_userGpsLastLatLon.lon, _userGpsLastLatLon.lat]);
+      if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
+      const w = _containerEl?.clientWidth || 1000;
+      const h = _containerEl?.clientHeight || 1000;
+      const outOfBounds = pt.x < -80 || pt.y < -80 || pt.x > w + 80 || pt.y > h + 80;
+      _userGpsMarkerEl.style.display = outOfBounds ? 'none' : 'block';
+      _userGpsMarkerEl.style.transform = `translate3d(${(pt.x - 32).toFixed(1)}px, ${(pt.y - 32).toFixed(1)}px, 0)`;
+      const mapBrg = typeof _map.getBearing === 'function' ? Number(_map.getBearing() || 0) : 0;
+      const relHeading = ((_userGpsLastHeading - mapBrg) % 360 + 360) % 360;
+      const cone = _userGpsMarkerEl.querySelector('.klev-3d-gps-cone');
+      if (cone) cone.style.transform = `rotate(${Math.round(relHeading)}deg)`;
+    } catch (_e) {}
+  }
+
   function _update3dUserGpsMarker(lat, lon, headingDeg = 0, isMoving = false) {
-    const gl = _maplibregl || (typeof window !== 'undefined' ? window.maplibregl : null);
-    if (!_map || !gl) return;
+    if (!_map || !_containerEl) return;
     if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) return;
     const h = Number.isFinite(Number(headingDeg)) ? Number(headingDeg) : _userGpsLastHeading;
     _userGpsLastHeading = h;
+    _userGpsLastLatLon = { lat: Number(lat), lon: Number(lon) };
     const mv = Boolean(isMoving);
-    if (!_userGpsMarker) {
+    if (!_userGpsMarkerEl) {
       const el = document.createElement('div');
-      el.style.cssText = 'width:64px;height:64px;pointer-events:none;z-index:65;';
+      el.className = 'klev-3d-user-gps-overlay';
+      el.style.cssText = 'position:absolute;top:0;left:0;width:64px;height:64px;pointer-events:none;z-index:65;will-change:transform;';
       el.innerHTML = _build3dUserGpsHtml(h, mv);
+      _containerEl.appendChild(el);
       _userGpsMarkerEl = el;
       _userGpsLastMoving = mv;
-      _userGpsMarker = new gl.Marker({
-        element: el,
-        anchor: 'center',
-        rotationAlignment: 'map',
-        pitchAlignment: 'viewport',
-        occludedOpacity: 1
-      }).setLngLat([Number(lon), Number(lat)]).addTo(_map);
-      el.style.setProperty('opacity', '1', 'important');
-    } else {
-      _userGpsMarker.setLngLat([Number(lon), Number(lat)]);
-      if (_userGpsMarkerEl) _userGpsMarkerEl.style.setProperty('opacity', '1', 'important');
-      if (_userGpsLastMoving !== mv && _userGpsMarkerEl) {
-        _userGpsLastMoving = mv;
-        _userGpsMarkerEl.innerHTML = _build3dUserGpsHtml(h, mv);
-      } else if (_userGpsMarkerEl) {
-        const cone = _userGpsMarkerEl.querySelector('.klev-3d-gps-cone');
-        if (cone) cone.style.transform = `rotate(${Math.round(h)}deg)`;
-      }
+      _userGpsMarker = {
+        remove: () => {
+          try { if (_userGpsMarkerEl && _userGpsMarkerEl.parentNode) _userGpsMarkerEl.parentNode.removeChild(_userGpsMarkerEl); } catch (_e) {}
+          _userGpsMarkerEl = null;
+          _userGpsLastLatLon = null;
+        }
+      };
+    } else if (_userGpsLastMoving !== mv) {
+      _userGpsLastMoving = mv;
+      _userGpsMarkerEl.innerHTML = _build3dUserGpsHtml(h, mv);
     }
+    if (!_userGpsRenderBound && _map && typeof _map.on === 'function') {
+      _userGpsRenderBound = true;
+      _map.on('render', _repositionUnoccludedUserGpsEl);
+      _map.on('move', _repositionUnoccludedUserGpsEl);
+    }
+    _repositionUnoccludedUserGpsEl();
   }
 
   function _syncDraftWaypointMarkers(waypoints) {
@@ -1355,7 +1375,7 @@ export function createMap3dController(adapter = {}) {
           }
         }
         if (isWaterLabel) {
-          _map.setLayoutProperty(lyr.id, 'visibility', _visualFilters.labels ? 'visible' : 'none');
+          _map.setLayoutProperty(lyr.id, 'visibility', (_visualFilters.hydro || _visualFilters.labels) ? 'visible' : 'none');
         }
       }
       if (_map.getLayer('klev-river-flow-line')) {
@@ -1365,6 +1385,352 @@ export function createMap3dController(adapter = {}) {
         _map.setLayoutProperty('klev-river-flow-arrows', 'visibility', _visualFilters.riverFlow ? 'visible' : 'none');
       }
     } catch (_e) {}
+  }
+
+  let _treesRefreshTimer = null;
+  let _treesMoveBound = false;
+
+  function _registerProceduralBiomeImages(isDark) {
+    if (!_map || typeof document === 'undefined') return;
+    const makeCanvasImg = (w, h, drawFn) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      if (!ctx) return null;
+      drawFn(ctx, w, h);
+      return ctx.getImageData(0, 0, w, h);
+    };
+
+    const addOrUpdate = (name, imgData) => {
+      if (!imgData) return;
+      try {
+        if (_map.hasImage(name)) _map.removeImage(name);
+        _map.addImage(name, imgData, { pixelRatio: 2 });
+      } catch (_e) {}
+    };
+
+    // Болотная текстура (сине-оливковые кочки и вода)
+    addOrUpdate('klev-pat-wetland', makeCanvasImg(32, 32, (ctx, w, h) => {
+      ctx.fillStyle = isDark ? 'rgba(20, 62, 74, 0.55)' : 'rgba(134, 197, 178, 0.42)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.42)' : 'rgba(14, 116, 144, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(3, 10); ctx.lineTo(13, 10);
+      ctx.moveTo(17, 22); ctx.lineTo(29, 22);
+      ctx.moveTo(6, 28); ctx.lineTo(14, 28);
+      ctx.stroke();
+      ctx.fillStyle = isDark ? 'rgba(74, 222, 128, 0.35)' : 'rgba(63, 128, 72, 0.45)';
+      ctx.fillRect(18, 8, 5, 2);
+      ctx.fillRect(4, 18, 5, 2);
+    }));
+
+    // 2.5D спрайты деревьев: треугольная ель, круглая лиственная крона, смешанная пара, куст тундры
+    addOrUpdate('klev-tree-conifer', makeCanvasImg(32, 40, (ctx) => {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+      ctx.beginPath(); ctx.ellipse(16, 36, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = isDark ? '#5c4033' : '#6b4423';
+      ctx.fillRect(14, 30, 4, 7);
+      const greens = isDark ? ['#14532d', '#166534', '#15803d'] : ['#166534', '#15803d', '#228b22'];
+      [[16, 4, 6, 18, 26, 18], [16, 11, 4, 25, 28, 25], [16, 18, 3, 32, 29, 32]].forEach((t, idx) => {
+        ctx.fillStyle = greens[idx];
+        ctx.beginPath(); ctx.moveTo(t[0], t[1]); ctx.lineTo(t[2], t[3]); ctx.lineTo(t[4], t[5]); ctx.closePath(); ctx.fill();
+      });
+    }));
+
+    addOrUpdate('klev-tree-deciduous', makeCanvasImg(32, 40, (ctx) => {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+      ctx.beginPath(); ctx.ellipse(16, 36, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = isDark ? '#5c4033' : '#71492c';
+      ctx.fillRect(14, 26, 4, 10);
+      ctx.fillStyle = isDark ? '#2d6a3e' : '#4d9a3e';
+      ctx.beginPath(); ctx.arc(16, 18, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = isDark ? '#3f8f54' : '#6ec254';
+      ctx.beginPath(); ctx.arc(13, 14, 6, 0, Math.PI * 2); ctx.fill();
+    }));
+
+    addOrUpdate('klev-tree-mixed', makeCanvasImg(40, 40, (ctx) => {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+      ctx.beginPath(); ctx.ellipse(20, 36, 13, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+      // Лиственное слева
+      ctx.fillStyle = '#6b4423'; ctx.fillRect(11, 27, 3, 9);
+      ctx.fillStyle = isDark ? '#2f7041' : '#58a846';
+      ctx.beginPath(); ctx.arc(12, 20, 8.5, 0, Math.PI * 2); ctx.fill();
+      // Ель справа
+      ctx.fillStyle = '#5c4033'; ctx.fillRect(26, 30, 3, 7);
+      ctx.fillStyle = isDark ? '#14532d' : '#15803d';
+      ctx.beginPath(); ctx.moveTo(27.5, 6); ctx.lineTo(18, 31); ctx.lineTo(37, 31); ctx.closePath(); ctx.fill();
+    }));
+
+    addOrUpdate('klev-tree-shrub', makeCanvasImg(28, 24, (ctx) => {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+      ctx.beginPath(); ctx.ellipse(14, 20, 9, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = isDark ? '#365314' : '#5c7c32';
+      ctx.beginPath(); ctx.arc(10, 14, 6, 0, Math.PI * 2); ctx.arc(18, 14, 5.5, 0, Math.PI * 2); ctx.arc(14, 11, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = isDark ? '#4d7c0f' : '#84a948';
+      ctx.beginPath(); ctx.arc(12, 11, 3.5, 0, Math.PI * 2); ctx.fill();
+    }));
+  }
+
+  function _applyBiomeAndRoadEnhancements(cfg) {
+    if (!_map) return;
+    const isDark = Boolean(cfg?.isDark);
+    try {
+      const layers = _map.getStyle()?.layers || [];
+      for (const lyr of layers) {
+        if (!lyr || !lyr.id || lyr.id.startsWith('klev-')) continue;
+        const lid = String(lyr.id).toLowerCase();
+        const srcLyr = String(lyr['source-layer'] || '').toLowerCase();
+
+        // 1. Сумеречная читаемая палитра для темного режима
+        if (isDark) {
+          if (lyr.type === 'background') {
+            _map.setPaintProperty(lyr.id, 'background-color', '#182436');
+          } else if (lyr.type === 'fill' && (srcLyr === 'landuse' || lid.includes('land') || lid.includes('park') || lid.includes('residential'))) {
+            if (!lid.includes('water') && !lid.includes('wood') && !lid.includes('forest') && !lid.includes('wetland')) {
+              _map.setPaintProperty(lyr.id, 'fill-color', '#1e2c40');
+            }
+          } else if (lyr.type === 'fill' && (srcLyr === 'water' || lid.includes('water'))) {
+            _map.setPaintProperty(lyr.id, 'fill-color', '#1d4ed8');
+          } else if (lyr.type === 'line' && (srcLyr === 'waterway' || lid.includes('waterway') || lid.includes('river'))) {
+            _map.setPaintProperty(lyr.id, 'line-color', '#38bdf8');
+          } else if (lyr.type === 'symbol' && _map.getLayoutProperty(lyr.id, 'text-field')) {
+            try {
+              _map.setPaintProperty(lyr.id, 'text-color', '#e2e8f0');
+              _map.setPaintProperty(lyr.id, 'text-halo-color', '#0f172a');
+              _map.setPaintProperty(lyr.id, 'text-halo-width', 1.4);
+            } catch (_et) {}
+          }
+        }
+
+        // 2. Ясная дифференциация биомов (лес, болото, степь/луг, песок)
+        if (lyr.type === 'fill' && (srcLyr === 'landcover' || lid.includes('wood') || lid.includes('forest') || lid.includes('wetland') || lid.includes('grass') || lid.includes('sand'))) {
+          if (lid.includes('wood') || lid.includes('forest')) {
+            _map.setPaintProperty(lyr.id, 'fill-color', isDark ? '#1b3b2b' : '#b7d9a8');
+            _map.setPaintProperty(lyr.id, 'fill-opacity', isDark ? 0.72 : 0.68);
+          } else if (lid.includes('wetland') || lid.includes('marsh') || lid.includes('swamp')) {
+            if (_map.hasImage('klev-pat-wetland')) {
+              _map.setPaintProperty(lyr.id, 'fill-pattern', 'klev-pat-wetland');
+              _map.setPaintProperty(lyr.id, 'fill-opacity', 0.85);
+            } else {
+              _map.setPaintProperty(lyr.id, 'fill-color', isDark ? '#164e63' : '#99d5c9');
+            }
+          } else if (lid.includes('grass') || lid.includes('meadow') || lid.includes('steppe')) {
+            _map.setPaintProperty(lyr.id, 'fill-color', isDark ? '#243528' : '#dde8c3');
+          } else if (lid.includes('sand') || lid.includes('beach')) {
+            _map.setPaintProperty(lyr.id, 'fill-color', isDark ? '#4a4232' : '#f1e3b8');
+          }
+        }
+
+        // 3. Усиление видимости дорог (как на Яндекс Гибриде)
+        if (lyr.type === 'line' && (srcLyr === 'transportation' || lid.includes('road') || lid.includes('highway') || lid.includes('motorway') || lid.includes('trunk') || lid.includes('primary') || lid.includes('secondary') || lid.includes('tertiary') || lid.includes('track'))) {
+          if (lid.includes('casing')) {
+            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#0f172a' : '#64748b');
+            _map.setPaintProperty(lyr.id, 'line-opacity', 0.85);
+          } else if (lid.includes('motorway') || lid.includes('trunk')) {
+            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#f59e0b' : '#f97316');
+            _map.setPaintProperty(lyr.id, 'line-opacity', 0.95);
+          } else if (lid.includes('primary') || lid.includes('secondary')) {
+            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#fbbf24' : '#facc15');
+            _map.setPaintProperty(lyr.id, 'line-opacity', 0.92);
+          } else if (lid.includes('tertiary') || lid.includes('minor') || lid.includes('street') || lid.includes('service')) {
+            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#94a3b8' : '#ffffff');
+            _map.setPaintProperty(lyr.id, 'line-opacity', isDark ? 0.82 : 0.92);
+          } else if (lid.includes('track') || lid.includes('path')) {
+            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#cbd5e1' : '#78716c');
+            _map.setPaintProperty(lyr.id, 'line-opacity', 0.78);
+          }
+        }
+      }
+    } catch (_e) {}
+  }
+
+  function _refreshProcedural3dTrees() {
+    if (!_map || !_styleLoaded || !_active) return;
+    const src = _map.getSource('klev-3d-trees-src');
+    if (!src) return;
+    const z = Number(_map.getZoom() || 0);
+    if (z < 13.0) {
+      src.setData({ type: 'FeatureCollection', features: [] });
+      return;
+    }
+    try {
+      const styleSources = _map.getStyle()?.sources || {};
+      const vecSourceKey = Object.keys(styleSources).find((k) => styleSources[k]?.type === 'vector' && k !== 'klev-contours');
+      if (!vecSourceKey) return;
+      const woodFeats = _map.querySourceFeatures(vecSourceKey, {
+        sourceLayer: 'landcover',
+        filter: ['in', ['get', 'class'], ['literal', ['wood', 'forest']]]
+      }) || [];
+      if (!woodFeats.length) {
+        src.setData({ type: 'FeatureCollection', features: [] });
+        return;
+      }
+      const b = _map.getBounds();
+      const swLat = b.getSouth(), neLat = b.getNorth(), swLon = b.getWest(), neLon = b.getEast();
+      const stepDeg = z >= 15.5 ? 0.0011 : (z >= 14.3 ? 0.0020 : 0.0034);
+      const pipRing = (lon, lat, ring) => {
+        let inside = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+          if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi)) inside = !inside;
+        }
+        return inside;
+      };
+      const polys = [];
+      for (const f of woodFeats) {
+        const g = f?.geometry;
+        if (!g) continue;
+        const ringsList = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
+        for (const poly of ringsList) {
+          if (!poly || !poly[0] || poly[0].length < 3) continue;
+          let minLo = Infinity, maxLo = -Infinity, minLa = Infinity, maxLa = -Infinity;
+          for (const p of poly[0]) {
+            if (p[0] < minLo) minLo = p[0];
+            if (p[0] > maxLo) maxLo = p[0];
+            if (p[1] < minLa) minLa = p[1];
+            if (p[1] > maxLa) maxLa = p[1];
+          }
+          if (maxLa < swLat || minLa > neLat || maxLo < swLon || minLo > neLon) continue;
+          polys.push({ outer: poly[0], holes: poly.slice(1), minLo, maxLo, minLa, maxLa });
+        }
+      }
+      const out = [];
+      const maxTrees = 420;
+      const laStart = Math.floor(swLat / stepDeg) * stepDeg;
+      const loStart = Math.floor(swLon / stepDeg) * stepDeg;
+      for (let la = laStart; la <= neLat && out.length < maxTrees; la += stepDeg) {
+        for (let lo = loStart; lo <= neLon && out.length < maxTrees; lo += stepDeg * 1.45) {
+          const h1 = Math.sin(la * 12989.13 + lo * 78233.71) * 43758.5453;
+          const r1 = h1 - Math.floor(h1);
+          const h2 = Math.sin(la * 39346.77 + lo * 11135.19) * 24634.6345;
+          const r2 = h2 - Math.floor(h2);
+          const jLat = la + (r1 - 0.5) * stepDeg * 0.72;
+          const jLon = lo + (r2 - 0.5) * stepDeg * 1.05;
+          let inWood = false;
+          for (const pl of polys) {
+            if (jLat < pl.minLa || jLat > pl.maxLa || jLon < pl.minLo || jLon > pl.maxLo) continue;
+            if (pipRing(jLon, jLat, pl.outer)) {
+              let inHole = false;
+              for (const hl of pl.holes) {
+                if (pipRing(jLon, jLat, hl)) { inHole = true; break; }
+              }
+              if (!inHole) { inWood = true; break; }
+            }
+          }
+          if (!inWood) continue;
+          let icon = 'klev-tree-conifer';
+          let scale = 0.62 + r1 * 0.28;
+          if (jLat >= 65.0) {
+            icon = r2 < 0.62 ? 'klev-tree-shrub' : 'klev-tree-conifer';
+            scale = r2 < 0.62 ? (0.55 + r1 * 0.22) : (0.50 + r1 * 0.22);
+          } else if (jLat >= 55.0) {
+            icon = r2 < 0.60 ? 'klev-tree-conifer' : (r2 < 0.82 ? 'klev-tree-mixed' : 'klev-tree-deciduous');
+          } else if (jLat >= 48.0) {
+            icon = r2 < 0.58 ? 'klev-tree-deciduous' : (r2 < 0.82 ? 'klev-tree-mixed' : 'klev-tree-conifer');
+          } else {
+            icon = r2 < 0.65 ? 'klev-tree-deciduous' : 'klev-tree-shrub';
+            scale = 0.56 + r1 * 0.22;
+          }
+          out.push({
+            type: 'Feature',
+            properties: { icon, scale },
+            geometry: { type: 'Point', coordinates: [jLon, jLat] }
+          });
+        }
+      }
+      src.setData({ type: 'FeatureCollection', features: out });
+    } catch (_e) {}
+  }
+
+  function extractVisibleWaterElements(bbox = null) {
+    if (!_map || !_styleLoaded) return null;
+    try {
+      const styleSources = _map.getStyle()?.sources || {};
+      const vecSourceKey = Object.keys(styleSources).find((k) => styleSources[k]?.type === 'vector' && k !== 'klev-contours');
+      if (!vecSourceKey) return null;
+      const waterFeats = _map.querySourceFeatures(vecSourceKey, { sourceLayer: 'water' }) || [];
+      const waterwayFeats = _map.querySourceFeatures(vecSourceKey, { sourceLayer: 'waterway' }) || [];
+      if (!waterFeats.length && !waterwayFeats.length) return null;
+
+      let swLat = -90, swLon = -180, neLat = 90, neLon = 180;
+      if (bbox && Number.isFinite(bbox.south) && Number.isFinite(bbox.north) && Number.isFinite(bbox.west) && Number.isFinite(bbox.east)) {
+        swLat = bbox.south; neLat = bbox.north; swLon = bbox.west; neLon = bbox.east;
+      }
+
+      const elements = [];
+      let synthId = 900000000;
+      const seenKeys = new Set();
+
+      const ringIntersects = (ring) => {
+        if (!Array.isArray(ring) || ring.length < 2) return false;
+        let minLa = Infinity, maxLa = -Infinity, minLo = Infinity, maxLo = -Infinity;
+        for (const p of ring) {
+          if (p[1] < minLa) minLa = p[1];
+          if (p[1] > maxLa) maxLa = p[1];
+          if (p[0] < minLo) minLo = p[0];
+          if (p[0] > maxLo) maxLo = p[0];
+        }
+        return !(maxLa < swLat || minLa > neLat || maxLo < swLon || minLo > neLon);
+      };
+
+      const toGeom = (ring) => ring.map((p) => ({ lat: Number(p[1]), lon: Number(p[0]) }));
+
+      for (const f of waterFeats) {
+        const g = f?.geometry;
+        if (!g) continue;
+        const cls = String(f?.properties?.class || 'river').toLowerCase();
+        const polys = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
+        for (const poly of polys) {
+          if (!poly || !poly[0] || poly[0].length < 3) continue;
+          if (!ringIntersects(poly[0])) continue;
+          const k = `w_${poly[0].length}_${poly[0][0][0].toFixed(4)}_${poly[0][0][1].toFixed(4)}`;
+          if (seenKeys.has(k)) continue;
+          seenKeys.add(k);
+          elements.push({
+            type: 'way',
+            id: ++synthId,
+            tags: { natural: 'water', water: cls === 'lake' || cls === 'pond' ? cls : 'river', _source: 'maplibre_mvt' },
+            geometry: toGeom(poly[0])
+          });
+          // Острова внутри полигона реки (внутренние кольца)
+          for (let hi = 1; hi < poly.length; hi++) {
+            const hole = poly[hi];
+            if (!hole || hole.length < 3 || !ringIntersects(hole)) continue;
+            elements.push({
+              type: 'way',
+              id: ++synthId,
+              tags: { place: 'island', _source: 'maplibre_mvt' },
+              geometry: toGeom(hole)
+            });
+          }
+        }
+      }
+
+      for (const f of waterwayFeats) {
+        const g = f?.geometry;
+        if (!g) continue;
+        const cls = String(f?.properties?.class || 'river').toLowerCase();
+        if (cls === 'ditch' || cls === 'drain') continue;
+        const lines = g.type === 'LineString' ? [g.coordinates] : (g.type === 'MultiLineString' ? g.coordinates : []);
+        for (const line of lines) {
+          if (!line || line.length < 2 || !ringIntersects(line)) continue;
+          const k = `ww_${line.length}_${line[0][0].toFixed(4)}_${line[0][1].toFixed(4)}`;
+          if (seenKeys.has(k)) continue;
+          seenKeys.add(k);
+          elements.push({
+            type: 'way',
+            id: ++synthId,
+            tags: { waterway: (cls === 'stream' || cls === 'canal') ? cls : 'river', _source: 'maplibre_mvt' },
+            geometry: toGeom(line)
+          });
+        }
+      }
+      return elements.length > 0 ? elements : null;
+    } catch (_e) {
+      return null;
+    }
   }
 
   function _attachTerrainAndCustomLayers() {
@@ -1480,6 +1846,20 @@ export function createMap3dController(adapter = {}) {
     // 5. GeoJSON-слои приложения (Гексагоны, Течение, Батиметрия, Черновики маршрута, Маршрут, Точки, GPS)
     _ensureAppOverlaySourcesAndLayers(cfg);
 
+    // 5.5 Процедурные биомы (лес/болото/степь), усиление дорог и сумеречная палитра
+    _registerProceduralBiomeImages(Boolean(cfg.isDark));
+    _applyBiomeAndRoadEnhancements(cfg);
+    if (!_treesMoveBound && _map && typeof _map.on === 'function') {
+      _treesMoveBound = true;
+      const scheduleTrees = () => {
+        if (_treesRefreshTimer) clearTimeout(_treesRefreshTimer);
+        _treesRefreshTimer = setTimeout(_refreshProcedural3dTrees, 220);
+      };
+      _map.on('moveend', scheduleTrees);
+      _map.on('idle', scheduleTrees);
+    }
+    setTimeout(_refreshProcedural3dTrees, 350);
+
     // 6. Применяем 3D-фильтры (Контраст русел, Названия рек, Антиблик, Течение рек)
     _applyVisualFiltersToMap();
 
@@ -1498,6 +1878,67 @@ export function createMap3dController(adapter = {}) {
     };
 
     try {
+      // Процедурные 2.5D-деревья и кусты тундры (zoom 13+)
+      ensureSource('klev-3d-trees-src');
+      if (!_map.getLayer('klev-3d-trees')) {
+        _map.addLayer({
+          id: 'klev-3d-trees',
+          type: 'symbol',
+          source: 'klev-3d-trees-src',
+          minzoom: 13.0,
+          layout: {
+            'icon-image': ['get', 'icon'],
+            'icon-size': ['coalesce', ['get', 'scale'], 0.72],
+            'icon-anchor': 'bottom',
+            'icon-pitch-alignment': 'viewport',
+            'icon-rotation-alignment': 'viewport',
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true
+          },
+          paint: {
+            'icon-opacity': ['interpolate', ['linear'], ['zoom'], 13.0, 0.0, 13.6, 0.88, 16.5, 0.96]
+          }
+        });
+      }
+
+      // Офлайн-квадраты (зелёный пунктир, ненавязчивый)
+      ensureSource('klev-offline-squares-src');
+      if (!_map.getLayer('klev-offline-squares-fill')) {
+        _map.addLayer({
+          id: 'klev-offline-squares-fill',
+          type: 'fill',
+          source: 'klev-offline-squares-src',
+          paint: { 'fill-color': '#22c55e', 'fill-opacity': 0.035 }
+        });
+      }
+      if (!_map.getLayer('klev-offline-squares-line')) {
+        _map.addLayer({
+          id: 'klev-offline-squares-line',
+          type: 'line',
+          source: 'klev-offline-squares-src',
+          paint: { 'line-color': '#22c55e', 'line-width': 1.8, 'line-dasharray': [5, 5], 'line-opacity': 0.62 }
+        });
+      }
+
+      // Офлайн-коридоры (бирюзовый пунктир, ненавязчивый)
+      ensureSource('klev-offline-corridors-src');
+      if (!_map.getLayer('klev-offline-corridors-fill')) {
+        _map.addLayer({
+          id: 'klev-offline-corridors-fill',
+          type: 'fill',
+          source: 'klev-offline-corridors-src',
+          paint: { 'fill-color': '#06b6d4', 'fill-opacity': 0.05 }
+        });
+      }
+      if (!_map.getLayer('klev-offline-corridors-line')) {
+        _map.addLayer({
+          id: 'klev-offline-corridors-line',
+          type: 'line',
+          source: 'klev-offline-corridors-src',
+          paint: { 'line-color': '#22d3ee', 'line-width': 2.0, 'line-dasharray': [5, 4], 'line-opacity': 0.72 }
+        });
+      }
+
       // Гексагоны Круга (14 дней с плавным затуханием)
       ensureSource('klev-hexagons-src');
       if (!_map.getLayer('klev-hexagons-fill')) {
@@ -1808,6 +2249,41 @@ export function createMap3dController(adapter = {}) {
             };
           });
         _map.getSource('klev-hexagons-src').setData({ type: 'FeatureCollection', features });
+      }
+
+      // Офлайн-квадраты (зелёный пунктир)
+      if (Array.isArray(payload.offlineSquares) && _map.getSource('klev-offline-squares-src')) {
+        const sqFeats = payload.offlineSquares
+          .filter((sq) => sq && Number.isFinite(sq.south) && Number.isFinite(sq.north) && Number.isFinite(sq.west) && Number.isFinite(sq.east))
+          .map((sq) => ({
+            type: 'Feature',
+            properties: { id: sq.id || '' },
+            geometry: {
+              type: 'Polygon',
+              coordinates: [[[sq.west, sq.south], [sq.east, sq.south], [sq.east, sq.north], [sq.west, sq.north], [sq.west, sq.south]]]
+            }
+          }));
+        _map.getSource('klev-offline-squares-src').setData({ type: 'FeatureCollection', features: sqFeats });
+      }
+
+      // Офлайн-коридоры (бирюзовый пунктир)
+      if (Array.isArray(payload.offlineCorridors) && _map.getSource('klev-offline-corridors-src')) {
+        const corFeats = [];
+        for (const c of payload.offlineCorridors) {
+          if (!c) continue;
+          if (Array.isArray(c.ring) && c.ring.length >= 4) {
+            const ring = c.ring.map((p) => [Number(p[1]), Number(p[0])]);
+            corFeats.push({ type: 'Feature', properties: { id: c.id || '' }, geometry: { type: 'Polygon', coordinates: [ring] } });
+          } else if (c.bbox && Number.isFinite(c.bbox.south)) {
+            const b = c.bbox;
+            corFeats.push({
+              type: 'Feature',
+              properties: { id: c.id || '' },
+              geometry: { type: 'Polygon', coordinates: [[[b.west, b.south], [b.east, b.south], [b.east, b.north], [b.west, b.north], [b.west, b.south]]] }
+            });
+          }
+        }
+        _map.getSource('klev-offline-corridors-src').setData({ type: 'FeatureCollection', features: corFeats });
       }
 
       // Сегменты течения рек
@@ -2610,9 +3086,7 @@ export function createMap3dController(adapter = {}) {
           duration: 360,
           essential: true
         };
-        if (gps.compassMode === true && Number.isFinite(_liveSmoothBearing)) {
-          easeOpts.bearing = _liveSmoothBearing;
-        }
+        // Угол вращения (bearing) ведёт исключительно _stepBearingDamper (60 FPS), без конфликта с easeTo
         _map.easeTo(easeOpts);
       } catch (_e) {
         _programmaticMove = false;
@@ -2869,6 +3343,7 @@ export function createMap3dController(adapter = {}) {
     prefetchOfflineArea,
     getOfflineStats: getMap3dOfflineStats,
     clearOfflineCache: clearMap3dOfflineCache,
+    extractVisibleWaterElements,
     getView,
     setCenterZoom,
     setBearing,

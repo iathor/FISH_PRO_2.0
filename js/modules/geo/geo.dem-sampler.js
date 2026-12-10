@@ -1309,3 +1309,64 @@ export function applyWaterOccurrenceCostModifiers(G, grid, occurrence, opts = {}
     deepChannelBoostedCells
   };
 }
+
+
+/**
+ * Анализирует продольный профиль высот DEM строго вдоль построенного лодочного маршрута.
+ * Определяет максимальный перепад на 50 м:
+ * - < 1.0 м / 50 м: спокойная равнинная река;
+ * - 1.0 - 3.5 м / 50 м: пороги / перекаты (предупреждение);
+ * - >= 3.5 м / 50 м: резкий сброс / водопад / плотина (критическая опасность).
+ */
+export function analyzeRiverProfileElevation(G, elevations, points) {
+  const empty = { maxDropPer50m: 0, hasRapids: false, hasWaterfallDrop: false, minElevM: null, maxElevM: null, totalDropM: 0 };
+  if (!G || !elevations || !Array.isArray(points) || points.length < 2) return empty;
+  const cols = G.cols, rows = G.rows;
+  const samples = [];
+  let accDistM = 0;
+  for (let i = 0; i < points.length; i++) {
+    const pt = points[i];
+    if (!Array.isArray(pt) || pt.length < 2) continue;
+    const lat = Number(pt[0]), lon = Number(pt[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    if (i > 0) {
+      const prev = points[i - 1];
+      const dLat = (lat - Number(prev[0])) * 111132;
+      const dLon = (lon - Number(prev[1])) * 111320 * Math.cos(lat * Math.PI / 180);
+      accDistM += Math.hypot(dLat, dLon);
+    }
+    const xy = G.llToCell ? G.llToCell(lat, lon) : null;
+    if (!xy) continue;
+    const cx = Math.max(0, Math.min(cols - 1, Math.round(xy[0])));
+    const cy = Math.max(0, Math.min(rows - 1, Math.round(xy[1])));
+    const elev = elevations[cy * cols + cx];
+    if (Number.isFinite(elev) && elev > -400 && elev < 9000) {
+      samples.push({ distM: accDistM, elev });
+    }
+  }
+  if (samples.length < 2) return empty;
+  let minE = Infinity, maxE = -Infinity, maxDrop50 = 0;
+  for (const s of samples) {
+    if (s.elev < minE) minE = s.elev;
+    if (s.elev > maxE) maxE = s.elev;
+  }
+  for (let i = 0; i < samples.length; i++) {
+    for (let j = i + 1; j < samples.length; j++) {
+      const dd = samples[j].distM - samples[i].distM;
+      if (dd < 35) continue;
+      const drop = Math.abs(samples[j].elev - samples[i].elev);
+      const dropPer50 = (drop / dd) * 50;
+      if (dropPer50 > maxDrop50) maxDrop50 = dropPer50;
+      if (dd >= 80) break;
+    }
+  }
+  const roundedDrop = Math.round(maxDrop50 * 100) / 100;
+  return {
+    maxDropPer50m: roundedDrop,
+    hasRapids: roundedDrop >= 1.0 && roundedDrop < 3.5,
+    hasWaterfallDrop: roundedDrop >= 3.5,
+    minElevM: Math.round(minE * 10) / 10,
+    maxElevM: Math.round(maxE * 10) / 10,
+    totalDropM: Math.round((maxE - minE) * 10) / 10
+  };
+}

@@ -2275,29 +2275,104 @@ function formatBytesHuman(bytes = 0) {
   return `${(b / (1024 * 1024)).toFixed(1)} МБ`;
 }
 
+let _cachedOfflineCorridorsSync = [];
+let _offlineCorridorsFetchTs = 0;
+
+function _refreshOfflineCorridorsCacheAsync() {
+  const now = Date.now();
+  if (now - _offlineCorridorsFetchTs < 4000) return;
+  _offlineCorridorsFetchTs = now;
+  listOfflineCorridors().then((list) => {
+    if (Array.isArray(list)) {
+      _cachedOfflineCorridorsSync = list;
+      _syncMap3dIfActive();
+    }
+  }).catch(() => {});
+}
+
+function _buildCorridorOutlineRing(cor) {
+  if (!cor) return null;
+  const pts = Array.isArray(cor.points) ? cor.points : [];
+  const halfKm = Math.max(1, Number(cor.halfWidthKm || 4));
+  if (pts.length >= 2) {
+    const left = [];
+    const right = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const lat = Number(Array.isArray(p) ? p[0] : p?.lat);
+      const lon = Number(Array.isArray(p) ? p[1] : p?.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+      const pPrev = pts[Math.max(0, i - 1)];
+      const pNext = pts[Math.min(pts.length - 1, i + 1)];
+      const la0 = Number(Array.isArray(pPrev) ? pPrev[0] : pPrev?.lat);
+      const lo0 = Number(Array.isArray(pPrev) ? pPrev[1] : pPrev?.lon);
+      const la1 = Number(Array.isArray(pNext) ? pNext[0] : pNext?.lat);
+      const lo1 = Number(Array.isArray(pNext) ? pNext[1] : pNext?.lon);
+      const cosL = Math.max(0.15, Math.cos(lat * Math.PI / 180));
+      const dx = (lo1 - lo0) * cosL;
+      const dy = (la1 - la0);
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const dLat = (halfKm / 111.132) * ny;
+      const dLon = (halfKm / (111.320 * cosL)) * nx;
+      left.push([lat + dLat, lon + dLon]);
+      right.push([lat - dLat, lon - dLon]);
+    }
+    if (left.length >= 2 && right.length >= 2) {
+      const ring = left.concat(right.reverse());
+      ring.push(ring[0]);
+      return ring;
+    }
+  }
+  if (cor.bbox && Number.isFinite(cor.bbox.south)) {
+    const b = cor.bbox;
+    return [[b.south, b.west], [b.south, b.east], [b.north, b.east], [b.north, b.west], [b.south, b.west]];
+  }
+  return null;
+}
+
 export function renderOfflinePackPerimetersOnMap(mapInst, overlayGroup) {
+  _refreshOfflineCorridorsCacheAsync();
   if (!mapInst || !overlayGroup || typeof L === 'undefined') return;
   if (!_showOfflinePerimetersOnMap) return;
+  // 1. Офлайн-квадраты (зелёный пунктир)
   const packs = getCachedOfflineMapPacksSync();
-  if (!Array.isArray(packs) || packs.length === 0) return;
-  packs.forEach(rawPk => {
-    const validated = validateOfflinePackRecord(rawPk);
-    const pk = validated && validated.pack ? validated.pack : rawPk;
-    if (!pk || !pk.bbox) return;
-    const hasData = (Number(pk.completedTiles) || 0) > 0;
-    const bounds = Array.isArray(pk.bounds) ? pk.bounds : [[pk.bbox.south, pk.bbox.west], [pk.bbox.north, pk.bbox.east]];
-    const is120 = Number(pk.radiusKm) >= 100;
-    const color = !hasData ? '#ef4444' : (is120 ? '#38bdf8' : '#10b981');
-    const rect = L.rectangle(bounds, {
-      color,
-      weight: 2,
-      dashArray: '6, 6',
-      fillColor: color,
-      fillOpacity: 0.04,
-      interactive: false
+  if (Array.isArray(packs) && packs.length > 0) {
+    packs.forEach(rawPk => {
+      const validated = validateOfflinePackRecord(rawPk);
+      const pk = validated && validated.pack ? validated.pack : rawPk;
+      if (!pk || !pk.bbox) return;
+      const hasData = (Number(pk.completedTiles) || 0) > 0;
+      const bounds = Array.isArray(pk.bounds) ? pk.bounds : [[pk.bbox.south, pk.bbox.west], [pk.bbox.north, pk.bbox.east]];
+      const color = !hasData ? '#ef4444' : '#22c55e';
+      L.rectangle(bounds, {
+        color,
+        weight: 1.8,
+        dashArray: '5, 5',
+        opacity: 0.65,
+        fillColor: color,
+        fillOpacity: 0.035,
+        interactive: false
+      }).addTo(overlayGroup);
     });
-    rect.addTo(overlayGroup);
-  });
+  }
+  // 2. Офлайн-коридоры (бирюзовый пунктир)
+  if (Array.isArray(_cachedOfflineCorridorsSync) && _cachedOfflineCorridorsSync.length > 0) {
+    _cachedOfflineCorridorsSync.forEach(cor => {
+      const ring = _buildCorridorOutlineRing(cor);
+      if (!ring || ring.length < 4) return;
+      L.polygon(ring, {
+        color: '#06b6d4',
+        weight: 2.0,
+        dashArray: '5, 4',
+        opacity: 0.72,
+        fillColor: '#22d3ee',
+        fillOpacity: 0.05,
+        interactive: false
+      }).addTo(overlayGroup);
+    });
+  }
 }
 
 
@@ -3404,17 +3479,24 @@ function _buildMap3dSnapshotData(stateObj = null) {
     for (const item of circleList) {
       if (!item || !Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lon))) continue;
       if (item.t === 'circle' && visibleMapLayers.circleBlur) {
+        const isMineHex = Boolean(item.isMine || (myUid && (String(item.uid || '') === myUid || String(item.authorId || '') === myUid)));
+        if (!matchesOwner(isMineHex)) continue;
         const decay = getCircleHexDecayState(item, nowMs);
         if (decay.expired) continue;
-        const ring = computeHexPolygonForCircle(Number(item.lat), Number(item.lon), decay.radiusKm, item.id || item.fn || 'hex');
-        hexagons.push({
-          id: item.id,
-          ring,
-          color: item.color || '#38bdf8',
-          fillOpacity: decay.fillOpacity,
-          strokeOpacity: decay.strokeOpacity,
-          weight: decay.weight
-        });
+        const hexObj = computeHexPolygonForCircle(Number(item.lat), Number(item.lon), decay.radiusKm, item.id || item.fn || 'hex');
+        const ring = (Array.isArray(item.poly) && item.poly.length === 6 && decay.radiusKm === 5.0)
+          ? item.poly
+          : (Array.isArray(hexObj?.vertices) ? hexObj.vertices : (Array.isArray(hexObj) ? hexObj : []));
+        if (ring.length >= 3) {
+          hexagons.push({
+            id: item.id,
+            ring,
+            color: item.color || (isMineHex ? '#10b981' : '#38bdf8'),
+            fillOpacity: Math.min(0.22, Number(decay.fillOpacity || 0.16)),
+            strokeOpacity: Number(decay.strokeOpacity || 0.8),
+            weight: Number(decay.weight || 2.2)
+          });
+        }
       } else if (item.t === 'spot' || item.t === 'crew' || item.sos) {
         const isCrew = item.t === 'crew';
         if (isCrew && !visibleMapLayers.crewExact) continue;
@@ -3487,6 +3569,20 @@ function _buildMap3dSnapshotData(stateObj = null) {
 
   return {
     hexagons,
+    offlineSquares: _showOfflinePerimetersOnMap
+      ? (getCachedOfflineMapPacksSync() || []).map((rawPk) => {
+          const v = validateOfflinePackRecord(rawPk);
+          const pk = v && v.pack ? v.pack : rawPk;
+          return (pk && pk.bbox && (Number(pk.completedTiles) || 0) > 0) ? { id: pk.id || '', ...pk.bbox } : null;
+        }).filter(Boolean)
+      : [],
+    offlineCorridors: _showOfflinePerimetersOnMap
+      ? (_refreshOfflineCorridorsCacheAsync(), (_cachedOfflineCorridorsSync || []).map((cor) => ({
+          id: cor.id || '',
+          ring: _buildCorridorOutlineRing(cor),
+          bbox: cor.bbox || null
+        })).filter((c) => c.ring || c.bbox))
+      : [],
     spots,
     bathymetry,
     riverFlowLines,
@@ -6474,8 +6570,8 @@ function _updateLiveGpsTelemetryFromPositionInner(pos) {
       }
     }
     if (_map3dCtrl && _map3dCtrl.isActive() && _liveGpsFix && _liveGpsFix.hasRealFix) {
-      const eff3dHeading = (_isUserMoving && Number.isFinite(_liveGpsFix.heading) && _liveGpsFix.heading >= 0)
-        ? Number(_liveGpsFix.heading)
+      const eff3dHeading = (_isUserMoving && Number.isFinite(_liveGpsFix.headingDeg) && _liveGpsFix.headingDeg >= 0)
+        ? Number(_liveGpsFix.headingDeg)
         : Number(_arcCompassHeadingDeg || 0);
       _map3dCtrl.updateLiveGps({
         lat: _liveGpsFix.lat,
@@ -8387,7 +8483,7 @@ export function renderMap(mapBoxEl) {
       _ensureSquareMapCanvasSize(document.getElementById('klevArcMapStage'), mapBoxEl);
     }
     const yandexCrs = getYandexEPSG3395CRS();
-    mapInstance = L.map(mapBoxEl, { ...(yandexCrs ? { crs: yandexCrs } : {}), minZoom: 4, maxZoom: 18 }).setView([targetLat, targetLon], targetZoom);
+    mapInstance = L.map(mapBoxEl, { ...(yandexCrs ? { crs: yandexCrs } : {}), minZoom: 4, maxZoom: 18, zoomSnap: 0, zoomDelta: 0.5 }).setView([targetLat, targetLon], targetZoom);
     _lastMapBoxW = mapBoxEl.clientWidth || boxW;
     _lastMapBoxH = mapBoxEl.clientHeight || boxH;
     mapInstance.attributionControl.setPrefix(false);
@@ -9135,7 +9231,8 @@ function _applyNewCompassHeading(rawDeg, sourceTag = 'rel') {
   const lpfRes = stepCompassLowPass(_compassLpfState, picked.deg, picked.src, _arcCompassHeadingDeg);
   _compassHasSample = _compassLpfState.hasSample;
   const angularDiff = lpfRes.angularDiff;
-  if (!lpfRes.updated && angularDiff < 1.8) {
+  const stationaryDeadband = _isUserMoving ? 2.0 : 7.5;
+  if (angularDiff < stationaryDeadband) {
     return;
   }
   _arcCompassHeadingDeg = lpfRes.headingDeg;
@@ -9723,48 +9820,70 @@ function _getBuiltinRiverWaysNear(minLat, minLon, maxLat, maxLon) {
   );
 }
 
-async function _queryOverpassJson(queryStr, timeoutMs = 12000) {
-  if (_forceOfflineTestMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) return null;
-  const isApk = typeof window !== 'undefined' && Boolean(window.AndroidBridge);
-  const wrapApkProxy = (u) => isApk ? `https://appassets.androidplatform.net/__klev_net_gateway__?url=${encodeURIComponent(u)}` : u;
-  const mirrors = [
-    `https://maps.mail.ru/osm/tools/overpass/api/interpreter?data=${encodeURIComponent(queryStr)}`,
-    `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(queryStr)}`,
-    `https://overpass.kumi.systems/api/interpreter?data=${encodeURIComponent(queryStr)}`,
-    `https://overpass.private.coffee/api/interpreter?data=${encodeURIComponent(queryStr)}`
-  ];
-  const ctrls = [];
+let _activeRouteAbortCtrl = null;
+
+function _extractLocalMap3dWaterForBbox(swLat, swLon, neLat, neLon) {
+  if (!_map3dCtrl || typeof _map3dCtrl.extractVisibleWaterElements !== 'function') return null;
   try {
-    const tasks = mirrors.map(async (rawUrl) => {
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      if (ctrl) ctrls.push(ctrl);
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
-      try {
-        const res = await fetch(wrapApkProxy(rawUrl), { signal: ctrl?.signal });
-        if (!res || !res.ok) throw new Error('bad_status');
-        const data = await res.json();
-        if (!data || !Array.isArray(data.elements)) throw new Error('empty');
-        return data;
-      } finally {
-        if (timer) clearTimeout(timer);
-      }
-    });
-    const winner = await Promise.any(tasks);
-    ctrls.forEach(c => { try { c.abort(); } catch (_e) {} });
-    return winner;
+    const els = _map3dCtrl.extractVisibleWaterElements({ south: swLat, west: swLon, north: neLat, east: neLon });
+    return (Array.isArray(els) && els.length >= 2) ? els : null;
   } catch (_e) {
     return null;
   }
 }
 
+async function _queryOverpassJson(queryStr, timeoutMs = 9500) {
+  if (_forceOfflineTestMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) return null;
+  if (_activeRouteAbortCtrl && _activeRouteAbortCtrl.signal?.aborted) return null;
+  const isApk = typeof window !== 'undefined' && Boolean(window.AndroidBridge);
+  const wrapApkProxy = (u) => isApk ? `https://appassets.androidplatform.net/__klev_net_gateway__?url=${encodeURIComponent(u)}` : u;
+  const mirrors = [
+    `https://maps.mail.ru/osm/tools/overpass/api/interpreter?data=${encodeURIComponent(queryStr)}`,
+    `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(queryStr)}`,
+    `https://overpass.kumi.systems/api/interpreter?data=${encodeURIComponent(queryStr)}`
+  ];
+  // Последовательный опрос зеркал (без одновременного залпа Promise.any, вызывавшего HTTP 429)
+  const perMirrorTimeout = Math.max(4500, Math.min(7500, Math.round(timeoutMs * 0.72)));
+  for (let mi = 0; mi < 2 && mi < mirrors.length; mi++) {
+    if (_activeRouteAbortCtrl && _activeRouteAbortCtrl.signal?.aborted) return null;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const onParentAbort = () => { try { ctrl?.abort(); } catch (_e) {} };
+    if (_activeRouteAbortCtrl?.signal) {
+      _activeRouteAbortCtrl.signal.addEventListener('abort', onParentAbort, { once: true });
+    }
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), perMirrorTimeout) : null;
+    try {
+      const res = await fetch(wrapApkProxy(mirrors[mi]), { signal: ctrl?.signal });
+      if (res && res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.elements) && data.elements.length > 0) {
+          return data;
+        }
+      }
+    } catch (_e) {
+    } finally {
+      if (timer) clearTimeout(timer);
+      if (_activeRouteAbortCtrl?.signal) {
+        try { _activeRouteAbortCtrl.signal.removeEventListener('abort', onParentAbort); } catch (_e) {}
+      }
+    }
+  }
+  return null;
+}
+
 async function _getWaterElementsForGrid(G) {
+  const [swLat, swLon, neLat, neLon] = G.bboxStr.split(',').map(Number);
+  // Источник #1 (5 мс, 0 запросов в сеть, работает в офлайне): уже загруженные векторные тайлы MapLibre (water + waterway)
+  const localMvtEls = _extractLocalMap3dWaterForBbox(swLat, swLon, neLat, neLon);
+  if (localMvtEls && localMvtEls.length >= 2) {
+    return localMvtEls;
+  }
   if (_forceOfflineTestMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) return null;
   const WORKER = ((typeof window !== 'undefined' && window.KLEV_API_BASE) || RELAY_WORKER_URL || '').replace(/\/$/, '');
   const isApk = typeof window !== 'undefined' && Boolean(window.AndroidBridge);
   const wrapApkProxyForWorker = (u) => isApk ? `https://appassets.androidplatform.net/__klev_net_gateway__?url=${encodeURIComponent(u)}` : u;
   const step = 0.25;
   const tiles = [];
-  const [swLat, swLon, neLat, neLon] = G.bboxStr.split(',').map(Number);
   for (let la = Math.floor(swLat / step) * step; la < neLat - 1e-9; la += step) {
     for (let lo = Math.floor(swLon / step) * step; lo < neLon - 1e-9; lo += step) {
       tiles.push(`${la.toFixed(2)}_${lo.toFixed(2)}`);
@@ -9772,7 +9891,7 @@ async function _getWaterElementsForGrid(G) {
   }
   const isLongRiverSpan = (Number(G.directKm) > 25) || (tiles.length > 16);
   const buildFastRiverOnlyQuery = (bboxStr) =>
-    `[out:json][timeout:12];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${bboxStr});way["water"="river"](${bboxStr});relation["water"="river"](${bboxStr});relation["waterway"="riverbank"](${bboxStr});way["natural"~"^(sand|shoal|shingle|beach)$"](${bboxStr});way["place"~"^(island|islet)$"](${bboxStr}););out geom;`;
+    `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${bboxStr});way["water"="river"](${bboxStr});way["natural"~"^(sand|shoal|shingle|beach)$"](${bboxStr});way["place"~"^(island|islet)$"](${bboxStr}););out geom;`;
 
   // Для дальних маршрутов (> 25 км или > 16 тайлов) сразу запрашиваем ультралёгкий граф русел рек без тяжёлых полигонов (ответ 1-2 сек)
   if (tiles.length === 0 || isLongRiverSpan) {
@@ -11629,6 +11748,8 @@ export async function computeSmartTransportRoute(waypointsList, transportMode = 
     if (!allowedByWinterCheck) return null;
   }
   const myBuildSeq = ++_arcRouteBuildSeq;
+  try { if (_activeRouteAbortCtrl) _activeRouteAbortCtrl.abort(); } catch (_e) {}
+  _activeRouteAbortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const reportProg = (pct, lbl) => _setArcRouteBuildProgress(true, pct, lbl, myBuildSeq);
   reportProg(12, transportMode === 'boat' ? 'Загрузка русла и берегов...' : 'Подготовка расчёта маршрута...');
   try {
@@ -11731,7 +11852,8 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
     // Если пользователь поставил несколько точек по реке (например 12 точек на 140 км),
     // загружаем граф русел ОДНИМ запросом на весь коридор вместо 11 последовательных HTTP-запросов
     let sharedCorridorElements = null;
-    if (totalLegs > 1 && !_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+    let corridorFetchAttempted = false;
+    {
       let minLa = Infinity, maxLa = -Infinity, minLo = Infinity, maxLo = -Infinity;
       for (const pt of boatChain) {
         if (pt[0] < minLa) minLa = pt[0];
@@ -11742,11 +11864,18 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
       const spanKm = calcHaversineKm(minLa, minLo, maxLa, maxLo);
       const padLat = Math.max(0.05, (maxLa - minLa) * 0.16);
       const padLon = Math.max(0.09, (maxLo - minLo) * 0.16);
-      const bboxAll = `${(minLa - padLat).toFixed(4)},${(minLo - padLon).toFixed(4)},${(maxLa + padLat).toFixed(4)},${(maxLo + padLon).toFixed(4)}`;
-      reportProg(22, 'Загрузка русла реки на весь маршрут...');
-      sharedCorridorElements = await _getWaterElementsForGrid({ bboxStr: bboxAll, directKm: spanKm }).catch(() => null);
-      if (myBuildSeq !== _arcRouteBuildSeq) return null;
+      // Сначала забираем векторную воду напрямую из MapLibre (~5 мс, работает офлайн)
+      sharedCorridorElements = _extractLocalMap3dWaterForBbox(minLa - padLat, minLo - padLon, maxLa + padLat, maxLo + padLon);
+      if (!sharedCorridorElements && totalLegs > 1 && !_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        corridorFetchAttempted = true;
+        const bboxAll = `${(minLa - padLat).toFixed(4)},${(minLo - padLon).toFixed(4)},${(maxLa + padLat).toFixed(4)},${(maxLo + padLon).toFixed(4)}`;
+        reportProg(22, 'Загрузка русла реки на весь маршрут...');
+        sharedCorridorElements = await _getWaterElementsForGrid({ bboxStr: bboxAll, directKm: spanKm }).catch(() => null);
+        if (myBuildSeq !== _arcRouteBuildSeq) return null;
+      }
     }
+    // Если общий сетевой запрос коридора не удался, запрещаем 19-кратный повторный опрос Overpass по каждому отрезку
+    const corridorUnavailable = corridorFetchAttempted && !sharedCorridorElements;
 
     for (let i = 0; i < totalLegs; i++) {
       if (myBuildSeq !== _arcRouteBuildSeq) return null;
@@ -11754,11 +11883,11 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
       const b = boatChain[i + 1];
       const legBasePct = Math.round(25 + (i / totalLegs) * 68);
       const legSpanPct = Math.max(8, Math.round(68 / totalLegs));
-      const waterSeg = await _buildOsmNetworkPathBetween(a, b, 'boat', {
+      const waterSeg = corridorUnavailable ? null : await _buildOsmNetworkPathBetween(a, b, 'boat', {
         guideLine: guideStroke,
         elements: sharedCorridorElements,
-        offlineTilesOnly: i > 0,
-        tileNetworkBudgetMs: i === 0 ? 850 : 0,
+        offlineTilesOnly: i > 0 || Boolean(sharedCorridorElements),
+        tileNetworkBudgetMs: (i === 0 && !sharedCorridorElements) ? 850 : 0,
         snapStartToWaterOnly: i > 0,
         snapGoalToWaterOnly: i < totalLegs - 1,
         onProgress: (pVal, pLbl) => {
@@ -12836,22 +12965,17 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
         </div>
       ` : ''}
 
-      <!-- Всплывающее меню 2.1: Слои карты -->
+      <!-- Всплывающее меню 2.1: Слои карты (3D авто-тема + Яндекс Гибрид + Контраст русел / Антиблик) -->
       <div class="klev-arc-glass" id="arcPopoverLayers" style="display:${_arcActivePopover === 'layers' ? 'flex' : 'none'};position:absolute;top:84px;left:10px;right:10px;z-index:940;border-radius:22px;padding:12px;flex-direction:column;gap:8px;">
-        <div style="font-size:12px;font-weight:800;color:var(--accent);letter-spacing:0.03em;">3D РЕЛЬЕФ И ИЗОЛИНИИ</div>
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
-          ${Object.values(MAP3D_STYLES).map(st => `
-            <button type="button" class="btn btn-sm ${_isMap3dActive() && _map3dCtrl.getStyleId() === st.id ? 'btn-accent' : ''}" data-arc-map3d-style="${st.id}" style="min-height:38px;font-size:12px;font-weight:800;padding:4px 4px;">${st.shortName}</button>
-          `).join('')}
+        <div style="font-size:12px;font-weight:800;color:var(--accent);letter-spacing:0.03em;">СЛОИ КАРТЫ</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+          <button type="button" class="btn btn-sm ${_isMap3dActive() ? 'btn-accent' : ''}" data-arc-map3d-style="auto" style="min-height:40px;font-size:12px;font-weight:800;padding:4px 6px;">3D Карта</button>
+          <button type="button" class="btn btn-sm ${!_isMap3dActive() && currentLayerKey === 'yandex_hybrid' ? 'btn-accent' : ''}" data-arc-layer="yandex_hybrid" style="min-height:40px;font-size:12px;font-weight:800;padding:4px 6px;">Яндекс Гибрид</button>
         </div>
-        <div style="font-size:12px;font-weight:800;color:var(--muted);letter-spacing:0.03em;padding-top:4px;border-top:1px solid var(--border);">СПРАВОЧНЫЙ СПУТНИК (2D)</div>
-        <button type="button" class="btn btn-sm ${!_isMap3dActive() && currentLayerKey === 'yandex_hybrid' ? 'btn-accent' : ''}" data-arc-layer="yandex_hybrid" style="min-height:38px;font-size:12px;font-weight:800;width:100%;">Яндекс Гибрид (спутник + надписи)</button>
-        <div style="font-size:12px;font-weight:800;color:var(--muted);letter-spacing:0.03em;padding-top:4px;border-top:1px solid var(--border);">НАСТРОЙКИ 3D-СЛОЁВ${_isMap3dActive() ? '' : ' (включите 3D-слой)'}</div>
+        <div style="font-size:12px;font-weight:800;color:var(--muted);letter-spacing:0.03em;padding-top:4px;border-top:1px solid var(--border);">НАЛОЖЕНИЯ${_isMap3dActive() ? '' : ' (для 3D-карты)'}</div>
         <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;${_isMap3dActive() ? '' : 'opacity:0.48;'}">
-          <button type="button" class="btn btn-sm ${_isMap3dActive() && yandexMapFilters.hydro ? 'btn-accent' : ''}" data-arc-ymap-filter="hydro" ${_isMap3dActive() ? '' : 'disabled'} style="min-height:36px;font-size:12px;font-weight:800;">Контраст русел</button>
-          <button type="button" class="btn btn-sm ${_isMap3dActive() && yandexMapFilters.labels ? 'btn-accent' : ''}" data-arc-ymap-filter="labels" ${_isMap3dActive() ? '' : 'disabled'} style="min-height:36px;font-size:12px;font-weight:800;">Названия рек</button>
-          <button type="button" class="btn btn-sm ${_isMap3dActive() && yandexMapFilters.dim ? 'btn-accent' : ''}" data-arc-ymap-filter="dim" ${_isMap3dActive() ? '' : 'disabled'} style="min-height:36px;font-size:12px;font-weight:800;">Антиблик</button>
-          <button type="button" class="btn btn-sm ${_isMap3dActive() && _arcRiverFlowEnabled ? 'btn-accent' : ''}" id="arcToggleRiverArrowsBtn" ${_isMap3dActive() ? '' : 'disabled'} style="min-height:36px;font-size:12px;font-weight:800;">Течение рек</button>
+          <button type="button" class="btn btn-sm ${_isMap3dActive() && yandexMapFilters.hydro ? 'btn-accent' : ''}" data-arc-ymap-filter="hydro" ${_isMap3dActive() ? '' : 'disabled'} style="min-height:38px;font-size:12px;font-weight:800;">Контраст русел</button>
+          <button type="button" class="btn btn-sm ${_isMap3dActive() && yandexMapFilters.dim ? 'btn-accent' : ''}" data-arc-ymap-filter="dim" ${_isMap3dActive() ? '' : 'disabled'} style="min-height:38px;font-size:12px;font-weight:800;">Антиблик</button>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;border-top:1px solid var(--border);">
           <span style="font-size:12px;font-weight:800;color:var(--text);">Автоцентрация в движении (7 с)</span>
@@ -13067,8 +13191,9 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
       const ctrl = _getOrCreateMap3dController();
       const c = _getActiveMapCenter(s);
       const cZoom = _getActiveMapZoom();
+      const init3dZoom = Math.max(3, Math.min(17.5, cZoom - 1.003));
       const targetStyle = _resolveAutoMap3dStyleForAppTheme();
-      ctrl.activate(targetStyle, { lat: c.lat, lon: c.lng, zoom: cZoom }).then((ok) => {
+      ctrl.activate(targetStyle, { lat: c.lat, lon: c.lng, zoom: init3dZoom }).then((ok) => {
         if (ok) {
           ctrl.setVisualFilters({
             hydro: Boolean(yandexMapFilters.hydro),
@@ -13160,6 +13285,15 @@ function bindArcMobileMapEvents(container) {
     render(container);
   });
 
+  const _computeYandex3395ZoomDelta = (latDeg) => {
+    // Точная поправка масштаба между MapLibre (512px, EPSG:3857) и Leaflet Яндекс (256px, EPSG:3395 WGS-84)
+    const phi = (Number(latDeg) || 0) * Math.PI / 180;
+    const e2 = 0.0066943799901413165;
+    const sinP = Math.sin(phi);
+    const kEllip = 1 / Math.sqrt(Math.max(0.5, 1 - e2 * sinP * sinP));
+    return 1.0 + Math.log2(kEllip);
+  };
+
   container.querySelectorAll('[data-arc-layer]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -13171,12 +13305,12 @@ function bindArcMobileMapEvents(container) {
           if (mapInstance && prevView && Number.isFinite(prevView.lat) && Number.isFinite(prevView.lon)) {
             try {
               mapInstance.invalidateSize({ animate: false });
-              mapInstance.setView([prevView.lat, prevView.lon], Math.max(10, Math.min(16, Math.round(prevView.zoom || 14))), { animate: false });
+              const exact2dZoom = Math.max(4, Math.min(18, Number(prevView.zoom || 13) + _computeYandex3395ZoomDelta(prevView.lat)));
+              mapInstance.setView([prevView.lat, prevView.lon], exact2dZoom, { animate: false });
             } catch (_ev) {}
           }
         }
         currentLayerKey = lk;
-        // Переключение на 2D Гибрид действует только в текущей сессии; при следующем запуске снова откроется 3D
         rebuildActiveMapTileLayer();
         updateLiveUserGpsMarkerOnMap();
         render(container);
@@ -13187,18 +13321,20 @@ function bindArcMobileMapEvents(container) {
   container.querySelectorAll('[data-arc-map3d-style]').forEach(btn => {
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
-      const stId = btn.getAttribute('data-arc-map3d-style');
-      if (!stId || !MAP3D_STYLES[stId]) return;
+      const rawStId = btn.getAttribute('data-arc-map3d-style');
+      const stId = (rawStId === 'auto' || !MAP3D_STYLES[rawStId]) ? _resolveAutoMap3dStyleForAppTheme() : rawStId;
       const ctrl = _getOrCreateMap3dController();
+      const was3d = ctrl.isActive();
       const c = _getActiveMapCenter();
-      const cZoom = _getActiveMapZoom();
+      const rawZ = _getActiveMapZoom();
+      const target3dZoom = was3d ? rawZ : Math.max(3, Math.min(17.5, rawZ - _computeYandex3395ZoomDelta(c.lat)));
       _arcActivePopover = null;
-      const ok = await ctrl.activate(stId, { lat: c.lat, lon: c.lng, zoom: cZoom });
+      const ok = await ctrl.activate(stId, { lat: c.lat, lon: c.lng, zoom: target3dZoom });
       if (ok) {
         try { localStorage.removeItem('klev_map_prefer_2d'); } catch (_e) {}
         ctrl.setVisualFilters({
           hydro: Boolean(yandexMapFilters.hydro),
-          labels: Boolean(yandexMapFilters.labels),
+          labels: Boolean(yandexMapFilters.hydro || yandexMapFilters.labels),
           dim: Boolean(yandexMapFilters.dim),
           riverFlow: Boolean(_arcRiverFlowEnabled)
         });
@@ -13212,16 +13348,17 @@ function bindArcMobileMapEvents(container) {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!_isMap3dActive()) {
-        showToast('Настройки доступны только для 3D-слоёв', 'info');
+        showToast('Настройки доступны только для 3D-карты', 'info');
         return;
       }
       const fk = btn.getAttribute('data-arc-ymap-filter');
       if (fk && fk in yandexMapFilters) {
         yandexMapFilters[fk] = !yandexMapFilters[fk];
+        if (fk === 'hydro') yandexMapFilters.labels = yandexMapFilters.hydro;
         try { localStorage.setItem('klev_pro_ymap_filters_v1', JSON.stringify(yandexMapFilters)); } catch (_e) {}
         _map3dCtrl.setVisualFilters({
           hydro: Boolean(yandexMapFilters.hydro),
-          labels: Boolean(yandexMapFilters.labels),
+          labels: Boolean(yandexMapFilters.hydro || yandexMapFilters.labels),
           dim: Boolean(yandexMapFilters.dim),
           riverFlow: Boolean(_arcRiverFlowEnabled)
         });
@@ -13336,6 +13473,8 @@ function bindArcMobileMapEvents(container) {
   container.querySelector('#arcCancelRouteBuildBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     _arcRouteBuildSeq++;
+    try { if (_activeRouteAbortCtrl) _activeRouteAbortCtrl.abort(); } catch (_e) {}
+    _activeRouteAbortCtrl = null;
     _setArcRouteBuildProgress(false, 0, '', _arcRouteBuildSeq);
     showToast('Построение маршрута отменено', 'info');
   });
@@ -14220,7 +14359,7 @@ function bindArcMobileMapEvents(container) {
     _arcActivePopover = null;
     _arcExpandedPlaqueId = null;
     const gpsPos = (_liveGpsFix && _liveGpsFix.hasRealFix)
-      ? { lat: _liveGpsFix.lat, lon: _liveGpsFix.lon, speed: _liveGpsFix.speed || 0, heading: _liveGpsFix.heading || 0 }
+      ? { lat: _liveGpsFix.lat, lon: _liveGpsFix.lon, speed: _liveGpsFix.speed || 0, heading: Number.isFinite(_liveGpsFix.headingDeg) ? _liveGpsFix.headingDeg : (_arcCompassHeadingDeg || 0) }
       : null;
     const ok = await ctrl.startLive3dNav(_arcBuiltRoute.points, gpsPos);
     if (ok) {

@@ -1218,7 +1218,7 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
       if (typeof getElements === 'function') {
         elements = await getElements(G, mode);
       } else if (typeof queryOverpass === 'function') {
-        const fastBoatQ = `[out:json][timeout:12];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["water"="river"](${G.bboxStr});relation["water"="river"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`;
+        const fastBoatQ = `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["water"="river"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`;
         const q = mode === 'boat'
           ? (G.directKm > 25
               ? fastBoatQ
@@ -1290,7 +1290,7 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
     if (typeof getElements === 'function') {
       liveEls = await getElements(G, mode).catch(() => null);
     } else if (typeof queryOverpass === 'function') {
-      const liveQ = `[out:json][timeout:12];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["water"="river"](${G.bboxStr});relation["water"="river"](${G.bboxStr});relation["waterway"="riverbank"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`;
+      const liveQ = `[out:json][timeout:10];(way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"](${G.bboxStr});way["water"="river"](${G.bboxStr});way["natural"~"^(sand|shoal|shingle|beach)$"](${G.bboxStr});way["place"~"^(island|islet)$"](${G.bboxStr}););out geom;`;
       const liveData = await queryOverpass(liveQ, 11000).catch(() => null);
       liveEls = liveData?.elements;
     }
@@ -1348,6 +1348,12 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
         fromHydroCache
       });
     }
+  }
+  if (solved && mode === 'boat' && demField?.hasData && demField.elevations && demMod?.analyzeRiverProfileElevation && Array.isArray(solved.points)) {
+    try {
+      const slopeInfo = demMod.analyzeRiverProfileElevation(G, demField.elevations, solved.points);
+      solved.diag = { ...(solved.diag || {}), riverSlope: slopeInfo };
+    } catch (_e) {}
   }
   return solved;
 }

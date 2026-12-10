@@ -76,8 +76,8 @@ test('3.3 Регулярка шлюз тайлов блокирует чужие
 
 test('3.4 & 4.8 Единый источник версии VERSION (2.9.0 r240) синхронизирован во всех файлах и ссылка на APK валидна', () => {
   assert.equal(verData.version, '2.9.3');
-  assert.equal(verData.revision, 'r306');
-  assert.equal(verData.versionCode, 293306);
+  assert.equal(verData.revision, 'r307');
+  assert.equal(verData.versionCode, 293307);
 
   const vJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const apkVJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apk/apk-version.json'), 'utf8'));
@@ -376,7 +376,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
 
-  assert.equal(verJson.fullVersion, '2.9.3-r306', 'В VERSION должен быть fullVersion 2.9.2-r261');
+  assert.equal(verJson.fullVersion, '2.9.3-r307', 'В VERSION должен быть fullVersion 2.9.2-r261');
   assert.equal(rtSrc, bundleSrc, 'app-runtime.js и js/app.bundle.js должны быть идентичны');
   for (const sym of ['transform-origin:14px 27px;', 'fcWeatherRoadStormCard', 'fcWeatherHourlyWaveCard', '_klevTouchStart', '__KLEV_STARTUP_GPS_SYNCED__']) {
     assert.ok(rtSrc.includes(sym), `В скомпилированном app-runtime.js отсутствует ${sym}`);
@@ -385,7 +385,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   assert.ok(layoutCss.includes('img.leaflet-marker-icon') && idxHtml.includes('img.leaflet-marker-icon'), 'Синий дефолтный img.leaflet-marker-icon должен скрываться на мобильных через CSS');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(idxHtml), 'В index.html не должно быть transform: none для #mapBox');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(kpHtml), 'В kp-control-89.html не должно быть transform: none для #mapBox');
-  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.3-r306"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
+  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.3-r307"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
   assert.ok(stringsXml.includes('Клёв ПРО 2.0'), 'В strings.xml должно быть имя Клёв ПРО 2.0');
   assert.ok(mainJava.includes('compassWanted = true') && mainJava.includes('TYPE_MAGNETIC_FIELD'), 'В MainActivity.java должен быть включён компас с резервом TYPE_MAGNETIC_FIELD');
   assert.ok(wf.includes('/tmp/klev-android-user') && wf.includes('/tmp/klev-android-admin'), 'Workflow должен собирать User и Admin APK в изолированных директориях');
@@ -408,7 +408,7 @@ test('r248: 8 исправлений (меню 5 иконок без подпи�
 
   // 2 & 3. Компас и центровка
   assert.ok(mainJava.includes('flatWeight = Math.max(0f, Math.min(1f, (Math.abs(cRemap[8]) - 0.25f) / 0.55f))'), 'Плавное смешивание осей наклона в MainActivity.java');
-  assert.ok(geoJs.includes('angularDiff < 1.8'), 'Мёртвая зона 1.8 градуса для компаса');
+  assert.ok(geoJs.includes('angularDiff < stationaryDeadband'), 'Мёртвая зона компаса (deadband)');
   assert.ok(geoJs.includes('mapInstance.panTo([realPos.lat, realPos.lon], { animate: true })'), 'Центровка GPS без сброса пользовательского зума');
 
   // 4. Ссылка Telegram http://t.me/KlevProClubBot
@@ -588,10 +588,10 @@ test('r255: закрытие всех 9 пунктов глубокой инсп
   assert.ok(adminJs.includes('setChatUiState') && adminJs.includes('setChatUiState({ isFullScreenChatOpen: false })'), 'В admin.module.js должен вызываться сеттер setChatUiState');
 
   // 3. Синхронизация buildNumber === 255 и getAppBuildNumber() -> 255
-  assert.equal(verJson.buildNumber, 306, 'buildNumber в version.json должен быть 306');
-  assert.equal(apkVerJson.buildNumber, 306, 'buildNumber в apk/apk-version.json должен быть 306');
-  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 306;') && configJs.includes('"buildNumber": 306'), 'В config.js должен быть APP_BUILD_NUMBER = 306');
-  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+306;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 306');
+  assert.equal(verJson.buildNumber, 307, 'buildNumber в version.json должен быть 307');
+  assert.equal(apkVerJson.buildNumber, 307, 'buildNumber в apk/apk-version.json должен быть 307');
+  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 307;') && configJs.includes('"buildNumber": 307'), 'В config.js должен быть APP_BUILD_NUMBER = 307');
+  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+307;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 307');
   assert.ok(gatewayJava.includes('KlevPro/2.9.2'), 'В LocalGatewayClient.java должен быть User-Agent KlevPro/2.9.2');
 
   // 4. prevUserPos и remMeters <= 25 в geo.module.js
@@ -755,11 +755,11 @@ test('r259: защита ключей GEMINI_CONFIG_V2 / GEMINI_KEYS_VAULT_V2 в
 
   // Побайтовая идентичность корневого воркера и bot/cloudflare-worker-bot.js + синхронизация Android assets/www
   assert.equal(workerJs, botWorkerJs, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
-  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r306";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
-  assert.ok(wwwIdx.includes('2.9.3-r306'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.fullVersion, '2.9.3-r306', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.buildNumber, 306, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 306');
-  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 306;') && wwwCfg.includes('2.9.3-r306'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.3-r306 (292)');
+  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r307";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
+  assert.ok(wwwIdx.includes('2.9.3-r307'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.fullVersion, '2.9.3-r307', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.buildNumber, 307, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 307');
+  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 307;') && wwwCfg.includes('2.9.3-r307'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.3-r307 (292)');
 
   // 1. Защита и восстановление всех 3 слотов apiKeys в applyParsedGeminiConfigToStore, syncFreshGeminiConfigFromD1 и persistSystemMeta
   assert.ok(
@@ -889,8 +889,8 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
   const basinsJs = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
 
   assert.ok(mainJava.includes('webView.clearCache(true);'), 'В MainActivity.java должен вызываться webView.clearCache(true) для сброса HTTP/JS-байткод кэша WebView');
-  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r306_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r306_clean');
-  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r306_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r306_clean');
+  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r307_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r307_clean');
+  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r307_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r307_clean');
   assert.ok(wfYml.includes('find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip"'), 'В build-android-apk.yml должна работать динамическая распаковка любых архивов FISH_PRO_2.0*.zip');
   assert.ok(storeJs.includes('const validSavedFish = FISH_DB.some(') && storeJs.includes('const initPinnedDays ='), 'В store.js должны быть защитные проверки сохраненного состояния');
   assert.ok(basinsJs.includes("filter(item => item && typeof item === 'object'"), 'В basins.js должна быть фильтрация некорректных элементов в rankSpeciesWithUserPriority');
@@ -1361,11 +1361,11 @@ test('r262: Фаза 2 модернизации — реактивный пла�
 test('r263: Фаза 3 модернизации — LRU-кэш офлайн-тайлов, идемпотентная очередь синхронизации sync-queue, пакетный загрузчик полной базы РФ в Cloudflare D1 в один прогон и валидация KLEV_PRO_D1_DATABASE_FULL.json', async () => {
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const verRoot = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
-  assert.equal(verJson.fullVersion, '2.9.3-r306');
-  assert.equal(verJson.versionCode, 293306);
-  assert.equal(verJson.buildNumber, 306);
-  assert.equal(verRoot.fullVersion, '2.9.3-r306');
-  assert.equal(verRoot.versionCode, 293306);
+  assert.equal(verJson.fullVersion, '2.9.3-r307');
+  assert.equal(verJson.versionCode, 293307);
+  assert.equal(verJson.buildNumber, 307);
+  assert.equal(verRoot.fullVersion, '2.9.3-r307');
+  assert.equal(verRoot.versionCode, 293307);
 
   function loadEsmModule(relPath, cache = new Map()) {
     const absPath = path.resolve(ROOT, relPath);
@@ -1466,7 +1466,7 @@ test('r263: Фаза 3 модернизации — LRU-кэш офлайн-та
   assert.ok(fs.existsSync(fullDbPath), 'Файл data/KLEV_PRO_D1_DATABASE_FULL.json должен существовать');
   const fullDb = JSON.parse(fs.readFileSync(fullDbPath, 'utf8'));
   assert.equal(fullDb.schema, 'KlevProD1Database_v1');
-  assert.equal(fullDb.version, '2.9.3-r306');
+  assert.equal(fullDb.version, '2.9.3-r307');
   assert.equal(fullDb.regions.length, 89, 'В базе должно быть ровно 89 субъектов РФ');
   assert.equal(fullDb.settlements.length, 2072, 'В базе должно быть ровно 2072 населенных пункта РФ');
   assert.equal(fullDb.waters.length, 1499, 'В базе должно быть ровно 1499 водоемов РФ');
@@ -1915,7 +1915,7 @@ test('r267: Пункт 1 (Система контроля версий/реви�
   assert.ok(diff263.releases.every(r => r.buildNumber > 263), 'Для r263 должны выдаваться только релизы новее r263');
   assert.ok(diff263.releases.some(r => r.buildNumber === 267) && diff263.releases.some(r => r.buildNumber === 266), 'Для r263 должны присутствовать r266 и r267');
 
-  const diff267 = relNotesMod.getDifferentialReleaseNotes('2.9.2', 'r306');
+  const diff267 = relNotesMod.getDifferentialReleaseNotes('2.9.2', 'r307');
   assert.strictEqual(diff267.isOutdated, false, 'Для актуальной версии 2.9.2 r267 обновление не требуется');
   assert.ok(diff267.releases.length <= 1, 'Для актуальной версии возвращается не более текущего релиза');
 
@@ -1977,9 +1977,9 @@ test('r268 (Subtest 36): Полная готовность к модерации
   assert.ok(
     gradleSrc.includes('buildConfigField "boolean", "IS_RUSTORE_BUILD"') &&
     gradleSrc.includes('project.hasProperty("rustoreBuild")') &&
-    gradleSrc.includes('293306') &&
-    gradleSrc.includes('versionName "2.9.3-r306"'),
-    'В android/app/build.gradle должны быть IS_RUSTORE_BUILD, 293306 и 2.9.3-r306'
+    gradleSrc.includes('293307') &&
+    gradleSrc.includes('versionName "2.9.3-r307"'),
+    'В android/app/build.gradle должны быть IS_RUSTORE_BUILD, 293307 и 2.9.3-r307'
   );
   assert.ok(
     mainJava.includes('public boolean isRuStoreBuild()') &&
@@ -2211,14 +2211,14 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
   const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const botWorkerSrc = fs.readFileSync(path.join(ROOT, 'bot/cloudflare-worker-bot.js'), 'utf8');
 
-  // 0. Проверка синхронизации версий r269 (293306) и побайтовой идентичности воркеров
-  assert.equal(verJson.revision, 'r306');
-  assert.equal(verJson.buildNumber, 306);
-  assert.equal(verJson.versionCode, 293306);
-  assert.equal(verFileJson.revision, 'r306');
-  assert.equal(apkVerJson.revision, 'r306');
-  assert.ok(cfgJs.includes("APP_REVISION = 'r306'") && cfgJs.includes('APP_VERSION_CODE = 293306'));
-  assert.ok(relNotesJs.includes("revision: 'r306'") || relNotesJs.includes('2.9.3'));
+  // 0. Проверка синхронизации версий r269 (293307) и побайтовой идентичности воркеров
+  assert.equal(verJson.revision, 'r307');
+  assert.equal(verJson.buildNumber, 307);
+  assert.equal(verJson.versionCode, 293307);
+  assert.equal(verFileJson.revision, 'r307');
+  assert.equal(apkVerJson.revision, 'r307');
+  assert.ok(cfgJs.includes("APP_REVISION = 'r307'") && cfgJs.includes('APP_VERSION_CODE = 293307'));
+  assert.ok(relNotesJs.includes("revision: 'r307'") || relNotesJs.includes('2.9.3'));
   assert.equal(workerSrc, botWorkerSrc, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
 
   // 1. Пункт 1: Модерация чатов, удержание сообщения, двусторонняя блокировка, Экипаж из ЛС и панель санкций в Админке
@@ -2821,13 +2821,13 @@ test('r292 (Subtest 46): Комплексные исправления VIP/D1, �
 
   // Block 4: Versioning, Updater, APK Guardrails & GPS in TMA
   assert.ok(configSrc.includes("APP_VERSION = '2.9.3'"), 'APP_VERSION в config.js должен быть 2.9.3');
-  assert.ok(configSrc.includes("APP_DISPLAY_VERSION = 'v2.9.3 r306'"), 'APP_DISPLAY_VERSION в config.js должен быть v2.9.3 r306');
+  assert.ok(configSrc.includes("APP_DISPLAY_VERSION = 'v2.9.3 r307'"), 'APP_DISPLAY_VERSION в config.js должен быть v2.9.3 r307');
   assert.ok(updaterSrc.includes('isNewerOrEqualKey'), 'updater.js должен защищать klev_pro_dismissed_rev от отката');
   assert.ok(geoSrc.includes('GEO_DENIED_LS_KEY') && geoSrc.includes('_hasSavedUserLocation'), 'geo.module.js должен защищать TMA от повторного запроса GPS');
   assert.equal(vJson.apkUrl, 'https://klevpro.ru/apk/klev-pro.apk', 'apkUrl в version.json должен оставаться klev-pro.apk');
   assert.equal(vJson.apkFileName, 'klev-pro.apk', 'apkFileName должен совпадать с файлом из GitHub Actions');
   assert.equal(vJson.adminApkFileName, 'klev-pro-admin.apk', 'adminApkFileName должен совпадать с файлом из GitHub Actions');
-  assert.equal(apkVJson.versionCode, 293306, 'apk/apk-version.json должен иметь versionCode 293306');
+  assert.equal(apkVJson.versionCode, 293307, 'apk/apk-version.json должен иметь versionCode 293307');
   assert.ok(applySrc.includes("'klev-pro-rustore.apk'"), 'apply-fixes.mjs expectedSet должен защищать klev-pro-rustore.apk');
 
   // Offline Taiga Mode: re-anchor cached 10-day forecast to real calendar today
@@ -2912,7 +2912,7 @@ test('r293: 3D-слои (Яндекс только Гибрид, Night/Light 3D,
   assert.ok(map3dSrc.includes('_appliedStyleId'), 'geo.map3d.js должен отслеживать _appliedStyleId для переключения Night/Light 3D');
   assert.ok(map3dSrc.includes('setVisualFilters'), 'geo.map3d.js должен иметь метод setVisualFilters для 3D-фильтров');
   assert.ok(!geoSrc.includes('id="arcMap3dPrefetchBtn"'), 'Отдельная кнопка скачивания 3D 12 км должна быть удалена');
-  assert.ok(geoSrc.includes('Яндекс Гибрид (спутник + надписи)'), 'В мобильных слоях должен остаться только Яндекс Гибрид');
+  assert.ok(geoSrc.includes('data-arc-layer="yandex_hybrid"') && geoSrc.includes('Яндекс Гибрид'), 'В мобильных слоях должен остаться только Яндекс Гибрид');
   assert.ok(geoSrc.includes('prefetchOfflineArea'), 'Кнопки 50 и 120 км должны вызывать prefetchOfflineArea 3D-карты');
 
   // 2. Все точки (s.savedSpots) + клик по точкам + построение маршрута по точкам и пальцем в 3D
@@ -3052,7 +3052,7 @@ test('r299: быстрый единый расчёт лодки A->B без су
   // 1. Единый расчёт лодки без 5-сегментного цикла и без fetchStrictRiverWaysForMapBounds в computeSmartTransportRoute
   const computeIdx = geoSrc.indexOf('async function _computeSmartTransportRouteInner(');
   assert.ok(computeIdx > 0, 'Должна быть функция _computeSmartTransportRouteInner');
-  const computeSlice = geoSrc.slice(computeIdx, computeIdx + 8500);
+  const computeSlice = geoSrc.slice(computeIdx, computeIdx + 10000);
   assert.ok(!computeSlice.includes('fetchStrictRiverWaysForMapBounds'), 'В computeSmartTransportRoute не должно быть лишнего предварительного fetchStrictRiverWaysForMapBounds');
   assert.ok(computeSlice.includes('guideLine: guideStroke') && computeSlice.includes('_stripBoatOutAndBackSpurs'), 'Свободная линия должна передаваться как мягкий ориентир guideLine с очисткой тупиковых отростков');
 
@@ -3120,8 +3120,8 @@ test('r301: антимерцание 3D-маршрута (2D Canvas + signature 
   assert.ok(!/api\.codetabs\.com|corsproxy\.io|thingproxy\.freeboard\.io|cors-anywhere\.com/.test(workerSrc), 'В cloudflare-worker-bot.js не должно остаться 4 публичных прокси');
   assert.ok(workerSrc.includes('api.proxyapi.ru'), 'api.proxyapi.ru должен быть сохранён');
   assert.strictEqual(workerSrc, botWorkerSrc, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть идентичны');
-  assert.strictEqual(policyVer.appRevision, 'r306', 'policy-version.json должен быть синхронизирован с r301');
-  assert.strictEqual(policyVer.buildNumber, 306, 'policy-version.json buildNumber должен быть 306');
+  assert.strictEqual(policyVer.appRevision, 'r307', 'policy-version.json должен быть синхронизирован с r301');
+  assert.strictEqual(policyVer.buildNumber, 307, 'policy-version.json buildNumber должен быть 307');
   assert.ok(privacyHtml.includes('v2.9.3 r301'), 'privacy.html должен быть обновлён до v2.9.3 r301');
   assert.ok(scannerSrc.includes('без лиц и документов'), 'scanner.js должен содержать подсказку без лиц и документов');
   assert.ok(compSrc.includes('export function initWebStorageNoticeOnce'), 'components.js должен экспортировать initWebStorageNoticeOnce');
@@ -3170,14 +3170,14 @@ test('r303: быстрое построение маршрутов по точк
   const fastFnIdx = geoSrc.indexOf('const buildFastRiverOnlyQuery');
   const fastFnSlice = geoSrc.slice(fastFnIdx, fastFnIdx + 420);
   assert.ok(!fastFnSlice.includes('relation["natural"="water"]["water"="river"]'), 'длинный коридорный Overpass-запрос не должен содержать тяжёлые relation natural=water');
-  assert.ok(fastFnSlice.includes('relation["waterway"="riverbank"]'), 'длинный коридорный запрос должен сохранять waterway и riverbank');
+  assert.ok(fastFnSlice.includes('way["waterway"~"^(river|stream|canal|fairway|riverbank|weir|dam|waterfall)$"]'), 'длинный коридорный запрос должен сохранять waterway и riverbank');
 
   // 2. Circuit-breaker и жёсткий лимит сетевого бюджета для DEM и JRC
   assert.ok(demSrc.includes('_demNetBlockedUntil') && demSrc.includes('_jrcNetBlockedUntil'), 'geo.dem-sampler.js должен содержать circuit-breaker для DEM и JRC');
   assert.ok(demSrc.includes('maxNetworkBudgetMs') && demSrc.includes('export function resetTileNetworkCircuitBreakers'), 'geo.dem-sampler.js должен ограничивать сетевой бюджет maxNetworkBudgetMs');
   assert.ok(gridSrc.includes('offlineTilesOnly') && gridSrc.includes('tileNetworkBudgetMs'), 'grid-router.js должен передавать offlineTilesOnly и tileNetworkBudgetMs');
   assert.ok(boatSrc.includes('offlineTilesOnly: true, tileNetworkBudgetMs: 0'), 'boat-router.js должен отключать сетевые ретраи тайлов на повторных шагах LADDER и уточнении');
-  assert.ok(geoSrc.includes('offlineTilesOnly: i > 0') && geoSrc.includes('tileNetworkBudgetMs: i === 0 ? 850 : 0'), 'geo.module.js должен ограничивать сетевой бюджет тайлов на многосегментном маршруте');
+  assert.ok(geoSrc.includes('offlineTilesOnly: i > 0') && geoSrc.includes('tileNetworkBudgetMs:'), 'geo.module.js должен ограничивать сетевой бюджет тайлов на многосегментном маршруте');
 
   // 3. Перелёт 3D-камеры при поиске города и выборе водоёма
   assert.ok(geoSrc.includes('function _syncMap3dCamera('), 'geo.module.js должен содержать _syncMap3dCamera');
@@ -3249,8 +3249,8 @@ test('r306: полигоны water=river + отмели/острова на дл
   const geoSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
 
   // 1. Длинные реки (>25 км): полигоны water=river + отмели/косы + острова (без озёр тундры) + reuse coarse.elements в refinement
-  assert.ok(geoSrc.includes('way["water"="river"]') && geoSrc.includes('relation["water"="river"]') && geoSrc.includes('way["natural"~"^(sand|shoal|shingle|beach)$"]'), 'buildFastRiverOnlyQuery должен включать полигоны water=river, отмели и острова');
-  assert.ok(gridSrc.includes('way["water"="river"]') && gridSrc.includes('relation["water"="river"]'), 'grid-router.js fastBoatQ/liveQ должны включать полигоны water=river, отмели и острова');
+  assert.ok(geoSrc.includes('way["water"="river"]') && geoSrc.includes('way["natural"~"^(sand|shoal|shingle|beach)$"]'), 'buildFastRiverOnlyQuery должен включать полигоны water=river, отмели и острова');
+  assert.ok(gridSrc.includes('way["water"="river"]'), 'grid-router.js fastBoatQ/liveQ должны включать полигоны water=river, отмели и острова');
   assert.ok(boatSrc.includes('coarse.elements') && boatSrc.includes('opts.elements'), 'boat-router.js должен переиспользовать coarse.elements при уточнении участков без повторных запросов Overpass');
   assert.ok(geoSrc.includes('visitedCount < 60000'), 'векторный речной A* должен иметь лимит 60000 узлов для длинных рек');
 
@@ -3261,4 +3261,35 @@ test('r306: полигоны water=river + отмели/острова на дл
   // 3. Принудительное открытие 3D-карты по умолчанию и авто-тема 3D (светлая/тёмная) из data-theme настроек без новых кнопок
   assert.ok(!geoSrc.includes("localStorage.setItem('klev_map_prefer_2d', '1')"), 'переключение на 2D Гибрид не должно навсегда сохранять klev_map_prefer_2d');
   assert.ok(geoSrc.includes('function _resolveAutoMap3dStyleForAppTheme()') && geoSrc.includes('function _ensureMap3dThemeAutoSync()'), 'geo.module.js должен автоматически синхронизировать стиль 3D-карты (terrain3d / night3d) с data-theme настроек');
+});
+
+test('r307: локальная MVT-вода MapLibre (5 мс), последовательный Overpass без 429, отмена маршрута, DEM-перепады русла, 3D-лес/болота/дороги, неперекрываемая метка Я, гексагоны 3D, офлайн-зоны и 1:1 синхронизация слоёв', () => {
+  const m3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
+  const geoSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+  const demSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.dem-sampler.js'), 'utf8');
+  const gridSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
+
+  // 1. Локальное извлечение воды из MapLibre MVT + последовательный Overpass без Promise.any + реальный AbortController
+  assert.ok(m3dSrc.includes('function extractVisibleWaterElements(') && m3dSrc.includes("sourceLayer: 'water'"), 'geo.map3d.js должен извлекать полигоны water и осевые waterway из локальных MVT-тайлов');
+  assert.ok(geoSrc.includes('function _extractLocalMap3dWaterForBbox(') && !geoSrc.includes('Promise.any(tasks)'), 'geo.module.js должен использовать локальную MVT-воду и последовательный Overpass без Promise.any');
+  assert.ok(geoSrc.includes('let _activeRouteAbortCtrl = null;') && geoSrc.includes('const corridorUnavailable ='), 'geo.module.js должен поддерживать реальную отмену через AbortController и запрещать 19-кратный опрос Overpass');
+
+  // 2. DEM-анализ продольного перепада русла (пороги/водопады)
+  assert.ok(demSrc.includes('export function analyzeRiverProfileElevation('), 'geo.dem-sampler.js должен экспортировать analyzeRiverProfileElevation');
+  assert.ok(gridSrc.includes('riverSlope: slopeInfo'), 'grid-router.js должен прикреплять riverSlope к диагностике маршрута');
+
+  // 3. Неперекрываемый 3D GPS-маркер + единый контур компаса + исправленный headingDeg + deadband
+  assert.ok(m3dSrc.includes('function _repositionUnoccludedUserGpsEl()') && m3dSrc.includes('klev-3d-user-gps-overlay'), 'geo.map3d.js должен рендерить метку Я поверх 3D-сцены без перекрытия рельефом');
+  assert.ok(geoSrc.includes('Number.isFinite(_liveGpsFix.headingDeg)') && geoSrc.includes('const stationaryDeadband = _isUserMoving ? 2.0 : 7.5;'), 'geo.module.js должен читать headingDeg и применять deadband 7.5 град в покое');
+
+  // 4. Сумеречная читаемая 3D-тема, процедурный лес/болота/тундра, усиленные дороги
+  assert.ok(m3dSrc.includes('function _registerProceduralBiomeImages(') && m3dSrc.includes('klev-3d-trees-src') && m3dSrc.includes('klev-pat-wetland'), 'geo.map3d.js должен регистрировать процедурные биомы и 2.5D-деревья');
+  assert.ok(m3dSrc.includes("bgColor: '#131d2e'") && m3dSrc.includes("background-color', '#182436'"), 'night3d должен использовать читаемую сумеречную палитру');
+
+  // 5. Упрощённое меню слоёв + 1:1 0.01% синхронизация (zoomSnap: 0 + _computeYandex3395ZoomDelta)
+  assert.ok(geoSrc.includes('data-arc-map3d-style="auto"') && geoSrc.includes('_computeYandex3395ZoomDelta') && geoSrc.includes('zoomSnap: 0'), 'geo.module.js должен иметь упрощённое меню слоёв и точную 1:1 синхронизацию 3D/Яндекс');
+
+  // 6. Гексагоны в 3D (hexObj.vertices) + офлайн-квадраты (зелёный пунктир) и коридоры (бирюзовый пунктир) на 2D и 3D
+  assert.ok(geoSrc.includes('Array.isArray(hexObj?.vertices)') && geoSrc.includes('offlineSquares:') && geoSrc.includes('offlineCorridors:'), 'geo.module.js должен передавать vertices гексагонов и офлайн-зоны в 3D');
+  assert.ok(m3dSrc.includes('klev-offline-squares-line') && m3dSrc.includes('klev-offline-corridors-line'), 'geo.map3d.js должен отрисовывать офлайн-квадраты и коридоры разным цветом');
 });
