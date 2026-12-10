@@ -10973,10 +10973,9 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
         });
         if (typeof window !== 'undefined') window.__KLEV_BOAT_DIAG__ = res.diag || null;
         if (res.ok && Array.isArray(res.points) && res.points.length >= 2) return res.points;
-        return null;
-      } catch (_e) {
-        return null;
-      }
+        // Fallback к векторному графовому речному роутеру (waterway + BUILTIN_RIVER_HYDRO_WAYS + сшивка притоков 2.2 км),
+        // чтобы при разрывах или отсутствии полигонов на широких реках маршрут всё равно шёл по руслу, а не по прямой
+      } catch (_e) {}
     }
     try {
       const gridRes = await routeOnGrid(a, b, 'boat', {
@@ -11039,8 +11038,10 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
     const maxLon = Math.max(a[1], b[1]) + padLon;
     const bbox = `${minLat.toFixed(4)},${minLon.toFixed(4)},${maxLat.toFixed(4)},${maxLon.toFixed(4)}`;
 
-    let elements = [];
-    if (!_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+    let elements = (transportMode === 'boat' && Array.isArray(extraOpts?.elements) && extraOpts.elements.some(el => el?.type === 'way' && el?.tags?.waterway))
+      ? extraOpts.elements
+      : [];
+    if (elements.length === 0 && !_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
       let q = '';
       if (transportMode === 'boat') {
         q = `[out:json][timeout:6];way["waterway"~"^(river|stream|canal|fairway)$"](${bbox});out geom;`;
@@ -11259,10 +11260,11 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
         }
         path.reverse();
         if (transportMode === 'boat') {
+          const cleanRiver = path.length >= 5 ? _stripBoatOutAndBackSpurs(_pruneRouteSpursAndLoops(path), 0.45) : path;
           const boatSeg = [];
-          if (calcHaversineKm(a[0], a[1], path[0][0], path[0][1]) > 0.005) boatSeg.push(a);
-          boatSeg.push(...path);
-          if (calcHaversineKm(b[0], b[1], path[path.length - 1][0], path[path.length - 1][1]) > 0.005) boatSeg.push(b);
+          if (!extraOpts?.snapStartToWaterOnly && calcHaversineKm(a[0], a[1], cleanRiver[0][0], cleanRiver[0][1]) > 0.005) boatSeg.push(a);
+          boatSeg.push(...cleanRiver);
+          if (!extraOpts?.snapGoalToWaterOnly && calcHaversineKm(b[0], b[1], cleanRiver[cleanRiver.length - 1][0], cleanRiver[cleanRiver.length - 1][1]) > 0.005) boatSeg.push(b);
           return boatSeg.length >= 2 ? boatSeg : [a, b];
         }
         const fullSeg = [];
@@ -11558,6 +11560,28 @@ function _stripBoatOutAndBackSpurs(polyPts, maxSpurKm = 0.45) {
 }
 
 // Построение маршрута в зависимости от выбранного способа передвижения
+function _notifyRouteBuiltResult(built) {
+  if (!built || !Array.isArray(built.points) || built.points.length < 2) {
+    triggerHaptic('error');
+    showToast('Не удалось построить маршрут. Попробуйте указать точки ближе к руслу.', 'warn');
+    speakRouteGuidanceRu('Не удалось построить маршрут.', true);
+    return;
+  }
+  const distExact = formatExactRouteDistanceRu(built.distKm, 10);
+  const distSpoken = formatSpokenRouteDistanceRu(built.distKm);
+  const etaPart = Number.isFinite(built.etaMin) && built.etaMin > 0 ? ` (~${built.etaMin} мин)` : '';
+  const hasGaps = Boolean(built.hasBoatGaps);
+  if (hasGaps) {
+    triggerHaptic('warning');
+    showToast(`Маршрут построен частично: ${distExact}${etaPart} (есть участок не по воде).`, 'warn');
+    speakRouteGuidanceRu(`Маршрут построен частично. Дистанция ${distSpoken}. На участке нет данных по воде.`, true);
+  } else {
+    triggerHaptic('success');
+    showToast(`Маршрут построен: ${distExact}${etaPart}. Нажмите «3D-ведение» или старт.`, 'good');
+    speakRouteGuidanceRu(`Маршрут построен. Дистанция ${distSpoken}. Можно начинать движение.`, true);
+  }
+}
+
 export async function computeSmartTransportRoute(waypointsList, transportMode = 'car', explicitRouteMode = null, routeStartOrigin = null) {
   if (transportMode === 'boat') {
     const allowedByWinterCheck = await _promptBoatWinterConfirmationIfNeeded();
@@ -11658,7 +11682,7 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
       return anchors;
     };
     const boatChain = (isFreehand && chain.length >= 2)
-      ? _resampleFreehandBoatChain(chain, 18, 8)
+      ? _resampleFreehandBoatChain(chain, 55, 4)
       : (chain.length === 1 ? [startPt, chain[0]] : chain);
     const guideStroke = (isFreehand && chain.length >= 2) ? chain : null;
     const totalLegs = Math.max(1, boatChain.length - 1);
@@ -13318,6 +13342,7 @@ function bindArcMobileMapEvents(container) {
           _arcBuiltRoute = rt;
           renderArcRouteDraftAndActiveOnMap();
           render(container);
+          _notifyRouteBuiltResult(rt);
         }
       }
     });
@@ -13764,6 +13789,7 @@ function bindArcMobileMapEvents(container) {
       _arcBuiltRoute = built;
       renderArcRouteDraftAndActiveOnMap();
       render(container);
+      _notifyRouteBuiltResult(built);
       return;
     }
     promptRouteStartOriginChoice(draftCopy, 'waypoints', async (startOrigin) => {
@@ -13773,9 +13799,7 @@ function bindArcMobileMapEvents(container) {
       _arcBuiltRoute = built;
       renderArcRouteDraftAndActiveOnMap();
       render(container);
-      if (built) {
-        showToast(`Маршрут построен (${formatExactRouteDistanceRu(built.distKm, 10)}). Нажмите на иконку старта для начала ведения.`, 'good');
-      }
+      _notifyRouteBuiltResult(built);
     });
   });
 
@@ -14047,9 +14071,7 @@ function bindArcMobileMapEvents(container) {
       _arcBuiltRoute = built;
       renderArcRouteDraftAndActiveOnMap();
       render(container);
-      if (built) {
-        showToast(`Маршрут построен (${formatExactRouteDistanceRu(built.distKm, 10)}). Нажмите на иконку старта для начала ведения.`, 'good');
-      }
+      _notifyRouteBuiltResult(built);
     });
   });
 

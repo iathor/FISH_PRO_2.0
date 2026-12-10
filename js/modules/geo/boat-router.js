@@ -474,8 +474,9 @@ export async function routeBoatRobust(a, b, opts = {}) {
   let coarse = null;
   for (let stepIdx = 0; stepIdx < LADDER.length; stepIdx++) {
     const step = LADDER[stepIdx];
+    const dropIncompleteShared = stepIdx > 0 && Array.isArray(opts.elements) && opts.elements.length > 0;
     const stepOpts = stepIdx > 0
-      ? { ...opts, ...step, offlineTilesOnly: true, tileNetworkBudgetMs: 0 }
+      ? { ...opts, ...step, ...(dropIncompleteShared ? { elements: undefined } : {}), offlineTilesOnly: true, tileNetworkBudgetMs: 0 }
       : { ...opts, ...step };
     const r = await routeOnGrid(a, b, 'boat', stepOpts);
     diag.tries.push({

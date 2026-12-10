@@ -720,8 +720,8 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
       } else if (t.waterway === 'river' || t.waterway === 'canal' || t.waterway === 'stream') {
         const line = el.geometry.map(pt => [pt.lat, pt.lon]);
         const rad = t.waterway === 'river'
-          ? (hasWaterAreas ? Math.max(0, Math.round(22 / G.cellM)) : Math.max(1, Math.round(45 / G.cellM)))
-          : Math.max(0, Math.round(20 / G.cellM));
+          ? (hasWaterAreas ? Math.max(1, Math.round(28 / G.cellM)) : Math.max(1, Math.round(50 / G.cellM)))
+          : Math.max(1, Math.round(24 / G.cellM));
         stampLine(grid, G, line, rad, 1.0, 'min');
       }
     }
@@ -1006,7 +1006,7 @@ export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
 
   const rawStart = G.toCell(a[0], a[1]);
   const rawGoal = G.toCell(b[0], b[1]);
-  const snapMaxCells = mode === 'boat' ? Math.max(6, Math.ceil(1500 / G.cellM)) : 18;
+  const snapMaxCells = mode === 'boat' ? Math.max(8, Math.ceil(2500 / G.cellM)) : 18;
   const startCell = nearestPassable(grid, G.cols, G.rows, rawStart[0], rawStart[1], snapMaxCells);
   const goalCell = nearestPassable(grid, G.cols, G.rows, rawGoal[0], rawGoal[1], snapMaxCells);
   if (!startCell || !goalCell) return null;
@@ -1025,7 +1025,7 @@ export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
   let rawPath = astarGrid(workGrid, G.cols, G.rows, startCell, goalCell, shore, mode === 'boat' ? 6.0 : 0, hMin, hWeight, boatTurnPenalty);
   let bridgedGapUsed = false;
   if ((!rawPath || rawPath.length < 2) && mode === 'boat' && opts.allowGapBridging !== false) {
-    const bridgedGrid = _bridgeShortWaterGaps(G, workGrid, elements, Number(opts.gapBridgeMeters) || 75);
+    const bridgedGrid = _bridgeShortWaterGaps(G, workGrid, elements, Number(opts.gapBridgeMeters) || 180);
     if (bridgedGrid) {
       const bStart = nearestPassable(bridgedGrid, G.cols, G.rows, rawStart[0], rawStart[1], snapMaxCells);
       const bGoal = nearestPassable(bridgedGrid, G.cols, G.rows, rawGoal[0], rawGoal[1], snapMaxCells);
