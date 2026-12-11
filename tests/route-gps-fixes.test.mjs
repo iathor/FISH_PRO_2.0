@@ -146,6 +146,7 @@ function haversineKm(la1, lo1, la2, lo2) {
   const fnCode = slice('async function _computeSmartTransportRouteInner(', '// Расчёт ТОП-10 рыб региона в выбранной точке карты');
   const helpers = slice('function _filterWaterElementsNearPoint(', 'async function _queryOverpassJson(');
   const calcMin = slice('function _calcMinDistKmToWaterElements(', 'async function _findCandidateSlipwaysForBoatRoute(');
+  const coverCheck = slice('function _isWaterCorridorCoveringEndpoints(', 'function _extractLocalMap3dWaterForBbox(');
   const spurs = slice('function _stripBoatOutAndBackSpurs(', '// Построение маршрута в зависимости от выбранного способа передвижения');
 
   const HOME = [66.08, 76.65];
@@ -186,7 +187,7 @@ function haversineKm(la1, lo1, la2, lo2) {
       Number, Math, String, Array, Set, Promise, Boolean, Object, Infinity, Date, JSON
     };
     vm.createContext(ctx);
-    vm.runInContext(helpers + '\n' + calcMin + '\n' + spurs + '\n' + fnCode + '\nthis.inner = _computeSmartTransportRouteInner;', ctx);
+    vm.runInContext(helpers + '\n' + calcMin + '\n' + coverCheck + '\n' + spurs + '\n' + fnCode + '\nthis.inner = _computeSmartTransportRouteInner;', ctx);
     return ctx.inner(stroke, 'boat', mode, origin, 1, () => {}).then((r) => ({ r, calls }));
   }
 
@@ -225,6 +226,7 @@ function haversineKm(la1, lo1, la2, lo2) {
     const manual = { id: 'slip_manual_1', lat: 66.2, lon: 76.9, name: 'Слип (на карте)', source: 'manual' };
     const { r, calls } = await run({ mode: 'freehand', origin: { startOrigin: 'first_point', selectedSlipway: manual }, water: true, saved: [] });
     ok('Ручной слип для нарисованной линии применяется и включает старт от GPS', r?.multimodal?.slipway?.id === manual.id && calls.car[0].a[0] === HOME[0]);
+    ok('Ручной слип строит прямой водный маршрут [слип -> точка лова] без возврата к старту штриха', calls.water.length === 1 && calls.water[0].a[0] === manual.lat && Math.abs(calls.water[0].b[0] - stroke[stroke.length - 1][0]) < 1e-6 && calls.water[0].o.guideLine === null);
   }
 }
 

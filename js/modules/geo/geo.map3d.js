@@ -2823,7 +2823,13 @@ export function createMap3dController(adapter = {}) {
         _routeSlipwayPoint = (payload.slipwayPoint && _isValidCoord(payload.slipwayPoint.lat, payload.slipwayPoint.lon))
           ? { lat: Number(payload.slipwayPoint.lat), lon: Number(payload.slipwayPoint.lon), name: String(payload.slipwayPoint.name || 'Слип') }
           : null;
-        if (routeChanged || roadCoords.length > 0) {
+        if (coords.length === 0) {
+          _lastRouteSignature = '';
+          _routeCanvasCoords = [];
+          _routeRoadCanvasCoords = [];
+          _routeSlipwayPoint = null;
+          _map.getSource('klev-route-src').setData({ type: 'FeatureCollection', features: [] });
+        } else if (routeChanged || roadCoords.length > 0) {
           _lastRouteSignature = routeSig;
           _routeCanvasCoords = coords;
           const routeFeatures = coords.length >= 2
@@ -3087,25 +3093,79 @@ export function createMap3dController(adapter = {}) {
             const clusterId = clusterHit[0]?.properties?.cluster_id;
             const coords = clusterHit[0]?.geometry?.coordinates;
             const src = _map.getSource('klev-spots-src');
-            if (src && coords && clusterId !== undefined && clusterId !== null && typeof src.getClusterExpansionZoom === 'function') {
+            if (src && coords && clusterId !== undefined && clusterId !== null) {
               let handled = false;
-              const zoomToCluster = (expZoom) => {
+              const fallbackExpandZoom = () => {
+                if (handled || typeof src.getClusterExpansionZoom !== 'function') return;
+                const zoomToCluster = (expZoom) => {
+                  if (handled) return;
+                  handled = true;
+                  try {
+                    _markProgrammaticMove(500);
+                    _map.easeTo({
+                      center: coords,
+                      zoom: Math.min(16.0, Number(expZoom || 14) + 0.5),
+                      duration: 450
+                    });
+                  } catch (_ez) {}
+                };
+                try {
+                  const pExp = src.getClusterExpansionZoom(clusterId, (err, expZoom) => {
+                    if (!err) zoomToCluster(expZoom);
+                  });
+                  if (pExp && typeof pExp.then === 'function') {
+                    pExp.then((expZoom) => zoomToCluster(expZoom)).catch(() => {});
+                  }
+                } catch (_eExp) {}
+              };
+              const fitLeavesBounds = (leaves) => {
                 if (handled) return;
+                if (!Array.isArray(leaves) || leaves.length === 0) {
+                  fallbackExpandZoom();
+                  return;
+                }
+                let minLo = Infinity, maxLo = -Infinity, minLa = Infinity, maxLa = -Infinity;
+                for (const lf of leaves) {
+                  const c = lf?.geometry?.coordinates;
+                  if (!Array.isArray(c) || c.length < 2) continue;
+                  const lo = Number(c[0]), la = Number(c[1]);
+                  if (!Number.isFinite(lo) || !Number.isFinite(la)) continue;
+                  if (lo < minLo) minLo = lo;
+                  if (lo > maxLo) maxLo = lo;
+                  if (la < minLa) minLa = la;
+                  if (la > maxLa) maxLa = la;
+                }
+                if (!Number.isFinite(minLo) || Math.max(maxLo - minLo, maxLa - minLa) <= 0.00015) {
+                  fallbackExpandZoom();
+                  return;
+                }
                 handled = true;
                 try {
-                  _markProgrammaticMove(500);
-                  _map.easeTo({
-                    center: coords,
-                    zoom: Math.min(16.5, Number(expZoom || 14) + 0.6),
-                    duration: 450
+                  _markProgrammaticMove(520);
+                  _map.fitBounds([[minLo, minLa], [maxLo, maxLa]], {
+                    padding: { top: 96, bottom: 130, left: 48, right: 48 },
+                    maxZoom: 15.5,
+                    duration: 480
                   });
-                } catch (_ez) {}
+                } catch (_efb) {
+                  handled = false;
+                  fallbackExpandZoom();
+                }
               };
-              const maybePromise = src.getClusterExpansionZoom(clusterId, (err, expZoom) => {
-                if (!err) zoomToCluster(expZoom);
-              });
-              if (maybePromise && typeof maybePromise.then === 'function') {
-                maybePromise.then((expZoom) => zoomToCluster(expZoom)).catch(() => {});
+              if (typeof src.getClusterLeaves === 'function') {
+                try {
+                  const pLeaves = src.getClusterLeaves(clusterId, 100, 0, (err, leaves) => {
+                    if (!err) fitLeavesBounds(leaves);
+                    else fallbackExpandZoom();
+                  });
+                  if (pLeaves && typeof pLeaves.then === 'function') {
+                    pLeaves.then((leaves) => fitLeavesBounds(leaves)).catch(() => fallbackExpandZoom());
+                  }
+                } catch (_eLf) {
+                  fallbackExpandZoom();
+                }
+              } else {
+                fallbackExpandZoom();
               }
             }
             return;

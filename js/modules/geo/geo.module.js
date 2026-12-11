@@ -3441,7 +3441,7 @@ function _buildMap3dSnapshotData(stateObj = null) {
 
   try {
     const mapCounts = computeDeduplicatedMapCounts(s);
-    const { selCats } = prepareOverlayMarkerLists(mapCounts, visibleMapLayers);
+    const { filteredSpotItems } = prepareOverlayMarkerLists(mapCounts, visibleMapLayers);
     const matchesOwner = (isMine) => {
       if (visibleMapLayers.showMine && visibleMapLayers.showForeign) return true;
       if (visibleMapLayers.showMine && isMine) return true;
@@ -3449,40 +3449,59 @@ function _buildMap3dSnapshotData(stateObj = null) {
       return false;
     };
 
-    const savedList = Array.isArray(s.savedSpots) ? s.savedSpots : [];
-    if (visibleMapLayers.mySpots) {
-      for (const sp of savedList) {
-        if (!sp || !Number.isFinite(Number(sp.lat)) || !Number.isFinite(Number(sp.lon))) continue;
-        const catKey = normalizeSpotCatKey(sp.cat || sp.category || 'bite');
-        if (selCats && selCats.size > 0 && !selCats.has(catKey)) continue;
-        if (!matchesOwner(true)) continue;
-        const ck = `${Number(sp.lat).toFixed(5)}_${Number(sp.lon).toFixed(5)}`;
-        seenCoordKeys.add(ck);
-        spots.push({
-          id: `sp_${sp.id || ck}`,
-          rawId: sp.id || '',
-          sourceType: 'savedSpot',
-          canDelete: true,
-          lat: Number(sp.lat),
-          lon: Number(sp.lon),
-          catKey,
-          title: sp.name || sp.title || SPOT_CATEGORIES[catKey]?.short || 'Моя точка',
-          name: sp.name || sp.title || SPOT_CATEGORIES[catKey]?.short || 'Моя точка',
-          desc: sp.note || sp.desc || sp.metaSummary || sp.nt || '',
-          depth: Number(sp.depth || 0),
-          photo: sp.photoDataUrl || sp.photo || sp.photoUrl || sp.imageUrl || sp.img || '',
-          author: 'Личная точка',
-          color: SPOT_CATEGORIES[catKey]?.color || '#38bdf8',
-          iconSvg: SPOT_CATEGORIES[catKey]?.mapPinIcon || SPOT_CATEGORIES[catKey]?.icon || ''
-        });
-      }
+    // Единый источник точек с 2D-картой: строго 1:1 по количеству, дедупликации и фильтрам (включая s.catches)
+    const nowMs = Date.now();
+    for (const u of (Array.isArray(filteredSpotItems) ? filteredSpotItems : [])) {
+      if (!u || !Number.isFinite(Number(u.lat)) || !Number.isFinite(Number(u.lon))) continue;
+      if (u.source === 'circleBlur') continue;
+      const raw = u.raw || {};
+      const isSaved = u.source === 'saved';
+      const isCatch = u.source === 'catch';
+      const isCrew = u.source === 'crewExact';
+      const isSos = Boolean(raw.sos);
+      const catKey = isSos ? 'danger' : (u.catKey || 'bite');
+      const ck = `${u.source || 'pt'}_${u.id || u.dKey || `${Number(u.lat).toFixed(5)}_${Number(u.lon).toFixed(5)}`}`;
+      if (seenCoordKeys.has(ck)) continue;
+      seenCoordKeys.add(ck);
+      const title = isSaved
+        ? (raw.name || raw.title || SPOT_CATEGORIES[catKey]?.short || 'Моя точка')
+        : isCatch
+          ? (raw.name || 'Мой улов')
+          : (raw.wn || raw.fn || raw.lb || raw.name || SPOT_CATEGORIES[catKey]?.short || 'Точка');
+      const desc = raw.metaSummary || raw.note || raw.desc || raw.nt || raw.bt || '';
+      const photo = raw.photoDataUrl || raw.photo || raw.photoUrl || raw.imageUrl || raw.img || '';
+      const catColor = isSos
+        ? '#ef4444'
+        : (SPOT_CATEGORIES[catKey]?.color || (isCrew ? '#10b981' : (isSaved || isCatch ? '#38bdf8' : '#f59e0b')));
+      spots.push({
+        id: `${isSaved ? 'sp_' : (isCatch ? 'ct_' : 'ci_')}${u.id || ck}`,
+        rawId: raw.id || u.id || '',
+        sourceType: isSaved ? 'savedSpot' : (isCatch ? 'catch' : 'circleItem'),
+        canDelete: isSaved ? true : (isCatch ? false : (Boolean(u.mine) || isAdm)),
+        lat: Number(u.lat),
+        lon: Number(u.lon),
+        catKey,
+        title,
+        name: title,
+        desc,
+        depth: Number(raw.depth || raw.dp || 0),
+        photo,
+        author: isSaved
+          ? 'Личная точка'
+          : isCatch
+            ? 'Мой улов'
+            : (raw.au ? `Общая точка (${raw.au})` : (isCrew ? 'Точка экипажа' : 'Общая точка')),
+        color: catColor,
+        iconSvg: SPOT_CATEGORIES[catKey]?.mapPinIcon || SPOT_CATEGORIES[catKey]?.icon || ''
+      });
     }
 
+    // Гексагоны размытых зон Круга (также с учётом скрытых и истёкших элементов)
     const circleList = Array.isArray(s.circleItems) ? s.circleItems : [];
-    const nowMs = Date.now();
-    for (const item of circleList) {
-      if (!item || !Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lon))) continue;
-      if (item.t === 'circle' && visibleMapLayers.circleBlur) {
+    if (visibleMapLayers.circleBlur) {
+      for (const item of circleList) {
+        if (!item || item.t !== 'circle' || isCircleItemHidden(item, s)) continue;
+        if (!Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lon))) continue;
         const isMineHex = Boolean(item.isMine || (myUid && (String(item.uid || '') === myUid || String(item.authorId || '') === myUid)));
         if (!matchesOwner(isMineHex)) continue;
         const decay = getCircleHexDecayState(item, nowMs);
@@ -3501,35 +3520,6 @@ function _buildMap3dSnapshotData(stateObj = null) {
             weight: Number(decay.weight || 2.2)
           });
         }
-      } else if (item.t === 'spot' || item.t === 'crew' || item.sos) {
-        const isCrew = item.t === 'crew';
-        if (isCrew && !visibleMapLayers.crewExact) continue;
-        if (!isCrew && !item.sos && !visibleMapLayers.circleBlur) continue;
-        const catKey = item.sos ? 'danger' : normalizeSpotCatKey(item.cat || item.category || (isCrew ? 'bite' : 'shop'));
-        if (!item.sos && selCats && selCats.size > 0 && !selCats.has(catKey)) continue;
-        const isMine = Boolean(item.isMine || (myUid && (String(item.uid || '') === myUid || String(item.authorId || '') === myUid)));
-        if (!item.sos && !matchesOwner(isMine)) continue;
-        const ck = `${Number(item.lat).toFixed(5)}_${Number(item.lon).toFixed(5)}`;
-        if (seenCoordKeys.has(ck)) continue;
-        seenCoordKeys.add(ck);
-        const catColor = item.sos ? '#ef4444' : (SPOT_CATEGORIES[catKey]?.color || (isCrew ? '#10b981' : '#f59e0b'));
-        spots.push({
-          id: `ci_${item.id || ck}`,
-          rawId: item.id || '',
-          sourceType: 'circleItem',
-          canDelete: isMine || isAdm,
-          lat: Number(item.lat),
-          lon: Number(item.lon),
-          catKey,
-          title: item.wn || item.fn || item.lb || item.name || SPOT_CATEGORIES[catKey]?.short || 'Точка',
-          name: item.wn || item.fn || item.lb || item.name || SPOT_CATEGORIES[catKey]?.short || 'Точка',
-          desc: item.metaSummary || item.nt || item.note || item.bt || '',
-          depth: Number(item.dp || item.depth || 0),
-          photo: item.photoDataUrl || item.photo || item.photoUrl || item.imageUrl || item.img || '',
-          author: item.au ? `Общая точка (${item.au})` : (isCrew ? 'Точка экипажа' : 'Общая точка'),
-          color: catColor,
-          iconSvg: SPOT_CATEGORIES[catKey]?.mapPinIcon || SPOT_CATEGORIES[catKey]?.icon || ''
-        });
       }
     }
 
@@ -3699,6 +3689,11 @@ function _getOrCreateMap3dController() {
 
 function _terminateActiveRouteCompletely({ allowSave = false, speak = true } = {}) {
   const shouldActuallySave = Boolean(allowSave && _phase3ActiveTrack && _phase3ActiveTrack.recordTrackAlong);
+  _arcRouteBuildSeq++;
+  try { if (_activeRouteAbortCtrl) _activeRouteAbortCtrl.abort(); } catch (_eAbort) {}
+  _activeRouteAbortCtrl = null;
+  _setArcRouteBuildProgress(false, 0, '', _arcRouteBuildSeq);
+  _arcStartZonePromptOpen = false;
   _arcBuiltRoute = null;
   _arcWaypointsDraft = [];
   _arcFreehandStrokes = [];
@@ -3713,7 +3708,7 @@ function _terminateActiveRouteCompletely({ allowSave = false, speak = true } = {
       _map3dCtrl.stopLive3dNav();
       _map3dCtrl.setFreehandMode(false);
       if (_map3dCtrl.isActive()) {
-        _map3dCtrl.syncData({ routePoints: [], draftWaypoints: [], draftFreehand: [] });
+        _map3dCtrl.syncData({ routePoints: [], routeRoadPoints: [], slipwayPoint: null, draftWaypoints: [], draftFreehand: [] });
       }
     } catch (_e3) {}
   }
@@ -10251,11 +10246,51 @@ function _getBuiltinRiverWaysNear(minLat, minLon, maxLat, maxLon) {
 
 let _activeRouteAbortCtrl = null;
 
-function _extractLocalMap3dWaterForBbox(swLat, swLon, neLat, neLon) {
+function _isWaterCorridorCoveringEndpoints(elements, requiredPoints, maxEndpointDistKm = 3.5) {
+  if (!Array.isArray(elements) || elements.length < 2) return false;
+  if (!Array.isArray(requiredPoints) || requiredPoints.length < 2) return true;
+  const pA = requiredPoints[0];
+  const pB = requiredPoints[requiredPoints.length - 1];
+  if (!Array.isArray(pA) || !Array.isArray(pB)) return true;
+  const dA = _calcMinDistKmToWaterElements(pA, elements);
+  const dB = _calcMinDistKmToWaterElements(pB, elements);
+  if (dA === null || dB === null || dA > maxEndpointDistKm || dB > maxEndpointDistKm) return false;
+  const directKm = calcHaversineKm(pA[0], pA[1], pB[0], pB[1]);
+  if (directKm > 8) {
+    let minLa = Infinity, maxLa = -Infinity, minLo = Infinity, maxLo = -Infinity;
+    for (const el of elements) {
+      const geom = Array.isArray(el?.geometry) ? el.geometry : null;
+      if (!geom || geom.length === 0) continue;
+      const step = geom.length > 40 ? Math.max(1, Math.floor(geom.length / 24)) : 1;
+      for (let i = 0; i < geom.length; i += step) {
+        const g = geom[i];
+        if (!g || !Number.isFinite(g.lat) || !Number.isFinite(g.lon)) continue;
+        if (g.lat < minLa) minLa = g.lat;
+        if (g.lat > maxLa) maxLa = g.lat;
+        if (g.lon < minLo) minLo = g.lon;
+        if (g.lon > maxLo) maxLo = g.lon;
+      }
+    }
+    if (!Number.isFinite(minLa)) return false;
+    const reqLatSpan = Math.abs(pB[0] - pA[0]);
+    const reqLonSpan = Math.abs(pB[1] - pA[1]);
+    const gotLatSpan = maxLa - minLa;
+    const gotLonSpan = maxLo - minLo;
+    if (reqLatSpan > 0.05 && gotLatSpan < reqLatSpan * 0.70) return false;
+    if (reqLonSpan > 0.08 && gotLonSpan < reqLonSpan * 0.70) return false;
+  }
+  return true;
+}
+
+function _extractLocalMap3dWaterForBbox(swLat, swLon, neLat, neLon, requiredPoints = null) {
   if (!_map3dCtrl || typeof _map3dCtrl.extractVisibleWaterElements !== 'function') return null;
   try {
     const els = _map3dCtrl.extractVisibleWaterElements({ south: swLat, west: swLon, north: neLat, east: neLon });
-    return (Array.isArray(els) && els.length >= 2) ? els : null;
+    if (!Array.isArray(els) || els.length < 2) return null;
+    if (Array.isArray(requiredPoints) && requiredPoints.length >= 2) {
+      if (!_isWaterCorridorCoveringEndpoints(els, requiredPoints, 3.5)) return null;
+    }
+    return els;
   } catch (_e) {
     return null;
   }
@@ -12560,7 +12595,7 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
     const boatChain = (isFreehand && waterSrcChain.length >= 2)
       ? _resampleFreehandBoatChain(waterSrcChain, 32, 6)
       : (chain.length === 1 ? [startPt, chain[0]] : chain);
-    const guideStroke = (isFreehand && waterSrcChain.length >= 2) ? waterSrcChain : null;
+    let guideStroke = (isFreehand && waterSrcChain.length >= 2) ? waterSrcChain : null;
     const totalLegs = Math.max(1, boatChain.length - 1);
 
     // Если пользователь поставил несколько точек по реке (например 12 точек на 140 км),
@@ -12578,9 +12613,12 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
       const spanKm = calcHaversineKm(minLa, minLo, maxLa, maxLo);
       const padLat = Math.max(0.05, (maxLa - minLa) * 0.16);
       const padLon = Math.max(0.09, (maxLo - minLo) * 0.16);
-      // Сначала забираем векторную воду напрямую из MapLibre (~5 мс, работает офлайн)
-      sharedCorridorElements = _extractLocalMap3dWaterForBbox(minLa - padLat, minLo - padLon, maxLa + padLat, maxLo + padLon);
-      if (!sharedCorridorElements && totalLegs > 1 && !_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      // Сначала забираем векторную воду напрямую из MapLibre (~5 мс, работает офлайн), проверяя покрытие обоих концов коридора
+      sharedCorridorElements = _extractLocalMap3dWaterForBbox(
+        minLa - padLat, minLo - padLon, maxLa + padLat, maxLo + padLon,
+        boatChain.length >= 2 ? [boatChain[0], boatChain[boatChain.length - 1]] : null
+      );
+      if (!sharedCorridorElements && !explicitSlip && totalLegs > 1 && !_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
         corridorFetchAttempted = true;
         const bboxAll = `${(minLa - padLat).toFixed(4)},${(minLo - padLon).toFixed(4)},${(maxLa + padLat).toFixed(4)},${(maxLo + padLon).toFixed(4)}`;
         reportProg(22, 'Загрузка русла реки на весь маршрут...');
@@ -12590,6 +12628,7 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
     }
     // Если общий сетевой запрос коридора не удался, запрещаем 19-кратный повторный опрос Overpass по каждому отрезку
     const corridorUnavailable = corridorFetchAttempted && !sharedCorridorElements;
+    let effectiveCorridorUnavailable = corridorUnavailable;
 
     // Мультимодальный режим Авто -> Слип -> Лодка: работает и для точек, и для нарисованной пальцем линии
     let activeBoatChain = boatChain.slice();
@@ -12641,8 +12680,13 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
               roadEtaMin: Math.max(1, roadEval.etaMin),
               slipwayReachedAnnounced: false
             };
-            // Перестройка водного плеча от слипа по порядку цепочки (не отбрасывает точки на извилистой реке по прямой)
-            if (isFreehand) {
+            // При явном выборе слипа пользователем перестраиваем водное плечо напрямую от слипа до точки лова,
+            // без возврата к исходно нарисованному старту и лишних петель по реке
+            if (explicitSlip) {
+              const goalPt = activeBoatChain[activeBoatChain.length - 1];
+              activeBoatChain = [slipPt, goalPt];
+              guideStroke = null;
+            } else if (isFreehand) {
               if (calcHaversineKm(slipPt[0], slipPt[1], activeBoatChain[0][0], activeBoatChain[0][1]) <= 0.30) {
                 activeBoatChain[0] = slipPt;
               } else {
@@ -12673,6 +12717,34 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
       }
     }
 
+    // После подстановки слипа проверяем, покрывает ли sharedCorridorElements финальное плечо [activeBoatChain[0] -> goalPt]
+    if (activeBoatChain.length >= 2 && (Boolean(explicitSlip) || Boolean(multimodalInfo))) {
+      const endpoints = [activeBoatChain[0], activeBoatChain[activeBoatChain.length - 1]];
+      if (!_isWaterCorridorCoveringEndpoints(sharedCorridorElements, endpoints, 3.5)) {
+        let minLa = Infinity, maxLa = -Infinity, minLo = Infinity, maxLo = -Infinity;
+        for (const pt of activeBoatChain) {
+          if (pt[0] < minLa) minLa = pt[0];
+          if (pt[0] > maxLa) maxLa = pt[0];
+          if (pt[1] < minLo) minLo = pt[1];
+          if (pt[1] > maxLo) maxLo = pt[1];
+        }
+        const spanKm = calcHaversineKm(minLa, minLo, maxLa, maxLo);
+        const padLat = Math.max(0.05, (maxLa - minLa) * 0.16);
+        const padLon = Math.max(0.09, (maxLo - minLo) * 0.16);
+        sharedCorridorElements = _extractLocalMap3dWaterForBbox(
+          minLa - padLat, minLo - padLon, maxLa + padLat, maxLo + padLon,
+          endpoints
+        );
+        if (!sharedCorridorElements && !_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+          const bboxSlip = `${(minLa - padLat).toFixed(4)},${(minLo - padLon).toFixed(4)},${(maxLa + padLat).toFixed(4)},${(maxLo + padLon).toFixed(4)}`;
+          reportProg(26, 'Загрузка русла реки от слипа до точки лова...');
+          sharedCorridorElements = await _getWaterElementsForGrid({ bboxStr: bboxSlip, directKm: spanKm }).catch(() => null);
+          if (myBuildSeq !== _arcRouteBuildSeq) return null;
+        }
+        effectiveCorridorUnavailable = false;
+      }
+    }
+
     const effectiveTotalLegs = Math.max(1, activeBoatChain.length - 1);
     for (let i = 0; i < effectiveTotalLegs; i++) {
       if (myBuildSeq !== _arcRouteBuildSeq) return null;
@@ -12680,7 +12752,7 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
       const b = activeBoatChain[i + 1];
       const legBasePct = Math.round(28 + (i / effectiveTotalLegs) * 65);
       const legSpanPct = Math.max(8, Math.round(65 / effectiveTotalLegs));
-      const waterSeg = corridorUnavailable ? null : await _buildOsmNetworkPathBetween(a, b, 'boat', {
+      const waterSeg = effectiveCorridorUnavailable ? null : await _buildOsmNetworkPathBetween(a, b, 'boat', {
         guideLine: guideStroke,
         elements: sharedCorridorElements,
         offlineTilesOnly: i > 0 || Boolean(sharedCorridorElements),
@@ -14887,11 +14959,18 @@ function bindArcMobileMapEvents(container) {
   container.querySelectorAll('#arcPlaqueBtnWaypoints, #arcStartMultiPointRouteBtn, [data-arc-route-action="waypoints"]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      _arcRouteBuildSeq++;
+      try { if (_activeRouteAbortCtrl) _activeRouteAbortCtrl.abort(); } catch (_eAbort) {}
+      _activeRouteAbortCtrl = null;
+      _setArcRouteBuildProgress(false, 0, '', _arcRouteBuildSeq);
+      _arcStartZonePromptOpen = false;
       _arcExpandedPlaqueId = null;
       _arcRouteBuilderMode = 'waypoints';
       _arcWaypointsDraft = [];
+      _arcFreehandStrokes = [];
       _arcBuiltRoute = null;
       _arcPickSlipwayOnMapMode = false;
+      renderArcRouteDraftAndActiveOnMap();
       render(container);
     });
   });
@@ -14930,9 +15009,11 @@ function bindArcMobileMapEvents(container) {
     if (draftCopy.length === 1) {
       const built = await computeSmartTransportRoute(draftCopy, _arcTransportMode, 'waypoints', 'user_gps');
       _arcRouteBuilderMode = null;
+      _arcWaypointsDraft = [];
       if (built) { built.started = false; built.paused = false; built.recordTrackAlong = false; }
       _arcBuiltRoute = built;
       renderArcRouteDraftAndActiveOnMap();
+      _syncMap3dIfActive();
       render(container);
       _notifyRouteBuiltResult(built);
       return;
@@ -14940,9 +15021,11 @@ function bindArcMobileMapEvents(container) {
     promptRouteStartOriginChoice(draftCopy, 'waypoints', async (startOrigin) => {
       const built = await computeSmartTransportRoute(draftCopy, _arcTransportMode, 'waypoints', startOrigin);
       _arcRouteBuilderMode = null;
+      _arcWaypointsDraft = [];
       if (built) { built.started = false; built.paused = false; built.recordTrackAlong = false; }
       _arcBuiltRoute = built;
       renderArcRouteDraftAndActiveOnMap();
+      _syncMap3dIfActive();
       render(container);
       _notifyRouteBuiltResult(built);
     });
@@ -14952,11 +15035,18 @@ function bindArcMobileMapEvents(container) {
   container.querySelectorAll('#arcPlaqueBtnFreehand, #arcStartDrawRouteBtn, [data-arc-route-action="freehand"]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      _arcRouteBuildSeq++;
+      try { if (_activeRouteAbortCtrl) _activeRouteAbortCtrl.abort(); } catch (_eAbort) {}
+      _activeRouteAbortCtrl = null;
+      _setArcRouteBuildProgress(false, 0, '', _arcRouteBuildSeq);
+      _arcStartZonePromptOpen = false;
       _arcExpandedPlaqueId = null;
       _arcRouteBuilderMode = 'freehand';
+      _arcWaypointsDraft = [];
       _arcFreehandStrokes = [];
       _arcBuiltRoute = null;
       _arcPickSlipwayOnMapMode = false;
+      renderArcRouteDraftAndActiveOnMap();
       render(container);
     });
   });
@@ -15213,9 +15303,12 @@ function bindArcMobileMapEvents(container) {
     }
     promptRouteStartOriginChoice(flatPts, 'freehand', async (startOrigin) => {
       const built = await computeSmartTransportRoute(flatPts, _arcTransportMode, 'freehand', startOrigin);
+      _arcRouteBuilderMode = null;
+      _arcFreehandStrokes = [];
       if (built) { built.started = false; built.paused = false; built.recordTrackAlong = false; }
       _arcBuiltRoute = built;
       renderArcRouteDraftAndActiveOnMap();
+      _syncMap3dIfActive();
       render(container);
       _notifyRouteBuiltResult(built);
     });
