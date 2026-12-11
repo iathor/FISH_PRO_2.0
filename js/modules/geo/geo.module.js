@@ -2470,9 +2470,16 @@ export async function openOfflineCorridorDownloadModal(rawPoints = [], defaultTi
               queryOverpassFn: _queryOverpassJson,
               signal: activeAbortCtrl?.signal || null,
               onProgress: (st) => {
-                if (progText) progText.textContent = st.text || 'Загрузка...';
-                if (progPct) progPct.textContent = `${st.pct || 0}%`;
-                if (progFill) progFill.style.width = `${st.pct || 0}%`;
+                const pct = Number.isFinite(st?.percent) ? st.percent : (Number(st?.pct) || 0);
+                const stageTxt = st?.text || (
+                  st?.stage === 'hydro' ? `Загрузка водных русел (${st.done || 0}/${st.total || 0})...`
+                  : st?.stage === 'dem' ? `Загрузка 3D-рельефа (${st.done || 0}/${st.total || 0})...`
+                  : st?.stage === 'done' ? 'Сохранение коридора...'
+                  : 'Загрузка...'
+                );
+                if (progText) progText.textContent = stageTxt;
+                if (progPct) progPct.textContent = `${pct}%`;
+                if (progFill) progFill.style.width = `${pct}%`;
               }
             });
             activeAbortCtrl = null;
@@ -2718,9 +2725,9 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
                 <div id="offMapProgressBarFill" style="width:0%;height:100%;background:linear-gradient(90deg,var(--accent),var(--good));border-radius:999px;transition:width 0.15s ease;"></div>
               </div>
               <div style="display:flex;align-items:center;gap:10px;">
-                <div id="offMapLiveTilePreviewWrap" style="width:58px;height:58px;border-radius:8px;overflow:hidden;border:1.5px solid var(--good);background:var(--panel);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);text-align:center;">
+                <div id="offMapLiveTilePreviewWrap" style="width:74px;height:60px;padding:3px;box-sizing:border-box;border-radius:8px;overflow:hidden;border:1.5px solid var(--good);background:var(--panel);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1.15;color:var(--muted);text-align:center;">
                   <img id="offMapLiveTilePreviewImg" alt="" style="width:100%;height:100%;object-fit:cover;display:none;">
-                  <span id="offMapLiveTilePreviewPlaceholder">Контроль<br>тайла</span>
+                  <span id="offMapLiveTilePreviewPlaceholder" style="font-size:12px;line-height:1.15;">Контроль<br>тайла</span>
                 </div>
                 <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;">
                   <div id="offMapProgressSubMeta" style="font-size:12px;color:var(--text);font-weight:800;line-height:1.3;">Скачано новых: 0 • Записано: 0 КБ</div>
@@ -2855,7 +2862,7 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
                   const isPackExpanded = _expandedOfflinePackIds.has(pk.id);
                   const realTiles = Number(pk.completedTiles) || 0;
                   const realBytes = realTiles > 0 ? (Number(pk.uniqueBytes) || Number(pk.logicalBytes) || 0) : 0;
-                  const modeLbl = pk.layerMode === 'scheme' ? 'Схема' : (pk.layerMode === 'satellite' ? 'Спутник' : 'Оба слоя');
+                  const modeLbl = pk.layerMode === 'terrain3d' ? '3D Рельеф' : (pk.layerMode === 'scheme' ? 'Схема' : (pk.layerMode === 'satellite' ? 'Спутник' : 'Оба слоя'));
                   const borderColor = isChecked ? 'var(--bad)' : (isPackExpanded ? 'var(--accent)' : (realTiles > 0 ? 'var(--border)' : 'var(--bad)'));
                   return `
                     <div class="circle-compact-row" style="padding:10px 12px;background:var(--panel);border:1.5px solid ${borderColor};border-radius:10px;display:flex;flex-direction:column;gap:8px;">
@@ -2989,27 +2996,94 @@ export async function openOfflineMapsManagerModal(rawOpts = {}) {
           const samplePhEl = root.querySelector('#offMapLiveTilePreviewPlaceholder');
 
           if (lMode === 'terrain3d') {
+            const abort3d = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const cancelBtn = root.querySelector('#offMapCancelDownloadBtn');
+            const onCancel3d = () => { try { abort3d?.abort(); } catch (_e) {} };
+            if (cancelBtn) cancelBtn.addEventListener('click', onCancel3d, { once: true });
             try {
               const ctrl = _getOrCreateMap3dController();
               if (statusEl) statusEl.textContent = `Загрузка 3D-рельефа (${rKm} км)...`;
-              const res3d = await ctrl.prefetchOfflineArea({ lat: cLat, lon: cLon, radiusKm: rKm }, ({ done, total }) => {
+              const res3d = await ctrl.prefetchOfflineArea({
+                lat: cLat,
+                lon: cLon,
+                radiusKm: rKm,
+                signal: abort3d?.signal || null
+              }, ({ done, total, downloaded, cached, failed, bytes }) => {
                 const pct = total > 0 ? Math.min(85, Math.round((done / total) * 85)) : 0;
+                const okCnt = (downloaded || 0) + (cached || 0);
                 if (pctEl) pctEl.textContent = `${pct}% (${done}/${total})`;
                 if (barEl) barEl.style.width = `${pct}%`;
-                if (subEl) subEl.textContent = `Загружено 3D-тайлов: ${done} из ${total}`;
-                if (sampleMetaEl) sampleMetaEl.textContent = 'Кеширование 3D-рельефа и карт высот...';
+                if (subEl) subEl.textContent = `Сохранено 3D-тайлов: ${okCnt} из ${total} • ${formatBytesHuman(bytes || 0)}`;
+                if (sampleMetaEl) sampleMetaEl.textContent = failed > 0
+                  ? `Кеширование рельефа (пропущено: ${failed})...`
+                  : 'Кеширование 3D-рельефа и карт высот...';
               });
-              if (statusEl) statusEl.textContent = `Кеширование водных русел (${rKm} км)...`;
-              const resHydro = await prefetchOfflineWaterHydroForArea(cLat, cLon, rKm, _queryOverpassJson, ({ done, total }) => {
-                const pct = 85 + (total > 0 ? Math.min(15, Math.round((done / total) * 15)) : 15);
-                if (pctEl) pctEl.textContent = `${pct}%`;
-                if (barEl) barEl.style.width = `${pct}%`;
-                if (subEl) subEl.textContent = `Сектора водных русел: ${done} из ${total}`;
-                if (sampleMetaEl) sampleMetaEl.textContent = 'Сохранение офлайн-графа рек для лодки...';
-              }).catch(() => ({ sectors: 0 }));
-              showToast(`3D-карта «${titleVal}» (${rKm} км) сохранена: ${res3d?.saved || res3d?.done || 0} тайлов, ${resHydro?.sectors || 0} сект. русел`, 'good');
+              let resHydro = { sectors: 0, bytes: 0 };
+              if (!abort3d?.signal?.aborted) {
+                if (statusEl) statusEl.textContent = `Кеширование водных русел (${rKm} км)...`;
+                resHydro = await prefetchOfflineWaterHydroForArea(cLat, cLon, rKm, _queryOverpassJson, ({ done, total }) => {
+                  const pct = 85 + (total > 0 ? Math.min(15, Math.round((done / total) * 15)) : 15);
+                  if (pctEl) pctEl.textContent = `${pct}%`;
+                  if (barEl) barEl.style.width = `${pct}%`;
+                  if (subEl) subEl.textContent = `Сектора водных русел: ${done} из ${total}`;
+                  if (sampleMetaEl) sampleMetaEl.textContent = 'Сохранение офлайн-графа рек для лодки...';
+                }).catch(() => ({ sectors: 0, bytes: 0 }));
+              }
+              const savedTiles = (Number(res3d?.downloaded) || 0) + (Number(res3d?.cached) || 0);
+              const hydroSectors = Number(resHydro?.sectors) || 0;
+              if (savedTiles > 0 || hydroSectors > 0) {
+                const dLat = rKm / 111;
+                const dLon = rKm / (111 * Math.max(0.25, Math.cos((cLat * Math.PI) / 180)));
+                const pack3dId = pId || `pack3d_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+                const totalBytes3d = (Number(res3d?.bytes) || 0) + (Number(resHydro?.bytes) || 0);
+                const pack3dMeta = {
+                  id: pack3dId,
+                  title: String(titleVal || '3D-район').trim(),
+                  centerLat: Number(cLat),
+                  centerLon: Number(cLon),
+                  radiusKm: Number(rKm),
+                  bbox: res3d?.bbox || { south: cLat - dLat, west: cLon - dLon, north: cLat + dLat, east: cLon + dLon },
+                  layerMode: 'terrain3d',
+                  layers: ['terrain3d'],
+                  smartHydroZ15: false,
+                  maxZoom: rKm >= 100 ? 11 : 11,
+                  totalTiles: Number(res3d?.total) || savedTiles,
+                  completedTiles: savedTiles,
+                  downloadedNewTiles: Number(res3d?.downloaded) || 0,
+                  deduplicatedTiles: Number(res3d?.cached) || 0,
+                  failedTiles: Number(res3d?.failed) || 0,
+                  hydroSectors,
+                  uniqueBytes: totalBytes3d,
+                  logicalBytes: totalBytes3d,
+                  tileKeys: Array.isArray(res3d?.urlKeys) ? res3d.urlKeys : [],
+                  status: (!res3d?.aborted && savedTiles > 0) ? 'ready' : 'partial',
+                  createdAt: Date.now(),
+                  updatedAt: Date.now()
+                };
+                const db3d = await openOfflineMapsDB();
+                if (db3d) {
+                  await new Promise((resolve) => {
+                    try {
+                      const tx = db3d.transaction(['packs'], 'readwrite');
+                      tx.objectStore('packs').put(pack3dMeta);
+                      tx.oncomplete = () => resolve();
+                      tx.onerror = () => resolve();
+                    } catch (_e) { resolve(); }
+                  });
+                }
+                await getAllOfflineMapPacks();
+                if (savedTiles > 0) {
+                  showToast(`3D-карта «${titleVal}» (${rKm} км) сохранена: ${savedTiles} тайлов, ${hydroSectors} сект. русел`, 'good');
+                } else {
+                  showToast(`3D-тайлы не загрузились (0 из ${res3d?.total || 0}), но сохранено ${hydroSectors} сект. русел.`, 'warn');
+                }
+              } else {
+                showToast('Не удалось загрузить 3D-тайлы. Проверьте интернет или повторите попытку.', 'bad');
+              }
             } catch (_e3d) {
               showToast('Не удалось загрузить 3D-карту. Проверьте интернет.', 'bad');
+            } finally {
+              if (cancelBtn) cancelBtn.removeEventListener('click', onCancel3d);
             }
             if (typeof onAfterChange === 'function') onAfterChange();
             await renderModalContent();
@@ -9357,7 +9431,8 @@ async function _applyManualSlipwayPoint(lat, lon, customLabel = '') {
   const wasStarted = Boolean(_arcBuiltRoute.started);
   const rebuilt = await computeSmartTransportRoute(_arcBuiltRoute.targetWaypoints, 'boat', _arcBuiltRoute.mode || 'waypoints', {
     startOrigin: 'user_gps',
-    selectedSlipway: manualSlip
+    selectedSlipway: manualSlip,
+    prevRoutePoints: Array.isArray(_arcBuiltRoute?.points) ? _arcBuiltRoute.points : null
   });
   if (rebuilt) {
     _arcBuiltRoute = rebuilt;
@@ -10365,14 +10440,23 @@ async function _findCandidateSlipwaysForBoatRoute(startPt, goalPt, stateObj, wat
   const MAX_WATER_RADIUS_KM = 40;
   const PRIORITY_PENALTY_KM = [0, 3, 6];
 
+  const waterSpanKm = anchorPt ? calcHaversineKm(anchorPt[0], anchorPt[1], goalPt[0], goalPt[1]) : directKm;
   const pushCand = (lat, lon, name, source, priority) => {
     const la = Number(lat), lo = Number(lon);
     if (!Number.isFinite(la) || !Number.isFinite(lo)) return;
     const dStart = calcHaversineKm(startPt[0], startPt[1], la, lo);
     const dGoal = calcHaversineKm(la, lo, goalPt[0], goalPt[1]);
     const dAnchor = anchorPt ? calcHaversineKm(anchorPt[0], anchorPt[1], la, lo) : null;
+    // Слип по пути к точке лова (существенно сокращает водное плечо, не уводя на другую реку)
+    const isCorridorShortcut = Boolean(
+      anchorPt &&
+      dGoal < waterSpanKm * 0.85 &&
+      dGoal <= waterSpanKm - 4 &&
+      dAnchor <= waterSpanKm + 25 &&
+      dStart <= directKm * 1.45 + 25
+    );
     if (anchorPt) {
-      if (dAnchor > MAX_WATER_RADIUS_KM) return;
+      if (dAnchor > MAX_WATER_RADIUS_KM && !isCorridorShortcut) return;
     } else if (dStart > maxSlipRadiusKm) {
       return;
     }
@@ -10380,10 +10464,11 @@ async function _findCandidateSlipwaysForBoatRoute(startPt, goalPt, stateObj, wat
       if (calcHaversineKm(ex.lat, ex.lon, la, lo) < 0.25) return;
     }
     const prioPenalty = PRIORITY_PENALTY_KM[priority] ?? 6;
-    const farWaterPenalty = (dAnchor !== null && dAnchor > PRIMARY_WATER_RADIUS_KM) ? 20 : 0;
+    const farWaterPenalty = (dAnchor !== null && !isCorridorShortcut && dAnchor > PRIMARY_WATER_RADIUS_KM) ? 12 : 0;
+    // Экономическая оценка: километр на лодке дороже километра на авто, поэтому приоритет - минимизация водного плеча
     const score = anchorPt
-      ? (prioPenalty + dAnchor * 1.4 + farWaterPenalty + dStart * 0.25 + dGoal * 0.20)
-      : (prioPenalty + dStart * 0.65 + dGoal * 0.55);
+      ? (prioPenalty + dStart * 0.35 + dGoal * 1.25 + farWaterPenalty)
+      : (prioPenalty + dStart * 0.35 + dGoal * 1.25);
     candidates.push({
       id: `slip_${candidates.length}_${la.toFixed(4)}_${lo.toFixed(4)}`,
       lat: la,
@@ -10412,7 +10497,7 @@ async function _findCandidateSlipwaysForBoatRoute(startPt, goalPt, stateObj, wat
   }
 
   // Приоритет 2: OSM слипы (Overpass, быстрый таймаут 3.8 с) и съезды дорог к судоходной воде из локального MapLibre MVT
-  const bboxPts = anchorPt ? [anchorPt, goalPt] : [startPt, goalPt];
+  const bboxPts = anchorPt ? [startPt, anchorPt, goalPt] : [startPt, goalPt];
   const minLa = Math.min(...bboxPts.map(p => p[0])) - 0.12;
   const maxLa = Math.max(...bboxPts.map(p => p[0])) + 0.12;
   const minLo = Math.min(...bboxPts.map(p => p[1])) - 0.20;
@@ -12686,6 +12771,39 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
               const goalPt = activeBoatChain[activeBoatChain.length - 1];
               activeBoatChain = [slipPt, goalPt];
               guideStroke = null;
+              // Если есть предыдущий построенный речной маршрут, сохраняем его вперёд-идущие опорные точки от ближайшей к слипу,
+              // чтобы при смене слипа лодочное плечо не превращалось в прямую через тундру и не возвращалось к старому старту
+              const prevPts = Array.isArray(origOpts?.prevRoutePoints) ? origOpts.prevRoutePoints : null;
+              if (prevPts && prevPts.length >= 6) {
+                let bestIdx = 0;
+                let bestDist = Infinity;
+                for (let pi = 0; pi < prevPts.length; pi++) {
+                  const pt = prevPts[pi];
+                  if (!Array.isArray(pt) || pt.length < 2) continue;
+                  const d = calcHaversineKm(slipPt[0], slipPt[1], pt[0], pt[1]);
+                  if (d < bestDist) { bestDist = d; bestIdx = pi; }
+                }
+                const slipToGoalKm = calcHaversineKm(slipPt[0], slipPt[1], goalPt[0], goalPt[1]);
+                if (bestDist <= Math.max(25, slipToGoalKm * 0.65) && bestIdx < prevPts.length - 2) {
+                  const forwardAnchors = [];
+                  let lastAnchor = slipPt;
+                  const stepKm = Math.max(8, Math.min(20, slipToGoalKm / 4));
+                  for (let pi = bestIdx + 1; pi < prevPts.length - 1; pi++) {
+                    const pt = prevPts[pi];
+                    if (!Array.isArray(pt) || pt.length < 2) continue;
+                    const dGoal = calcHaversineKm(pt[0], pt[1], goalPt[0], goalPt[1]);
+                    if (dGoal < 1.5 || dGoal > slipToGoalKm + 6) continue;
+                    if (calcHaversineKm(lastAnchor[0], lastAnchor[1], pt[0], pt[1]) >= stepKm) {
+                      forwardAnchors.push([pt[0], pt[1]]);
+                      lastAnchor = pt;
+                      if (forwardAnchors.length >= 4) break;
+                    }
+                  }
+                  if (forwardAnchors.length > 0) {
+                    activeBoatChain = [slipPt, ...forwardAnchors, goalPt];
+                  }
+                }
+              }
             } else if (isFreehand) {
               if (calcHaversineKm(slipPt[0], slipPt[1], activeBoatChain[0][0], activeBoatChain[0][1]) <= 0.30) {
                 activeBoatChain[0] = slipPt;
@@ -12735,6 +12853,14 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
           minLa - padLat, minLo - padLon, maxLa + padLat, maxLo + padLon,
           endpoints
         );
+        if (!sharedCorridorElements && typeof getCachedWaterElementsForBbox === 'function') {
+          try {
+            const cachedHydro = await getCachedWaterElementsForBbox(minLa - padLat, minLo - padLon, maxLa + padLat, maxLo + padLon);
+            if (Array.isArray(cachedHydro) && cachedHydro.length > 0) {
+              sharedCorridorElements = cachedHydro;
+            }
+          } catch (_e) {}
+        }
         if (!sharedCorridorElements && !_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
           const bboxSlip = `${(minLa - padLat).toFixed(4)},${(minLo - padLon).toFixed(4)},${(maxLa + padLat).toFixed(4)},${(maxLo + padLon).toFixed(4)}`;
           reportProg(26, 'Загрузка русла реки от слипа до точки лова...');
@@ -13743,7 +13869,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
       ` : ''}
 
       <!-- Компактная плашка активного маршрута (в движении 1 строка, настройки и слипы — по кнопке «Настроить») -->
-      ${(_arcBuiltRoute && !_arcPickSlipwayOnMapMode) ? (() => {
+      ${(_arcBuiltRoute && !_arcPickSlipwayOnMapMode && !(_map3dCtrl && _map3dCtrl.isFlyoverActive())) ? (() => {
         const liveHaz = (typeof window !== 'undefined' && typeof window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__ === 'function')
           ? window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__(_arcBuiltRoute.transport || _arcTransportMode)
           : (_arcBuiltRoute.hazards || { hasHazards: false, summaryText: '' });
@@ -15390,7 +15516,31 @@ function bindArcMobileMapEvents(container) {
     }
     _arcActivePopover = null;
     _arcExpandedPlaqueId = null;
-    const ok = await ctrl.startFlyover(_arcBuiltRoute.points, { styleId: ctrl.getStyleId() || 'terrain3d' });
+    _arcRouteSettingsOpen = false;
+    const mm = _arcBuiltRoute.multimodal || null;
+    const roadPts = (mm && Array.isArray(mm.roadPoints) && mm.roadPoints.length >= 2) ? mm.roadPoints : null;
+    const boatPts = Array.isArray(_arcBuiltRoute.points) ? _arcBuiltRoute.points : [];
+    let flyPoints = boatPts;
+    let splitKm = 0;
+    if (roadPts && boatPts.length >= 2) {
+      for (let ri = 1; ri < roadPts.length; ri++) {
+        splitKm += calcHaversineKm(roadPts[ri - 1][0], roadPts[ri - 1][1], roadPts[ri][0], roadPts[ri][1]);
+      }
+      const lastRoad = roadPts[roadPts.length - 1];
+      const firstBoat = boatPts[0];
+      const dupSlip = calcHaversineKm(lastRoad[0], lastRoad[1], firstBoat[0], firstBoat[1]) < 0.05;
+      flyPoints = dupSlip ? [...roadPts, ...boatPts.slice(1)] : [...roadPts, ...boatPts];
+    }
+    const ok = await ctrl.startFlyover(flyPoints, {
+      styleId: ctrl.getStyleId() || 'terrain3d',
+      splitKm,
+      slipwayName: mm?.slipway?.name || '',
+      skipSyncRoute: true,
+      onEnd: () => {
+        const sec = typeof document !== 'undefined' ? document.getElementById('secGeo') : null;
+        if (sec) render(sec);
+      }
+    });
     if (ok) {
       ctrl.syncData(_buildMap3dSnapshotData());
       render(container);
@@ -15493,7 +15643,8 @@ function bindArcMobileMapEvents(container) {
       if (!targets.length) return;
       const rebuilt = await computeSmartTransportRoute(targets, 'boat', _arcBuiltRoute.mode || 'waypoints', {
         startOrigin: _arcBuiltRoute.startOrigin || 'user_gps',
-        selectedSlipway: chosenSlip
+        selectedSlipway: chosenSlip,
+        prevRoutePoints: Array.isArray(_arcBuiltRoute?.points) ? _arcBuiltRoute.points : null
       });
       if (rebuilt) {
         const wasStarted = Boolean(_arcBuiltRoute?.started);

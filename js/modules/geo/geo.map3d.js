@@ -1216,9 +1216,32 @@ export function createMap3dController(adapter = {}) {
           m3 * mx + m7 * my + m15
         ];
       };
-      let prev = null;
+      // Дробим длинные отрезки (>0.035 град ~3.5 км), чтобы на 3D-наклоне линия не исчезала за плоскостью отсечения
+      const denseCoords = [];
       for (let i = 0; i < coords.length; i++) {
         const c = coords[i];
+        if (!Array.isArray(c) || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) {
+          denseCoords.push(null);
+          continue;
+        }
+        if (denseCoords.length > 0) {
+          const p0 = denseCoords[denseCoords.length - 1];
+          if (p0) {
+            const spanDeg = Math.max(Math.abs(c[0] - p0[0]), Math.abs(c[1] - p0[1]));
+            if (spanDeg > 0.035) {
+              const steps = Math.min(64, Math.ceil(spanDeg / 0.035));
+              for (let s = 1; s < steps; s++) {
+                const t = s / steps;
+                denseCoords.push([p0[0] + (c[0] - p0[0]) * t, p0[1] + (c[1] - p0[1]) * t]);
+              }
+            }
+          }
+        }
+        denseCoords.push(c);
+      }
+      let prev = null;
+      for (let i = 0; i < denseCoords.length; i++) {
+        const c = denseCoords[i];
         if (!Array.isArray(c) || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) {
           prev = null;
           continue;
@@ -1379,6 +1402,31 @@ export function createMap3dController(adapter = {}) {
       }
     }
 
+    // Синхронный курсор 3D-пролёта прямо на 2D-оверлее (без задержки WebWorker setData)
+    if (_flyoverActive && Array.isArray(_flyoverCursorCoord) && _flyoverCursorCoord.length >= 2) {
+      try {
+        const pt = _map.project(_flyoverCursorCoord);
+        if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+          const isCarPhase = _flyoverSplitKm > 0 && _flyoverCurKm < _flyoverSplitKm;
+          const fillCol = isCarPhase ? '#38bdf8' : '#10b981';
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 13, 0, Math.PI * 2);
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = fillCol;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
+          ctx.globalAlpha = 1.0;
+          ctx.fillStyle = fillCol;
+          ctx.fill();
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+        }
+      } catch (_e) {}
+    }
+
     ctx.restore();
   }
 
@@ -1424,6 +1472,12 @@ export function createMap3dController(adapter = {}) {
   let _flyoverCurKm = 0;
   let _flyoverRafId = 0;
   let _flyoverLastFrameTs = 0;
+  let _flyoverSmoothLat = NaN;
+  let _flyoverSmoothLon = NaN;
+  let _flyoverCursorCoord = null;
+  let _flyoverSplitKm = 0;
+  let _flyoverSlipName = '';
+  let _flyoverOnEndCb = null;
   let _flyoverSmoothBearing = 0;
 
   // Состояние живого 3D-ведения
@@ -1568,7 +1622,10 @@ export function createMap3dController(adapter = {}) {
     const ppBtn = _flyoverHudEl.querySelector('#klev3dFlyPlayPauseBtn');
 
     if (distEl) {
-      distEl.textContent = `${_flyoverCurKm.toFixed(2)} / ${_flyoverTotalKm.toFixed(2)} км`;
+      const phasePrefix = _flyoverSplitKm > 0
+        ? (_flyoverCurKm < _flyoverSplitKm ? 'Авто • ' : 'Лодка • ')
+        : '';
+      distEl.textContent = `${phasePrefix}${_flyoverCurKm.toFixed(1)} / ${_flyoverTotalKm.toFixed(1)} км`;
     }
     if (elevEl) {
       elevEl.textContent = Number.isFinite(elevMeters) ? `Высота: ${Math.round(elevMeters)} м` : 'Высота: -- м';
@@ -2257,7 +2314,7 @@ export function createMap3dController(adapter = {}) {
         });
       }
 
-      // Офлайн-квадраты (контрастный зелёный пунктир с мягкой подложкой для светлой и тёмной темы)
+      // Офлайн-квадраты (приглушённый зелёный пунктир без лишнего свечения)
       const isDarkOff = Boolean(cfg?.isDark);
       ensureSource('klev-offline-squares-src');
       if (!_map.getLayer('klev-offline-squares-fill')) {
@@ -2265,7 +2322,7 @@ export function createMap3dController(adapter = {}) {
           id: 'klev-offline-squares-fill',
           type: 'fill',
           source: 'klev-offline-squares-src',
-          paint: { 'fill-color': isDarkOff ? '#4ade80' : '#16a34a', 'fill-opacity': isDarkOff ? 0.05 : 0.06 }
+          paint: { 'fill-color': isDarkOff ? '#22c55e' : '#16a34a', 'fill-opacity': isDarkOff ? 0.02 : 0.025 }
         });
       }
       if (!_map.getLayer('klev-offline-squares-casing')) {
@@ -2273,7 +2330,7 @@ export function createMap3dController(adapter = {}) {
           id: 'klev-offline-squares-casing',
           type: 'line',
           source: 'klev-offline-squares-src',
-          paint: { 'line-color': isDarkOff ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.85)', 'line-width': 4.2, 'line-opacity': 0.75 }
+          paint: { 'line-color': isDarkOff ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.45)', 'line-width': 2.2, 'line-opacity': 0.30 }
         });
       }
       if (!_map.getLayer('klev-offline-squares-line')) {
@@ -2281,18 +2338,18 @@ export function createMap3dController(adapter = {}) {
           id: 'klev-offline-squares-line',
           type: 'line',
           source: 'klev-offline-squares-src',
-          paint: { 'line-color': isDarkOff ? '#4ade80' : '#15803d', 'line-width': 2.6, 'line-dasharray': [5, 4], 'line-opacity': 0.90 }
+          paint: { 'line-color': isDarkOff ? '#22c55e' : '#15803d', 'line-width': 1.5, 'line-dasharray': [5, 4], 'line-opacity': 0.42 }
         });
       }
 
-      // Офлайн-коридоры (контрастный бирюзовый пунктир с мягкой подложкой для светлой и тёмной темы)
+      // Офлайн-коридоры (приглушённый бирюзовый пунктир без лишнего свечения)
       ensureSource('klev-offline-corridors-src');
       if (!_map.getLayer('klev-offline-corridors-fill')) {
         _map.addLayer({
           id: 'klev-offline-corridors-fill',
           type: 'fill',
           source: 'klev-offline-corridors-src',
-          paint: { 'fill-color': isDarkOff ? '#22d3ee' : '#0891b2', 'fill-opacity': isDarkOff ? 0.06 : 0.07 }
+          paint: { 'fill-color': isDarkOff ? '#06b6d4' : '#0891b2', 'fill-opacity': isDarkOff ? 0.02 : 0.025 }
         });
       }
       if (!_map.getLayer('klev-offline-corridors-casing')) {
@@ -2300,7 +2357,7 @@ export function createMap3dController(adapter = {}) {
           id: 'klev-offline-corridors-casing',
           type: 'line',
           source: 'klev-offline-corridors-src',
-          paint: { 'line-color': isDarkOff ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.85)', 'line-width': 4.4, 'line-opacity': 0.75 }
+          paint: { 'line-color': isDarkOff ? 'rgba(15,23,42,0.35)' : 'rgba(255,255,255,0.45)', 'line-width': 2.4, 'line-opacity': 0.30 }
         });
       }
       if (!_map.getLayer('klev-offline-corridors-line')) {
@@ -2308,7 +2365,7 @@ export function createMap3dController(adapter = {}) {
           id: 'klev-offline-corridors-line',
           type: 'line',
           source: 'klev-offline-corridors-src',
-          paint: { 'line-color': isDarkOff ? '#22d3ee' : '#0e7490', 'line-width': 2.8, 'line-dasharray': [5, 4], 'line-opacity': 0.92 }
+          paint: { 'line-color': isDarkOff ? '#06b6d4' : '#0e7490', 'line-width': 1.6, 'line-dasharray': [5, 4], 'line-opacity': 0.45 }
         });
       }
 
@@ -3402,13 +3459,32 @@ export function createMap3dController(adapter = {}) {
     }
   }
 
+  function _resampleFlyoverCoords(rawCoords, maxStepKm = 0.25) {
+    if (!Array.isArray(rawCoords) || rawCoords.length < 2) return rawCoords || [];
+    const out = [rawCoords[0]];
+    for (let i = 1; i < rawCoords.length; i++) {
+      const a = rawCoords[i - 1];
+      const b = rawCoords[i];
+      const segKm = _haversineKm(a[1], a[0], b[1], b[0]);
+      if (segKm > maxStepKm) {
+        const steps = Math.min(80, Math.ceil(segKm / maxStepKm));
+        for (let s = 1; s < steps; s++) {
+          const t = s / steps;
+          out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        }
+      }
+      out.push(b);
+    }
+    return out;
+  }
+
   function _updateFlyoverFrame(nowTs) {
     if (!_flyoverActive || !_map) return;
     if (!_flyoverPaused) {
-      const dtSec = _flyoverLastFrameTs ? Math.min(0.15, (nowTs - _flyoverLastFrameTs) / 1000) : 0.016;
-      const baseKmPerSec = Math.max(0.06, _flyoverTotalKm / 35);
+      const dtSec = _flyoverLastFrameTs ? Math.min(0.08, Math.max(0.004, (nowTs - _flyoverLastFrameTs) / 1000)) : 0.016;
+      const baseKmPerSec = Math.max(0.06, _flyoverTotalKm / 40);
       _flyoverCurKm = Math.min(_flyoverTotalKm, _flyoverCurKm + dtSec * baseKmPerSec * _flyoverSpeedMult);
-      _applyFlyoverCameraAt(_flyoverCurKm);
+      _applyFlyoverCameraAt(_flyoverCurKm, dtSec, false);
       if (_flyoverCurKm >= _flyoverTotalKm) {
         _flyoverPaused = true;
         _updateFlyoverHudUi(null);
@@ -3418,15 +3494,30 @@ export function createMap3dController(adapter = {}) {
     _flyoverRafId = requestAnimationFrame(_updateFlyoverFrame);
   }
 
-  function _applyFlyoverCameraAt(distKm) {
+  function _applyFlyoverCameraAt(distKm, dtSec = 0.016, snapImmediate = false) {
     if (!_map || !_flyoverCoords.length) return;
     const sample = _sampleAlongRoute(_flyoverCoords, _flyoverCumKm, distKm);
     if (!sample) return;
 
-    const lookAheadKm = Math.min(_flyoverTotalKm, distKm + Math.max(0.12, _flyoverTotalKm * 0.03));
+    const lookAheadKm = Math.min(
+      _flyoverTotalKm,
+      distKm + Math.max(0.18, Math.min(2.5, _flyoverTotalKm * 0.025 * Math.sqrt(_flyoverSpeedMult)))
+    );
     const ahead = _sampleAlongRoute(_flyoverCoords, _flyoverCumKm, lookAheadKm) || sample;
     const targetBearing = _calcBearingDeg(sample.lat, sample.lon, ahead.lat, ahead.lon);
-    _flyoverSmoothBearing = _lerpAngleDeg(_flyoverSmoothBearing, targetBearing, 0.14);
+
+    const alphaPos = (snapImmediate || !Number.isFinite(_flyoverSmoothLat))
+      ? 1.0
+      : (1 - Math.exp(-dtSec * 8.5));
+    const alphaBear = snapImmediate ? 1.0 : (1 - Math.exp(-dtSec * 4.5));
+
+    _flyoverSmoothLat = Number.isFinite(_flyoverSmoothLat)
+      ? (_flyoverSmoothLat + (sample.lat - _flyoverSmoothLat) * alphaPos)
+      : sample.lat;
+    _flyoverSmoothLon = Number.isFinite(_flyoverSmoothLon)
+      ? (_flyoverSmoothLon + (sample.lon - _flyoverSmoothLon) * alphaPos)
+      : sample.lon;
+    _flyoverSmoothBearing = _lerpAngleDeg(_flyoverSmoothBearing, targetBearing, alphaBear);
 
     let elevM = NaN;
     try {
@@ -3436,61 +3527,48 @@ export function createMap3dController(adapter = {}) {
       }
     } catch (_e) {}
 
-    try {
-      const progressCoords = _flyoverCoords.slice(0, sample.segIdx + 1);
-      progressCoords.push([sample.lon, sample.lat]);
-      _routeProgressCoords = progressCoords;
-      if (_map.getSource('klev-route-progress-src')) {
-        _map.getSource('klev-route-progress-src').setData({
-          type: 'FeatureCollection',
-          features: progressCoords.length >= 2
-            ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: progressCoords } }]
-            : []
-        });
-      }
-      if (_map.getSource('klev-route-markers-src')) {
-        _map.getSource('klev-route-markers-src').setData({
-          type: 'FeatureCollection',
-          features: [
-            { type: 'Feature', properties: { role: 'start', color: '#10b981', radius: 7 }, geometry: { type: 'Point', coordinates: _flyoverCoords[0] } },
-            { type: 'Feature', properties: { role: 'finish', color: '#ef4444', radius: 7 }, geometry: { type: 'Point', coordinates: _flyoverCoords[_flyoverCoords.length - 1] } },
-            { type: 'Feature', properties: { role: 'boat', color: '#38bdf8', radius: 9.5 }, geometry: { type: 'Point', coordinates: [sample.lon, sample.lat] } }
-          ]
-        });
-      }
-    } catch (_e) {}
+    // Обновляем только массивы для 2D-canvas (ноль setData в WebWorker на каждый кадр — плавные 60 FPS)
+    const progressCoords = _flyoverCoords.slice(0, sample.segIdx + 1);
+    progressCoords.push([sample.lon, sample.lat]);
+    _routeProgressCoords = progressCoords;
+    _flyoverCursorCoord = [sample.lon, sample.lat];
 
     try {
       const h = _containerEl?.clientHeight || 640;
+      const baseZ = _flyoverTotalKm > 40 ? 12.6 : (_flyoverTotalKm > 15 ? 13.4 : 14.6);
+      const speedOffset = _flyoverSpeedMult >= 4 ? -1.1 : (_flyoverSpeedMult >= 2 ? -0.55 : 0);
+      const targetZoom = Math.max(10.5, baseZ + speedOffset);
       _programmaticMove = true;
       _map.jumpTo({
-        center: [sample.lon, sample.lat],
-        zoom: _flyoverTotalKm > 15 ? 13.6 : 14.8,
-        pitch: 62,
+        center: [_flyoverSmoothLon, _flyoverSmoothLat],
+        zoom: targetZoom,
+        pitch: 60,
         bearing: _flyoverSmoothBearing,
-        padding: { top: Math.round(h * 0.25), bottom: 130, left: 0, right: 0 }
+        padding: { top: Math.round(h * 0.22), bottom: 115, left: 0, right: 0 }
       });
       _programmaticMove = false;
     } catch (_e) {
       _programmaticMove = false;
     }
 
+    _redrawRouteCanvas();
     _updateFlyoverHudUi(elevM);
   }
 
   async function startFlyover(routePoints, opts = {}) {
     if (_isDesktopShell()) return false;
-    const coords = _normalizeRouteCoords(routePoints);
-    if (coords.length < 2) {
+    const rawCoords = _normalizeRouteCoords(routePoints);
+    if (rawCoords.length < 2) {
       _notify('Постройте маршрут минимум из 2 точек для 3D-пролёта.', 'warn');
       return false;
     }
+    const coords = _resampleFlyoverCoords(rawCoords, 0.25);
     stopLive3dNav();
     const ok = await activate(opts.styleId || _styleId, {
       lat: coords[0][1],
       lon: coords[0][0],
-      zoom: 14.5,
-      pitch: 62
+      zoom: 13.6,
+      pitch: 60
     });
     if (!ok) return false;
 
@@ -3501,20 +3579,36 @@ export function createMap3dController(adapter = {}) {
     _flyoverPaused = false;
     _flyoverSpeedMult = Number(opts.speedMult) || 1;
     _flyoverSmoothBearing = _calcBearingDeg(coords[0][1], coords[0][0], coords[1][1], coords[1][0]);
+    _flyoverSmoothLat = coords[0][1];
+    _flyoverSmoothLon = coords[0][0];
+    _flyoverCursorCoord = [coords[0][0], coords[0][1]];
+    _flyoverSplitKm = Math.max(0, Number(opts.splitKm) || 0);
+    _flyoverSlipName = String(opts.slipwayName || '');
+    _flyoverOnEndCb = typeof opts.onEnd === 'function' ? opts.onEnd : null;
     _flyoverActive = true;
     _flyoverLastFrameTs = 0;
 
-    syncData({ routePoints });
+    if (!opts.skipSyncRoute) {
+      syncData({ routePoints });
+    }
     if (_flyoverHudEl) _flyoverHudEl.classList.add('is-visible');
-    _applyFlyoverCameraAt(0);
+    _applyFlyoverCameraAt(0, 0.016, true);
     if (_flyoverRafId) cancelAnimationFrame(_flyoverRafId);
     _flyoverRafId = requestAnimationFrame(_updateFlyoverFrame);
     return true;
   }
 
   function stopFlyover() {
+    const wasActive = _flyoverActive;
+    const endCb = _flyoverOnEndCb;
     _flyoverActive = false;
     _flyoverPaused = false;
+    _flyoverOnEndCb = null;
+    _flyoverCursorCoord = null;
+    _flyoverSplitKm = 0;
+    _flyoverSlipName = '';
+    _flyoverSmoothLat = NaN;
+    _flyoverSmoothLon = NaN;
     if (_flyoverRafId) {
       cancelAnimationFrame(_flyoverRafId);
       _flyoverRafId = 0;
@@ -3534,6 +3628,9 @@ export function createMap3dController(adapter = {}) {
       } catch (_e) {
         _programmaticMove = false;
       }
+    }
+    if (wasActive && typeof endCb === 'function') {
+      try { endCb(); } catch (_e) {}
     }
   }
 
@@ -3558,7 +3655,7 @@ export function createMap3dController(adapter = {}) {
     if (!_flyoverActive) return;
     const f = Math.max(0, Math.min(1, Number(fraction) || 0));
     _flyoverCurKm = _flyoverTotalKm * f;
-    _applyFlyoverCameraAt(_flyoverCurKm);
+    _applyFlyoverCameraAt(_flyoverCurKm, 0.016, true);
   }
 
   async function startLive3dNav(routePoints, gpsPos = null) {
@@ -3695,42 +3792,100 @@ export function createMap3dController(adapter = {}) {
     }
 
     const urls = Array.from(urlSet);
+    const signal = opts.signal || null;
+    const isApkEnv = typeof window !== 'undefined' && (
+      window.location?.hostname === 'appassets.androidplatform.net' ||
+      Boolean(window.Capacitor)
+    );
+    const fetchDemWithFallback = async (primaryUrl) => {
+      const m = primaryUrl.match(/\/(\d+)\/(\d+)\/(\d+)\.webp/);
+      const fbUrl = m ? DEM_FALLBACK_URL.replace('{z}', m[1]).replace('{x}', m[2]).replace('{y}', m[3]) : '';
+      const candidates = [primaryUrl];
+      if (isApkEnv) {
+        candidates.push(`https://appassets.androidplatform.net/__klev_tile_proxy__?url=${encodeURIComponent(primaryUrl)}`);
+      }
+      if (fbUrl) {
+        candidates.push(fbUrl);
+        if (isApkEnv) {
+          candidates.push(`https://appassets.androidplatform.net/__klev_tile_proxy__?url=${encodeURIComponent(fbUrl)}`);
+        }
+      }
+      candidates.push(`https://klevprohbot.thorantony82.workers.dev/api/tile-proxy?url=${encodeURIComponent(primaryUrl)}`);
+      if (fbUrl) {
+        candidates.push(`https://klevprohbot.thorantony82.workers.dev/api/tile-proxy?url=${encodeURIComponent(fbUrl)}`);
+      }
+      for (const u of candidates) {
+        if (signal?.aborted) return null;
+        try {
+          const resp = await fetch(u, { mode: 'cors', credentials: 'omit', signal });
+          if (resp && resp.ok) {
+            const buf = await resp.arrayBuffer();
+            if (buf && buf.byteLength > 100) {
+              return { buf, contentType: resp.headers.get('content-type') || (u.includes('.png') ? 'image/png' : 'image/webp') };
+            }
+          }
+        } catch (_e) {}
+      }
+      return null;
+    };
+
     let done = 0;
     let downloaded = 0;
+    let cached = 0;
+    let failed = 0;
+    let bytes = 0;
+    const urlKeys = [];
     const total = urls.length;
     const concurrency = 6;
     let cursor = 0;
 
     const worker = async () => {
       while (cursor < total) {
+        if (signal?.aborted) break;
         const url = urls[cursor++];
         try {
           const exists = await _idbGetTile(url);
-          if (!exists) {
-            let resp = await fetch(url, { mode: 'cors', credentials: 'omit' });
-            if (!resp.ok) {
-              const m = url.match(/\/(\d+)\/(\d+)\/(\d+)\.webp/);
-              if (m) {
-                const fb = DEM_FALLBACK_URL.replace('{z}', m[1]).replace('{x}', m[2]).replace('{y}', m[3]);
-                resp = await fetch(fb, { mode: 'cors', credentials: 'omit' });
-              }
-            }
-            if (resp && resp.ok) {
-              const buf = await resp.arrayBuffer();
-              await _idbPutTile(url, buf, resp.headers.get('content-type') || 'image/webp');
+          if (exists && exists.data) {
+            cached += 1;
+            bytes += Number(exists.data.byteLength || 0);
+            urlKeys.push(url);
+          } else {
+            const fetched = await fetchDemWithFallback(url);
+            if (fetched) {
+              await _idbPutTile(url, fetched.buf, fetched.contentType);
               downloaded += 1;
+              bytes += Number(fetched.buf.byteLength || 0);
+              urlKeys.push(url);
+            } else if (!signal?.aborted) {
+              failed += 1;
             }
           }
-        } catch (_e) {}
+        } catch (_e) {
+          if (!signal?.aborted) failed += 1;
+        }
         done += 1;
         if (typeof onProgress === 'function') {
-          try { onProgress({ done, total, downloaded, radiusKm }); } catch (_e) {}
+          try { onProgress({ done, total, downloaded, cached, failed, bytes, radiusKm }); } catch (_e) {}
         }
       }
     };
 
     await Promise.all(Array.from({ length: Math.min(concurrency, total || 1) }, () => worker()));
-    return { ok: true, downloaded, total, radiusKm };
+    const savedTotal = downloaded + cached;
+    return {
+      ok: savedTotal > 0,
+      aborted: Boolean(signal?.aborted),
+      downloaded,
+      cached,
+      failed,
+      saved: savedTotal,
+      done,
+      total,
+      bytes,
+      radiusKm,
+      bbox: { south: minLat, west: minLon, north: maxLat, east: maxLon },
+      urlKeys
+    };
   }
 
   function getView() {
