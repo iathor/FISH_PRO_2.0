@@ -72,7 +72,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; worker-src 'self' blob:; child-src 'self' blob:; script-src 'self' 'unsafe-inline' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob: https://klevpro.ru https://www.klevpro.ru https://xn--b1apdneg0j.xn--p1ai https://api.github.com https://klevprohbot.thorantony82.workers.dev https://*.workers.dev https://generativelanguage.googleapis.com https://text.pollinations.ai https://ia-thor.github.io https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://allorigins.hexlet.app https://*.hexlet.app https://corsproxy-seven.vercel.app https://every-origin.vercel.app https://*.vercel.app https://script.google.com https://script.googleusercontent.com https://*.yandexcloud.net https://maps.mail.ru https://overpass.kumi.systems https://overpass.private.coffee https://overpass-api.de https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co https://raw.githubusercontent.com https://github.com https://*.githubusercontent.com https://appassets.androidplatform.net;">
-    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-HZguNGffHXv8Jp+MjqV1s5MndOgC4fwR9NNZGcybods=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-95aCKEE2dKdYa+XRdi7iE3L7lKTdL2t6foZeEBWmcHg='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
+    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-PmqXgH+JbZaZ9yvcaH8WiKBdaenZECDPyWfDn7ovNCo=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-95aCKEE2dKdYa+XRdi7iE3L7lKTdL2t6foZeEBWmcHg='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1120">
   <meta name="mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@
     "applicationCategory": "SportsApplication",
     "operatingSystem": "Android, iOS, Windows, Web",
     "inLanguage": "ru-RU",
-    "softwareVersion": "2.9.3-r312",
+    "softwareVersion": "2.9.3-r313",
     "contentRating": "12+",
     "image": "https://klevpro.ru/icon-admin-512.png",
     "downloadUrl": "https://klevpro.ru/apk/klev-pro.apk",
@@ -121,9 +121,9 @@
   }
   </script>
   <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__KLEV_ON_TG_SDK_LOAD__&&window.__KLEV_ON_TG_SDK_LOAD__()"></script>
-  <link rel="manifest" href="manifest.json?v=2.9.3-r312">
-  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-admin-192.png?v=2.9.3-r312">
-  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.3-r312">
+  <link rel="manifest" href="manifest.json?v=2.9.3-r313">
+  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-admin-192.png?v=2.9.3-r313">
+  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.3-r313">
   <script>
     window.__KLEV_ADMIN_CONTOUR__ = true;
     document.documentElement.setAttribute('data-admin-contour', '1');
@@ -220,7 +220,7 @@
             regs.forEach(function(r) { r.unregister(); });
           }).catch(function() {});
         }
-        var MIGRATION_KEY = 'klev_pro_migrated_v293_r312_clean';
+        var MIGRATION_KEY = 'klev_pro_migrated_v293_r313_clean';
         var needCleanMigration = localStorage.getItem(MIGRATION_KEY) !== '1';
         if (localStorage.getItem(MIGRATION_KEY) !== '1') {
           try { var prevRel = localStorage.getItem('klev_pro_release_v2.0'); if (prevRel) localStorage.setItem('klev_pro_pre_migration_release_v2', prevRel); } catch (e) {}
@@ -248,7 +248,7 @@
         if ((inApkNow || localStorage.getItem(MIGRATION_KEY) !== '1') && 'caches' in window) {
           caches.keys().then(function(keys) {
             return Promise.all(
-              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.3-r312-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
+              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.3-r313-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
             );
           }).then(function() {
             localStorage.setItem(MIGRATION_KEY, '1');
@@ -257,11 +257,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css?v=2.9.3-r312">
-  <link rel="stylesheet" href="css/base.css?v=2.9.3-r312">
-  <link rel="stylesheet" href="css/components.css?v=2.9.3-r312">
-  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r312">
-  <link rel="stylesheet" href="css/layout.css?v=2.9.3-r312">
+  <link rel="stylesheet" href="css/tokens.css?v=2.9.3-r313">
+  <link rel="stylesheet" href="css/base.css?v=2.9.3-r313">
+  <link rel="stylesheet" href="css/components.css?v=2.9.3-r313">
+  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r313">
+  <link rel="stylesheet" href="css/layout.css?v=2.9.3-r313">
   <style id="klevCoreBundledCss">
 :root,
 [data-theme="dark"] {
@@ -1066,29 +1066,51 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   overflow-wrap: break-word;
   hyphens: none;
 }
+.klev-close-circle-btn,
 .toast-close-btn {
-  width: 26px;
-  height: 26px;
-  min-width: 26px;
-  min-height: 26px;
-  border-radius: 14px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  max-width: 36px !important;
+  max-height: 36px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  aspect-ratio: 1 / 1;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.16));
+  color: var(--text, #f8fafc);
   cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, transform 0.12s ease;
 }
+.klev-close-circle-btn svg,
+.toast-close-btn svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+html[data-theme="light"] .klev-close-circle-btn,
+html[data-theme="light"] .toast-close-btn {
+  background: rgba(241, 245, 249, 0.9);
+  border-color: var(--border, rgba(15, 23, 42, 0.14));
+  color: var(--text, #0f172a);
+}
+.klev-close-circle-btn:active,
 .toast-close-btn:active {
   background: var(--card);
   color: var(--text);
   border-color: var(--border);
+  transform: scale(0.94);
 }
 @media (hover: hover) and (pointer: fine) {
+.klev-close-circle-btn:hover,
 .toast-close-btn:hover {
   background: var(--card);
   color: var(--text);
@@ -5584,10 +5606,25 @@ html:not([data-desktop-web="1"]) .circle-chats-hub-btn {
 html:not([data-desktop-web="1"]) .btn-icon,
 html:not([data-desktop-web="1"]) .klev-arc-icon-btn,
 html:not([data-desktop-web="1"]) .fav-btn,
-html:not([data-desktop-web="1"]) .toast-close-btn,
 html:not([data-desktop-web="1"]) .leaflet-control-zoom a {
   min-width: var(--touch-min, 44px) !important;
   min-height: var(--touch-min, 44px) !important;
+}
+
+/* Жёсткая защита строго круглой геометрии кнопок закрытия 36x36px поверх мобильного touch-min */
+html:not([data-desktop-web="1"]) .klev-close-circle-btn,
+html:not([data-desktop-web="1"]) .toast-close-btn,
+.klev-close-circle-btn,
+.toast-close-btn {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  max-width: 36px !important;
+  max-height: 36px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  aspect-ratio: 1 / 1;
 }
 
 html:not([data-desktop-web="1"]) .btn-theme-chip,
@@ -5846,6 +5883,172 @@ html[data-desktop-web="1"] #secFish .fish-strip-dock-wrap:not(.docked-mini) .fis
   min-width: 0 !important;
   max-width: none !important;
 }
+
+/* === Компактная плавающая мини-карточка точки на карте (.klev-spot-mini-card) === */
+.klev-spot-mini-card {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  max-width: 440px;
+  margin: 0 auto;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--text, #f8fafc);
+  pointer-events: auto;
+  box-sizing: border-box;
+  animation: klevMiniCardIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html[data-theme="light"] .klev-spot-mini-card {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: var(--border, rgba(15, 23, 42, 0.12));
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+  color: var(--text, #0f172a);
+}
+html[data-desktop-web="1"] .klev-spot-mini-card {
+  bottom: 24px;
+}
+.klev-spot-mini-thumb,
+.klev-spot-mini-photo {
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  max-width: 56px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: rgba(30, 41, 59, 0.6);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.klev-spot-mini-thumb img,
+.klev-spot-mini-photo img,
+img.klev-spot-mini-thumb,
+img.klev-spot-mini-photo {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+  display: block;
+}
+.klev-spot-mini-body,
+.klev-spot-mini-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.klev-spot-mini-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text, #f8fafc);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.klev-spot-mini-meta,
+.klev-spot-mini-sub {
+  margin: 0;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.klev-spot-mini-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+@keyframes klevMiniCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* === CSS-анимация шагающего человечка (walk) для маркера пользователя === */
+@keyframes klevWalkLegL {
+  0% {
+    transform: rotate(-18deg);
+  }
+  100% {
+    transform: rotate(18deg);
+  }
+}
+@keyframes klevWalkLegR {
+  0% {
+    transform: rotate(18deg);
+  }
+  100% {
+    transform: rotate(-18deg);
+  }
+}
+@keyframes klevWalkBob {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.8px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+.klev-walk-leg-l {
+  transform-box: fill-box;
+  transform-origin: 50% 10%;
+  will-change: transform;
+  animation: klevWalkLegL 0.55s ease-in-out infinite alternate;
+}
+.klev-walk-leg-r {
+  transform-box: fill-box;
+  transform-origin: 50% 10%;
+  will-change: transform;
+  animation: klevWalkLegR 0.55s ease-in-out infinite alternate;
+}
+.klev-walk-body {
+  transform-box: fill-box;
+  transform-origin: 50% 80%;
+  will-change: transform;
+  animation: klevWalkBob 0.55s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .klev-spot-mini-card,
+  .klev-walk-leg-l,
+  .klev-walk-leg-r,
+  .klev-walk-body {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 
 
 /* ЖЕЛЕЗОБЕТОННАЯ ИЗОЛЯЦИЯ МОБИЛЬНОЙ ВЕРСИИ И APK ОТ ДЕСКТОПНЫХ ЭЛЕМЕНТОВ */
@@ -7242,7 +7445,7 @@ body.klev-overlay-scroll-locked {
       }, { passive: true });
     })();
   </script>
-  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r312" id="klevDesktopLiquidGlassStylesheet">
+  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r313" id="klevDesktopLiquidGlassStylesheet">
 </head>
   <svg id="klevRedesignSvgSprite" xmlns="http://www.w3.org/2000/svg" style="display:none;" aria-hidden="true">
   <!-- === 9 ИКОНОК ГЛАВНОГО МЕНЮ И ДОКА === -->
@@ -8435,6 +8638,6 @@ body.klev-overlay-scroll-locked {
       </div>
     </div>
   </div>
-  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.3-r312"></script>
+  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.3-r313"></script>
 </body>
 </html>

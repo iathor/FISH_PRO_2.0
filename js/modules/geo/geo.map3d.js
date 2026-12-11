@@ -7,6 +7,8 @@
  * Десктопный режим (data-desktop-web="1") не затрагивается.
  */
 
+import { getMovingVehicleSvg } from './geo.transport-icons.js';
+
 const MAP3D_IDB_NAME = 'klev_map3d_tiles_v1';
 const MAP3D_IDB_STORE = 'tiles';
 const MAP3D_IDB_MAX_TILES = 8000;
@@ -340,7 +342,7 @@ async function _loadMapLibreModuleCandidates(jsUrls, workerUrls) {
   for (let i = 0; i < jsUrls.length; i++) {
     const absJsUrl = _resolveAssetUrl(jsUrls[i]);
     try {
-      const mod = await import(/* @vite-ignore */ absJsUrl);
+      const mod = await import(/* webpackIgnore: true */ absJsUrl);
       const glBase = (mod && mod.default && typeof mod.default.Map === 'function') ? mod.default : mod;
       if (!glBase || typeof glBase.Map !== 'function') continue;
       const gl = Object.assign({}, glBase, mod);
@@ -814,11 +816,32 @@ export function createMap3dController(adapter = {}) {
     `;
   }
 
-  function _apply3dUserGpsVisualState(el, isMoving, isStale = false) {
+  let _userGpsLastLatLon = null;
+  let _userGpsLastFixTs = 0;
+  let _userGpsConeEls = null;
+  let _userGpsRenderBound = false;
+  let _userGpsLastTransport = null;
+  let _userGpsUnderMode = false;
+
+  function _apply3dUserGpsVisualState(el, isMoving, isStale = false, transport = null) {
     if (!el) return;
     const mv = Boolean(isMoving) && !isStale;
     const mvEl = el.querySelector('.klev-3d-gps-moving-el');
     const idEl = el.querySelector('.klev-3d-gps-idle-el');
+    if (mv && mvEl) {
+      const trKey = String(transport || _userGpsLastTransport || 'car');
+      if (trKey !== _userGpsLastTransport) {
+        _userGpsLastTransport = trKey;
+        try {
+          const vehicleSvg = getMovingVehicleSvg(trKey, { size: 42 });
+          if (vehicleSvg) {
+            const rot = Number.isFinite(Number(_userGpsLastHeading)) ? Math.round(Number(_userGpsLastHeading)) : 0;
+            mvEl.innerHTML = `<div class="klev-3d-gps-cone" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(${rot}deg);transition:transform 0.12s linear;">${vehicleSvg}</div>`;
+            _userGpsConeEls = null;
+          }
+        } catch (_et) {}
+      }
+    }
     if (mvEl) mvEl.style.display = mv ? 'flex' : 'none';
     if (idEl) idEl.style.display = mv ? 'none' : 'flex';
     el.classList.toggle('is-moving', mv);
@@ -827,10 +850,49 @@ export function createMap3dController(adapter = {}) {
     el.style.filter = isStale ? 'grayscale(0.85)' : 'none';
   }
 
-  let _userGpsLastLatLon = null;
-  let _userGpsLastFixTs = 0;
-  let _userGpsConeEls = null;
-  let _userGpsRenderBound = false;
+  function _syncUserGpsZOrder() {
+    if (!_map) return;
+    const zoom = typeof _map.getZoom === 'function' ? Number(_map.getZoom() || 0) : 0;
+    const isTopMode = Boolean(_liveNavActive || zoom >= 14);
+    const hasValidPos = Boolean(_userGpsLastLatLon && _isValidCoord(_userGpsLastLatLon.lat, _userGpsLastLatLon.lon));
+    const underSrc = _styleLoaded ? _map.getSource('klev-user-gps-under-src') : null;
+
+    if (isTopMode) {
+      _userGpsUnderMode = false;
+      if (_userGpsMarkerEl) {
+        _userGpsMarkerEl.style.display = '';
+      }
+      if (underSrc && typeof underSrc.setData === 'function') {
+        try { underSrc.setData({ type: 'FeatureCollection', features: [] }); } catch (_e) {}
+      }
+      if (hasValidPos) _repositionUnoccludedUserGpsEl();
+    } else if (hasValidPos) {
+      _userGpsUnderMode = true;
+      if (_userGpsMarkerEl) {
+        _userGpsMarkerEl.style.display = 'none';
+      }
+      if (underSrc && typeof underSrc.setData === 'function') {
+        try {
+          underSrc.setData({
+            type: 'FeatureCollection',
+            features: [{
+              type: 'Feature',
+              properties: {},
+              geometry: { type: 'Point', coordinates: [_userGpsLastLatLon.lon, _userGpsLastLatLon.lat] }
+            }]
+          });
+        } catch (_e) {}
+      }
+    } else {
+      _userGpsUnderMode = false;
+      if (_userGpsMarkerEl) {
+        _userGpsMarkerEl.style.display = 'none';
+      }
+      if (underSrc && typeof underSrc.setData === 'function') {
+        try { underSrc.setData({ type: 'FeatureCollection', features: [] }); } catch (_e) {}
+      }
+    }
+  }
 
   function _clear3dUserGpsMarker() {
     try {
@@ -842,10 +904,17 @@ export function createMap3dController(adapter = {}) {
     _userGpsConeEls = null;
     _userGpsLastLatLon = null;
     _userGpsLastFixTs = 0;
+    _userGpsLastTransport = null;
+    _userGpsUnderMode = false;
+    _syncUserGpsZOrder();
   }
 
   function _repositionUnoccludedUserGpsEl() {
     if (!_map || !_userGpsMarkerEl || !_userGpsLastLatLon) return;
+    if (_userGpsUnderMode) {
+      _userGpsMarkerEl.style.display = 'none';
+      return;
+    }
     if (!_isValidCoord(_userGpsLastLatLon.lat, _userGpsLastLatLon.lon)) {
       _userGpsMarkerEl.style.display = 'none';
       return;
@@ -882,7 +951,7 @@ export function createMap3dController(adapter = {}) {
     } catch (_e) {}
   }
 
-  function _update3dUserGpsMarker(lat, lon, headingDeg = 0, isMoving = false, isStale = false) {
+  function _update3dUserGpsMarker(lat, lon, headingDeg = 0, isMoving = false, isStale = false, transport = null) {
     if (!_map || !_containerEl) return;
     if (!_isValidCoord(lat, lon)) return;
     const nLat = Number(lat);
@@ -907,7 +976,8 @@ export function createMap3dController(adapter = {}) {
       el.className = 'klev-3d-user-gps-overlay';
       el.style.cssText = 'position:absolute;top:0;left:0;width:64px;height:64px;pointer-events:none;z-index:65;will-change:transform;';
       el.innerHTML = _build3dUserGpsHtml(h, mv);
-      _apply3dUserGpsVisualState(el, mv, isStale);
+      _userGpsLastTransport = null;
+      _apply3dUserGpsVisualState(el, mv, isStale, transport);
       _containerEl.appendChild(el);
       _userGpsMarkerEl = el;
       _userGpsConeEls = Array.from(el.querySelectorAll('.klev-3d-gps-cone'));
@@ -919,18 +989,20 @@ export function createMap3dController(adapter = {}) {
           _userGpsConeEls = null;
           _userGpsLastLatLon = null;
           _userGpsLastFixTs = 0;
+          _userGpsLastTransport = null;
+          _userGpsUnderMode = false;
         }
       };
     } else {
       _userGpsLastMoving = mv;
-      _apply3dUserGpsVisualState(_userGpsMarkerEl, mv, isStale);
+      _apply3dUserGpsVisualState(_userGpsMarkerEl, mv, isStale, transport);
     }
     if (!_userGpsRenderBound && _map && typeof _map.on === 'function') {
       _userGpsRenderBound = true;
       _map.on('render', _repositionUnoccludedUserGpsEl);
       _map.on('move', _repositionUnoccludedUserGpsEl);
     }
-    _repositionUnoccludedUserGpsEl();
+    _syncUserGpsZOrder();
   }
 
   function _syncDraftWaypointMarkers(waypoints) {
@@ -2149,6 +2221,7 @@ export function createMap3dController(adapter = {}) {
     if (_lastDataPayload) {
       _applyDataPayloadToMap(_lastDataPayload);
     }
+    _syncUserGpsZOrder();
   }
 
   function _ensureAppOverlaySourcesAndLayers(cfg) {
@@ -2451,15 +2524,50 @@ export function createMap3dController(adapter = {}) {
         });
       }
 
+      // Нижний слой GPS-маркера пользователя (рисуется строго под точками и кластерами при zoom < 14)
+      ensureSource('klev-user-gps-under-src');
+      if (!_map.getLayer('klev-user-gps-under-halo')) {
+        _map.addLayer({
+          id: 'klev-user-gps-under-halo',
+          type: 'circle',
+          source: 'klev-user-gps-under-src',
+          paint: {
+            'circle-radius': 11,
+            'circle-color': 'rgba(16,185,129,0.28)'
+          }
+        });
+      }
+      if (!_map.getLayer('klev-user-gps-under-dot')) {
+        _map.addLayer({
+          id: 'klev-user-gps-under-dot',
+          type: 'circle',
+          source: 'klev-user-gps-under-src',
+          paint: {
+            'circle-radius': 6.5,
+            'circle-color': '#10b981',
+            'circle-stroke-width': 2.2,
+            'circle-stroke-color': '#ffffff'
+          }
+        });
+      }
+
       // Точки водоёма (все активные категории: слипы, коряги, стоянки, опасности, клёв, магазины, экипаж, SOS)
-      ensureSource('klev-spots-src');
+      if (!_map.getSource('klev-spots-src')) {
+        _map.addSource('klev-spots-src', {
+          type: 'geojson',
+          data: emptyFc,
+          cluster: true,
+          clusterMaxZoom: 13,
+          clusterRadius: 42
+        });
+      }
       _spotIconKeysReady = new Set();
       if (!_map.getLayer('klev-spots-circles')) {
         _map.addLayer({
           id: 'klev-spots-circles',
           type: 'circle',
           source: 'klev-spots-src',
-          filter: ['!', ['has', 'iconName']],
+          filter: ['all', ['!', ['has', 'point_count']], ['!', ['has', 'iconName']]],
           paint: {
             'circle-radius': 9,
             'circle-color': ['coalesce', ['get', 'color'], '#f59e0b'],
@@ -2473,7 +2581,7 @@ export function createMap3dController(adapter = {}) {
           id: 'klev-spots-icons',
           type: 'symbol',
           source: 'klev-spots-src',
-          filter: ['has', 'iconName'],
+          filter: ['all', ['!', ['has', 'point_count']], ['has', 'iconName']],
           layout: {
             'icon-image': ['get', 'iconName'],
             'icon-size': 0.96,
@@ -2487,6 +2595,7 @@ export function createMap3dController(adapter = {}) {
           id: 'klev-spots-labels',
           type: 'symbol',
           source: 'klev-spots-src',
+          filter: ['!', ['has', 'point_count']],
           minzoom: 11.5,
           layout: {
             'text-field': ['get', 'title'],
@@ -2500,6 +2609,36 @@ export function createMap3dController(adapter = {}) {
             'text-color': cfg.isDark ? '#f8fafc' : '#0f172a',
             'text-halo-color': cfg.isDark ? 'rgba(2, 6, 23, 0.92)' : 'rgba(255, 255, 255, 0.92)',
             'text-halo-width': 1.6
+          }
+        });
+      }
+      if (!_map.getLayer('klev-spots-clusters')) {
+        _map.addLayer({
+          id: 'klev-spots-clusters',
+          type: 'circle',
+          source: 'klev-spots-src',
+          filter: ['has', 'point_count'],
+          paint: {
+            'circle-color': 'rgba(15, 23, 42, 0.90)',
+            'circle-radius': ['step', ['get', 'point_count'], 15, 10, 18, 30, 21],
+            'circle-stroke-width': 2.2,
+            'circle-stroke-color': '#38bdf8'
+          }
+        });
+      }
+      if (!_map.getLayer('klev-spots-cluster-count')) {
+        _map.addLayer({
+          id: 'klev-spots-cluster-count',
+          type: 'symbol',
+          source: 'klev-spots-src',
+          filter: ['has', 'point_count'],
+          layout: {
+            'text-field': ['get', 'point_count_abbreviated'],
+            'text-size': 12,
+            'text-allow-overlap': true
+          },
+          paint: {
+            'text-color': '#ffffff'
           }
         });
       }
@@ -2759,7 +2898,8 @@ export function createMap3dController(adapter = {}) {
           Number(payload.userGps.lon),
           Number(payload.userGps.heading || 0),
           Boolean(payload.userGps.isMoving),
-          Boolean(payload.userGps.isStale)
+          Boolean(payload.userGps.isStale),
+          payload.userGps.transport || payload.routeTransport || null
         );
       } else if (payload.userGps === null) {
         _clear3dUserGpsMarker();
@@ -2900,6 +3040,7 @@ export function createMap3dController(adapter = {}) {
     _map.on('render', _redrawRouteCanvas);
     _map.on('move', _redrawRouteCanvas);
     _map.on('zoom', _redrawRouteCanvas);
+    _map.on('zoom', _syncUserGpsZOrder);
     _map.on('resize', _redrawRouteCanvas);
 
     const cancelLongPress = () => {
@@ -2921,7 +3062,7 @@ export function createMap3dController(adapter = {}) {
           } catch (_err) {}
         }
         cancelLongPress();
-      }, 360);
+      }, 480);
     });
     _map.on('touchmove', (e) => {
       if (!_longPressStartPt || !e.point) return;
@@ -2932,10 +3073,45 @@ export function createMap3dController(adapter = {}) {
     _map.on('touchend', cancelLongPress);
     _map.on('touchcancel', cancelLongPress);
     _map.on('movestart', cancelLongPress);
+    _map.on('dragstart', cancelLongPress);
+    _map.on('zoomstart', cancelLongPress);
+    _map.on('rotatestart', cancelLongPress);
 
-    // Тап по точкам или по свободной области 3D-карты
+    // Тап по кластерам, точкам или по свободной области 3D-карты
     _map.on('click', (e) => {
       if (_freehandActive) return;
+      try {
+        if (_map.getLayer('klev-spots-clusters')) {
+          const clusterHit = _map.queryRenderedFeatures(e.point, { layers: ['klev-spots-clusters'] });
+          if (clusterHit && clusterHit.length > 0) {
+            const clusterId = clusterHit[0]?.properties?.cluster_id;
+            const coords = clusterHit[0]?.geometry?.coordinates;
+            const src = _map.getSource('klev-spots-src');
+            if (src && coords && clusterId !== undefined && clusterId !== null && typeof src.getClusterExpansionZoom === 'function') {
+              let handled = false;
+              const zoomToCluster = (expZoom) => {
+                if (handled) return;
+                handled = true;
+                try {
+                  _markProgrammaticMove(500);
+                  _map.easeTo({
+                    center: coords,
+                    zoom: Math.min(16.5, Number(expZoom || 14) + 0.6),
+                    duration: 450
+                  });
+                } catch (_ez) {}
+              };
+              const maybePromise = src.getClusterExpansionZoom(clusterId, (err, expZoom) => {
+                if (!err) zoomToCluster(expZoom);
+              });
+              if (maybePromise && typeof maybePromise.then === 'function') {
+                maybePromise.then((expZoom) => zoomToCluster(expZoom)).catch(() => {});
+              }
+            }
+            return;
+          }
+        }
+      } catch (_ecHit) {}
       try {
         const spotLayers = ['klev-spots-icons', 'klev-spots-circles', 'klev-spots-labels'].filter((id) => _map.getLayer(id));
         if (spotLayers.length > 0) {
@@ -3154,7 +3330,8 @@ export function createMap3dController(adapter = {}) {
         Number(_lastDataPayload.userGps.lon),
         Number(_lastDataPayload.userGps.heading || 0),
         Boolean(_lastDataPayload.userGps.isMoving),
-        Boolean(_lastDataPayload.userGps.isStale)
+        Boolean(_lastDataPayload.userGps.isStale),
+        _lastDataPayload.userGps.transport || _lastDataPayload.routeTransport || null
       );
     } else if (_map && _lastDataPayload.userGps === null) {
       _clear3dUserGpsMarker();
@@ -3340,6 +3517,7 @@ export function createMap3dController(adapter = {}) {
       syncData({ routePoints });
     }
     if (_liveNavBadgeEl) _liveNavBadgeEl.classList.add('is-visible');
+    _syncUserGpsZOrder();
     if (gpsPos) updateLiveGps(gpsPos);
     return true;
   }
@@ -3356,6 +3534,7 @@ export function createMap3dController(adapter = {}) {
         _programmaticMove = false;
       }
     }
+    _syncUserGpsZOrder();
   }
 
   function updateLiveGps(gps) {
@@ -3537,6 +3716,38 @@ export function createMap3dController(adapter = {}) {
     }
   }
 
+  function focusPoint(lat, lon, opts = {}) {
+    if (!_map || !_isValidCoord(lat, lon)) return;
+    try {
+      _markProgrammaticMove(480);
+      _map.easeTo({
+        center: [Number(lon), Number(lat)],
+        zoom: Math.max(_map.getZoom(), Number(opts.minZoom || 13.5)),
+        offset: [0, -(Number(opts.offsetYPx) || 70)],
+        duration: 420
+      });
+    } catch (_e) {
+      _programmaticMove = false;
+    }
+  }
+
+  function restoreView(view) {
+    if (!_map || !view || !_isValidCoord(view.lat, view.lon)) return;
+    try {
+      _markProgrammaticMove(480);
+      _map.easeTo({
+        center: [Number(view.lon), Number(view.lat)],
+        zoom: Number(view.zoom || 12),
+        pitch: Number(view.pitch || 0),
+        bearing: Number(view.bearing || 0),
+        offset: [0, 0],
+        duration: 420
+      });
+    } catch (_e) {
+      _programmaticMove = false;
+    }
+  }
+
   function setBearing(bearingDeg, animate = false) {
     if (!_map || !_active || _flyoverActive || _liveNavActive) return;
     const b = ((Number(bearingDeg) % 360) + 360) % 360;
@@ -3565,10 +3776,10 @@ export function createMap3dController(adapter = {}) {
     }
   }
 
-  function updateUserHeading(headingDeg, isMoving = false, lat = null, lon = null, isStale = false) {
+  function updateUserHeading(headingDeg, isMoving = false, lat = null, lon = null, isStale = false, transport = null) {
     if (!_map || !_active) return;
     if (_isValidCoord(lat, lon)) {
-      _update3dUserGpsMarker(Number(lat), Number(lon), Number(headingDeg || 0), Boolean(isMoving), Boolean(isStale));
+      _update3dUserGpsMarker(Number(lat), Number(lon), Number(headingDeg || 0), Boolean(isMoving), Boolean(isStale), transport);
     } else if (_userGpsMarkerEl) {
       const h = (headingDeg !== null && headingDeg !== undefined && headingDeg !== '' && Number.isFinite(Number(headingDeg)))
         ? Number(headingDeg)
@@ -3576,7 +3787,7 @@ export function createMap3dController(adapter = {}) {
       _userGpsLastHeading = h;
       const mv = Boolean(isMoving) && !isStale;
       _userGpsLastMoving = mv;
-      _apply3dUserGpsVisualState(_userGpsMarkerEl, mv, Boolean(isStale));
+      _apply3dUserGpsVisualState(_userGpsMarkerEl, mv, Boolean(isStale), transport);
       _repositionUnoccludedUserGpsEl();
     }
   }
@@ -3665,6 +3876,8 @@ export function createMap3dController(adapter = {}) {
     extractVisibleTerrainElements,
     getView,
     setCenterZoom,
+    focusPoint,
+    restoreView,
     setBearing,
     resetNorth,
     getBearing,

@@ -177,8 +177,8 @@ export function showToast(message, tone = 'info', options = {}) {
       <span style="flex:1;min-width:0;">${escapeHtml(cleanText)}</span>
       ${actionLabel ? `<span class="pill" style="font-size:12px;padding:2px 7px;border-color:${accentCol};color:${accentCol};font-weight:900;flex-shrink:0;">${escapeHtml(actionLabel)} →</span>` : ''}
     </div>
-    <button type="button" class="toast-close-btn" data-toast-close="1" aria-label="Закрыть уведомление" title="Закрыть">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <button type="button" class="toast-close-btn klev-close-circle-btn" data-toast-close="1" aria-label="Закрыть уведомление" title="Закрыть">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
     </button>
     <div class="toast-progress-track">
       <div class="toast-progress-bar" style="background:${accentCol};width:100%;"></div>
@@ -1073,7 +1073,7 @@ export function openFishLightbox(fishTitle, latinTitle, visualHtml, fishId = nul
           <div style="font-weight:800;font-size:var(--fs-md);color:var(--text);">${fishTitle}</div>
           ${latinTitle ? `<div style="font-size:var(--fs-xs);color:var(--muted);font-style:italic;">${latinTitle}</div>` : ''}
         </div>
-        <button type="button" class="btn btn-sm" id="fishLightboxTopCloseBtn" aria-label="Закрыть увеличение" style="min-height:44px;padding:2px 9px;font-weight:800;">Закрыть</button>
+        <button type="button" class="klev-close-circle-btn" id="fishLightboxTopCloseBtn" aria-label="Закрыть увеличение" title="Закрыть"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       </div>
       <div class="fish-lightbox-stage" id="fishLightboxStage" title="Нажмите, чтобы закрыть">
         ${visualHtml}
@@ -1327,7 +1327,7 @@ export function openCustomSelectSheet(selectEl) {
     <div class="klev-select-sheet" role="listbox" aria-label="${escapeHtml(titleText)}">
       <div class="klev-select-head">
         <div class="klev-select-title">${escapeHtml(titleText)}</div>
-        <button type="button" class="btn btn-sm" id="klevSelectCloseBtn" style="min-height:44px;padding:2px 9px;font-weight:900;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        <button type="button" class="klev-close-circle-btn" id="klevSelectCloseBtn" aria-label="Закрыть список" title="Закрыть"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       </div>
       ${showSearch ? `
         <div class="klev-select-search-wrap">
