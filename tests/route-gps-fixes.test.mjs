@@ -228,4 +228,22 @@ function haversineKm(la1, lo1, la2, lo2) {
   }
 }
 
+
+// 7. Проверка r311: _isValidCoord и защита от Null Island (0,0) при 2-аргументном updateUserHeading
+{
+  const map3dSrc = fs.readFileSync('js/modules/geo/geo.map3d.js', 'utf8');
+  const mValid = map3dSrc.match(/function _isValidCoord\(lat, lon\) \{[\s\S]*?\n\}/);
+  ok('r311: найдена функция _isValidCoord в geo.map3d.js', Boolean(mValid));
+  const isValidCoord = new Function('lat', 'lon', mValid[0] + '\nreturn _isValidCoord(lat, lon);');
+
+  ok('r311: _isValidCoord отклоняет (null, null)', isValidCoord(null, null) === false);
+  ok('r311: _isValidCoord отклоняет (undefined, undefined)', isValidCoord(undefined, undefined) === false);
+  ok('r311: _isValidCoord отклоняет ("", "")', isValidCoord('', '') === false);
+  ok('r311: _isValidCoord отклоняет (0, 0) Null Island', isValidCoord(0, 0) === false);
+  ok('r311: _isValidCoord отклоняет (false, true)', isValidCoord(false, true) === false);
+  ok('r311: _isValidCoord отклоняет вне диапазона (95, 76)', isValidCoord(95, 76) === false);
+  ok('r311: _isValidCoord принимает Новый Уренгой (66.0833, 76.68)', isValidCoord(66.0833, 76.68) === true);
+  ok('r311: _isValidCoord принимает экватор вне Null Island (0, 30)', isValidCoord(0, 30) === true);
+}
+
 console.log(`\n${passed} проверок пройдено`);

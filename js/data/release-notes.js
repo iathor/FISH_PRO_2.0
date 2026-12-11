@@ -43,6 +43,17 @@ export const BROADCAST_TEXT_SINCE_280 = [
 export const RELEASE_NOTES_HISTORY = [
   {
     version: '2.9.3',
+    revision: 'r311',
+    buildNumber: 311,
+    versionCode: 293311,
+    date: '11.12.2026',
+    title: 'Стабильное отображение местоположения на 3D-карте',
+    changes: [
+      'Исправлены ошибки в работе 3D-карты, компаса и отображения местоположения.'
+    ]
+  },
+  {
+    version: '2.9.3',
     revision: 'r310',
     buildNumber: 310,
     versionCode: 293310,

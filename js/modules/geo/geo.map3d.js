@@ -374,6 +374,17 @@ function _lonLatToTileXY(lon, lat, z) {
   };
 }
 
+function _isValidCoord(lat, lon) {
+  if (lat === null || lat === undefined || lat === '' || lon === null || lon === undefined || lon === '') return false;
+  if (typeof lat === 'boolean' || typeof lon === 'boolean') return false;
+  const nLat = Number(lat);
+  const nLon = Number(lon);
+  if (!Number.isFinite(nLat) || !Number.isFinite(nLon)) return false;
+  if (Math.abs(nLat) > 90 || Math.abs(nLon) > 180) return false;
+  if (Math.abs(nLat) < 1e-6 && Math.abs(nLon) < 1e-6) return false;
+  return true;
+}
+
 function _haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -758,6 +769,11 @@ export function createMap3dController(adapter = {}) {
     el.style.filter = isStale ? 'grayscale(0.85)' : 'none';
   }
 
+  let _userGpsLastLatLon = null;
+  let _userGpsLastFixTs = 0;
+  let _userGpsConeEls = null;
+  let _userGpsRenderBound = false;
+
   function _clear3dUserGpsMarker() {
     try {
       if (_userGpsMarker && typeof _userGpsMarker.remove === 'function') _userGpsMarker.remove();
@@ -765,36 +781,68 @@ export function createMap3dController(adapter = {}) {
     } catch (_e) {}
     _userGpsMarker = null;
     _userGpsMarkerEl = null;
+    _userGpsConeEls = null;
     _userGpsLastLatLon = null;
+    _userGpsLastFixTs = 0;
   }
-
-  let _userGpsLastLatLon = null;
-  let _userGpsRenderBound = false;
 
   function _repositionUnoccludedUserGpsEl() {
     if (!_map || !_userGpsMarkerEl || !_userGpsLastLatLon) return;
+    if (!_isValidCoord(_userGpsLastLatLon.lat, _userGpsLastLatLon.lon)) {
+      _userGpsMarkerEl.style.display = 'none';
+      return;
+    }
     try {
+      const tr = _map.transform;
+      if (tr && tr.mercatorMatrix && typeof _maplibregl?.MercatorCoordinate?.fromLngLat === 'function') {
+        const mc = _maplibregl.MercatorCoordinate.fromLngLat([_userGpsLastLatLon.lon, _userGpsLastLatLon.lat], 0);
+        const m = tr.mercatorMatrix;
+        const cw = m[3] * mc.x + m[7] * mc.y + m[11] * (mc.z || 0) + m[15];
+        if (!Number.isFinite(cw) || cw <= 1e-4) {
+          _userGpsMarkerEl.style.display = 'none';
+          return;
+        }
+      }
       const pt = _map.project([_userGpsLastLatLon.lon, _userGpsLastLatLon.lat]);
-      if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
+      if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) {
+        _userGpsMarkerEl.style.display = 'none';
+        return;
+      }
       const w = _containerEl?.clientWidth || 1000;
       const h = _containerEl?.clientHeight || 1000;
       const outOfBounds = pt.x < -80 || pt.y < -80 || pt.x > w + 80 || pt.y > h + 80;
       _userGpsMarkerEl.style.display = outOfBounds ? 'none' : 'block';
+      if (outOfBounds) return;
       _userGpsMarkerEl.style.transform = `translate3d(${(pt.x - 32).toFixed(1)}px, ${(pt.y - 32).toFixed(1)}px, 0)`;
       const mapBrg = typeof _map.getBearing === 'function' ? Number(_map.getBearing() || 0) : 0;
       const relHeading = ((_userGpsLastHeading - mapBrg) % 360 + 360) % 360;
-      _userGpsMarkerEl.querySelectorAll('.klev-3d-gps-cone').forEach(cone => {
-        cone.style.transform = `rotate(${Math.round(relHeading)}deg)`;
-      });
+      const cones = _userGpsConeEls || (_userGpsConeEls = Array.from(_userGpsMarkerEl.querySelectorAll('.klev-3d-gps-cone')));
+      const rotStr = `rotate(${Math.round(relHeading)}deg)`;
+      for (let i = 0; i < cones.length; i++) {
+        cones[i].style.transform = rotStr;
+      }
     } catch (_e) {}
   }
 
   function _update3dUserGpsMarker(lat, lon, headingDeg = 0, isMoving = false, isStale = false) {
     if (!_map || !_containerEl) return;
-    if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) return;
-    const h = Number.isFinite(Number(headingDeg)) ? Number(headingDeg) : _userGpsLastHeading;
+    if (!_isValidCoord(lat, lon)) return;
+    const nLat = Number(lat);
+    const nLon = Number(lon);
+    const nowTs = Date.now();
+    if (_userGpsLastLatLon && _userGpsLastFixTs > 0) {
+      const dtMs = nowTs - _userGpsLastFixTs;
+      if (dtMs >= 0 && dtMs < 2000) {
+        const jumpKm = _haversineKm(_userGpsLastLatLon.lat, _userGpsLastLatLon.lon, nLat, nLon);
+        if (jumpKm > 50) return;
+      }
+    }
+    const h = (headingDeg !== null && headingDeg !== undefined && headingDeg !== '' && Number.isFinite(Number(headingDeg)))
+      ? Number(headingDeg)
+      : _userGpsLastHeading;
     _userGpsLastHeading = h;
-    _userGpsLastLatLon = { lat: Number(lat), lon: Number(lon) };
+    _userGpsLastLatLon = { lat: nLat, lon: nLon };
+    _userGpsLastFixTs = nowTs;
     const mv = Boolean(isMoving) && !isStale;
     if (!_userGpsMarkerEl) {
       const el = document.createElement('div');
@@ -804,12 +852,15 @@ export function createMap3dController(adapter = {}) {
       _apply3dUserGpsVisualState(el, mv, isStale);
       _containerEl.appendChild(el);
       _userGpsMarkerEl = el;
+      _userGpsConeEls = Array.from(el.querySelectorAll('.klev-3d-gps-cone'));
       _userGpsLastMoving = mv;
       _userGpsMarker = {
         remove: () => {
           try { if (_userGpsMarkerEl && _userGpsMarkerEl.parentNode) _userGpsMarkerEl.parentNode.removeChild(_userGpsMarkerEl); } catch (_e) {}
           _userGpsMarkerEl = null;
+          _userGpsConeEls = null;
           _userGpsLastLatLon = null;
+          _userGpsLastFixTs = 0;
         }
       };
     } else {
@@ -2493,7 +2544,7 @@ export function createMap3dController(adapter = {}) {
       // Батиметрия (промеры глубин)
       if (Array.isArray(payload.bathymetry) && _map.getSource('klev-bathy-src')) {
         const features = payload.bathymetry
-          .filter((b) => Number.isFinite(Number(b?.lat)) && Number.isFinite(Number(b?.lon)))
+          .filter((b) => _isValidCoord(b?.lat, b?.lon))
           .map((b) => ({
             type: 'Feature',
             properties: { depth: Number(b.depth || 0) },
@@ -2539,7 +2590,7 @@ export function createMap3dController(adapter = {}) {
         _syncDraftWaypointMarkers(payload.draftWaypoints);
         if (_map.getSource('klev-draft-waypoints-src')) {
           const wpFeatures = payload.draftWaypoints
-            .filter((pt) => Number.isFinite(Number(pt?.lat)) && Number.isFinite(Number(pt?.lon)))
+            .filter((pt) => _isValidCoord(pt?.lat, pt?.lon))
             .map((pt, idx) => ({
               type: 'Feature',
               properties: { num: String(idx + 1) },
@@ -2572,7 +2623,7 @@ export function createMap3dController(adapter = {}) {
         const routeChanged = routeSig !== _lastRouteSignature;
         const roadCoords = Array.isArray(payload.routeRoadPoints) ? _normalizeRouteCoords(payload.routeRoadPoints) : [];
         _routeRoadCanvasCoords = roadCoords;
-        _routeSlipwayPoint = (payload.slipwayPoint && Number.isFinite(Number(payload.slipwayPoint.lat)) && Number.isFinite(Number(payload.slipwayPoint.lon)))
+        _routeSlipwayPoint = (payload.slipwayPoint && _isValidCoord(payload.slipwayPoint.lat, payload.slipwayPoint.lon))
           ? { lat: Number(payload.slipwayPoint.lat), lon: Number(payload.slipwayPoint.lon), name: String(payload.slipwayPoint.name || 'Слип') }
           : null;
         if (routeChanged || roadCoords.length > 0) {
@@ -2644,7 +2695,7 @@ export function createMap3dController(adapter = {}) {
       }
 
       // Живой GPS пользователя (единый вид с 2D Гибридом: зелёная точка + сектор/стрелка направления)
-      if (payload.userGps && Number.isFinite(Number(payload.userGps.lat)) && Number.isFinite(Number(payload.userGps.lon))) {
+      if (payload.userGps && _isValidCoord(payload.userGps.lat, payload.userGps.lon)) {
         _update3dUserGpsMarker(
           Number(payload.userGps.lat),
           Number(payload.userGps.lon),
@@ -2897,8 +2948,9 @@ export function createMap3dController(adapter = {}) {
     _active = true;
 
     const cfg = MAP3D_STYLES[_styleId];
-    const lat = Number.isFinite(Number(viewOpts.lat)) ? Number(viewOpts.lat) : 66.0833;
-    const lon = Number.isFinite(Number(viewOpts.lon)) ? Number(viewOpts.lon) : 76.6800;
+    const hasValidView = _isValidCoord(viewOpts.lat, viewOpts.lon);
+    const lat = hasValidView ? Number(viewOpts.lat) : 66.0833;
+    const lon = hasValidView ? Number(viewOpts.lon) : 76.6800;
     const zoom = Number.isFinite(Number(viewOpts.zoom)) ? Math.max(4, Math.min(17.5, Number(viewOpts.zoom))) : 12.5;
     const pitch = Number.isFinite(Number(viewOpts.pitch)) ? Number(viewOpts.pitch) : cfg.pitchDefault;
 
@@ -3032,7 +3084,7 @@ export function createMap3dController(adapter = {}) {
 
   function syncData(payload) {
     _lastDataPayload = { ...(_lastDataPayload || {}), ...(payload || {}) };
-    if (_map && _lastDataPayload.userGps && Number.isFinite(Number(_lastDataPayload.userGps.lat)) && Number.isFinite(Number(_lastDataPayload.userGps.lon))) {
+    if (_map && _lastDataPayload.userGps && _isValidCoord(_lastDataPayload.userGps.lat, _lastDataPayload.userGps.lon)) {
       _update3dUserGpsMarker(
         Number(_lastDataPayload.userGps.lat),
         Number(_lastDataPayload.userGps.lon),
@@ -3212,8 +3264,9 @@ export function createMap3dController(adapter = {}) {
     if (_isDesktopShell()) return false;
     stopFlyover();
     const coords = _normalizeRouteCoords(routePoints || []);
-    const startLat = Number.isFinite(Number(gpsPos?.lat)) ? Number(gpsPos.lat) : (coords[0]?.[1] ?? 66.0833);
-    const startLon = Number.isFinite(Number(gpsPos?.lon)) ? Number(gpsPos.lon) : (coords[0]?.[0] ?? 76.6800);
+    const hasValidGpsStart = _isValidCoord(gpsPos?.lat, gpsPos?.lon);
+    const startLat = hasValidGpsStart ? Number(gpsPos.lat) : (coords[0]?.[1] ?? 66.0833);
+    const startLon = hasValidGpsStart ? Number(gpsPos.lon) : (coords[0]?.[0] ?? 76.6800);
     const ok = await activate(_styleId, { lat: startLat, lon: startLon, zoom: 15.2, pitch: 58 });
     if (!ok) return false;
     _liveNavActive = true;
@@ -3242,7 +3295,7 @@ export function createMap3dController(adapter = {}) {
   }
 
   function updateLiveGps(gps) {
-    if (!gps || !Number.isFinite(Number(gps.lat)) || !Number.isFinite(Number(gps.lon))) return;
+    if (!gps || !_isValidCoord(gps.lat, gps.lon)) return;
     syncData({ userGps: gps });
     if (!_active || !_map || _flyoverActive) return;
 
@@ -3298,8 +3351,9 @@ export function createMap3dController(adapter = {}) {
 
   async function prefetchOfflineArea(opts = {}, onProgress = null) {
     const view = getView();
-    const cLat = Number.isFinite(Number(opts.lat)) ? Number(opts.lat) : view.lat;
-    const cLon = Number.isFinite(Number(opts.lon)) ? Number(opts.lon) : view.lon;
+    const hasOptCoord = _isValidCoord(opts.lat, opts.lon);
+    const cLat = hasOptCoord ? Number(opts.lat) : view.lat;
+    const cLon = hasOptCoord ? Number(opts.lon) : view.lon;
     const radiusKm = Math.max(5, Math.min(120, Number(opts.radiusKm) || 50));
     const dLat = radiusKm / 111;
     const dLon = radiusKm / (111 * Math.max(0.25, Math.cos((cLat * Math.PI) / 180)));
@@ -3388,9 +3442,9 @@ export function createMap3dController(adapter = {}) {
 
   function setCenterZoom(lat, lon, zoom, animate = true, extraOpts = {}) {
     if (!_map || !_active) return;
+    if (!_isValidCoord(lat, lon)) return;
     const tLat = Number(lat);
     const tLon = Number(lon);
-    if (!Number.isFinite(tLat) || !Number.isFinite(tLon)) return;
     try {
       const opts = {
         center: [tLon, tLat],
@@ -3449,10 +3503,12 @@ export function createMap3dController(adapter = {}) {
 
   function updateUserHeading(headingDeg, isMoving = false, lat = null, lon = null, isStale = false) {
     if (!_map || !_active) return;
-    if (Number.isFinite(Number(lat)) && Number.isFinite(Number(lon))) {
+    if (_isValidCoord(lat, lon)) {
       _update3dUserGpsMarker(Number(lat), Number(lon), Number(headingDeg || 0), Boolean(isMoving), Boolean(isStale));
     } else if (_userGpsMarkerEl) {
-      const h = Number.isFinite(Number(headingDeg)) ? Number(headingDeg) : _userGpsLastHeading;
+      const h = (headingDeg !== null && headingDeg !== undefined && headingDeg !== '' && Number.isFinite(Number(headingDeg)))
+        ? Number(headingDeg)
+        : _userGpsLastHeading;
       _userGpsLastHeading = h;
       const mv = Boolean(isMoving) && !isStale;
       _userGpsLastMoving = mv;
@@ -3468,9 +3524,9 @@ export function createMap3dController(adapter = {}) {
     }
     const gl = _maplibregl || (typeof window !== 'undefined' ? window.maplibregl : null);
     if (!spotObj || !_map || !gl) return;
+    if (!_isValidCoord(spotObj.lat, spotObj.lon)) return;
     const lat = Number(spotObj.lat);
     const lon = Number(spotObj.lon);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
     const el = document.createElement('div');
     el.className = 'klev-picked-spot-pin';
     el.style.cssText = 'width:28px;height:28px;display:flex;align-items:center;justify-content:center;pointer-events:none;';
