@@ -715,34 +715,57 @@ export function createMap3dController(adapter = {}) {
 
   function _build3dUserGpsHtml(headingDeg = 0, isMoving = false) {
     const rot = Number.isFinite(Number(headingDeg)) ? Math.round(Number(headingDeg)) : 0;
-    if (isMoving) {
-      return `
-        <div class="klev-3d-user-gps-wrap" style="position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center;pointer-events:none;">
+    const mvDisp = isMoving ? 'flex' : 'none';
+    const idDisp = isMoving ? 'none' : 'flex';
+    return `
+      <div class="klev-3d-user-gps-wrap" style="position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center;pointer-events:none;">
+        <div class="klev-3d-gps-moving-el" style="position:absolute;inset:0;display:${mvDisp};align-items:center;justify-content:center;">
           <div class="klev-3d-gps-cone" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(${rot}deg);transition:transform 0.12s linear;">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" style="filter:drop-shadow(0 2px 6px rgba(0,0,0,0.55));">
               <path d="M12 2L20 20L12 16L4 20L12 2Z" fill="#38bdf8" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
             </svg>
           </div>
         </div>
-      `;
-    }
-    return `
-      <div class="klev-3d-user-gps-wrap" style="position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center;pointer-events:none;">
-        <div class="klev-3d-gps-cone" style="position:absolute;inset:0;display:flex;opacity:0.95;align-items:center;justify-content:center;transform:rotate(${rot}deg);transition:transform 0.12s linear;">
-          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-            <defs>
-              <radialGradient id="klev3dCompassConeGrad" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#10b981" stop-opacity="0.58"/>
-                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0"/>
-              </radialGradient>
-            </defs>
-            <path d="M32 32 L14 4 A32 32 0 0 1 50 4 Z" fill="url(#klev3dCompassConeGrad)"/>
-            <polygon points="32,5 36.5,16 32,13.5 27.5,16" fill="#10b981" stroke="#ffffff" stroke-width="1"/>
-          </svg>
+        <div class="klev-3d-gps-idle-el" style="position:absolute;inset:0;display:${idDisp};align-items:center;justify-content:center;">
+          <div class="klev-3d-gps-cone" style="position:absolute;inset:0;display:flex;opacity:0.95;align-items:center;justify-content:center;transform:rotate(${rot}deg);transition:transform 0.12s linear;">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <radialGradient id="klev3dCompassConeGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#10b981" stop-opacity="0.58"/>
+                  <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0"/>
+                </radialGradient>
+              </defs>
+              <path d="M32 32 L14 4 A32 32 0 0 1 50 4 Z" fill="url(#klev3dCompassConeGrad)"/>
+              <polygon points="32,5 36.5,16 32,13.5 27.5,16" fill="#10b981" stroke="#ffffff" stroke-width="1"/>
+            </svg>
+          </div>
+          <div style="width:18px;height:18px;border-radius:999px;background:#10b981;border:3px solid #ffffff;box-shadow:0 0 0 5px rgba(16,185,129,0.28), 0 2px 8px rgba(0,0,0,0.65);position:relative;z-index:2;"></div>
         </div>
-        <div style="width:18px;height:18px;border-radius:999px;background:#10b981;border:3px solid #ffffff;box-shadow:0 0 0 5px rgba(16,185,129,0.28), 0 2px 8px rgba(0,0,0,0.65);position:relative;z-index:2;"></div>
       </div>
     `;
+  }
+
+  function _apply3dUserGpsVisualState(el, isMoving, isStale = false) {
+    if (!el) return;
+    const mv = Boolean(isMoving) && !isStale;
+    const mvEl = el.querySelector('.klev-3d-gps-moving-el');
+    const idEl = el.querySelector('.klev-3d-gps-idle-el');
+    if (mvEl) mvEl.style.display = mv ? 'flex' : 'none';
+    if (idEl) idEl.style.display = mv ? 'none' : 'flex';
+    el.classList.toggle('is-moving', mv);
+    el.classList.toggle('is-stale', Boolean(isStale));
+    el.style.opacity = isStale ? '0.58' : '1';
+    el.style.filter = isStale ? 'grayscale(0.85)' : 'none';
+  }
+
+  function _clear3dUserGpsMarker() {
+    try {
+      if (_userGpsMarker && typeof _userGpsMarker.remove === 'function') _userGpsMarker.remove();
+      else if (_userGpsMarkerEl && _userGpsMarkerEl.parentNode) _userGpsMarkerEl.parentNode.removeChild(_userGpsMarkerEl);
+    } catch (_e) {}
+    _userGpsMarker = null;
+    _userGpsMarkerEl = null;
+    _userGpsLastLatLon = null;
   }
 
   let _userGpsLastLatLon = null;
@@ -760,23 +783,25 @@ export function createMap3dController(adapter = {}) {
       _userGpsMarkerEl.style.transform = `translate3d(${(pt.x - 32).toFixed(1)}px, ${(pt.y - 32).toFixed(1)}px, 0)`;
       const mapBrg = typeof _map.getBearing === 'function' ? Number(_map.getBearing() || 0) : 0;
       const relHeading = ((_userGpsLastHeading - mapBrg) % 360 + 360) % 360;
-      const cone = _userGpsMarkerEl.querySelector('.klev-3d-gps-cone');
-      if (cone) cone.style.transform = `rotate(${Math.round(relHeading)}deg)`;
+      _userGpsMarkerEl.querySelectorAll('.klev-3d-gps-cone').forEach(cone => {
+        cone.style.transform = `rotate(${Math.round(relHeading)}deg)`;
+      });
     } catch (_e) {}
   }
 
-  function _update3dUserGpsMarker(lat, lon, headingDeg = 0, isMoving = false) {
+  function _update3dUserGpsMarker(lat, lon, headingDeg = 0, isMoving = false, isStale = false) {
     if (!_map || !_containerEl) return;
     if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) return;
     const h = Number.isFinite(Number(headingDeg)) ? Number(headingDeg) : _userGpsLastHeading;
     _userGpsLastHeading = h;
     _userGpsLastLatLon = { lat: Number(lat), lon: Number(lon) };
-    const mv = Boolean(isMoving);
+    const mv = Boolean(isMoving) && !isStale;
     if (!_userGpsMarkerEl) {
       const el = document.createElement('div');
       el.className = 'klev-3d-user-gps-overlay';
       el.style.cssText = 'position:absolute;top:0;left:0;width:64px;height:64px;pointer-events:none;z-index:65;will-change:transform;';
       el.innerHTML = _build3dUserGpsHtml(h, mv);
+      _apply3dUserGpsVisualState(el, mv, isStale);
       _containerEl.appendChild(el);
       _userGpsMarkerEl = el;
       _userGpsLastMoving = mv;
@@ -787,9 +812,9 @@ export function createMap3dController(adapter = {}) {
           _userGpsLastLatLon = null;
         }
       };
-    } else if (_userGpsLastMoving !== mv) {
+    } else {
       _userGpsLastMoving = mv;
-      _userGpsMarkerEl.innerHTML = _build3dUserGpsHtml(h, mv);
+      _apply3dUserGpsVisualState(_userGpsMarkerEl, mv, isStale);
     }
     if (!_userGpsRenderBound && _map && typeof _map.on === 'function') {
       _userGpsRenderBound = true;
@@ -2624,8 +2649,11 @@ export function createMap3dController(adapter = {}) {
           Number(payload.userGps.lat),
           Number(payload.userGps.lon),
           Number(payload.userGps.heading || 0),
-          Boolean(payload.userGps.isMoving)
+          Boolean(payload.userGps.isMoving),
+          Boolean(payload.userGps.isStale)
         );
+      } else if (payload.userGps === null) {
+        _clear3dUserGpsMarker();
       }
     } catch (_e) {}
   }
@@ -3009,8 +3037,11 @@ export function createMap3dController(adapter = {}) {
         Number(_lastDataPayload.userGps.lat),
         Number(_lastDataPayload.userGps.lon),
         Number(_lastDataPayload.userGps.heading || 0),
-        Boolean(_lastDataPayload.userGps.isMoving)
+        Boolean(_lastDataPayload.userGps.isMoving),
+        Boolean(_lastDataPayload.userGps.isStale)
       );
+    } else if (_map && _lastDataPayload.userGps === null) {
+      _clear3dUserGpsMarker();
     }
     if (_map && _styleLoaded) {
       _applyDataPayloadToMap(_lastDataPayload);
@@ -3416,21 +3447,17 @@ export function createMap3dController(adapter = {}) {
     }
   }
 
-  function updateUserHeading(headingDeg, isMoving = false, lat = null, lon = null) {
+  function updateUserHeading(headingDeg, isMoving = false, lat = null, lon = null, isStale = false) {
     if (!_map || !_active) return;
     if (Number.isFinite(Number(lat)) && Number.isFinite(Number(lon))) {
-      _update3dUserGpsMarker(Number(lat), Number(lon), Number(headingDeg || 0), Boolean(isMoving));
+      _update3dUserGpsMarker(Number(lat), Number(lon), Number(headingDeg || 0), Boolean(isMoving), Boolean(isStale));
     } else if (_userGpsMarkerEl) {
       const h = Number.isFinite(Number(headingDeg)) ? Number(headingDeg) : _userGpsLastHeading;
       _userGpsLastHeading = h;
-      const mv = Boolean(isMoving);
-      if (_userGpsLastMoving !== mv) {
-        _userGpsLastMoving = mv;
-        _userGpsMarkerEl.innerHTML = _build3dUserGpsHtml(h, mv);
-      } else {
-        const cone = _userGpsMarkerEl.querySelector('.klev-3d-gps-cone');
-        if (cone) cone.style.transform = `rotate(${Math.round(h)}deg)`;
-      }
+      const mv = Boolean(isMoving) && !isStale;
+      _userGpsLastMoving = mv;
+      _apply3dUserGpsVisualState(_userGpsMarkerEl, mv, Boolean(isStale));
+      _repositionUnoccludedUserGpsEl();
     }
   }
 
@@ -3522,6 +3549,7 @@ export function createMap3dController(adapter = {}) {
     resetNorth,
     getBearing,
     updateUserHeading,
+    clearUserGpsMarker: _clear3dUserGpsMarker,
     setPickedSpot,
     resize,
     destroy,

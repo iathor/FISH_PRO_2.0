@@ -3557,13 +3557,16 @@ function _buildMap3dSnapshotData(stateObj = null) {
     : (_phase3ActiveTrack && Array.isArray(_phase3ActiveTrack.points) ? _phase3ActiveTrack.points : []);
 
   const realUserPos = getTrueUserGpsCoords(s);
-  const userGps = (realUserPos && Number.isFinite(Number(realUserPos.lat)) && Number.isFinite(Number(realUserPos.lon)))
+  const hasUsableUserPos = Boolean(realUserPos && (realUserPos.isRealGps || realUserPos.isLastKnown) && Number.isFinite(Number(realUserPos.lat)) && Number.isFinite(Number(realUserPos.lon)));
+  const isStaleUserPos = Boolean(hasUsableUserPos && !realUserPos.isRealGps && realUserPos.isLastKnown);
+  const userGps = hasUsableUserPos
     ? {
         lat: Number(realUserPos.lat),
         lon: Number(realUserPos.lon),
-        speed: Number(_liveGpsFix?.speed || 0),
-        heading: Number(_arcCompassHeadingDeg || _liveGpsFix?.heading || 0),
-        isMoving: Boolean(_isUserMoving)
+        speed: Number(_liveGpsFix?.speedMps || 0),
+        heading: Number(_arcCompassHeadingDeg || _liveGpsFix?.headingDeg || 0),
+        isMoving: Boolean(_isUserMoving && !isStaleUserPos),
+        isStale: isStaleUserPos
       }
     : null;
 
@@ -6554,7 +6557,7 @@ function _updateLiveGpsTelemetryFromPositionInner(pos) {
   }
 
   const nowMove = Date.now();
-  const isNowMoving = !pos._held && spMs >= 1.2;
+  const isNowMoving = _resolveUserMovingState(spMs, Boolean(pos._held), nowMove);
   if (isNowMoving && !_isUserMoving) {
     _movingStartedTs = nowMove;
   } else if (!isNowMoving) {
@@ -9100,10 +9103,36 @@ let _arcTransportMode = 'car'; // 'car' (по умолчанию) | 'snowmobile'
 let _arcGpsCompassState = 'off'; // 'off' | 'centered' | 'compass'
 let _isMapCenteredOnUser = false;
 let _isUserMoving = false;
+const USER_MOVE_ON_MPS = 1.5;
+const USER_MOVE_OFF_MPS = 0.7;
+const USER_MOVE_OFF_HOLD_MS = 4000;
+let _movingStopSinceTs = 0;
+function _resolveUserMovingState(speedMps, isHeld, nowMs = Date.now()) {
+  if (isHeld) {
+    _movingStopSinceTs = 0;
+    return false;
+  }
+  const sp = Number(speedMps) || 0;
+  if (!_isUserMoving) {
+    _movingStopSinceTs = 0;
+    return sp >= USER_MOVE_ON_MPS;
+  }
+  if (sp >= USER_MOVE_OFF_MPS) {
+    _movingStopSinceTs = 0;
+    return true;
+  }
+  if (!_movingStopSinceTs) _movingStopSinceTs = nowMs;
+  if ((nowMs - _movingStopSinceTs) >= USER_MOVE_OFF_HOLD_MS) {
+    _movingStopSinceTs = 0;
+    return false;
+  }
+  return true;
+}
 let _movingStartedTs = 0;
 let _userManualRotatedMap = false;
 let _isMapGestureActive = false;
 let _lastRenderedMovingState = null;
+let _lastRenderedStaleState = null;
 let _prevTelemetryFix = null;
 const ARC_AUTOCENTER_KEY = 'klev_pro_arc_autocenter_v1';
 let _arcAutoCenterEnabled = (() => {
@@ -9241,9 +9270,10 @@ export function isMobileOrTabletMapMode() {
 }
 
 // Отрисовка и обновление маркера реальной геопозиции пользователя с лучом «взгляда» по компасу (Замечание 6)
-function buildLiveUserGpsDivIconHtml(headingDeg = 0, showCone = false, isMoving = false) {
+function buildLiveUserGpsDivIconHtml(headingDeg = 0, showCone = false, isMoving = false, isStale = false) {
   const rot = Number.isFinite(Number(headingDeg)) ? Math.round(Number(headingDeg)) : 0;
-  if (isMoving) {
+  const staleStyle = isStale ? 'opacity:0.58;filter:grayscale(0.85);' : '';
+  if (isMoving && !isStale) {
     return `
       <div class="klev-live-user-gps-marker klev-live-user-gps-wrap" style="position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center;pointer-events:none;">
         <div id="klevLiveGpsViewCone" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(${rot}deg);transition:transform 0.15s linear;">
@@ -9254,9 +9284,14 @@ function buildLiveUserGpsDivIconHtml(headingDeg = 0, showCone = false, isMoving 
       </div>
     `;
   }
+  const effShowCone = Boolean(showCone && !isStale);
+  const dotBg = isStale ? '#94a3b8' : '#10b981';
+  const dotShadow = isStale
+    ? '0 0 0 4px rgba(148,163,184,0.22), 0 2px 6px rgba(0,0,0,0.45)'
+    : '0 0 0 5px rgba(16,185,129,0.28), 0 2px 8px rgba(0,0,0,0.65)';
   return `
-    <div class="klev-live-user-gps-marker klev-live-user-gps-wrap" style="position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center;pointer-events:none;">
-      <div id="klevLiveGpsViewCone" style="position:absolute;inset:0;display:${showCone ? 'flex' : 'none'};opacity:${showCone ? '0.95' : '0'};align-items:center;justify-content:center;transform:rotate(${rot}deg);transition:transform 0.15s linear;">
+    <div class="klev-live-user-gps-marker klev-live-user-gps-wrap${isStale ? ' is-stale' : ''}" style="position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center;pointer-events:none;${staleStyle}">
+      <div id="klevLiveGpsViewCone" style="position:absolute;inset:0;display:${effShowCone ? 'flex' : 'none'};opacity:${effShowCone ? '0.95' : '0'};align-items:center;justify-content:center;transform:rotate(${rot}deg);transition:transform 0.15s linear;">
         <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
           <defs>
             <radialGradient id="klevCompassConeGrad" cx="50%" cy="50%" r="50%">
@@ -9268,7 +9303,7 @@ function buildLiveUserGpsDivIconHtml(headingDeg = 0, showCone = false, isMoving 
           <polygon points="32,5 36.5,16 32,13.5 27.5,16" fill="#10b981" stroke="#ffffff" stroke-width="1"/>
         </svg>
       </div>
-      <div style="width:18px;height:18px;border-radius:999px;background:#10b981;border:3px solid #ffffff;box-shadow:0 0 0 5px rgba(16,185,129,0.28), 0 2px 8px rgba(0,0,0,0.65);position:relative;z-index:2;"></div>
+      <div style="width:18px;height:18px;border-radius:999px;background:${dotBg};border:3px solid #ffffff;box-shadow:${dotShadow};position:relative;z-index:2;"></div>
     </div>
   `;
 }
@@ -9704,13 +9739,32 @@ function _ensureArcCompassSensorStarted() {
 export function updateLiveUserGpsMarkerOnMap() {
   _ensureArcCompassSensorStarted();
   const realPos = getTrueUserGpsCoords();
-  if (!Number.isFinite(realPos.lat) || !Number.isFinite(realPos.lon)) return;
-  if (_isMap3dActive() && typeof _map3dCtrl.updateUserHeading === 'function') {
-    try { _map3dCtrl.updateUserHeading(_arcCompassHeadingDeg, _isUserMoving, realPos.lat, realPos.lon); } catch (_e3) {}
+  const hasUsableGps = Boolean(realPos && (realPos.isRealGps || realPos.isLastKnown) && Number.isFinite(realPos.lat) && Number.isFinite(realPos.lon));
+  if (!hasUsableGps) {
+    const fbOld = document.getElementById('klevLiveGpsFallbackMarker');
+    if (fbOld) fbOld.remove();
+    if (_liveUserGpsMarker && mapInstance && typeof mapInstance.removeLayer === 'function') {
+      try { mapInstance.removeLayer(_liveUserGpsMarker); } catch (_eRm) {}
+      _liveUserGpsMarker = null;
+    }
+    if (_isMap3dActive() && typeof _map3dCtrl.clearUserGpsMarker === 'function') {
+      try { _map3dCtrl.clearUserGpsMarker(); } catch (_e3c) {}
+    }
+    return;
   }
-  // Зелёный сектор («луч взгляда» по компасу) всегда активен на точке геолокации пользователя
-  const showCone = true;
+  const isStale = Boolean(!realPos.isRealGps && realPos.isLastKnown);
+  const effMoving = Boolean(_isUserMoving && !isStale);
+  if (_isMap3dActive()) {
+    const fb3d = document.getElementById('klevLiveGpsFallbackMarker');
+    if (fb3d) fb3d.remove();
+    if (typeof _map3dCtrl.updateUserHeading === 'function') {
+      try { _map3dCtrl.updateUserHeading(_arcCompassHeadingDeg, effMoving, realPos.lat, realPos.lon, isStale); } catch (_e3) {}
+    }
+  }
+  // Зелёный сектор («луч взгляда» по компасу) активен при свежем GPS; при устаревшем — приглушённая серая точка
+  const showCone = !isStale;
   if (!mapInstance || typeof L === 'undefined') {
+    if (_isMap3dActive()) return;
     const mapBox = document.getElementById('mapBox');
     if (mapBox) {
       let fb = document.getElementById('klevLiveGpsFallbackMarker');
@@ -9720,13 +9774,13 @@ export function updateLiveUserGpsMarkerOnMap() {
         fb.style.cssText = 'position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);pointer-events:none;z-index:680;';
         mapBox.appendChild(fb);
       }
-      fb.innerHTML = buildLiveUserGpsDivIconHtml(_arcCompassHeadingDeg, showCone, _isUserMoving);
+      fb.innerHTML = buildLiveUserGpsDivIconHtml(_arcCompassHeadingDeg, showCone, effMoving, isStale);
     }
     return;
   }
   const fbOld = document.getElementById('klevLiveGpsFallbackMarker');
   if (fbOld) fbOld.remove();
-  const html = buildLiveUserGpsDivIconHtml(_arcCompassHeadingDeg, showCone, _isUserMoving);
+  const html = buildLiveUserGpsDivIconHtml(_arcCompassHeadingDeg, showCone, effMoving, isStale);
   const existingWrap = (mapInstance._container || document).querySelector('.klev-live-user-gps-wrap');
   const hasLayerOk = _liveUserGpsMarker && (typeof mapInstance.hasLayer === 'function' ? mapInstance.hasLayer(_liveUserGpsMarker) : Boolean(existingWrap));
   if (!_liveUserGpsMarker || !hasLayerOk) {
@@ -9750,18 +9804,20 @@ export function updateLiveUserGpsMarkerOnMap() {
     }
     const cone = (mapInstance._container || document).querySelector('#klevLiveGpsViewCone');
     if (cone) {
-      cone.style.display = 'flex';
-      cone.style.opacity = '0.96';
+      cone.style.display = showCone ? 'flex' : 'none';
+      cone.style.opacity = showCone ? '0.96' : '0';
       cone.style.transform = `rotate(${Math.round(_arcCompassHeadingDeg)}deg)`;
     } else if (existingWrap && existingWrap.parentElement) {
       existingWrap.parentElement.innerHTML = html;
     }
   }
-  if (_lastRenderedMovingState !== _isUserMoving && existingWrap && existingWrap.parentElement) {
-    _lastRenderedMovingState = _isUserMoving;
+  if ((_lastRenderedMovingState !== effMoving || _lastRenderedStaleState !== isStale) && existingWrap && existingWrap.parentElement) {
+    _lastRenderedMovingState = effMoving;
+    _lastRenderedStaleState = isStale;
     existingWrap.parentElement.innerHTML = html;
   } else {
-    _lastRenderedMovingState = _isUserMoving;
+    _lastRenderedMovingState = effMoving;
+    _lastRenderedStaleState = isStale;
   }
   if (_isMapCenteredOnUser && _arcGpsCompassState === 'compass' && mapInstance && Number.isFinite(realPos.lat) && Number.isFinite(realPos.lon)) {
     const curC = mapInstance.getCenter();
@@ -10030,21 +10086,62 @@ function _calcMinDistKmToWaterElements(pt, elements) {
   return checked > 0 ? bestKm : null;
 }
 
-async function _findCandidateSlipwaysForBoatRoute(startPt, goalPt, stateObj, waterElements = null) {
+function _filterWaterElementsNearPoint(elements, pt, maxDistKm = 1.0) {
+  if (!Array.isArray(elements) || elements.length === 0 || !Array.isArray(pt) || pt.length < 2) return null;
+  const la = Number(pt[0]), lo = Number(pt[1]);
+  if (!Number.isFinite(la) || !Number.isFinite(lo)) return null;
+  const out = [];
+  for (const el of elements) {
+    const tags = el?.tags || {};
+    if (!(tags.natural === 'water' || tags.waterway || tags.water)) continue;
+    const geom = Array.isArray(el.geometry) ? el.geometry : null;
+    if (!geom || geom.length === 0) continue;
+    const step = geom.length > 48 ? Math.max(1, Math.floor(geom.length / 36)) : 1;
+    let near = false;
+    for (let i = 0; i < geom.length; i += step) {
+      const g = geom[i];
+      if (!g || !Number.isFinite(g.lat) || !Number.isFinite(g.lon)) continue;
+      if (calcHaversineKm(la, lo, g.lat, g.lon) <= maxDistKm) {
+        near = true;
+        break;
+      }
+    }
+    if (near) out.push(el);
+  }
+  return out.length > 0 ? out : null;
+}
+
+async function _findCandidateSlipwaysForBoatRoute(startPt, goalPt, stateObj, waterElements = null, waterStartPt = null) {
   const candidates = [];
+  const anchorPt = (Array.isArray(waterStartPt) && Number.isFinite(Number(waterStartPt[0])) && Number.isFinite(Number(waterStartPt[1])))
+    ? [Number(waterStartPt[0]), Number(waterStartPt[1])]
+    : null;
+  const refPt = anchorPt || startPt;
   const directKm = Math.max(0.5, calcHaversineKm(startPt[0], startPt[1], goalPt[0], goalPt[1]));
   const maxSlipRadiusKm = Math.max(40, Math.min(180, directKm * 1.65));
+  const PRIMARY_WATER_RADIUS_KM = 12;
+  const MAX_WATER_RADIUS_KM = 40;
+  const PRIORITY_PENALTY_KM = [0, 3, 6];
 
   const pushCand = (lat, lon, name, source, priority) => {
     const la = Number(lat), lo = Number(lon);
     if (!Number.isFinite(la) || !Number.isFinite(lo)) return;
     const dStart = calcHaversineKm(startPt[0], startPt[1], la, lo);
     const dGoal = calcHaversineKm(la, lo, goalPt[0], goalPt[1]);
-    if (dStart > maxSlipRadiusKm) return;
+    const dAnchor = anchorPt ? calcHaversineKm(anchorPt[0], anchorPt[1], la, lo) : null;
+    if (anchorPt) {
+      if (dAnchor > MAX_WATER_RADIUS_KM) return;
+    } else if (dStart > maxSlipRadiusKm) {
+      return;
+    }
     for (const ex of candidates) {
       if (calcHaversineKm(ex.lat, ex.lon, la, lo) < 0.25) return;
     }
-    const score = (priority * 1000) + dStart * 0.65 + dGoal * 0.55;
+    const prioPenalty = PRIORITY_PENALTY_KM[priority] ?? 6;
+    const farWaterPenalty = (dAnchor !== null && dAnchor > PRIMARY_WATER_RADIUS_KM) ? 20 : 0;
+    const score = anchorPt
+      ? (prioPenalty + dAnchor * 1.4 + farWaterPenalty + dStart * 0.25 + dGoal * 0.20)
+      : (prioPenalty + dStart * 0.65 + dGoal * 0.55);
     candidates.push({
       id: `slip_${candidates.length}_${la.toFixed(4)}_${lo.toFixed(4)}`,
       lat: la,
@@ -10054,6 +10151,7 @@ async function _findCandidateSlipwaysForBoatRoute(startPt, goalPt, stateObj, wat
       priority,
       distFromStartKm: Math.round(dStart * 10) / 10,
       distToGoalKm: Math.round(dGoal * 10) / 10,
+      distToWaterStartKm: dAnchor !== null ? Math.round(dAnchor * 10) / 10 : null,
       score
     });
   };
@@ -10071,12 +10169,14 @@ async function _findCandidateSlipwaysForBoatRoute(startPt, goalPt, stateObj, wat
     }
   }
 
-  // Приоритет 2: OSM слипы (Overpass, быстрый таймаут 3.5 с) и съезды дорог к воде из локального MapLibre MVT
-  const minLa = Math.min(startPt[0], goalPt[0]) - 0.08;
-  const maxLa = Math.max(startPt[0], goalPt[0]) + 0.08;
-  const minLo = Math.min(startPt[1], goalPt[1]) - 0.14;
-  const maxLo = Math.max(startPt[1], goalPt[1]) + 0.14;
+  // Приоритет 2: OSM слипы (Overpass, быстрый таймаут 3.8 с) и съезды дорог к судоходной воде из локального MapLibre MVT
+  const bboxPts = anchorPt ? [anchorPt, goalPt] : [startPt, goalPt];
+  const minLa = Math.min(...bboxPts.map(p => p[0])) - 0.12;
+  const maxLa = Math.max(...bboxPts.map(p => p[0])) + 0.12;
+  const minLo = Math.min(...bboxPts.map(p => p[1])) - 0.20;
+  const maxLo = Math.max(...bboxPts.map(p => p[1])) + 0.20;
 
+  const NAVIGABLE_WATERWAY = new Set(['river', 'canal', 'riverbank']);
   const localTerrain = _extractLocalMap3dTerrainForBbox(minLa, minLo, maxLa, maxLo);
   if (Array.isArray(localTerrain) && localTerrain.length > 0) {
     const roadPts = [];
@@ -10090,7 +10190,7 @@ async function _findCandidateSlipwaysForBoatRoute(startPt, goalPt, stateObj, wat
         for (let i = 0; i < geom.length; i += step) {
           if (Number.isFinite(geom[i]?.lat) && Number.isFinite(geom[i]?.lon)) roadPts.push([geom[i].lat, geom[i].lon]);
         }
-      } else if (tags.natural === 'water' || tags.waterway) {
+      } else if (tags.natural === 'water' || (tags.waterway && NAVIGABLE_WATERWAY.has(String(tags.waterway)))) {
         for (let i = 0; i < geom.length; i += step) {
           if (Number.isFinite(geom[i]?.lat) && Number.isFinite(geom[i]?.lon)) waterPts.push([geom[i].lat, geom[i].lon]);
         }
@@ -10108,18 +10208,18 @@ async function _findCandidateSlipwaysForBoatRoute(startPt, goalPt, stateObj, wat
           if (minRoadKm <= 0.18) break;
         }
         if (minRoadKm <= 0.25) {
-          const dStart = calcHaversineKm(startPt[0], startPt[1], wp[0], wp[1]);
-          accessHits.push({ lat: wp[0], lon: wp[1], dStart });
+          const dRef = calcHaversineKm(refPt[0], refPt[1], wp[0], wp[1]);
+          accessHits.push({ lat: wp[0], lon: wp[1], dRef });
         }
       }
-      accessHits.sort((a, b) => a.dStart - b.dStart);
+      accessHits.sort((a, b) => a.dRef - b.dRef);
       for (const hit of accessHits.slice(0, 8)) {
         pushCand(hit.lat, hit.lon, 'Спуск к воде (дорога)', 'osm_access', 1);
       }
     }
   }
 
-  if (candidates.length < 2 && !_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+  if (!_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
     const bboxSlip = `${minLa.toFixed(4)},${minLo.toFixed(4)},${maxLa.toFixed(4)},${maxLo.toFixed(4)}`;
     const slipQ = `[out:json][timeout:4];(node["leisure"="slipway"](${bboxSlip});way["leisure"="slipway"](${bboxSlip});node["seamark:type"="small_craft_facility"](${bboxSlip}););out center 12;`;
     const slipData = await _queryOverpassJson(slipQ, 3800).catch(() => null);
@@ -10148,7 +10248,7 @@ async function _findCandidateSlipwaysForBoatRoute(startPt, goalPt, stateObj, wat
       for (let i = 0; i < geom.length; i += step) {
         const g = geom[i];
         if (!g || !Number.isFinite(g.lat) || !Number.isFinite(g.lon)) continue;
-        const d = calcHaversineKm(startPt[0], startPt[1], g.lat, g.lon);
+        const d = calcHaversineKm(refPt[0], refPt[1], g.lat, g.lon);
         if (d < bestWaterDist) {
           bestWaterDist = d;
           bestWaterPt = [g.lat, g.lon];
@@ -12151,9 +12251,16 @@ export async function computeSmartTransportRoute(waypointsList, transportMode = 
 
 async function _computeSmartTransportRouteInner(waypointsList, transportMode, explicitRouteMode, routeStartOrigin, myBuildSeq, reportProg) {
   const s = store.getState();
+  const origOpts = (routeStartOrigin && typeof routeStartOrigin === 'object') ? routeStartOrigin : null;
+  const explicitOriginStr = typeof routeStartOrigin === 'string' ? routeStartOrigin : (origOpts?.startOrigin || null);
+  const _originFromFirstPointOnly = Boolean(explicitOriginStr === 'first_point' && !origOpts?.selectedSlipway && origOpts?.waterOnly);
+
   let realUserGps = getTrueUserGpsCoords(s);
-  if (!realUserGps.isRealGps) {
-    const fresh = await acquireFreshHighAccuracyGpsFix(550).catch(() => null);
+  const _liveFixAgeMs = (_liveGpsFix && _liveGpsFix.hasRealFix && Number.isFinite(Number(_liveGpsFix.ts)))
+    ? (Date.now() - Number(_liveGpsFix.ts))
+    : Infinity;
+  if (!_originFromFirstPointOnly && (!realUserGps.isRealGps || !_liveGpsFix?.hasRealFix || _liveFixAgeMs > 60000)) {
+    const fresh = await acquireFreshHighAccuracyGpsFix(1500).catch(() => null);
     if (fresh && fresh.hasRealFix) {
       realUserGps = { lat: fresh.lat, lon: fresh.lon, acc: fresh.acc, isRealGps: true };
     }
@@ -12163,9 +12270,6 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
     .map(p => Array.isArray(p) ? [Number(p[0]), Number(p[1])] : [Number(p.lat), Number(p.lon)])
     .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
   if (rawTargets.length === 0) return null;
-
-  const origOpts = (routeStartOrigin && typeof routeStartOrigin === 'object') ? routeStartOrigin : null;
-  const explicitOriginStr = typeof routeStartOrigin === 'string' ? routeStartOrigin : (origOpts?.startOrigin || null);
 
   const resolvedMode = explicitRouteMode || _arcRouteBuilderMode || (_arcBuiltRoute?.mode) || (rawTargets.length > 8 ? 'freehand' : 'waypoints');
   const isFreehand = resolvedMode === 'freehand';
@@ -12186,9 +12290,11 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
   const defaultOrigin = (effectiveTargets.length >= 2 && (isFreehand || (transportMode === 'boat' && distFromHomeToFirstTargetKm > 0.8)))
     ? 'first_point'
     : 'user_gps';
-  const resolvedStartOrigin = (effectiveTargets.length < 2)
+  const resolvedStartOrigin = origOpts?.selectedSlipway
     ? 'user_gps'
-    : (explicitOriginStr || _arcBuiltRoute?.startOrigin || defaultOrigin);
+    : (effectiveTargets.length < 2
+        ? 'user_gps'
+        : (explicitOriginStr || _arcBuiltRoute?.startOrigin || defaultOrigin));
   const skipHomeStart = resolvedStartOrigin === 'first_point' && effectiveTargets.length >= 2;
   const chain = skipHomeStart ? [...effectiveTargets] : [startPt, ...effectiveTargets];
   let finalPoly = [];
@@ -12234,10 +12340,19 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
       anchors.push(pts[pts.length - 1]);
       return anchors;
     };
-    const boatChain = (isFreehand && chain.length >= 2)
-      ? _resampleFreehandBoatChain(chain, 32, 6)
+    const explicitSlip = origOpts?.selectedSlipway || null;
+    const freehandLandStart = Boolean(
+      isFreehand &&
+      !skipHomeStart &&
+      !origOpts?.waterOnly &&
+      effectiveTargets.length >= 2 &&
+      (Boolean(explicitSlip) || distFromHomeToFirstTargetKm > 1.0)
+    );
+    const waterSrcChain = (isFreehand && effectiveTargets.length >= 2) ? effectiveTargets : chain;
+    const boatChain = (isFreehand && waterSrcChain.length >= 2)
+      ? _resampleFreehandBoatChain(waterSrcChain, 32, 6)
       : (chain.length === 1 ? [startPt, chain[0]] : chain);
-    const guideStroke = (isFreehand && chain.length >= 2) ? chain : null;
+    const guideStroke = (isFreehand && waterSrcChain.length >= 2) ? waterSrcChain : null;
     const totalLegs = Math.max(1, boatChain.length - 1);
 
     // Если пользователь поставил несколько точек по реке (например 12 точек на 140 км),
@@ -12268,20 +12383,28 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
     // Если общий сетевой запрос коридора не удался, запрещаем 19-кратный повторный опрос Overpass по каждому отрезку
     const corridorUnavailable = corridorFetchAttempted && !sharedCorridorElements;
 
-    // Мультимодальный режим Авто -> Слип -> Лодка: если старт на суше (>300 м от воды) или пользователь выбрал слип вручную
+    // Мультимодальный режим Авто -> Слип -> Лодка: работает и для точек, и для нарисованной пальцем линии
     let activeBoatChain = boatChain.slice();
-    if (!isFreehand && !origOpts?.waterOnly && activeBoatChain.length >= 2) {
-      const explicitSlip = origOpts?.selectedSlipway || null;
-      const startWaterDistKm = _calcMinDistKmToWaterElements(activeBoatChain[0], sharedCorridorElements);
-      const isStartOnLand = (startWaterDistKm !== null && startWaterDistKm > 0.30) || Boolean(explicitSlip);
+    if (!origOpts?.waterOnly && (!isFreehand || freehandLandStart) && activeBoatChain.length >= 2) {
+      const landStartPt = isFreehand ? startPt : activeBoatChain[0];
+      const firstWaterPt = isFreehand
+        ? activeBoatChain[0]
+        : (activeBoatChain.length >= 2 ? activeBoatChain[1] : activeBoatChain[0]);
+      const landToWaterKm = calcHaversineKm(landStartPt[0], landStartPt[1], firstWaterPt[0], firstWaterPt[1]);
+      const routeWaterEls = _filterWaterElementsNearPoint(sharedCorridorElements, firstWaterPt, 1.0);
+      const startWaterDistKm = _calcMinDistKmToWaterElements(landStartPt, routeWaterEls || sharedCorridorElements);
+      const isStartOnLand = Boolean(explicitSlip)
+        || (startWaterDistKm !== null ? startWaterDistKm > 0.30 : landToWaterKm > 1.0)
+        || freehandLandStart;
       if (isStartOnLand) {
         reportProg(18, 'Подбор слипа для спуска лодки...');
-        const slipCandidates = await _findCandidateSlipwaysForBoatRoute(activeBoatChain[0], activeBoatChain[activeBoatChain.length - 1], s, sharedCorridorElements);
+        const goalPtForSlip = activeBoatChain[activeBoatChain.length - 1];
+        const slipCandidates = await _findCandidateSlipwaysForBoatRoute(landStartPt, goalPtForSlip, s, routeWaterEls || sharedCorridorElements, firstWaterPt);
         if (myBuildSeq !== _arcRouteBuildSeq) return null;
         let chosenSlip = explicitSlip;
         if (!chosenSlip && slipCandidates.length > 0) {
           // Если пользователь сам поставил промежуточную точку рядом со слипом — используем её
-          if (activeBoatChain.length >= 3) {
+          if (!isFreehand && activeBoatChain.length >= 3) {
             const midPt = activeBoatChain[1];
             const nearMid = slipCandidates.find(c => calcHaversineKm(c.lat, c.lon, midPt[0], midPt[1]) <= 0.45);
             if (nearMid) {
@@ -12293,12 +12416,12 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
         }
         if (chosenSlip && Number.isFinite(Number(chosenSlip.lat)) && Number.isFinite(Number(chosenSlip.lon))) {
           const slipPt = [Number(chosenSlip.lat), Number(chosenSlip.lon)];
-          const distToSlipKm = calcHaversineKm(activeBoatChain[0][0], activeBoatChain[0][1], slipPt[0], slipPt[1]);
+          const distToSlipKm = calcHaversineKm(landStartPt[0], landStartPt[1], slipPt[0], slipPt[1]);
           if (distToSlipKm > 0.25 || explicitSlip) {
             reportProg(24, `Расчёт дороги на авто до слипа «${chosenSlip.name || 'Слип'}»...`);
-            let roadPts = await _fetchRoutedSegmentForTransport(activeBoatChain[0], slipPt, 'car');
+            let roadPts = await _fetchRoutedSegmentForTransport(landStartPt, slipPt, 'car');
             if (myBuildSeq !== _arcRouteBuildSeq) return null;
-            if (!Array.isArray(roadPts) || roadPts.length < 2) roadPts = [activeBoatChain[0], slipPt];
+            if (!Array.isArray(roadPts) || roadPts.length < 2) roadPts = [landStartPt, slipPt];
             const roadEval = evaluateRouteSegments(roadPts, 'car', []);
             const mergedCandidates = [chosenSlip, ...slipCandidates.filter(c => calcHaversineKm(c.lat, c.lon, chosenSlip.lat, chosenSlip.lon) >= 0.25)].slice(0, 4);
             multimodalInfo = {
@@ -12310,26 +12433,35 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
               roadEtaMin: Math.max(1, roadEval.etaMin),
               slipwayReachedAnnounced: false
             };
-            // Умная перестройка водного плеча от слипа: убираем начальные точки, оказавшиеся «позади» слипа относительно цели
-            if (activeBoatChain.length >= 3) {
-              const goalPt = activeBoatChain[activeBoatChain.length - 1];
-              const slipToGoalKm = calcHaversineKm(slipPt[0], slipPt[1], goalPt[0], goalPt[1]);
-              const forwardWps = [];
-              for (let wi = 1; wi < activeBoatChain.length - 1; wi++) {
-                const wp = activeBoatChain[wi];
-                const wpToGoalKm = calcHaversineKm(wp[0], wp[1], goalPt[0], goalPt[1]);
-                const slipToWpKm = calcHaversineKm(slipPt[0], slipPt[1], wp[0], wp[1]);
-                // Оставляем только промежуточные точки, реально лежащие вперёд по направлению от слипа к точке лова
-                if (wpToGoalKm <= slipToGoalKm * 1.03 && slipToWpKm >= 0.30) {
-                  forwardWps.push(wp);
-                }
+            // Перестройка водного плеча от слипа по порядку цепочки (не отбрасывает точки на извилистой реке по прямой)
+            if (isFreehand) {
+              if (calcHaversineKm(slipPt[0], slipPt[1], activeBoatChain[0][0], activeBoatChain[0][1]) <= 0.30) {
+                activeBoatChain[0] = slipPt;
+              } else {
+                activeBoatChain = [slipPt, ...activeBoatChain];
               }
-              activeBoatChain = [slipPt, ...forwardWps, goalPt];
+            } else if (activeBoatChain.length >= 3) {
+              const goalPt = activeBoatChain[activeBoatChain.length - 1];
+              const inner = activeBoatChain.slice(1, -1);
+              let nearestIdx = 0;
+              let nearestKm = Infinity;
+              for (let wi = 0; wi < inner.length; wi++) {
+                const d = calcHaversineKm(slipPt[0], slipPt[1], inner[wi][0], inner[wi][1]);
+                if (d < nearestKm) { nearestKm = d; nearestIdx = wi; }
+              }
+              const keptInner = inner.slice(nearestKm <= 0.30 ? nearestIdx + 1 : nearestIdx);
+              activeBoatChain = [slipPt, ...keptInner, goalPt];
             } else {
               activeBoatChain[0] = slipPt;
             }
           }
         }
+      }
+    }
+
+    if (isFreehand && !skipHomeStart && !multimodalInfo && activeBoatChain.length >= 1) {
+      if (calcHaversineKm(startPt[0], startPt[1], activeBoatChain[0][0], activeBoatChain[0][1]) > 0.05) {
+        activeBoatChain = [startPt, ...activeBoatChain];
       }
     }
 

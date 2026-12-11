@@ -4,6 +4,7 @@ import { calcHaversineKm, calcBearingDeg } from './geo.routing.js?v=2.9.2-r286';
 
 export const LAST_REAL_USER_GPS_KEY = 'klev_pro_last_real_gps_v1';
 export const GPSF_MODE_VMAX = { walk: 3.5, bike: 12, boat: 18, snowmobile: 30, car: 45 };
+export const LAST_REAL_GPS_MAX_AGE_MS = 120000;
 
 let _startupHomeCoords = null;
 let _lastRealUserGps = null;
@@ -92,7 +93,9 @@ export function getTrueUserGpsCoords(stateObj = null, liveGpsFix = null) {
       return { lat: liveGpsFix.lat, lon: liveGpsFix.lon, acc: liveGpsFix.acc || 10, isRealGps: true };
     }
     if (_lastRealUserGps && Number.isFinite(_lastRealUserGps.lat) && Number.isFinite(_lastRealUserGps.lon)) {
-      return { lat: _lastRealUserGps.lat, lon: _lastRealUserGps.lon, acc: _lastRealUserGps.acc || 15, isRealGps: true };
+      const ageMs = Date.now() - (Number(_lastRealUserGps.ts) || 0);
+      const fresh = ageMs >= 0 && ageMs <= LAST_REAL_GPS_MAX_AGE_MS;
+      return { lat: _lastRealUserGps.lat, lon: _lastRealUserGps.lon, acc: _lastRealUserGps.acc || 15, isRealGps: fresh, stale: !fresh, isLastKnown: true };
     }
     const s = stateObj || store.getState();
     if (Array.isArray(s?.savedSpots) && s.savedSpots.length > 0) {
