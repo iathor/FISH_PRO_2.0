@@ -16,12 +16,17 @@ const VENDOR_ASSETS = {
   js: [
     './js/vendor/maplibre-gl.js',
     'js/vendor/maplibre-gl.js',
-    'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'
+    'https://cdn.jsdelivr.net/npm/maplibre-gl@6.21.0/dist/maplibre-gl.mjs'
+  ],
+  worker: [
+    './js/vendor/maplibre-gl-worker.js',
+    'js/vendor/maplibre-gl-worker.js',
+    'https://cdn.jsdelivr.net/npm/maplibre-gl@6.21.0/dist/maplibre-gl-worker.mjs'
   ],
   css: [
     './js/vendor/maplibre-gl.css',
     'js/vendor/maplibre-gl.css',
-    'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'
+    'https://cdn.jsdelivr.net/npm/maplibre-gl@6.21.0/dist/maplibre-gl.css'
   ],
   contour: [
     './js/vendor/maplibre-contour.min.js',
@@ -302,13 +307,66 @@ function _loadScriptCandidates(urls, checkGlobal) {
   });
 }
 
+function _resolveAssetUrl(rawUrl) {
+  try {
+    const base = (typeof document !== 'undefined' && document.baseURI)
+      ? document.baseURI
+      : (typeof window !== 'undefined' && window.location ? window.location.href : undefined);
+    return base ? new URL(rawUrl, base).href : rawUrl;
+  } catch (_e) {
+    return rawUrl;
+  }
+}
+
+function _hasWebGL2Support() {
+  try {
+    if (typeof document === 'undefined') return false;
+    const canvas = document.createElement('canvas');
+    const gl2 = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false });
+    if (!gl2) return false;
+    try {
+      const loseExt = gl2.getExtension('WEBGL_lose_context');
+      if (loseExt && typeof loseExt.loseContext === 'function') loseExt.loseContext();
+    } catch (_e2) {}
+    return true;
+  } catch (_e) {
+    return false;
+  }
+}
+
+async function _loadMapLibreModuleCandidates(jsUrls, workerUrls) {
+  if (typeof window === 'undefined') return null;
+  if (window.maplibregl && typeof window.maplibregl.Map === 'function') return window.maplibregl;
+  for (let i = 0; i < jsUrls.length; i++) {
+    const absJsUrl = _resolveAssetUrl(jsUrls[i]);
+    try {
+      const mod = await import(/* @vite-ignore */ absJsUrl);
+      const glBase = (mod && mod.default && typeof mod.default.Map === 'function') ? mod.default : mod;
+      if (!glBase || typeof glBase.Map !== 'function') continue;
+      const gl = Object.assign({}, glBase, mod);
+      if (!gl.version && typeof gl.getVersion === 'function') {
+        try { gl.version = gl.getVersion(); } catch (_e) {}
+      }
+      const rawWorker = Array.isArray(workerUrls) ? (workerUrls[i] || workerUrls[0]) : null;
+      if (rawWorker && typeof gl.setWorkerUrl === 'function') {
+        try { gl.setWorkerUrl(_resolveAssetUrl(rawWorker)); } catch (_e) {}
+      }
+      window.maplibregl = gl;
+      return gl;
+    } catch (_err) {
+      // Переходим к следующему кандидату (локальный fallback или CDN)
+    }
+  }
+  return null;
+}
+
 async function _ensureMapLibreLoaded() {
-  if (typeof window !== 'undefined' && window.maplibregl) return window.maplibregl;
+  if (typeof window !== 'undefined' && window.maplibregl && typeof window.maplibregl.Map === 'function') return window.maplibregl;
   if (_vendorLoadPromise) return _vendorLoadPromise;
   _vendorLoadPromise = (async () => {
     await _loadCssCandidates(VENDOR_ASSETS.css);
-    const okGl = await _loadScriptCandidates(VENDOR_ASSETS.js, () => typeof window !== 'undefined' && Boolean(window.maplibregl));
-    if (!okGl || typeof window === 'undefined' || !window.maplibregl) {
+    const gl = await _loadMapLibreModuleCandidates(VENDOR_ASSETS.js, VENDOR_ASSETS.worker);
+    if (!gl || typeof window === 'undefined' || !window.maplibregl) {
       _vendorLoadPromise = null;
       return null;
     }
@@ -2955,6 +3013,12 @@ export function createMap3dController(adapter = {}) {
     const pitch = Number.isFinite(Number(viewOpts.pitch)) ? Number(viewOpts.pitch) : cfg.pitchDefault;
 
     if (!_map) {
+      if (!_hasWebGL2Support()) {
+        _active = false;
+        container.classList.remove('is-active');
+        _notify('WebGL2 недоступен на устройстве. Используется 2D-карта.', 'warn');
+        return false;
+      }
       const styleObj = await _resolveStyleObject(_styleId);
       try {
         _map = new maplibregl.Map({

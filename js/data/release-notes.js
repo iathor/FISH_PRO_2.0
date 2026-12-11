@@ -43,6 +43,17 @@ export const BROADCAST_TEXT_SINCE_280 = [
 export const RELEASE_NOTES_HISTORY = [
   {
     version: '2.9.3',
+    revision: 'r312',
+    buildNumber: 312,
+    date: '2026-12-11',
+    title: 'Обновление движка 3D-карты (MapLibre GL JS v6)',
+    changes: [
+      'Движок 3D-карты обновлён до нового поколения MapLibre GL JS v6: более плавный рельеф, отсутствие рывков камеры при перетаскивании и более чёткое отображение слоёв под углом.',
+      'Исправлены ошибки совместимости 3D-карты и улучшена стабильность работы в офлайн-режиме.'
+    ]
+  },
+{
+    version: '2.9.3',
     revision: 'r311',
     buildNumber: 311,
     versionCode: 293311,
