@@ -9451,6 +9451,77 @@ async function _applyManualSlipwayPoint(lat, lon, customLabel = '') {
   }
 }
 let _arcCorridorDrawActive = false;
+let _arcRoutePatchDrawActive = false;
+let _arcRoutePatchPrev3dStyle = null;
+
+function _smoothManualStrokePts(rawPts) {
+  const pts = [];
+  for (const p of (rawPts || [])) {
+    const la = Array.isArray(p) ? Number(p[0]) : Number(p?.lat);
+    const lo = Array.isArray(p) ? Number(p[1]) : Number(p?.lon ?? p?.lng);
+    if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
+    if (pts.length === 0 || calcHaversineKm(pts[pts.length - 1][0], pts[pts.length - 1][1], la, lo) >= 0.015) {
+      pts.push([la, lo]);
+    }
+  }
+  if (pts.length < 3) return pts;
+  // Мягкое сглаживание дрожания пальца (1 проход Чайкина) без ухода с нарисованной протоки
+  const sm = [pts[0]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    sm.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+    sm.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+  }
+  sm.push(pts[pts.length - 1]);
+  return sm;
+}
+
+function applyFreehandPatchToRoute(existingPoints, strokes) {
+  let route = (Array.isArray(existingPoints) ? existingPoints : [])
+    .map(p => Array.isArray(p) ? [Number(p[0]), Number(p[1])] : [Number(p?.lat), Number(p?.lon ?? p?.lng)])
+    .filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  if (route.length < 2 || !Array.isArray(strokes) || strokes.length === 0) return route;
+
+  const findNearestIdx = (poly, pt) => {
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < poly.length; i++) {
+      const d = calcHaversineKm(poly[i][0], poly[i][1], pt[0], pt[1]);
+      if (d < bestDist) { bestDist = d; bestIdx = i; }
+    }
+    return { idx: bestIdx, distKm: bestDist };
+  };
+
+  for (const rawStroke of strokes) {
+    const stroke = _smoothManualStrokePts(rawStroke);
+    if (stroke.length < 2) continue;
+    let routeLenKm = 0;
+    for (let i = 1; i < route.length; i++) {
+      routeLenKm += calcHaversineKm(route[i - 1][0], route[i - 1][1], route[i][0], route[i][1]);
+    }
+    const snapKm = Math.max(0.35, Math.min(2.5, routeLenKm * 0.04));
+    const startHit = findNearestIdx(route, stroke[0]);
+    const endHit = findNearestIdx(route, stroke[stroke.length - 1]);
+
+    // Сценарий А: Врезка/поправка участка (начало и конец штриха лежат рядом с маршрутом)
+    if (startHit.distKm <= snapKm && endHit.distKm <= snapKm && Math.abs(endHit.idx - startHit.idx) >= 1) {
+      if (startHit.idx < endHit.idx) {
+        route = [...route.slice(0, startHit.idx + 1), ...stroke, ...route.slice(endHit.idx)];
+      } else {
+        const rev = stroke.slice().reverse();
+        route = [...route.slice(0, endHit.idx + 1), ...rev, ...route.slice(startHit.idx)];
+      }
+    } else if (startHit.distKm <= snapKm) {
+      // Сценарий Б: Достройка/перевод хвоста маршрута от точки на маршруте к новой точке
+      route = [...route.slice(0, startHit.idx + 1), ...stroke];
+    } else {
+      // Сценарий В: Продление маршрута от текущего финиша
+      route = [...route, ...stroke];
+    }
+  }
+  return route;
+}
 let _arcWaypointsDraft = []; // массив { lat, lon } (НЕ соединяются линией до нажатия «Закончить и построить маршрут»!)
 let _arcFreehandStrokes = []; // массив мазков, каждый мазок — массив [{lat, lon}, ...]
 let _arcBuiltRoute = null; // { mode, transport, points: [[lat,lon],...], distKm, etaMin, turns: [...], started: false, paused: false, currentTurnIdx: 0, offRouteAlerted: false }
@@ -10633,7 +10704,7 @@ async function _queryOverpassJson(queryStr, timeoutMs = 9500) {
 async function _getWaterElementsForGrid(G) {
   const [swLat, swLon, neLat, neLon] = G.bboxStr.split(',').map(Number);
   // Источник #1 (5 мс, 0 запросов в сеть, работает в офлайне): уже загруженные векторные тайлы MapLibre (water + waterway)
-  const localMvtEls = _extractLocalMap3dWaterForBbox(swLat, swLon, neLat, neLon);
+  const localMvtEls = _extractLocalMap3dWaterForBbox(swLat, swLon, neLat, neLon, G.requiredPoints || null);
   if (localMvtEls && localMvtEls.length >= 2) {
     return localMvtEls;
   }
@@ -12707,7 +12778,7 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
         corridorFetchAttempted = true;
         const bboxAll = `${(minLa - padLat).toFixed(4)},${(minLo - padLon).toFixed(4)},${(maxLa + padLat).toFixed(4)},${(maxLo + padLon).toFixed(4)}`;
         reportProg(22, 'Загрузка русла реки на весь маршрут...');
-        sharedCorridorElements = await _getWaterElementsForGrid({ bboxStr: bboxAll, directKm: spanKm }).catch(() => null);
+        sharedCorridorElements = await _getWaterElementsForGrid({ bboxStr: bboxAll, directKm: spanKm, requiredPoints: boatChain.length >= 2 ? [boatChain[0], boatChain[boatChain.length - 1]] : null }).catch(() => null);
         if (myBuildSeq !== _arcRouteBuildSeq) return null;
       }
     }
@@ -12856,7 +12927,8 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
         if (!sharedCorridorElements && typeof getCachedWaterElementsForBbox === 'function') {
           try {
             const cachedHydro = await getCachedWaterElementsForBbox(minLa - padLat, minLo - padLon, maxLa + padLat, maxLo + padLon);
-            if (Array.isArray(cachedHydro) && cachedHydro.length > 0) {
+            const isOfflineNow = _forceOfflineTestMode || (typeof navigator !== 'undefined' && navigator.onLine === false);
+            if (Array.isArray(cachedHydro) && cachedHydro.length > 0 && (isOfflineNow || _isWaterCorridorCoveringEndpoints(cachedHydro, endpoints, 3.5))) {
               sharedCorridorElements = cachedHydro;
             }
           } catch (_e) {}
@@ -12864,7 +12936,7 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
         if (!sharedCorridorElements && !_forceOfflineTestMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
           const bboxSlip = `${(minLa - padLat).toFixed(4)},${(minLo - padLon).toFixed(4)},${(maxLa + padLat).toFixed(4)},${(maxLo + padLon).toFixed(4)}`;
           reportProg(26, 'Загрузка русла реки от слипа до точки лова...');
-          sharedCorridorElements = await _getWaterElementsForGrid({ bboxStr: bboxSlip, directKm: spanKm }).catch(() => null);
+          sharedCorridorElements = await _getWaterElementsForGrid({ bboxStr: bboxSlip, directKm: spanKm, requiredPoints: endpoints }).catch(() => null);
           if (myBuildSeq !== _arcRouteBuildSeq) return null;
         }
         effectiveCorridorUnavailable = false;
@@ -13869,7 +13941,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
       ` : ''}
 
       <!-- Компактная плашка активного маршрута (в движении 1 строка, настройки и слипы — по кнопке «Настроить») -->
-      ${(_arcBuiltRoute && !_arcPickSlipwayOnMapMode && !(_map3dCtrl && _map3dCtrl.isFlyoverActive())) ? (() => {
+      ${(_arcBuiltRoute && !_arcPickSlipwayOnMapMode && !_arcRoutePatchDrawActive && !(_map3dCtrl && _map3dCtrl.isFlyoverActive())) ? (() => {
         const liveHaz = (typeof window !== 'undefined' && typeof window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__ === 'function')
           ? window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__(_arcBuiltRoute.transport || _arcTransportMode)
           : (_arcBuiltRoute.hazards || { hasHazards: false, summaryText: '' });
@@ -13899,10 +13971,16 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
               }).join('')}</div>` : ''}
             </div>
           ` : '';
+          const canPatchRoute2d = _arcBuiltRoute.transport === 'boat' || _arcBuiltRoute.transport === 'snowmobile';
           const slipActionBtns = _arcBuiltRoute.transport === 'boat' ? `
             <div style="display:grid;grid-template-columns:${mm ? '1fr 1fr' : '1fr'};gap:8px;margin-top:8px;">
               <button type="button" class="btn btn-sm btn-accent" id="arcPickSlipwayOnMapBtn" style="min-height:34px;font-size:12px;font-weight:800;">Выбрать слип на карте</button>
               ${mm ? `<button type="button" class="btn btn-sm" id="arcRouteWaterOnlyBtn" style="min-height:34px;font-size:12px;font-weight:800;">Только по воде</button>` : ''}
+            </div>
+          ` : '';
+          const patchActionBtn = canPatchRoute2d ? `
+            <div style="margin-top:8px;">
+              <button type="button" class="btn btn-sm btn-good" id="arcRoutePatch2dBtn" style="width:100%;min-height:34px;font-size:12px;font-weight:800;justify-content:center;">Поправить / достроить на 2D-карте</button>
             </div>
           ` : '';
           const hazDetailHtml = hasHaz
@@ -13915,6 +13993,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
             <div id="arcRouteSettingsPanel" style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.25);">
               ${slipPickerHtml}
               ${slipActionBtns}
+              ${patchActionBtn}
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
                 <button type="button" class="btn btn-sm ${isFlyOn ? 'btn-accent' : ''}" id="arcRouteFlyover3dBtn" style="min-height:34px;font-size:12px;font-weight:800;">${isFlyOn ? 'Стоп пролёт' : 'Пролёт 3D'}</button>
                 <button type="button" class="btn btn-sm" id="arcClearBuiltRouteBtn" style="min-height:34px;font-size:12px;font-weight:800;color:#fca5a5;">Сбросить маршрут</button>
@@ -14148,7 +14227,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
       <!-- П. 8.2.3: Подсказка режима рисования пальцем (1 палец — линия по карте, 2 пальца — сдвиг/зум карты) -->
       ${_arcRouteBuilderMode === 'freehand' ? `
         <div class="klev-arc-glass" style="position:absolute;top:34px;left:50%;transform:translateX(-50%);z-index:935;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;white-space:nowrap;pointer-events:none;">
-          ${_arcCorridorDrawActive ? 'Офлайн-коридор: 1 палец — рисовать • 2 пальца — двигать' : '1 палец — рисовать • 2 пальца — двигать карту'}
+          ${_arcCorridorDrawActive ? 'Офлайн-коридор: 1 палец — рисовать • 2 пальца — двигать' : (_arcRoutePatchDrawActive ? 'Поправка маршрута: 1 палец — рисовать • 2 пальца — двигать' : '1 палец — рисовать • 2 пальца — двигать карту')}
         </div>
       ` : ''}
 
@@ -14186,7 +14265,7 @@ function renderArcMobileMap(container, s, prevLiveMapBox) {
             <svg class="k-ico" viewBox="0 0 24 24" fill="none"><polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <button type="button" class="btn btn-sm" id="arcFhUndoStrokeBtn" style="flex:1;min-height:42px;font-weight:800;">Отменить последнее действие (${_arcFreehandStrokes.length})</button>
-          <button type="button" class="btn btn-good" id="arcFhFinishBuildBtn" style="flex:1;min-height:42px;font-weight:900;">${_arcCorridorDrawActive ? 'Скачать коридор' : 'Завершить'}</button>
+          <button type="button" class="btn btn-good" id="arcFhFinishBuildBtn" style="flex:1;min-height:42px;font-weight:900;">${_arcCorridorDrawActive ? 'Скачать коридор' : (_arcRoutePatchDrawActive ? 'Готово' : 'Завершить')}</button>
         </div>
       ` : ''}
 
@@ -15376,15 +15455,34 @@ function bindArcMobileMapEvents(container) {
     }
   }
 
-  container.querySelector('#arcFhBackBtn')?.addEventListener('click', (e) => {
+  const _restore3dAfterRoutePatchIfNeeded = async () => {
+    const prevStyle = _arcRoutePatchPrev3dStyle;
+    _arcRoutePatchPrev3dStyle = null;
+    if (!prevStyle) return;
+    try {
+      const ctrl = _getOrCreateMap3dController();
+      const c = _getActiveMapCenter();
+      const rawZ = _getActiveMapZoom();
+      const target3dZoom = Math.max(3, Math.min(17.5, rawZ - _computeYandex3395ZoomDelta(c.lat)));
+      const ok = await ctrl.activate(prevStyle, { lat: c.lat, lon: c.lng, zoom: target3dZoom });
+      if (ok) {
+        ctrl.syncData(_buildMap3dSnapshotData());
+      }
+    } catch (_e) {}
+  };
+
+  container.querySelector('#arcFhBackBtn')?.addEventListener('click', async (e) => {
     e.stopPropagation();
+    const wasPatch = _arcRoutePatchDrawActive;
     _arcCorridorDrawActive = false;
+    _arcRoutePatchDrawActive = false;
     _arcRouteBuilderMode = null;
     _arcFreehandStrokes = [];
     if (mapInstance && mapInstance.dragging) {
       if (_arcGpsCompassState !== 'compass') { try { mapInstance.dragging.enable(); } catch (_e) {} }
     }
     renderArcRouteDraftAndActiveOnMap();
+    if (wasPatch) await _restore3dAfterRoutePatchIfNeeded();
     render(container);
   });
 
@@ -15398,18 +15496,58 @@ function bindArcMobileMapEvents(container) {
     }
   });
 
-  container.querySelector('#arcFhFinishBuildBtn')?.addEventListener('click', (e) => {
+  container.querySelector('#arcFhFinishBuildBtn')?.addEventListener('click', async (e) => {
     e.stopPropagation();
     if (_arcRouteBuildState.active) return;
+    const strokesCopy = _arcFreehandStrokes.slice();
     const flatPts = [];
-    _arcFreehandStrokes.forEach(st => {
+    strokesCopy.forEach(st => {
       if (Array.isArray(st)) flatPts.push(...st);
     });
     const wasCorridorDraw = _arcCorridorDrawActive;
+    const wasPatchDraw = _arcRoutePatchDrawActive;
     _arcCorridorDrawActive = false;
+    _arcRoutePatchDrawActive = false;
     _arcRouteBuilderMode = null;
     if (mapInstance && mapInstance.dragging) {
       if (_arcGpsCompassState !== 'compass') { try { mapInstance.dragging.enable(); } catch (_e) {} }
+    }
+    if (wasPatchDraw) {
+      _arcFreehandStrokes = [];
+      if (_arcBuiltRoute && Array.isArray(_arcBuiltRoute.points) && _arcBuiltRoute.points.length >= 2 && strokesCopy.length > 0) {
+        const patchedPts = applyFreehandPatchToRoute(_arcBuiltRoute.points, strokesCopy);
+        if (patchedPts.length >= 2) {
+          const ev = evaluateRouteSegments(patchedPts, _arcBuiltRoute.transport || 'boat', []);
+          _arcBuiltRoute.points = patchedPts;
+          _arcBuiltRoute.turns = computeRouteTurnInstructions(patchedPts);
+          _arcBuiltRoute.hasBoatGaps = false;
+          _arcBuiltRoute.boatGaps = [];
+          const newLast = patchedPts[patchedPts.length - 1];
+          if (Array.isArray(_arcBuiltRoute.targetWaypoints) && _arcBuiltRoute.targetWaypoints.length >= 1) {
+            _arcBuiltRoute.targetWaypoints[_arcBuiltRoute.targetWaypoints.length - 1] = [newLast[0], newLast[1]];
+          }
+          if (_arcBuiltRoute.multimodal && _arcBuiltRoute.multimodal.slipway) {
+            _arcBuiltRoute.multimodal.boatDistKm = Math.max(0.05, ev.totalKm);
+            _arcBuiltRoute.multimodal.boatEtaMin = Math.max(1, ev.etaMin);
+            _arcBuiltRoute.distKm = Number(((_arcBuiltRoute.multimodal.roadDistKm || 0) + ev.totalKm).toFixed(2));
+            _arcBuiltRoute.etaMin = Math.max(1, (_arcBuiltRoute.multimodal.roadEtaMin || 0) + ev.etaMin);
+          } else {
+            _arcBuiltRoute.distKm = Math.max(0.05, ev.totalKm);
+            _arcBuiltRoute.etaMin = Math.max(1, ev.etaMin);
+          }
+          if (_arcBuiltRoute.started) {
+            _startNavigationFromBuiltRoute(_arcBuiltRoute, _arcBuiltRoute.destTitle || 'Маршрут');
+          }
+          showToast(`Маршрут обновлён: ${formatExactRouteDistanceRu(_arcBuiltRoute.distKm, 10)}`, 'good');
+        }
+      }
+      renderArcRouteDraftAndActiveOnMap();
+      await _restore3dAfterRoutePatchIfNeeded();
+      if (_map3dCtrl && _map3dCtrl.isActive()) {
+        try { _map3dCtrl.syncData(_buildMap3dSnapshotData()); } catch (_e) {}
+      }
+      render(container);
+      return;
     }
     if (wasCorridorDraw) {
       _arcFreehandStrokes = [];
@@ -15550,6 +15688,39 @@ function bindArcMobileMapEvents(container) {
   container.querySelector('#arcRouteToggleSettingsBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     _arcRouteSettingsOpen = !_arcRouteSettingsOpen;
+    render(container);
+  });
+
+  container.querySelector('#arcRoutePatch2dBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!_arcBuiltRoute || !Array.isArray(_arcBuiltRoute.points) || _arcBuiltRoute.points.length < 2) return;
+    if (_arcBuiltRoute.transport === 'car') return;
+    _arcRouteSettingsOpen = false;
+    _arcActivePopover = null;
+    _arcExpandedPlaqueId = null;
+    if (_map3dCtrl && _map3dCtrl.isActive()) {
+      _arcRoutePatchPrev3dStyle = _map3dCtrl.getStyleId() || 'terrain3d';
+      const prevView = _map3dCtrl.deactivate();
+      if (mapInstance && prevView && Number.isFinite(prevView.lat) && Number.isFinite(prevView.lon)) {
+        try {
+          mapInstance.invalidateSize({ animate: false });
+          const exact2dZoom = Math.max(4, Math.min(18, Number(prevView.zoom || 13) + _computeYandex3395ZoomDelta(prevView.lat)));
+          mapInstance.setView([prevView.lat, prevView.lon], exact2dZoom, { animate: false });
+        } catch (_ev) {}
+      }
+      if (MAP_LAYERS.yandex_hybrid && currentLayerKey !== 'yandex_hybrid') {
+        currentLayerKey = 'yandex_hybrid';
+        rebuildActiveMapTileLayer();
+      }
+    } else {
+      _arcRoutePatchPrev3dStyle = null;
+    }
+    _arcCorridorDrawActive = false;
+    _arcRoutePatchDrawActive = true;
+    _arcRouteBuilderMode = 'freehand';
+    _arcFreehandStrokes = [];
+    renderArcRouteDraftAndActiveOnMap();
+    showToast('Проведите пальцем новый участок или продолжение маршрута и нажмите «Готово».', 'info', { priority: 3 });
     render(container);
   });
 

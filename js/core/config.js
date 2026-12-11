@@ -4,11 +4,11 @@
  */
 export const APP_VERSION = '2.9.3';
 export const APP_BUILD_NUMBER = 311;
-export const APP_REVISION = 'r315';
-export const APP_FULL_VERSION = '2.9.3-r315';
-export const APP_DISPLAY_VERSION = 'v2.9.3 r315';
+export const APP_REVISION = 'r316';
+export const APP_FULL_VERSION = '2.9.3-r316';
+export const APP_DISPLAY_VERSION = 'v2.9.3 r316';
 export const APP_RELEASE_LABEL = 'v2.9.3 (r313)';
-export const APP_VERSION_CODE = 293315;
+export const APP_VERSION_CODE = 293316;
 export const STATE_CACHE_KEY = 'klev_pro_state_v2.0';
 export const WEATHER_CACHE_KEY = 'klev_pro_weather_v2.0';
 export const RELEASE_CACHE_KEY = 'klev_pro_release_v2.0';
