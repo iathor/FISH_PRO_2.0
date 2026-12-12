@@ -721,6 +721,7 @@ export function createMap3dController(adapter = {}) {
   let _routeCanvasEl = null;
   let _routeCanvasCoords = [];
   let _routeRoadCanvasCoords = [];
+  let _lastRouteRoadSignature = '';
   let _routeSlipwayPoint = null;
   let _routeProgressCoords = [];
   let _routeCanvasPalette = { line: '#ff5a1f', glow: '#ff8a4c', casing: '#0f172a' };
@@ -1300,10 +1301,8 @@ export function createMap3dController(adapter = {}) {
 
   function _redrawRouteCanvas() {
     if (!_containerEl || !_map) return;
-    const hasRoute = _active && _routeCanvasCoords.length >= 2;
-    const hasRoadLeg = _active && _routeRoadCanvasCoords.length >= 2;
-    const hasProgress = _active && _routeProgressCoords.length >= 2;
-    if (!hasRoute && !hasRoadLeg && !hasProgress && !_routeCanvasEl) return;
+    const hasFlyoverCursor = _active && _flyoverActive && Array.isArray(_flyoverCursorCoord) && _flyoverCursorCoord.length >= 2;
+    if (!hasFlyoverCursor && !_routeCanvasEl) return;
     const canvas = _ensureRouteCanvas();
     if (!canvas) return;
     const rect = _containerEl.getBoundingClientRect();
@@ -1320,87 +1319,9 @@ export function createMap3dController(adapter = {}) {
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    if (!hasRoute && !hasRoadLeg && !hasProgress) return;
-
-    const traceClippedSegs = (segs) => {
-      ctx.beginPath();
-      let prevX = NaN;
-      let prevY = NaN;
-      for (let i = 0; i < segs.length; i++) {
-        const s = segs[i];
-        if (Math.abs(s[0] - prevX) > 0.75 || Math.abs(s[1] - prevY) > 0.75) {
-          ctx.moveTo(s[0], s[1]);
-        }
-        ctx.lineTo(s[2], s[3]);
-        prevX = s[2];
-        prevY = s[3];
-      }
-    };
+    if (!hasFlyoverCursor) return;
 
     ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    if (hasRoadLeg) {
-      const roadSegs = _projectClippedSegmentsToCanvas(_routeRoadCanvasCoords, w, h);
-      if (roadSegs.length > 0) {
-        traceClippedSegs(roadSegs);
-        ctx.globalAlpha = 0.25;
-        ctx.strokeStyle = '#60a5fa';
-        ctx.lineWidth = 10.5;
-        ctx.stroke();
-
-        traceClippedSegs(roadSegs);
-        ctx.globalAlpha = 0.92;
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 8.2;
-        ctx.stroke();
-
-        traceClippedSegs(roadSegs);
-        ctx.globalAlpha = 1.0;
-        ctx.strokeStyle = '#3b82f6';
-        ctx.lineWidth = 5.0;
-        ctx.stroke();
-      }
-    }
-
-    if (hasRoute) {
-      const segs = _projectClippedSegmentsToCanvas(_routeCanvasCoords, w, h);
-      if (segs.length > 0) {
-        const pal = _routeCanvasPalette || { line: '#ff5a1f', glow: '#ff8a4c', casing: '#0f172a' };
-        // Soft outer glow
-        traceClippedSegs(segs);
-        ctx.globalAlpha = 0.28;
-        ctx.strokeStyle = pal.glow || '#ff8a4c';
-        ctx.lineWidth = 11;
-        ctx.stroke();
-
-        // Dark contrast casing
-        traceClippedSegs(segs);
-        ctx.globalAlpha = 0.92;
-        ctx.strokeStyle = pal.casing || '#0f172a';
-        ctx.lineWidth = 8.6;
-        ctx.stroke();
-
-        // Bright route core
-        traceClippedSegs(segs);
-        ctx.globalAlpha = 1.0;
-        ctx.strokeStyle = pal.line || '#ff5a1f';
-        ctx.lineWidth = 5.2;
-        ctx.stroke();
-      }
-    }
-
-    if (hasProgress) {
-      const progSegs = _projectClippedSegmentsToCanvas(_routeProgressCoords, w, h);
-      if (progSegs.length > 0) {
-        traceClippedSegs(progSegs);
-        ctx.globalAlpha = 0.98;
-        ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 5.4;
-        ctx.stroke();
-      }
-    }
 
     // Синхронный курсор 3D-пролёта прямо на 2D-оверлее (без задержки WebWorker setData)
     if (_flyoverActive && Array.isArray(_flyoverCursorCoord) && _flyoverCursorCoord.length >= 2) {
@@ -1843,11 +1764,11 @@ export function createMap3dController(adapter = {}) {
             _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#0f172a' : '#64748b');
             _map.setPaintProperty(lyr.id, 'line-opacity', 0.85);
           } else if (lid.includes('motorway') || lid.includes('trunk')) {
-            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#5c6f8a' : '#ea580c');
-            _map.setPaintProperty(lyr.id, 'line-opacity', isDark ? 0.72 : 0.94);
+            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#fb923c' : '#ea580c');
+            _map.setPaintProperty(lyr.id, 'line-opacity', 0.98);
           } else if (lid.includes('primary') || lid.includes('secondary')) {
-            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#475569' : '#eab308');
-            _map.setPaintProperty(lyr.id, 'line-opacity', isDark ? 0.68 : 0.90);
+            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#fde047' : '#eab308');
+            _map.setPaintProperty(lyr.id, 'line-opacity', 0.96);
           } else if (lid.includes('tertiary') || lid.includes('minor') || lid.includes('street') || lid.includes('service') || lid.includes('road') || lid.includes('highway')) {
             _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#cbd5e1' : '#ffffff');
             _map.setPaintProperty(lyr.id, 'line-opacity', isDark ? 0.92 : 0.94);
@@ -2491,9 +2412,49 @@ export function createMap3dController(adapter = {}) {
         });
       }
 
-      // Построенный маршрут + пройденная часть в пролёте (слои сохранены для совместимости;
-      // при активном 2D Canvas оверлее opacity=0 исключает двойную отрисовку и мерцание рельефа)
-      const use2dRouteCanvas = Boolean(_ensureRouteCanvas());
+      // Построенный маршрут (автоплечо + основной маршрут + GPU-прогресс пролёта) в нативном WebGL MapLibre v6:
+      // жёстко драпируется на 3D-рельеф и дорожное полотно без параллакса z=0 и без дёргания
+      ensureSource('klev-route-road-src');
+      if (!_map.getLayer('klev-route-road-glow')) {
+        _map.addLayer({
+          id: 'klev-route-road-glow',
+          type: 'line',
+          source: 'klev-route-road-src',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': '#60a5fa',
+            'line-width': 14,
+            'line-opacity': 0.28
+          }
+        });
+      }
+      if (!_map.getLayer('klev-route-road-casing')) {
+        _map.addLayer({
+          id: 'klev-route-road-casing',
+          type: 'line',
+          source: 'klev-route-road-src',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': cfg.isDark ? '#020617' : '#0f172a',
+            'line-width': 11.4,
+            'line-opacity': 0.96
+          }
+        });
+      }
+      if (!_map.getLayer('klev-route-road-line')) {
+        _map.addLayer({
+          id: 'klev-route-road-line',
+          type: 'line',
+          source: 'klev-route-road-src',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': '#3b82f6',
+            'line-width': 6.0,
+            'line-opacity': 1.0
+          }
+        });
+      }
+
       ensureSource('klev-route-src');
       if (!_map.getLayer('klev-route-glow')) {
         _map.addLayer({
@@ -2503,8 +2464,8 @@ export function createMap3dController(adapter = {}) {
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
             'line-color': cfg.routeGlow || '#ff8a4c',
-            'line-width': 13,
-            'line-opacity': use2dRouteCanvas ? 0 : 0.34
+            'line-width': 14,
+            'line-opacity': 0.30
           }
         });
       }
@@ -2516,8 +2477,8 @@ export function createMap3dController(adapter = {}) {
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
             'line-color': cfg.isDark ? '#020617' : '#0f172a',
-            'line-width': 9.8,
-            'line-opacity': use2dRouteCanvas ? 0 : 0.92
+            'line-width': 11.2,
+            'line-opacity': 0.96
           }
         });
       }
@@ -2529,13 +2490,19 @@ export function createMap3dController(adapter = {}) {
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
             'line-color': cfg.routeColor || '#ff5a1f',
-            'line-width': 5.8,
-            'line-opacity': use2dRouteCanvas ? 0 : 1.0
+            'line-width': 6.0,
+            'line-opacity': 1.0
           }
         });
       }
 
-      ensureSource('klev-route-progress-src');
+      if (!_map.getSource('klev-route-progress-src')) {
+        _map.addSource('klev-route-progress-src', {
+          type: 'geojson',
+          lineMetrics: true,
+          data: { type: 'FeatureCollection', features: [] }
+        });
+      }
       if (!_map.getLayer('klev-route-progress-line')) {
         _map.addLayer({
           id: 'klev-route-progress-line',
@@ -2544,8 +2511,8 @@ export function createMap3dController(adapter = {}) {
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
             'line-color': '#10b981',
-            'line-width': 5.4,
-            'line-opacity': use2dRouteCanvas ? 0 : 0.98
+            'line-width': 6.2,
+            'line-opacity': 0.98
           }
         });
       }
@@ -2876,29 +2843,43 @@ export function createMap3dController(adapter = {}) {
         const routeSig = _computeRouteSignature(coords);
         const routeChanged = routeSig !== _lastRouteSignature;
         const roadCoords = Array.isArray(payload.routeRoadPoints) ? _normalizeRouteCoords(payload.routeRoadPoints) : [];
+        const roadSig = _computeRouteSignature(roadCoords);
+        const roadChanged = roadSig !== _lastRouteRoadSignature;
         _routeRoadCanvasCoords = roadCoords;
         _routeSlipwayPoint = (payload.slipwayPoint && _isValidCoord(payload.slipwayPoint.lat, payload.slipwayPoint.lon))
           ? { lat: Number(payload.slipwayPoint.lat), lon: Number(payload.slipwayPoint.lon), name: String(payload.slipwayPoint.name || 'Слип') }
           : null;
         if (coords.length === 0) {
           _lastRouteSignature = '';
+          _lastRouteRoadSignature = '';
           _routeCanvasCoords = [];
           _routeRoadCanvasCoords = [];
           _routeSlipwayPoint = null;
           _map.getSource('klev-route-src').setData({ type: 'FeatureCollection', features: [] });
-        } else if (routeChanged || roadCoords.length > 0) {
-          _lastRouteSignature = routeSig;
-          _routeCanvasCoords = coords;
-          const routeFeatures = coords.length >= 2
-            ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }]
-            : [];
-          _map.getSource('klev-route-src').setData({ type: 'FeatureCollection', features: routeFeatures });
+          if (_map.getSource('klev-route-road-src')) {
+            _map.getSource('klev-route-road-src').setData({ type: 'FeatureCollection', features: [] });
+          }
+        } else {
+          if (routeChanged) {
+            _lastRouteSignature = routeSig;
+            _routeCanvasCoords = coords;
+            const routeFeatures = coords.length >= 2
+              ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }]
+              : [];
+            _map.getSource('klev-route-src').setData({ type: 'FeatureCollection', features: routeFeatures });
+          }
+          if (roadChanged && _map.getSource('klev-route-road-src')) {
+            _lastRouteRoadSignature = roadSig;
+            const roadFeatures = roadCoords.length >= 2
+              ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: roadCoords } }]
+              : [];
+            _map.getSource('klev-route-road-src').setData({ type: 'FeatureCollection', features: roadFeatures });
+          }
         }
 
         const trMode = String(payload.routeTransport || 'car');
         const isDarkNow = Boolean(MAP3D_STYLES[_styleId]?.isDark);
-        const use2dRouteCanvas = Boolean(_ensureRouteCanvas());
-        const colorKey = `${trMode}|${isDarkNow ? 'dark' : 'light'}|${use2dRouteCanvas ? 'c2d' : 'gl'}`;
+        const colorKey = `${trMode}|${isDarkNow ? 'dark' : 'light'}|gl3d`;
         if (colorKey !== _lastRouteColorKey) {
           _lastRouteColorKey = colorKey;
           try {
@@ -2914,17 +2895,18 @@ export function createMap3dController(adapter = {}) {
             _routeCanvasPalette = pal;
             if (_map.getLayer('klev-route-line')) {
               _map.setPaintProperty('klev-route-line', 'line-color', pal.line);
-              _map.setPaintProperty('klev-route-line', 'line-opacity', use2dRouteCanvas ? 0 : 1.0);
+              _map.setPaintProperty('klev-route-line', 'line-opacity', 1.0);
             }
             if (_map.getLayer('klev-route-glow')) {
               _map.setPaintProperty('klev-route-glow', 'line-color', pal.glow);
-              _map.setPaintProperty('klev-route-glow', 'line-opacity', use2dRouteCanvas ? 0 : 0.34);
+              _map.setPaintProperty('klev-route-glow', 'line-opacity', 0.30);
             }
             if (_map.getLayer('klev-route-casing')) {
-              _map.setPaintProperty('klev-route-casing', 'line-opacity', use2dRouteCanvas ? 0 : 0.92);
+              _map.setPaintProperty('klev-route-casing', 'line-color', pal.casing);
+              _map.setPaintProperty('klev-route-casing', 'line-opacity', 0.96);
             }
             if (_map.getLayer('klev-route-progress-line')) {
-              _map.setPaintProperty('klev-route-progress-line', 'line-opacity', use2dRouteCanvas ? 0 : 0.98);
+              _map.setPaintProperty('klev-route-progress-line', 'line-opacity', 0.98);
             }
           } catch (_ec) {}
         }
@@ -3537,11 +3519,20 @@ export function createMap3dController(adapter = {}) {
       }
     } catch (_e) {}
 
-    // Обновляем только массивы для 2D-canvas (ноль setData в WebWorker на каждый кадр — плавные 60 FPS)
-    const progressCoords = _flyoverCoords.slice(0, sample.segIdx + 1);
-    progressCoords.push([sample.lon, sample.lat]);
-    _routeProgressCoords = progressCoords;
+    // Обновляем прогресс на GPU через WebGL line-gradient (ноль setData в WebWorker, 100% драпировка на 3D-рельеф)
     _flyoverCursorCoord = [sample.lon, sample.lat];
+    try {
+      if (_map.getLayer('klev-route-progress-line')) {
+        const progFrac = Math.max(0.0001, Math.min(0.9999, distKm / Math.max(0.001, _flyoverTotalKm)));
+        _map.setPaintProperty('klev-route-progress-line', 'line-gradient', [
+          'step',
+          ['line-progress'],
+          '#10b981',
+          progFrac,
+          'rgba(16, 185, 129, 0)'
+        ]);
+      }
+    } catch (_eg) {}
 
     try {
       const h = _containerEl?.clientHeight || 640;
@@ -3601,6 +3592,14 @@ export function createMap3dController(adapter = {}) {
     if (!opts.skipSyncRoute) {
       syncData({ routePoints });
     }
+    try {
+      if (_map.getSource('klev-route-progress-src') && coords.length >= 2) {
+        _map.getSource('klev-route-progress-src').setData({
+          type: 'FeatureCollection',
+          features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }]
+        });
+      }
+    } catch (_ep) {}
     if (_flyoverHudEl) _flyoverHudEl.classList.add('is-visible');
     _applyFlyoverCameraAt(0, 0.016, true);
     if (_flyoverRafId) cancelAnimationFrame(_flyoverRafId);
