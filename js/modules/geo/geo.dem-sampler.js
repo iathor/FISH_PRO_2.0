@@ -1040,30 +1040,42 @@ async function _loadWaterOccurrenceTile(z, x, y, offlineOnly = false, netTimeout
   if (offlineOnly || typeof fetch !== 'function' || netTimeoutMs <= 0 || Date.now() < _jrcNetBlockedUntil) {
     return { entry: null, fromCache: false };
   }
-  const perReqTimeout = Math.max(250, Math.min(1100, Number(netTimeoutMs) || 800));
-  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const tid = ctrl ? setTimeout(() => ctrl.abort(), perReqTimeout) : null;
-  try {
-    const resp = await fetch(url, { signal: ctrl?.signal });
-    if (tid) clearTimeout(tid);
-    if (!resp.ok) {
-      if (resp.status >= 500 || resp.status === 403 || resp.status === 429) {
-        _jrcNetBlockedUntil = Date.now() + NET_TILE_COOLDOWN_MS;
+  const isApk = typeof window !== 'undefined' && Boolean(window.AndroidBridge);
+  const candidates = [url];
+  if (isApk) {
+    candidates.push(`https://appassets.androidplatform.net/__klev_tile_proxy__?url=${encodeURIComponent(url)}`);
+  }
+  candidates.push(`https://klevprohbot.thorantony82.workers.dev/api/tile-proxy?url=${encodeURIComponent(url)}`);
+  const perReqTimeout = Math.max(400, Math.min(1600, Number(netTimeoutMs) || 1200));
+  let hadHardNetError = false;
+  for (const candUrl of candidates) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), perReqTimeout) : null;
+    try {
+      const resp = await fetch(candUrl, { signal: ctrl?.signal });
+      if (tid) clearTimeout(tid);
+      if (!resp.ok) {
+        if (resp.status >= 500 || resp.status === 403 || resp.status === 429) {
+          hadHardNetError = true;
+        }
+        continue;
       }
-      return { entry: null, fromCache: false };
+      const buf = await resp.arrayBuffer();
+      if (!buf || buf.byteLength < 64) continue;
+      const ctype = resp.headers.get('content-type') || 'image/png';
+      const netBlob = new Blob([buf], { type: ctype });
+      const decoded = await _decodeBlobToUint8Occurrence(netBlob);
+      if (decoded) {
+        _putRamJrcTile(ramKey, decoded);
+        _writeMap3dTileBuffer(url, buf, ctype).catch(() => {});
+        return { entry: decoded, fromCache: false };
+      }
+    } catch (_e) {
+      if (tid) clearTimeout(tid);
+      hadHardNetError = true;
     }
-    const buf = await resp.arrayBuffer();
-    if (!buf || buf.byteLength < 64) return { entry: null, fromCache: false };
-    const ctype = resp.headers.get('content-type') || 'image/png';
-    const netBlob = new Blob([buf], { type: ctype });
-    const decoded = await _decodeBlobToUint8Occurrence(netBlob);
-    if (decoded) {
-      _putRamJrcTile(ramKey, decoded);
-      _writeMap3dTileBuffer(url, buf, ctype).catch(() => {});
-      return { entry: decoded, fromCache: false };
-    }
-  } catch (_e) {
-    if (tid) clearTimeout(tid);
+  }
+  if (hadHardNetError) {
     _jrcNetBlockedUntil = Date.now() + NET_TILE_COOLDOWN_MS;
   }
   return { entry: null, fromCache: false };
@@ -1282,15 +1294,15 @@ export function applyWaterOccurrenceCostModifiers(G, grid, occurrence, opts = {}
         }
       } else if (occ < 30) {
         // Песчаная коса / мелководье, заливаемое только в паводок
-        grid[i] = Math.max(base, 1.0) * 10.5;
+        grid[i] = Math.max(base, 1.0) * 16.0;
         shoalPenalizedCells++;
       } else if (occ < 58) {
         // Сезонная отмель / перекат
-        grid[i] = Math.max(base, 1.0) * 4.8;
+        grid[i] = Math.max(base, 1.0) * 7.5;
         shoalPenalizedCells++;
       } else if (occ < 78) {
         // Прибрежная мель
-        grid[i] = Math.max(base, 1.0) * 1.9;
+        grid[i] = Math.max(base, 1.0) * 3.2;
       } else if (occ >= 88) {
         // Постоянный глубокий фарватер (вода 88-100% наблюдений за 37 лет)
         grid[i] = Math.max(0.60, base * 0.70);

@@ -1843,11 +1843,11 @@ export function createMap3dController(adapter = {}) {
             _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#0f172a' : '#64748b');
             _map.setPaintProperty(lyr.id, 'line-opacity', 0.85);
           } else if (lid.includes('motorway') || lid.includes('trunk')) {
-            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#fb923c' : '#ea580c');
-            _map.setPaintProperty(lyr.id, 'line-opacity', 0.98);
+            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#5c6f8a' : '#ea580c');
+            _map.setPaintProperty(lyr.id, 'line-opacity', isDark ? 0.72 : 0.94);
           } else if (lid.includes('primary') || lid.includes('secondary')) {
-            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#fde047' : '#eab308');
-            _map.setPaintProperty(lyr.id, 'line-opacity', 0.96);
+            _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#475569' : '#eab308');
+            _map.setPaintProperty(lyr.id, 'line-opacity', isDark ? 0.68 : 0.90);
           } else if (lid.includes('tertiary') || lid.includes('minor') || lid.includes('street') || lid.includes('service') || lid.includes('road') || lid.includes('highway')) {
             _map.setPaintProperty(lyr.id, 'line-color', isDark ? '#cbd5e1' : '#ffffff');
             _map.setPaintProperty(lyr.id, 'line-opacity', isDark ? 0.92 : 0.94);
@@ -3482,7 +3482,7 @@ export function createMap3dController(adapter = {}) {
     if (!_flyoverActive || !_map) return;
     if (!_flyoverPaused) {
       const dtSec = _flyoverLastFrameTs ? Math.min(0.08, Math.max(0.004, (nowTs - _flyoverLastFrameTs) / 1000)) : 0.016;
-      const baseKmPerSec = Math.max(0.06, _flyoverTotalKm / 40);
+      const baseKmPerSec = Math.min(0.45, Math.max(0.04, _flyoverTotalKm / 180));
       _flyoverCurKm = Math.min(_flyoverTotalKm, _flyoverCurKm + dtSec * baseKmPerSec * _flyoverSpeedMult);
       _applyFlyoverCameraAt(_flyoverCurKm, dtSec, false);
       if (_flyoverCurKm >= _flyoverTotalKm) {
@@ -3499,17 +3499,17 @@ export function createMap3dController(adapter = {}) {
     const sample = _sampleAlongRoute(_flyoverCoords, _flyoverCumKm, distKm);
     if (!sample) return;
 
-    const lookAheadKm = Math.min(
-      _flyoverTotalKm,
-      distKm + Math.max(0.18, Math.min(2.5, _flyoverTotalKm * 0.025 * Math.sqrt(_flyoverSpeedMult)))
-    );
-    const ahead = _sampleAlongRoute(_flyoverCoords, _flyoverCumKm, lookAheadKm) || sample;
-    const targetBearing = _calcBearingDeg(sample.lat, sample.lon, ahead.lat, ahead.lon);
+    const baseLookKm = Math.max(0.28, Math.min(2.4, _flyoverTotalKm * 0.02 * Math.sqrt(_flyoverSpeedMult)));
+    const ahead1 = _sampleAlongRoute(_flyoverCoords, _flyoverCumKm, Math.min(_flyoverTotalKm, distKm + baseLookKm)) || sample;
+    const ahead2 = _sampleAlongRoute(_flyoverCoords, _flyoverCumKm, Math.min(_flyoverTotalKm, distKm + baseLookKm * 2.0)) || ahead1;
+    const bear1 = _calcBearingDeg(sample.lat, sample.lon, ahead1.lat, ahead1.lon);
+    const bear2 = _calcBearingDeg(sample.lat, sample.lon, ahead2.lat, ahead2.lon);
+    const targetBearing = _lerpAngleDeg(bear1, bear2, 0.42);
 
     const alphaPos = (snapImmediate || !Number.isFinite(_flyoverSmoothLat))
       ? 1.0
-      : (1 - Math.exp(-dtSec * 8.5));
-    const alphaBear = snapImmediate ? 1.0 : (1 - Math.exp(-dtSec * 4.5));
+      : (1 - Math.exp(-dtSec * 5.0));
+    const alphaBear = snapImmediate ? 1.0 : (1 - Math.exp(-dtSec * 1.6));
 
     _flyoverSmoothLat = Number.isFinite(_flyoverSmoothLat)
       ? (_flyoverSmoothLat + (sample.lat - _flyoverSmoothLat) * alphaPos)
@@ -3517,7 +3517,17 @@ export function createMap3dController(adapter = {}) {
     _flyoverSmoothLon = Number.isFinite(_flyoverSmoothLon)
       ? (_flyoverSmoothLon + (sample.lon - _flyoverSmoothLon) * alphaPos)
       : sample.lon;
-    _flyoverSmoothBearing = _lerpAngleDeg(_flyoverSmoothBearing, targetBearing, alphaBear);
+    if (snapImmediate || !Number.isFinite(_flyoverSmoothBearing)) {
+      _flyoverSmoothBearing = targetBearing;
+    } else {
+      const rawNextBearing = _lerpAngleDeg(_flyoverSmoothBearing, targetBearing, alphaBear);
+      let diffDeg = ((rawNextBearing - _flyoverSmoothBearing + 540) % 360) - 180;
+      const maxTurnDeg = 28 * Math.sqrt(Math.max(1, _flyoverSpeedMult)) * dtSec;
+      if (Math.abs(diffDeg) > maxTurnDeg) {
+        diffDeg = Math.sign(diffDeg) * maxTurnDeg;
+      }
+      _flyoverSmoothBearing = (_flyoverSmoothBearing + diffDeg + 360) % 360;
+    }
 
     let elevM = NaN;
     try {
@@ -3551,7 +3561,7 @@ export function createMap3dController(adapter = {}) {
       _programmaticMove = false;
     }
 
-    _redrawRouteCanvas();
+    if (snapImmediate) _redrawRouteCanvas();
     _updateFlyoverHudUi(elevM);
   }
 

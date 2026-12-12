@@ -12876,11 +12876,27 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
                 }
               }
             } else if (isFreehand) {
-              if (calcHaversineKm(slipPt[0], slipPt[1], activeBoatChain[0][0], activeBoatChain[0][1]) <= 0.30) {
-                activeBoatChain[0] = slipPt;
-              } else {
-                activeBoatChain = [slipPt, ...activeBoatChain];
+              const goalPt = activeBoatChain[activeBoatChain.length - 1];
+              const strokeSrc = (Array.isArray(waterSrcChain) && waterSrcChain.length >= 2) ? waterSrcChain : activeBoatChain;
+              let nearestIdx = 0;
+              let nearestKm = Infinity;
+              for (let wi = 0; wi < strokeSrc.length; wi++) {
+                const d = calcHaversineKm(slipPt[0], slipPt[1], strokeSrc[wi][0], strokeSrc[wi][1]);
+                if (d < nearestKm) { nearestKm = d; nearestIdx = wi; }
               }
+              let forwardStroke = strokeSrc.slice(nearestIdx);
+              while (forwardStroke.length > 1 && calcHaversineKm(slipPt[0], slipPt[1], forwardStroke[0][0], forwardStroke[0][1]) <= 0.35) {
+                forwardStroke.shift();
+              }
+              if (forwardStroke.length === 0) forwardStroke = [goalPt];
+              const lastFwd = forwardStroke[forwardStroke.length - 1];
+              if (calcHaversineKm(lastFwd[0], lastFwd[1], goalPt[0], goalPt[1]) > 0.08) {
+                forwardStroke.push(goalPt);
+              }
+              const combinedFwd = [slipPt, ...forwardStroke];
+              const resampledFwd = _resampleFreehandBoatChain(combinedFwd, 32, 6);
+              activeBoatChain = [slipPt, ...resampledFwd.slice(1)];
+              guideStroke = combinedFwd;
             } else if (activeBoatChain.length >= 3) {
               const goalPt = activeBoatChain[activeBoatChain.length - 1];
               const inner = activeBoatChain.slice(1, -1);
@@ -12953,8 +12969,8 @@ async function _computeSmartTransportRouteInner(waypointsList, transportMode, ex
       const waterSeg = effectiveCorridorUnavailable ? null : await _buildOsmNetworkPathBetween(a, b, 'boat', {
         guideLine: guideStroke,
         elements: sharedCorridorElements,
-        offlineTilesOnly: i > 0 || Boolean(sharedCorridorElements),
-        tileNetworkBudgetMs: (i === 0 && !sharedCorridorElements) ? 850 : 0,
+        offlineTilesOnly: _forceOfflineTestMode,
+        tileNetworkBudgetMs: _forceOfflineTestMode ? 0 : (i === 0 ? 2200 : 1200),
         snapStartToWaterOnly: i > 0 || Boolean(multimodalInfo),
         snapGoalToWaterOnly: i < effectiveTotalLegs - 1,
         onProgress: (pVal, pLbl) => {
