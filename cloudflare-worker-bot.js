@@ -1,10 +1,10 @@
 // @file bot/cloudflare-worker-bot.js — @KlevProClubBot (V.2.1.1)
 // Компактная сборка для Cloudflare Workers (115 рыб, 491 водоём, 609 городов РФ + Triple-Engine $0 DB + E2EE Relay + Обмен точками Круга/Экипажа/SOS + Уникальные Региональные ID FP_89AAA001 & Эксклюзивный VIP ID владельца FP_89VIP089 + Секретная Серверная Консоль Супер-Админа)
-const WORKER_VERSION = '2.9.3-r318';
+const WORKER_VERSION = '2.9.3-r319';
 const WORKER_BASE_VERSION = '2.9.3';
-const WORKER_REVISION = 'r318';
+const WORKER_REVISION = 'r319';
 const WORKER_BUILD_NUMBER = 307;
-const WORKER_VERSION_CODE = 293318;
+const WORKER_VERSION_CODE = 293319;
 const WORKER_DEFAULT_APK_URL = 'https://klevpro.ru/apk/klev-pro.apk';
 const WORKER_APK_FALLBACK_URLS = [
  'https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/klev-pro-latest.apk',
@@ -19,7 +19,7 @@ function normalizeWorkerApkUrl(rawUrl = '') {
 const WORKER_APK_KEYSTORE_MIGRATION_BUILD = 268;
 const WORKER_APK_REINSTALL_WARNING = 'ВАЖНО ДЛЯ ANDROID APK НИЖЕ v2.9.2 r268 (v2.5.1, v2.5.6, v2.8.x, v2.9.0, v2.9.1): при переходе на новый релиз сменилась цифровая подпись приложения. Перед установкой сохраните резервную копию профиля (или запишите свой Рыболовный ID и пароль), удалите старую версию и установите новый APK. Все последующие обновления поверх v2.9.2 r268 и выше ставятся без удаления.';
 const WORKER_BROADCAST_TEXT_SINCE_250 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r318).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r319).',
  '',
  'Главные дополнения и новые функции начиная с версии 2.5.0:',
  '1. Интерактивная 3D-карта и 3D-пролёт: объёмный рельеф, дневная и ночная 3D-темы, кластеры точек и уловов, жёсткая привязка маршрута к дорогам и руслу, плавный 3D-пролёт по маршруту на скоростях 1x, 2x и 4x.',
@@ -33,10 +33,10 @@ const WORKER_BROADCAST_TEXT_SINCE_250 = [
  '',
  'Исправлены ошибки в работе 3D-карты, навигации, журнала уловов и расчёта прогноза.',
  '',
- 'Скачать актуальный установочный файл APK (v2.9.3 r318): ' + WORKER_DEFAULT_APK_URL
+ 'Скачать актуальный установочный файл APK (v2.9.3 r319): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_BROADCAST_TEXT_SINCE_280 = [
- 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r318).',
+ 'Вышло обновление приложения Клёв ПРО 2.0 (версия v2.9.3 r319).',
  '',
  'Новые функции и дополнения начиная с версии 2.8.0:',
  '1. Новая 3D-карта и плавный 3D-пролёт: объёмный рельеф, кластеры точек и уловов, жёсткая привязка линии маршрута к дорогам и рекам без дёргания, офлайн-загрузка 3D-квадратов и речных коридоров.',
@@ -48,9 +48,21 @@ const WORKER_BROADCAST_TEXT_SINCE_280 = [
  '',
  'Исправлены ошибки в работе 3D-карты, навигации, компаса, журнала уловов и синхронизации прогноза.',
  '',
- 'Скачать актуальный установочный файл APK (v2.9.3 r318): ' + WORKER_DEFAULT_APK_URL
+ 'Скачать актуальный установочный файл APK (v2.9.3 r319): ' + WORKER_DEFAULT_APK_URL
 ].join('\n');
 const WORKER_RELEASE_NOTES_HISTORY = [
+ {
+  version: '2.9.3',
+  revision: 'r319',
+  buildNumber: 319,
+  versionCode: 293319,
+  date: '2026-12-13',
+  title: 'Клёв ПРО 2.0 v2.9.3 r319',
+  changes: [
+   'Раздельный учёт уникальных установок по каналам (RuStore, APK с сайта/GitHub, iOS PWA, Web) без удаления статистики через 24 часа',
+   'Улучшена стабильность синхронизации профиля и исправлены мелкие ошибки'
+  ]
+ },
  {
   version: '2.9.3',
   revision: 'r318',
@@ -6267,6 +6279,8 @@ async function ensureD1Tables(d1) {
     d1.prepare(`CREATE INDEX IF NOT EXISTS idx_circle_ea ON circle_points(ea)`),
     d1.prepare(`CREATE INDEX IF NOT EXISTS idx_settlements_admin1 ON geo_settlements(admin1)`),
     d1.prepare(`CREATE INDEX IF NOT EXISTS idx_waters_basin ON geo_waters(basin)`),
+    d1.prepare(`CREATE TABLE IF NOT EXISTS unique_installs (device_hash TEXT PRIMARY KEY, channel TEXT NOT NULL, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, region_code TEXT DEFAULT '', version TEXT DEFAULT '', sessions_count INTEGER DEFAULT 1)`),
+    d1.prepare(`CREATE INDEX IF NOT EXISTS idx_installs_channel_seen ON unique_installs(channel, first_seen)`),
     d1.prepare(`CREATE INDEX IF NOT EXISTS idx_species_habitat ON fish_species(habitat)`)
    ]);
    d1Initialized = true;
@@ -6985,6 +6999,124 @@ async function clearD1LoginFailures(env, ip = 'anon', loginNorm = '') {
    await d1.prepare('DELETE FROM auth_attempts WHERE account_key = ?').bind(key).run();
   } catch (e) {}
  }
+}
+const uniqueInstallsStore = new Map();
+function detectWorkerInstallChannel(request = null, platformStr = '', bodyChannel = '') {
+ const ch = String(bodyChannel || '').trim().toLowerCase();
+ if (ch === 'rustore' || ch === 'apk_direct' || ch === 'ios_pwa' || ch === 'web' || ch === 'admin_apk') return ch;
+ const ua = String(request?.headers?.get?.('User-Agent') || '');
+ const plat = String(platformStr || '').trim().toUpperCase();
+ if (/RuStoreBuild\/1/i.test(ua) || plat.includes('RUSTORE')) return 'rustore';
+ if (plat.includes('ADMIN_APK')) return 'admin_apk';
+ if (plat.includes('APK') || /KlevProAPK\//i.test(ua)) return 'apk_direct';
+ if (plat.includes('IOS')) return 'ios_pwa';
+ return 'web';
+}
+async function hashInstallDeviceId(rawId = '') {
+ const clean = String(rawId || '').trim();
+ if (!clean) return '';
+ try {
+  const buf = new TextEncoder().encode('klev_inst_v1:' + clean);
+  const digest = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+ } catch (_e) {
+  let h = 2166136261;
+  for (let i = 0; i < clean.length; i++) {
+   h ^= clean.charCodeAt(i);
+   h = Math.imul(h, 16777619);
+  }
+  return 'fnv_' + (h >>> 0).toString(16);
+ }
+}
+async function recordUniqueInstall(env, opts = {}) {
+ const rawKey = String(opts.deviceId || opts.fisherId || '').trim();
+ if (!rawKey) return;
+ const deviceHash = await hashInstallDeviceId(rawKey);
+ if (!deviceHash) return;
+ const now = Date.now();
+ const channel = detectWorkerInstallChannel(opts.request || null, opts.platform || '', opts.channel || '');
+ const regionCode = String(opts.regionCode || '').trim().slice(0, 8);
+ const version = String(opts.version || WORKER_VERSION).trim().slice(0, 32);
+ const prev = uniqueInstallsStore.get(deviceHash);
+ const effectiveChannel = (prev?.channel === 'rustore' || channel === 'rustore') ? 'rustore' : channel;
+ uniqueInstallsStore.set(deviceHash, {
+  deviceHash,
+  channel: effectiveChannel,
+  firstSeen: prev?.firstSeen || now,
+  lastSeen: now,
+  regionCode: regionCode || prev?.regionCode || '',
+  version: version || prev?.version || '',
+  sessionsCount: (prev?.sessionsCount || 0) + 1
+ });
+ const d1 = getD1(env)?.db;
+ if (!d1) return;
+ try {
+  await ensureD1Tables(d1);
+  await d1.prepare(`
+   INSERT INTO unique_installs (device_hash, channel, first_seen, last_seen, region_code, version, sessions_count)
+   VALUES (?, ?, ?, ?, ?, ?, 1)
+   ON CONFLICT(device_hash) DO UPDATE SET
+    channel = CASE WHEN unique_installs.channel = 'rustore' OR excluded.channel = 'rustore' THEN 'rustore' ELSE excluded.channel END,
+    last_seen = MAX(unique_installs.last_seen, excluded.last_seen),
+    region_code = CASE WHEN excluded.region_code != '' THEN excluded.region_code ELSE unique_installs.region_code END,
+    version = CASE WHEN excluded.version != '' THEN excluded.version ELSE unique_installs.version END,
+    sessions_count = unique_installs.sessions_count + 1
+  `).bind(deviceHash, effectiveChannel, now, now, regionCode, version).run();
+ } catch (_e) {}
+}
+async function buildInstallStatsSummary(env) {
+ const now = Date.now();
+ const dayMs = 86400000;
+ const weekMs = 7 * dayMs;
+ const merged = new Map();
+ for (const [k, v] of uniqueInstallsStore.entries()) {
+  if (k && v) merged.set(k, v);
+ }
+ const d1 = getD1(env)?.db;
+ if (d1) {
+  try {
+   await ensureD1Tables(d1);
+   const rows = await d1.prepare('SELECT device_hash, channel, first_seen, last_seen FROM unique_installs LIMIT 20000').all();
+   if (rows && Array.isArray(rows.results)) {
+    for (const r of rows.results) {
+     if (!r || !r.device_hash) continue;
+     merged.set(String(r.device_hash), {
+      channel: String(r.channel || 'web'),
+      firstSeen: Number(r.first_seen) || 0,
+      lastSeen: Number(r.last_seen) || 0
+     });
+    }
+   }
+  } catch (_e) {}
+ }
+ const mkBucket = () => ({ total: 0, last24h: 0, last7d: 0 });
+ const stats = {
+  total: 0,
+  last24h: 0,
+  last7d: 0,
+  rustore: mkBucket(),
+  apkDirect: mkBucket(),
+  iosPwa: mkBucket(),
+  web: mkBucket(),
+  adminApk: mkBucket()
+ };
+ for (const rec of merged.values()) {
+  const ch = String(rec.channel || 'web');
+  const firstTs = Number(rec.firstSeen || rec.lastSeen || 0);
+  const is24 = firstTs > 0 && (now - firstTs) <= dayMs;
+  const is7 = firstTs > 0 && (now - firstTs) <= weekMs;
+  stats.total += 1;
+  if (is24) stats.last24h += 1;
+  if (is7) stats.last7d += 1;
+  const target = ch === 'rustore' ? stats.rustore
+   : (ch === 'apk_direct' ? stats.apkDirect
+   : (ch === 'ios_pwa' ? stats.iosPwa
+   : (ch === 'admin_apk' ? stats.adminApk : stats.web)));
+  target.total += 1;
+  if (is24) target.last24h += 1;
+  if (is7) target.last7d += 1;
+ }
+ return stats;
 }
 async function d1SaveUser(env, u) {
  const d1Info = getD1(env);
@@ -12402,6 +12534,7 @@ async function _handleCoreFetch(request, env, ctx) {
     .slice(0, maxUsersLimit)
     .map(u => sanitizePublicUserResponse(u, true));
    const allPointsArr = Array.from(circlePointsStore.values()).slice(0, isCompact ? 80 : 300);
+   const installStats = await buildInstallStatsSummary(env);
    return new Response(JSON.stringify({
     ok: true,
     version: WORKER_VERSION,
@@ -12411,6 +12544,7 @@ async function _handleCoreFetch(request, env, ctx) {
     ownerSecondaryId: OWNER_SECONDARY_ID,
     ownerIds: [OWNER_FISHER_ID, OWNER_SECONDARY_ID],
     totalUsers: usersRegistryStore.size,
+    installStats,
     users: allUsersArr,
     points: allPointsArr,
     whitelist: Array.from(adminWhitelistStore.values()),
@@ -12829,7 +12963,8 @@ async function _handleCoreFetch(request, env, ctx) {
       regionConfirmed: true,
       profileBackup: body.profileBackup ? pickAllowedProfileFields(workerSanitizeObject(body.profileBackup)) : null,
       locLabel: permLocLabel,
-      platform: body.platform || 'WEB',
+      platform: (detectWorkerInstallChannel(request, body.platform || 'WEB', body.installChannel) === 'rustore' && !String(body.platform || '').toUpperCase().includes('ADMIN')) ? 'ANDROID_APK_RUSTORE' : (body.platform || 'WEB'),
+      installChannel: detectWorkerInstallChannel(request, body.platform || 'WEB', body.installChannel),
       version: body.clientVersion || body.version || request.headers.get('X-Client-Version') || '',
       lat: permLat,
       lon: permLon,
@@ -12837,6 +12972,7 @@ async function _handleCoreFetch(request, env, ctx) {
       incrementSession: true
      });
      await d1SaveUser(env, userRecord);
+     await recordUniqueInstall(env, { deviceId, fisherId: verifiedPermanentId, request, platform: userRecord.platform, channel: userRecord.installChannel, regionCode: permHomeReg, version: userRecord.version });
      await persistSystemMeta(env, ctx);
      return new Response(JSON.stringify({
       ok: true,
@@ -12909,7 +13045,8 @@ async function _handleCoreFetch(request, env, ctx) {
      regionCode: (hasUserLocation === false && cfGeo.regionCode) ? cfGeo.regionCode : (tempReserveId.slice(3, 5) || regCode),
      regionConfirmed,
      locLabel: tempLocLabel,
-     platform: body.platform || 'WEB',
+     platform: (detectWorkerInstallChannel(request, body.platform || 'WEB', body.installChannel) === 'rustore' && !String(body.platform || '').toUpperCase().includes('ADMIN')) ? 'ANDROID_APK_RUSTORE' : (body.platform || 'WEB'),
+     installChannel: detectWorkerInstallChannel(request, body.platform || 'WEB', body.installChannel),
      version: body.clientVersion || body.version || request.headers.get('X-Client-Version') || '',
      lat: tempLat,
      lon: tempLon,
@@ -12917,6 +13054,7 @@ async function _handleCoreFetch(request, env, ctx) {
      incrementSession: true
     });
     await d1SaveUser(env, tempRecord);
+    await recordUniqueInstall(env, { deviceId, fisherId: tempReserveId, request, platform: tempRecord.platform, channel: tempRecord.installChannel, regionCode: tempRecord.regionCode, version: tempRecord.version });
     await persistSystemMeta(env, ctx);
     return new Response(JSON.stringify({
      ok: true,

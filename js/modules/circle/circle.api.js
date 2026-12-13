@@ -536,7 +536,12 @@ export async function workerFetch(endpointOrUrl, options = {}, timeoutMs = 6500,
       const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
       const isApk = Boolean(window.AndroidBridge) || /KlevProAPK|KlevProAndroid|;\s*wv\)/i.test(ua) || (typeof document !== 'undefined' && document.documentElement?.getAttribute('data-apk-webview') === '1');
       if (isApk) {
-        return (isAdminContourActive() || window.__KLEV_ADMIN_CONTOUR__) ? 'ADMIN_APK' : 'ANDROID_APK';
+        if (isAdminContourActive() || window.__KLEV_ADMIN_CONTOUR__) return 'ADMIN_APK';
+        const isRuStore = Boolean(
+          (window.AndroidBridge && typeof window.AndroidBridge.isRuStoreBuild === 'function' && window.AndroidBridge.isRuStoreBuild()) ||
+          /RuStoreBuild\/1/i.test(ua)
+        );
+        return isRuStore ? 'ANDROID_APK_RUSTORE' : 'ANDROID_APK';
       }
       const twa = window.Telegram && window.Telegram.WebApp;
       if (twa && ((typeof twa.initData === 'string' && twa.initData.length > 0) || twa.initDataUnsafe?.user)) {

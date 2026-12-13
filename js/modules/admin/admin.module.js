@@ -3721,8 +3721,17 @@ function bindAdminSectionEvents(container, users) {
     showToast(` База пользователей сохранена: ${fname}`, 'good');
   });
   container.querySelector('#admExportUsersCsvBtn')?.addEventListener('click', () => {
-    const header = ['fisherId', 'isTemporaryReserve', 'login', 'callsign', 'tgUsername', 'regionCode', 'locLabel', 'platform', 'sessionsCount', 'circlePostsCount', 'lastSeen'];
-    const rows = users.map(u => header.map(k => `"${String(u[k] ?? '').replace(/"/g, '""')}"`).join(','));
+    const header = ['fisherId', 'isTemporaryReserve', 'login', 'callsign', 'tgUsername', 'regionCode', 'locLabel', 'platform', 'installChannel', 'sessionsCount', 'circlePostsCount', 'lastSeen'];
+    const inferChannel = (u) => {
+      if (u?.installChannel) return u.installChannel;
+      const p = String(u?.platform || '').toUpperCase();
+      if (p.includes('RUSTORE')) return 'rustore';
+      if (p.includes('ADMIN')) return 'admin_apk';
+      if (p.includes('APK') || p.includes('ANDROID')) return 'apk_direct';
+      if (p.includes('IOS')) return 'ios_pwa';
+      return 'web';
+    };
+    const rows = users.map(u => header.map(k => `"${String((k === 'installChannel' ? inferChannel(u) : u[k]) ?? '').replace(/"/g, '""')}"`).join(','));
     const csv = '\uFEFF' + header.join(',') + '\n' + rows.join('\n');
     const fname = `klev-pro-users-db-${new Date().toISOString().slice(0, 10)}.csv`;
     downloadFileCrossPlatform(fname, csv, 'text/csv;charset=utf-8');

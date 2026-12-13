@@ -7248,6 +7248,41 @@ export async function openFullServerWebConsoleModal() {
     const now = Date.now();
     const active24h = users.filter(u => u && (now - (u.lastSeen || 0)) < 86400000).length;
     const active7d = users.filter(u => u && (now - (u.lastSeen || 0)) < 7 * 86400000).length;
+    const inst = (db && db.installStats && typeof db.installStats === 'object') ? db.installStats : null;
+    const rsInst = inst?.rustore || { total: 0, last24h: 0, last7d: 0 };
+    const apkInst = inst?.apkDirect || { total: 0, last24h: 0, last7d: 0 };
+    const webIosTotal = Number(inst?.iosPwa?.total || 0) + Number(inst?.web?.total || 0);
+    const webIos24 = Number(inst?.iosPwa?.last24h || 0) + Number(inst?.web?.last24h || 0);
+    const webIos7 = Number(inst?.iosPwa?.last7d || 0) + Number(inst?.web?.last7d || 0);
+    const allInstTotal = Number(inst?.total || 0);
+    const allInst24 = Number(inst?.last24h || 0);
+    const allInst7 = Number(inst?.last7d || 0);
+    const installStatsCardHtml = `
+        <div class="card" id="wcUniqueInstallsCard" style="padding:8px 10px;background:var(--card);border:1px solid rgba(56,189,248,0.35);">
+          <div style="font-weight:800;font-size:11px;color:var(--accent);margin-bottom:6px;">УНИКАЛЬНЫЕ УСТАНОВКИ (D1, НЕ УДАЛЯЮТСЯ ЧЕРЕЗ 24 Ч):</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;">
+            <div style="padding:7px 9px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
+              <div style="font-size:16px;font-weight:900;color:#38bdf8;">${rsInst.total}</div>
+              <div style="font-size:11px;font-weight:700;color:var(--text);">RuStore</div>
+              <div style="font-size:10.5px;color:var(--muted);">+${rsInst.last24h} за 24ч / +${rsInst.last7d} за 7д</div>
+            </div>
+            <div style="padding:7px 9px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
+              <div style="font-size:16px;font-weight:900;color:var(--good);">${apkInst.total}</div>
+              <div style="font-size:11px;font-weight:700;color:var(--text);">APK (GitHub / сайт)</div>
+              <div style="font-size:10.5px;color:var(--muted);">+${apkInst.last24h} за 24ч / +${apkInst.last7d} за 7д</div>
+            </div>
+            <div style="padding:7px 9px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
+              <div style="font-size:16px;font-weight:900;color:var(--warn);">${webIosTotal}</div>
+              <div style="font-size:11px;font-weight:700;color:var(--text);">iOS PWA / Web</div>
+              <div style="font-size:10.5px;color:var(--muted);">+${webIos24} за 24ч / +${webIos7} за 7д</div>
+            </div>
+            <div style="padding:7px 9px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
+              <div style="font-size:16px;font-weight:900;color:var(--text);">${allInstTotal}</div>
+              <div style="font-size:11px;font-weight:700;color:var(--text);">Всего уникальных</div>
+              <div style="font-size:10.5px;color:var(--muted);">+${allInst24} за 24ч / +${allInst7} за 7д</div>
+            </div>
+          </div>
+        </div>`;
     const regStats = {};
     for (const u of users) {
       const rc = u.regionCode || 'РФ';
@@ -7291,6 +7326,7 @@ export async function openFullServerWebConsoleModal() {
             <div style="font-size:11.5px;color:var(--muted);">Точек Круга / Экипажей</div>
           </div>
         </div>
+        ${installStatsCardHtml}
         <div class="card" style="padding:8px 10px;background:var(--card);">
           <div style="font-weight:800;font-size:11px;color:var(--accent);margin-bottom:6px;">РАСПРЕДЕЛЕНИЕ ID ПО РЕГИОНАМ РФ:</div>
           <div id="wcScrollBoxRegionsList" data-wc-scroll-box="wc_regions_list" style="display:flex;flex-wrap:wrap;gap:5px;max-height:110px;overflow-y:auto;">${regBadgesHtml || '<span style="color:var(--muted);">Данные загружаются...</span>'}</div>
@@ -7366,8 +7402,17 @@ export async function openFullServerWebConsoleModal() {
       showToast(`База сохранена: ${fname}`, 'good');
     });
     rootEl.querySelector('#wcModalExportCsvBtn')?.addEventListener('click', () => {
-      const header = ['fisherId', 'isTemporaryReserve', 'login', 'callsign', 'tgUsername', 'regionCode', 'locLabel', 'platform', 'sessionsCount', 'circlePostsCount', 'lastSeen'];
-      const rows = users.map(u => header.map(k => `"${String(u[k] ?? '').replace(/"/g, '""')}"`).join(','));
+      const header = ['fisherId', 'isTemporaryReserve', 'login', 'callsign', 'tgUsername', 'regionCode', 'locLabel', 'platform', 'installChannel', 'sessionsCount', 'circlePostsCount', 'lastSeen'];
+      const inferChannel = (u) => {
+        if (u?.installChannel) return u.installChannel;
+        const p = String(u?.platform || '').toUpperCase();
+        if (p.includes('RUSTORE')) return 'rustore';
+        if (p.includes('ADMIN')) return 'admin_apk';
+        if (p.includes('APK') || p.includes('ANDROID')) return 'apk_direct';
+        if (p.includes('IOS')) return 'ios_pwa';
+        return 'web';
+      };
+      const rows = users.map(u => header.map(k => `"${String((k === 'installChannel' ? inferChannel(u) : u[k]) ?? '').replace(/"/g, '""')}"`).join(','));
       const csv = "\uFEFF" + header.join(",") + "\n" + rows.join("\n");
       const fname = `klev-pro-users-db-${new Date().toISOString().slice(0, 10)}.csv`;
       downloadFileCrossPlatform(fname, csv, 'text/csv;charset=utf-8');
