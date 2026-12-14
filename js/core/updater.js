@@ -11,6 +11,7 @@ import { store } from './store.js?v=2.9.2-r286';
 import { APP_VERSION, APP_BUILD_NUMBER, APP_REVISION, APP_DISPLAY_VERSION, RELEASE_CACHE_KEY, CURRENT_RELEASE_INFO } from './config.js?v=2.9.2-r286';
 import { showToast, escapeHtml } from '../ui/components.js?v=2.9.2-r286';
 import { RELAY_WORKER_URL } from './telegram.js?v=2.9.2-r286';
+import { workerFetch } from '../modules/circle/circle.api.js?v=2.9.2-r286';
 import {
   BROADCAST_TEXT_SINCE_250,
   BROADCAST_TEXT_SINCE_280,
@@ -515,37 +516,50 @@ function parseManifestJsonPayload(rawJson) {
 export async function fetchServerVersionCheckEndpoint() {
   const ts = Date.now();
   const eff = getEffectiveInstalledClientVersionAndBuild();
-  const qs = `clientVersion=${encodeURIComponent(eff.version)}&clientBuild=${encodeURIComponent(eff.buildNumber)}&_t=${ts}`;
-  const urls = [
-    `${RELAY_WORKER_URL}/api/version/check?${qs}`,
-    `${PUBLIC_SITE_ORIGIN}/api/version/check?${qs}`
-  ];
-  for (const url of urls) {
-    try {
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, 3800) : null;
-      const res = await fetch(url, {
-        method: 'GET',
-        cache: 'no-store',
-        headers: {
-          'X-Client-Version': String(eff.version || APP_VERSION),
-          'X-Client-Revision': String(eff.revision || APP_REVISION),
-          'X-Client-Build': String(eff.buildNumber || APP_BUILD_NUMBER)
-        },
-        signal: ctrl ? ctrl.signal : undefined
-      });
-      if (timer) clearTimeout(timer);
-      if (res && res.ok) {
-        const data = await res.json();
-        if (data && (data.version || data.latestVersion || data.broadcast)) {
-          if (data.broadcast && typeof data.broadcast === 'object') {
-            _lastCheckedServerBroadcast = data.broadcast;
-          }
-          return data;
+  const plat = isInsideAndroidApk() ? 'ANDROID_APK' : (isDesktopWebViewport() ? 'DESKTOP_WEB' : 'MOBILE_WEB');
+  const qs = `ver=${encodeURIComponent(eff.version)}&rev=${encodeURIComponent(eff.revision || APP_REVISION)}&build=${encodeURIComponent(eff.buildNumber)}&clientVersion=${encodeURIComponent(eff.version)}&clientBuild=${encodeURIComponent(eff.buildNumber)}&platform=${encodeURIComponent(plat)}&_t=${ts}`;
+  const reqHeaders = {
+    'X-Client-Version': String(eff.version || APP_VERSION),
+    'X-Client-Revision': String(eff.revision || APP_REVISION),
+    'X-Client-Build': String(eff.buildNumber || APP_BUILD_NUMBER),
+    'X-Client-Platform': plat
+  };
+  try {
+    const wRes = await workerFetch(`/api/version/check?${qs}`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: reqHeaders
+    }, 4500, 1).catch(() => null);
+    if (wRes && wRes.ok) {
+      const data = await wRes.json().catch(() => null);
+      if (data && (data.version || data.latestVersion || data.broadcast)) {
+        if (data.broadcast && typeof data.broadcast === 'object') {
+          _lastCheckedServerBroadcast = data.broadcast;
         }
+        return data;
       }
-    } catch (_e) {}
-  }
+    }
+  } catch (_e) {}
+  try {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, 3800) : null;
+    const res = await fetch(`${PUBLIC_SITE_ORIGIN}/api/version/check?${qs}`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: reqHeaders,
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if (timer) clearTimeout(timer);
+    if (res && res.ok) {
+      const data = await res.json().catch(() => null);
+      if (data && (data.version || data.latestVersion || data.broadcast)) {
+        if (data.broadcast && typeof data.broadcast === 'object') {
+          _lastCheckedServerBroadcast = data.broadcast;
+        }
+        return data;
+      }
+    }
+  } catch (_e) {}
   return null;
 }
 
@@ -557,23 +571,22 @@ export async function fetchApkReleaseManifest() {
   const inApk = isInsideAndroidApk();
   const siteManifestUrl = `${PUBLIC_SITE_ORIGIN}${APK_MANIFEST_PATH}?_t=${ts}`;
   const siteVersionUrl = `${PUBLIC_SITE_ORIGIN}/version.json?_t=${ts}`;
-  const ghAntonyUrl = `https://raw.githubusercontent.com/antonythor/klev-pro/main/apk/apk-version.json?_t=${ts}`;
   const ghRawUrl = `https://raw.githubusercontent.com/iathor/FISH_PRO_2.0/main/apk/apk-version.json?_t=${ts}`;
   const ghApiUrl = `https://api.github.com/repos/iathor/FISH_PRO_2.0/contents/apk/apk-version.json?ref=main&_t=${ts}`;
+  const workerCheckPath = `/api/version/check?_t=${ts}`;
 
   const candidateUrls = inApk
     ? [
-        `${RELAY_WORKER_URL}/api/version/check?_t=${ts}`,
+        workerCheckPath,
         siteManifestUrl,
         siteVersionUrl,
-        ghAntonyUrl,
         ghRawUrl,
         ghApiUrl
       ]
     : [
         `./version.json?_t=${ts}`,
         `./apk/apk-version.json?_t=${ts}`,
-        `${RELAY_WORKER_URL}/api/version/check?_t=${ts}`,
+        workerCheckPath,
         siteVersionUrl,
         siteManifestUrl
       ];
@@ -581,15 +594,20 @@ export async function fetchApkReleaseManifest() {
   let bestManifest = null;
   for (const url of candidateUrls) {
     try {
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 3800) : null;
-      const res = await fetch(url, {
-        method: 'GET',
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' },
-        signal: ctrl ? ctrl.signal : undefined
-      });
-      if (timer) clearTimeout(timer);
+      let res = null;
+      if (url.startsWith('/api/')) {
+        res = await workerFetch(url, { method: 'GET', cache: 'no-store' }, 4200, 1).catch(() => null);
+      } else {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 3800) : null;
+        res = await fetch(url, {
+          method: 'GET',
+          cache: 'no-store',
+          headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' },
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (timer) clearTimeout(timer);
+      }
       if (res && res.ok) {
         const rawData = await res.json();
         const data = parseManifestJsonPayload(rawData);
@@ -885,7 +903,7 @@ export function showReleaseUpdateModal(releaseInfo = CURRENT_RELEASE_INFO, isPen
     : normalizeReleaseChanges(info, installedVer, installedRev);
 
   const broadcastObj = options?.broadcast || info?.broadcast || null;
-  const customMessageText = String(options?.customMessage || broadcastObj?.message || '').trim();
+  const customMessageText = String(options?.customMessage || broadcastObj?.message || broadcastObj?.text || broadcastObj?.customText || '').trim();
   const targetApkUrl = String(options?.apkUrl || broadcastObj?.apkUrl || info?.apkUrl || DEFAULT_APK_GITHUB_URL).trim();
 
   const hasNewerApk = (inApk && compareReleaseVersions(info.version, info.revision || info.buildNumber, installedVer, installedRev) > 0) || Boolean(isPreview && !onIos);
@@ -1249,7 +1267,7 @@ export function handleIncomingReleaseBroadcast(broadcastPayload) {
   if (!broadcastPayload || typeof broadcastPayload !== 'object') return false;
   if (isDesktopWebViewport()) return false;
   _lastCheckedServerBroadcast = broadcastPayload;
-  const bId = String(broadcastPayload.broadcastId || '').trim();
+  const bId = String(broadcastPayload.broadcastId || broadcastPayload.id || '').trim();
   if (!bId) return false;
   try {
     if (typeof localStorage !== 'undefined' && localStorage.getItem(DISMISSED_BROADCAST_ID_KEY) === bId) {

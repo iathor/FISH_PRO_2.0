@@ -10,6 +10,7 @@
  * - Закрытый режим Супер-Админа (только для Владельца + управляемая База Администраторов с синхронизацией).
  */
 import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
+import { evaluatePasswordStrength, getActiveAtmosphereProfile, triggerAtmosphereImpulse } from '../../ui/weather-atmosphere.js?v=2.9.3-r321';
 import {
   TEMP_GUEST_FISHER_ID_RE,
   PERM_FISHER_ID_RE,
@@ -2424,19 +2425,30 @@ export async function authenticateAndSyncAccount(rawLogin, rawPassword, mode = '
   let cloudSynced = false;
   let finalFisherId = effectiveFisherId;
   try {
-    const reqPayloadStr = JSON.stringify({
+    const endpoint = mode === 'sync' ? '/auth/sync' : (mode === 'register' ? '/auth/register' : '/auth/login');
+    const authModeFlag = mode === 'register' ? 'register' : (mode === 'login' ? 'login' : 'sync');
+    const baseAuthPayload = {
       login: creds.login,
       password: rawPassword,
+      authMode: authModeFlag,
       authTokenHash: creds.authTokenHash,
       pinHash: creds.pinHash,
       regionCode: regCode,
       deviceId: snapshot.deviceId,
       previousFisherId: previousReserveId,
       platform: detectClientPlatformLabel(),
-      version: '2.8.3',
-      profileSnapshot: snapshot
-    });
-    const endpoint = mode === 'sync' ? '/auth/sync' : '/auth/login';
+      version: APP_VERSION
+    };
+    const reqPayloadStr = JSON.stringify(
+      endpoint === '/auth/sync'
+        ? { ...baseAuthPayload, profileSnapshot: snapshot }
+        : {
+            ...baseAuthPayload,
+            callsign: creds.callsign,
+            regionName: snapshot.regionName || '',
+            city: snapshot.city || ''
+          }
+    );
     let res = await workerFetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -2502,7 +2514,11 @@ export async function authenticateAndSyncAccount(rawLogin, rawPassword, mode = '
       }
       return {
         ok: false,
-        error: data?.error || 'Неверный пароль или логин уже занят другим рыбаком'
+        code: String(data?.code || ''),
+        status: Number(res?.status || 0),
+        error: data?.error || (res?.status === 413
+          ? 'Превышен допустимый размер запроса авторизации (413).'
+          : 'Неверный пароль или логин уже занят другим рыбаком')
       };
     }
     if (data && data.ok && data.profile) {
@@ -2553,6 +2569,9 @@ export async function authenticateAndSyncAccount(rawLogin, rawPassword, mode = '
       }
       applyCloudProfileToDevice(data.profile, data.whitelist);
       verifyBetaTesterStatusFromCloud(finalFisherId).catch(() => {});
+      if ((endpoint === '/auth/login' || endpoint === '/auth/register') && !data.found) {
+        setTimeout(() => { syncCurrentProfileToCloudIfLoggedIn().catch(() => {}); }, 600);
+      }
       cloudSynced = true;
       _cloudSessionVerified = true;
       return {
@@ -5970,8 +5989,11 @@ export function openGlassAuthModal(options = {}) {
   backdrop.setAttribute('aria-modal', 'true');
   backdrop.setAttribute('aria-label', 'Авторизация Рыболовного ID');
 
+  const atmosProfile = getActiveAtmosphereProfile();
+  const initialMode = !ident.isRegistered && options.mode === 'register' ? 'register' : 'login';
+
   backdrop.innerHTML = `
-    <form class="klev-glass-login-card" id="klevGlassAuthForm" autocomplete="on" novalidate>
+    <form class="klev-glass-login-card${atmosProfile?.showSnowCap ? ' has-snow-cap' : ''}" id="klevGlassAuthForm" autocomplete="on" novalidate>
       <button type="button" id="glassAuthCloseTopBtn" aria-label="Закрыть окно входа" style="position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.4);background:rgba(15,23,42,0.28);color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;font-weight:800;">×</button>
       <div style="display:flex;flex-direction:column;gap:4px;padding-right:28px;">
         <div style="display:inline-flex;align-items:center;gap:6px;">
@@ -5979,13 +6001,20 @@ export function openGlassAuthModal(options = {}) {
             ${ident.isRegistered ? `АКТИВЕН: ${escapeHtml(ident.fisherId)}` : `ГОСТЬ: ${escapeHtml(ident.fisherId)}`}
           </span>
         </div>
-        <h2 style="margin:4px 0 0;font-size:24px;font-weight:900;letter-spacing:-0.4px;line-height:1.15;">
-          ${ident.isRegistered ? 'Профиль рыбака' : 'С возвращением'}
+        <h2 id="glassAuthHeading" style="margin:4px 0 0;font-size:23px;font-weight:900;letter-spacing:-0.4px;line-height:1.15;">
+          ${ident.isRegistered ? 'Профиль рыбака' : (initialMode === 'register' ? 'Регистрация ID' : 'Вход в профиль')}
         </h2>
-        <div style="font-size:12.5px;opacity:0.86;font-weight:600;line-height:1.35;">
-          ${options.reason ? escapeHtml(options.reason) : 'Войдите по позывному без телефона и e-mail (Zero-PII 152-ФЗ)'}
+        <div id="glassAuthSubtitle" style="font-size:12.5px;opacity:0.86;font-weight:600;line-height:1.35;">
+          ${options.reason ? escapeHtml(options.reason) : 'Позывной без телефона и e-mail (Zero-PII 152-ФЗ)'}
         </div>
       </div>
+
+      ${!ident.isRegistered ? `
+        <div class="klev-auth-tabs" role="tablist" aria-label="Режим авторизации">
+          <button type="button" role="tab" class="klev-auth-tab${initialMode === 'login' ? ' is-active' : ''}" data-auth-tab="login" aria-selected="${initialMode === 'login' ? 'true' : 'false'}">Вход</button>
+          <button type="button" role="tab" class="klev-auth-tab${initialMode === 'register' ? ' is-active' : ''}" data-auth-tab="register" aria-selected="${initialMode === 'register' ? 'true' : 'false'}">Регистрация</button>
+        </div>
+      ` : ''}
 
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:2px;">
         <div>
@@ -5998,27 +6027,35 @@ export function openGlassAuthModal(options = {}) {
             autocorrect="off"
             spellcheck="false"
             value="${escapeHtml(savedLogin)}"
-            placeholder="Логин (позывной) или постоянный ID"
+            placeholder="${initialMode === 'register' ? 'Придумайте уникальный позывной' : 'Логин (позывной) или постоянный ID'}"
           >
           <div id="glassAuthLoginHint" style="font-size:11.5px;margin-top:4px;font-weight:700;opacity:0.9;min-height:16px;"></div>
         </div>
 
-        <div style="position:relative;display:flex;align-items:center;">
-          <input
-            type="password"
-            id="glassAuthPinInput"
-            class="klev-glass-login-input"
-            autocomplete="current-password"
-            style="padding-right:44px;"
-            placeholder="${ident.isRegistered ? 'Пароль для синхронизации' : 'Пароль (от 3 символов)'}"
-          >
-          <button type="button" id="glassAuthTogglePassBtn" title="Показать или скрыть пароль" style="position:absolute;right:8px;width:32px;height:32px;border:none;background:transparent;color:inherit;opacity:0.82;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">
-            <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
-          </button>
+        <div>
+          <div style="position:relative;display:flex;align-items:center;">
+            <input
+              type="password"
+              id="glassAuthPinInput"
+              class="klev-glass-login-input"
+              autocomplete="${initialMode === 'register' ? 'new-password' : 'current-password'}"
+              style="padding-right:44px;"
+              placeholder="${ident.isRegistered ? 'Пароль для синхронизации' : (initialMode === 'register' ? 'Придумайте пароль' : 'Ваш пароль')}"
+            >
+            <button type="button" id="glassAuthTogglePassBtn" title="Показать или скрыть пароль" style="position:absolute;right:8px;width:32px;height:32px;border:none;background:transparent;color:inherit;opacity:0.82;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">
+              <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
+            </button>
+          </div>
+          <div id="glassAuthPwdStrengthWrap" class="klev-pwd-strength-wrap" style="display:${!ident.isRegistered && initialMode === 'register' ? 'flex' : 'none'};">
+            <div class="klev-pwd-strength-track">
+              <div id="glassAuthPwdStrengthFill" class="klev-pwd-strength-fill"></div>
+            </div>
+            <div id="glassAuthPwdStrengthLabel" class="klev-pwd-strength-label"></div>
+          </div>
         </div>
 
         ${!ident.isRegistered ? `
-          <div>
+          <div id="glassAuthRegionWrap" style="display:${initialMode === 'register' ? 'block' : 'none'};">
             <select id="glassAuthRegionSelect" class="klev-glass-login-input" style="height:42px;font-size:12.5px;cursor:pointer;">
               <option value="${curRegCode}">Регион ID: [${curRegCode}] ${escapeHtml(curRegName)}</option>
               ${RUSSIA_REGIONS_DIRECTORY.map(r => `<option value="${r.code}">[${r.code}] ${escapeHtml(r.name)}</option>`).join('')}
@@ -6028,7 +6065,7 @@ export function openGlassAuthModal(options = {}) {
       </div>
 
       <button type="submit" class="klev-glass-login-submit" id="glassAuthSubmitBtn">
-        ${ident.isRegistered ? 'Синхронизировать с облаком D1' : 'Войти / Получить постоянный ID'}
+        ${ident.isRegistered ? 'Синхронизировать с облаком D1' : (initialMode === 'register' ? 'Создать ID' : 'Войти')}
       </button>
 
       ${ident.isRegistered ? `
@@ -6115,35 +6152,135 @@ export function openGlassAuthModal(options = {}) {
     });
   }
 
+  const formEl = backdrop.querySelector('#klevGlassAuthForm');
+  const headingEl = backdrop.querySelector('#glassAuthHeading');
+  const pwdStrengthWrap = backdrop.querySelector('#glassAuthPwdStrengthWrap');
+  const pwdStrengthFill = backdrop.querySelector('#glassAuthPwdStrengthFill');
+  const pwdStrengthLabel = backdrop.querySelector('#glassAuthPwdStrengthLabel');
+  const regionWrap = backdrop.querySelector('#glassAuthRegionWrap');
+  let activeAuthMode = initialMode;
+  let lastLoginAvailable = null;
+
+  const updatePwdStrengthUI = () => {
+    if (!pwdStrengthFill || !pwdStrengthLabel) return;
+    const st = evaluatePasswordStrength(pinInp?.value || '');
+    pwdStrengthFill.style.width = `${st.percent}%`;
+    pwdStrengthFill.style.backgroundColor = st.color;
+    pwdStrengthLabel.style.color = st.level === 'empty' ? 'inherit' : st.color;
+    pwdStrengthLabel.textContent = st.label;
+  };
+
+  const triggerCardFeedback = (kind) => {
+    if (!formEl) return;
+    formEl.classList.remove('is-auth-error', 'is-auth-success');
+    void formEl.offsetWidth;
+    formEl.classList.add(kind === 'success' ? 'is-auth-success' : 'is-auth-error');
+    triggerAtmosphereImpulse(kind);
+    if (kind === 'error') {
+      setTimeout(() => { formEl.classList.remove('is-auth-error'); }, 560);
+    }
+  };
+
+  const applyAuthTabMode = (nextMode) => {
+    activeAuthMode = nextMode === 'register' ? 'register' : 'login';
+    backdrop.querySelectorAll('.klev-auth-tab').forEach((btn) => {
+      const isAct = btn.getAttribute('data-auth-tab') === activeAuthMode;
+      btn.classList.toggle('is-active', isAct);
+      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
+    if (headingEl && !ident.isRegistered) {
+      headingEl.textContent = activeAuthMode === 'register' ? 'Регистрация ID' : 'Вход в профиль';
+    }
+    if (loginInp) {
+      loginInp.placeholder = activeAuthMode === 'register'
+        ? 'Придумайте уникальный позывной'
+        : 'Логин (позывной) или постоянный ID';
+    }
+    if (pinInp && !ident.isRegistered) {
+      pinInp.autocomplete = activeAuthMode === 'register' ? 'new-password' : 'current-password';
+      pinInp.placeholder = activeAuthMode === 'register' ? 'Придумайте пароль' : 'Ваш пароль';
+    }
+    if (pwdStrengthWrap && !ident.isRegistered) {
+      pwdStrengthWrap.style.display = activeAuthMode === 'register' ? 'flex' : 'none';
+      if (activeAuthMode === 'register') updatePwdStrengthUI();
+    }
+    if (regionWrap) {
+      regionWrap.style.display = activeAuthMode === 'register' ? 'block' : 'none';
+    }
+    if (submitBtn && !ident.isRegistered) {
+      submitBtn.textContent = activeAuthMode === 'register' ? 'Создать ID' : 'Войти';
+    }
+    if (hintEl) {
+      hintEl.textContent = '';
+    }
+    if (loginInp && (loginInp.value || '').trim().length >= 2) {
+      loginInp.dispatchEvent(new Event('input'));
+    }
+  };
+
+  backdrop.querySelectorAll('.klev-auth-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyAuthTabMode(btn.getAttribute('data-auth-tab'));
+    });
+  });
+
+  if (pinInp) {
+    pinInp.addEventListener('input', () => {
+      if (!ident.isRegistered && activeAuthMode === 'register') {
+        updatePwdStrengthUI();
+      }
+    });
+  }
+
   let checkTimer = null;
   if (loginInp && hintEl) {
     loginInp.addEventListener('input', () => {
       clearTimeout(checkTimer);
+      lastLoginAvailable = null;
       const val = (loginInp.value || '').trim();
       if (val.length < 2) {
+        hintEl.style.color = '';
         hintEl.textContent = 'Позывной от 2 символов (без телефона и e-mail)';
         return;
       }
-      const anonChk = isAnonymousCallsignValid(val);
-      if (!anonChk.ok) {
-        hintEl.style.color = '#fca5a5';
-        hintEl.textContent = anonChk.error;
-        return;
+      const isOwnerInput = isLoginOwnerMatch(val) || isOwnerFisherId(val);
+      if (!isOwnerInput) {
+        const anonChk = isAnonymousCallsignValid(val);
+        if (!anonChk.ok) {
+          hintEl.style.color = '#fca5a5';
+          hintEl.textContent = anonChk.error;
+          return;
+        }
       }
+      hintEl.style.color = '#94a3b8';
+      hintEl.textContent = 'Проверка позывного...';
       checkTimer = setTimeout(async () => {
         try {
           const devId = storage.getDeviceId ? storage.getDeviceId() : '';
           const r = await workerFetch(`/auth/check-login?login=${encodeURIComponent(val)}&deviceId=${encodeURIComponent(devId)}`, { method: 'GET' }, 3200, 0);
           if (!r.ok) return;
           const d = await r.json();
-          if (d.available) {
-            hintEl.style.color = '#6ee7b7';
-            hintEl.textContent = `Позывной «${val}» свободен — введите пароль для создания ID`;
+          lastLoginAvailable = Boolean(d.available);
+          if (activeAuthMode === 'register') {
+            if (d.available) {
+              hintEl.style.color = '#6ee7b7';
+              hintEl.textContent = `Позывной «${val}» свободен`;
+            } else {
+              hintEl.style.color = '#fca5a5';
+              hintEl.textContent = `Позывной «${val}» уже занят. Выберите другой или перейдите во «Вход»`;
+            }
           } else {
-            hintEl.style.color = '#7dd3fc';
-            hintEl.textContent = `Позывной «${val}» найден — введите пароль для входа`;
+            if (d.available) {
+              hintEl.style.color = '#fcd34d';
+              hintEl.textContent = `Позывной «${val}» не найден. Перейдите в «Регистрация»`;
+            } else {
+              hintEl.style.color = '#7dd3fc';
+              hintEl.textContent = `Позывной «${val}» найден — введите пароль`;
+            }
           }
-        } catch (_e) {}
+        } catch (_e) {
+          hintEl.textContent = '';
+        }
       }, 260);
     });
   }
@@ -6162,15 +6299,28 @@ export function openGlassAuthModal(options = {}) {
     const prevUp = store.getState().userProfile || {};
 
     if (!rawPin && ident.isRegistered && (prevUp.pinHash || prevUp.authTokenHash || ident.isOwner)) {
-      await syncCurrentProfileToCloudIfLoggedIn();
+      const synced = await syncCurrentProfileToCloudIfLoggedIn();
       await copyFisherIdToClipboard(ident.fisherId, 'Ваш постоянный ID рыбака');
-      showToast(`Профиль ${ident.fisherId} синхронизирован`, 'good');
-      closeGlassAuthModal();
+      if (synced) {
+        triggerCardFeedback('success');
+        showToast(`Профиль ${ident.fisherId} синхронизирован`, 'good');
+        setTimeout(() => closeGlassAuthModal(), 260);
+      } else {
+        triggerCardFeedback('error');
+        showToast(`Не удалось синхронизировать профиль ${ident.fisherId} с сервером. Проверьте подключение.`, 'warn');
+      }
       return;
     }
 
-    if (!rawLogin || rawPin.length < 3) {
-      showToast('Введите логин и пароль (минимум 3 символа)', 'warn');
+    const minPinLen = activeAuthMode === 'register' ? 6 : 3;
+    if (!rawLogin || rawPin.length < minPinLen) {
+      triggerCardFeedback('error');
+      showToast(
+        activeAuthMode === 'register'
+          ? 'Введите позывной и пароль (минимум 6 символов)'
+          : 'Введите логин и пароль (минимум 3 символа)',
+        'warn'
+      );
       return;
     }
 
@@ -6178,29 +6328,38 @@ export function openGlassAuthModal(options = {}) {
     if (!isOwnerTry) {
       const anonChk = isAnonymousCallsignValid(rawLogin);
       if (!anonChk.ok) {
+        triggerCardFeedback('error');
         showToast(anonChk.error, 'bad');
         return;
       }
     }
 
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Синхронизация с сервером D1...';
-    }
-
-    const res = await authenticateAndSyncAccount(rawLogin, rawPin, 'login', chosenReg);
-    if (!res.ok) {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Войти / Получить постоянный ID';
-      }
-      showToast(res.error || 'Ошибка входа', 'bad');
+    if (activeAuthMode === 'register' && lastLoginAvailable === false) {
+      triggerCardFeedback('error');
+      showToast('Этот позывной уже занят. Выберите другой или перейдите на вкладку «Вход».', 'bad');
       return;
     }
 
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = activeAuthMode === 'register' ? 'Создание ID...' : 'Проверка доступа...';
+    }
+
+    const res = await authenticateAndSyncAccount(rawLogin, rawPin, activeAuthMode, chosenReg);
+    if (!res.ok) {
+      triggerCardFeedback('error');
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = activeAuthMode === 'register' ? 'Создать ID' : 'Войти';
+      }
+      showToast(res.error || (activeAuthMode === 'register' ? 'Ошибка регистрации' : 'Ошибка входа'), 'bad');
+      return;
+    }
+
+    triggerCardFeedback('success');
     await copyFisherIdToClipboard(res.fisherId, res.isOwner ? 'Ваш ID Владельца' : 'Ваш постоянный ID рыбака');
     syncMobileGuestDomState(store.getState());
-    closeGlassAuthModal();
+    setTimeout(() => closeGlassAuthModal(), 260);
     if (res.isOwner && isAdminContourActive()) {
       showToast(`Добро пожаловать, ${res.login}! Консоль Супер-Админа активирована.`, 'good');
       router.navigate('admin');
@@ -6567,9 +6726,13 @@ export function openAuthAndBackupModal(onBackToHub = null) {
       const chosenRegionCode = (bodyEl.querySelector('#authOptionalRegionSelect')?.value || '').trim();
       const prevUp = store.getState().userProfile || {};
       if (!rawPin && ident.isRegistered && (prevUp.pinHash || prevUp.authTokenHash || ident.isOwner)) {
-        await syncCurrentProfileToCloudIfLoggedIn();
+        const synced = await syncCurrentProfileToCloudIfLoggedIn();
         await copyFisherIdToClipboard(ident.fisherId, ident.isOwner ? 'Ваш ID Владельца' : 'Ваш постоянный ID рыбака');
-        showToast(` Профиль ${ident.fisherId} синхронизирован`, 'good');
+        if (synced) {
+          showToast(`Профиль ${ident.fisherId} синхронизирован`, 'good');
+        } else {
+          showToast(`Не удалось синхронизировать профиль ${ident.fisherId} с сервером. Проверьте подключение.`, 'warn');
+        }
         renderAuthBody(bodyEl);
         return;
       }

@@ -2928,40 +2928,52 @@ function bindAdminSectionEvents(container, users) {
       title: `Обновление Клёв ПРО 2.0 (${ADMIN_CUR_DISPLAY_VERSION})`,
       message: msgVal,
       customText: msgVal,
-      textSince250: BROADCAST_TEXT_SINCE_250,
-      textSince280: BROADCAST_TEXT_SINCE_280,
+      text: msgVal,
       apkUrl: apkVal,
       onlyOutdated,
       excludeDesktop,
       appendDifferential,
       includeDifferentialAppend: appendDifferential,
-      releases: RELEASE_NOTES_HISTORY,
       createdAt: new Date(nowMs).toISOString()
     };
 
     let sentOk = false;
     let sentCount = 0;
+    let tgSentCount = 0;
+    let errReason = '';
     try {
       const res = await workerFetch('/api/admin/broadcast-update', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Admin-Token': tok || '' },
         body: JSON.stringify(payload)
-      }, 9500, 1).catch(() => null);
-      if (res && res.ok) {
+      }, 9500, 1).catch((err) => {
+        errReason = String(err?.message || 'Нет ответа от сервера');
+        return null;
+      });
+      if (res) {
         const d = await res.json().catch(() => null);
-        if (d && d.ok !== false) {
+        if (res.ok && d && d.ok !== false) {
           sentOk = true;
-          sentCount = Number(d.notifiedCount ?? d.tgSentCount ?? d.targetCount ?? 0);
+          tgSentCount = Number(d.telegramSentCount ?? d.tgSentCount ?? 0);
+          sentCount = Number(d.outdatedTargetedCount ?? d.inAppQueuedCount ?? d.notifiedCount ?? d.targetCount ?? tgSentCount ?? 0);
+        } else {
+          errReason = String(d?.error || `HTTP ${res.status}`);
         }
       }
-    } catch (_e) {}
+    } catch (err) {
+      errReason = String(err?.message || 'Ошибка сети');
+    }
 
     _adminReleaseBroadcastSending = false;
     renderAdminSection(container);
     if (sentOk) {
-      showToast(`Рассылка информации по обновлению ${ADMIN_CUR_DISPLAY_VERSION} выполнена${sentCount > 0 ? ` (охвачено: ${sentCount})` : ''}.`, 'good');
+      const statsParts = [];
+      if (sentCount > 0) statsParts.push(`охвачено: ${sentCount}`);
+      if (tgSentCount > 0) statsParts.push(`Telegram: ${tgSentCount}`);
+      const statsSuffix = statsParts.length > 0 ? ` (${statsParts.join(', ')})` : '';
+      showToast(`Рассылка по обновлению ${ADMIN_CUR_DISPLAY_VERSION} выполнена${statsSuffix}.`, 'good');
     } else {
-      showToast(`Рассылка по обновлению ${ADMIN_CUR_DISPLAY_VERSION} сохранена и поставлена в очередь доставки.`, 'info');
+      showToast(`Не удалось отправить рассылку ${ADMIN_CUR_DISPLAY_VERSION}: ${errReason || 'сервер недоступен'}.`, 'bad');
     }
   });
 

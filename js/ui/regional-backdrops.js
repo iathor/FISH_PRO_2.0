@@ -7,6 +7,8 @@
  * календарному сезону, температуре воздуха/воды, ледоставу и выбранному пользователем часу на графике.
  */
 
+import { syncWeatherAtmosphereLayer } from './weather-atmosphere.js?v=2.9.3-r321';
+
 export const MACRO_REGIONS = {
   north_arctic: {
     id: 'north_arctic',
@@ -502,6 +504,17 @@ export function updateRegionalBackdrop(stateOrContext = {}) {
   stage.setAttribute('data-solar-phase', solarInfo.phase);
   stage.setAttribute('data-region-title', regionObj.title);
   stage.setAttribute('data-biotope-title', sceneObj.title);
+
+  if (themeSupported) {
+    syncWeatherAtmosphereLayer(stage, {
+      lat,
+      lon,
+      regionId,
+      solarPhase: solarInfo.phase,
+      dateObj: targetDate,
+      state: stateOrContext
+    });
+  }
 
   if (nextComboKey === _lastComboKey && (_layerA.style.backgroundImage || _layerB.style.backgroundImage)) {
     return {
