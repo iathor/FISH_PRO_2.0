@@ -219,50 +219,88 @@ export function computeDeduplicatedMapCounts(stateObj = null) {
   return safeModuleRun('geo:overlays', () => {
     const s = stateObj || store.getState();
     const seenSpotKeys = new Set();
+    const coordSpotIndex = new Map();
     const uniqueSpots = [];
+    const isRealCoord = (latVal, lonVal) => {
+      if (latVal === null || latVal === undefined || latVal === '' || lonVal === null || lonVal === undefined || lonVal === '') return false;
+      const la = Number(latVal);
+      const lo = Number(lonVal);
+      if (!Number.isFinite(la) || !Number.isFinite(lo)) return false;
+      if (Math.abs(la) > 90 || Math.abs(lo) > 180) return false;
+      if (Math.abs(la) < 0.001 && Math.abs(lo) < 0.001) return false;
+      return true;
+    };
     if (Array.isArray(s.savedSpots)) {
       s.savedSpots.forEach(sp => {
-        if (!sp || !Number.isFinite(Number(sp.lat)) || !Number.isFinite(Number(sp.lon))) return;
+        if (!sp || !isRealCoord(sp.lat, sp.lon)) return;
+        const latNum = Number(sp.lat);
+        const lonNum = Number(sp.lon);
         const catKey = normalizeSpotCatKey(sp.category || sp.cat || 'bite');
-        const dKey = `${catKey}_${Number(sp.lat).toFixed(4)}_${Number(sp.lon).toFixed(4)}`;
+        const coordKey = `${latNum.toFixed(4)}_${lonNum.toFixed(4)}`;
+        const dKey = `${catKey}_${coordKey}`;
         if (seenSpotKeys.has(dKey)) return;
         seenSpotKeys.add(dKey);
-        uniqueSpots.push({ id: sp.id, catKey, lat: Number(sp.lat), lon: Number(sp.lon), mine: true, source: 'saved', layerKey: 'mySpots', raw: sp, dKey });
+        const entry = { id: sp.id, catKey, lat: latNum, lon: lonNum, mine: true, source: 'saved', layerKey: 'mySpots', raw: { ...sp }, dKey, _mergedCatches: 0 };
+        uniqueSpots.push(entry);
+        if (!coordSpotIndex.has(coordKey)) coordSpotIndex.set(coordKey, entry);
       });
     }
     if (Array.isArray(s.catches)) {
       s.catches.forEach(c => {
         if (!c || c.deletedAt || c.isBlankTrip) return;
-        const cLat = Number.isFinite(Number(c.lat)) ? Number(c.lat) : Number(s.lat);
-        const cLon = Number.isFinite(Number(c.lon)) ? Number(c.lon) : Number(s.lon);
-        if (!Number.isFinite(cLat) || !Number.isFinite(cLon)) return;
+        if (!isRealCoord(c.lat, c.lon)) return;
+        const cLat = Number(c.lat);
+        const cLon = Number(c.lon);
         const catKey = normalizeSpotCatKey(c.category || c.cat || 'bite');
-        const dKey = `catch_${c.id || ''}_${cLat.toFixed(4)}_${cLon.toFixed(4)}`;
-        if (seenSpotKeys.has(dKey)) return;
-        seenSpotKeys.add(dKey);
+        const coordKey = `${cLat.toFixed(4)}_${cLon.toFixed(4)}`;
         const fishTitle = c.fishName || c.fish || 'Улов';
         const weightInfo = Number(c.weightKg) > 0 ? ` (${Number(c.weightKg).toFixed(2).replace(/\.00$/, '')} кг)` : '';
-        uniqueSpots.push({
-          id: `catch_pt_${c.id || Date.now()}`,
+        const catchSummary = [c.dateLabel || c.date || '', c.bait ? `Приманка: ${c.bait}` : ''].filter(Boolean).join(' • ');
+        const existingAtCoord = coordSpotIndex.get(coordKey);
+        if (existingAtCoord) {
+          existingAtCoord._mergedCatches = (existingAtCoord._mergedCatches || 0) + 1;
+          if (existingAtCoord.source === 'catch') {
+            const totalHere = existingAtCoord._mergedCatches + 1;
+            const baseFish = existingAtCoord._baseFishTitle || fishTitle;
+            existingAtCoord.raw.name = `Улов: ${baseFish} (${totalHere})`;
+            const baseMeta = String(existingAtCoord.raw.metaSummary || '').replace(/\s*•?\s*Всего уловов в точке: \d+/, '').trim();
+            existingAtCoord.raw.metaSummary = [baseMeta, `Всего уловов в точке: ${totalHere}`].filter(Boolean).join(' • ');
+          } else {
+            const noteStr = `Уловов в точке: ${existingAtCoord._mergedCatches}`;
+            const curMeta = String(existingAtCoord.raw.metaSummary || existingAtCoord.raw.note || '').replace(/\s*•?\s*Уловов в точке: \d+/, '').trim();
+            existingAtCoord.raw.metaSummary = [curMeta, noteStr].filter(Boolean).join(' • ');
+          }
+          return;
+        }
+        const dKey = `catch_${coordKey}`;
+        if (seenSpotKeys.has(dKey)) return;
+        seenSpotKeys.add(dKey);
+        const entry = {
+          id: `catch_pt_${c.id || coordKey}`,
           catKey,
           lat: cLat,
           lon: cLon,
           mine: true,
           source: 'catch',
           layerKey: 'mySpots',
-          raw: { ...c, name: `Улов: ${fishTitle}${weightInfo}`, metaSummary: [c.dateLabel || c.date || '', c.bait ? `Приманка: ${c.bait}` : ''].filter(Boolean).join(' • ') },
+          _baseFishTitle: fishTitle,
+          _mergedCatches: 0,
+          raw: { ...c, name: `Улов: ${fishTitle}${weightInfo}`, metaSummary: catchSummary },
           dKey
-        });
+        };
+        uniqueSpots.push(entry);
+        coordSpotIndex.set(coordKey, entry);
       });
     }
     const rawCircle = (Array.isArray(s.circleItems) ? s.circleItems : []).filter(x => x && !isCircleItemHidden(x, s));
     const circleBlurItems = [];
     rawCircle.forEach(item => {
-      if (!item || !Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lon))) return;
+      if (!item || !isRealCoord(item.lat, item.lon)) return;
       if (item.t === 'spot') {
         const catKey = normalizeSpotCatKey(item.cat || item.category || 'slip');
-        const dKey = `${catKey}_${Number(item.lat).toFixed(4)}_${Number(item.lon).toFixed(4)}`;
-        if (seenSpotKeys.has(dKey)) return;
+        const coordKey = `${Number(item.lat).toFixed(4)}_${Number(item.lon).toFixed(4)}`;
+        const dKey = `${catKey}_${coordKey}`;
+        if (seenSpotKeys.has(dKey) || coordSpotIndex.has(coordKey)) return;
         seenSpotKeys.add(dKey);
         circleBlurItems.push({
           id: item.id,

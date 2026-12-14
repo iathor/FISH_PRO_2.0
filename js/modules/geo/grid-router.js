@@ -163,7 +163,7 @@ export function makeProj(lat0, lon0, minLat = lat0, maxLat = lat0) {
   };
 }
 
-export function chooseGrid(a, b, padRatio = 0.35, minPadM = 1200, maxCells = 140000) {
+export function chooseGrid(a, b, padRatio = 0.35, minPadM = 1200, maxCells = 220000) {
   const ptA = _normLL(a) || [0, 0];
   const ptB = _normLL(b) || [0, 0];
   const minLat = Math.min(ptA[0], ptB[0]);
@@ -185,7 +185,7 @@ export function chooseGrid(a, b, padRatio = 0.35, minPadM = 1200, maxCells = 140
   const widthM = Math.max(200, maxX - minX);
   const heightM = Math.max(200, maxY - minY);
 
-  let cellM = distM < 3000 ? 18 : (distM < 10000 ? 30 : (distM < 25000 ? 55 : 90));
+  let cellM = distM < 3000 ? 18 : (distM < 10000 ? 28 : (distM < 28000 ? 36 : 75));
   while (Math.ceil(widthM / cellM) * Math.ceil(heightM / cellM) > maxCells) {
     cellM = Math.ceil(cellM * 1.2);
   }
@@ -601,7 +601,9 @@ export function smoothPath(grid, cols, path, opts = {}) {
   const out = [path[0]];
   let i = 0;
   while (i < path.length - 1) {
-    let far = Math.min(path.length - 1, i + maxSpanSteps);
+    const curShore = shoreDist ? shoreDist[path[i][1] * cols + path[i][0]] : 99;
+    const localMaxSpan = (shoreDist && curShore <= 1) ? 1 : maxSpanSteps;
+    let far = Math.min(path.length - 1, i + localMaxSpan);
     while (far > i + 1) {
       if (_lineOfSight(grid, cols, path[i], path[far], shoreDist, minShoreCells)) break;
       far--;
@@ -719,9 +721,13 @@ export function buildCostGridFromElements(G, elements, mode = 'boat', iceState =
         stampLine(grid, G, line, Math.max(1, Math.round(30 / G.cellM)), 0.75, 'min');
       } else if (t.waterway === 'river' || t.waterway === 'canal' || t.waterway === 'stream') {
         const line = el.geometry.map(pt => [pt.lat, pt.lon]);
-        const rad = t.waterway === 'river'
-          ? (hasWaterAreas ? Math.max(1, Math.round(28 / G.cellM)) : Math.max(1, Math.round(50 / G.cellM)))
-          : Math.max(1, Math.round(24 / G.cellM));
+        // На грубой сетке (cellM >= 35 м) штампуем узкую реку строго в 1 клетку (rad = 0),
+        // чтобы соседние петли меандров не слипались через сушу
+        const rad = G.cellM >= 35
+          ? 0
+          : (t.waterway === 'river'
+            ? (hasWaterAreas ? Math.max(0, Math.round(18 / G.cellM)) : Math.max(0, Math.round(22 / G.cellM)))
+            : 0);
         stampLine(grid, G, line, rad, 1.0, 'min');
       }
     }
@@ -993,6 +999,191 @@ function _buildDemThalwegFallbackGrid(G, elevations) {
   return grid;
 }
 
+
+function _routeOnNarrowWaterwayVectorGraph(startLL, goalLL, elements, opts = {}) {
+  if (!Array.isArray(elements) || elements.length === 0) return null;
+  const hasRiverPolygons = elements.some(el => {
+    const t = el?.tags || {};
+    return t.water === 'river' || t.waterway === 'riverbank';
+  });
+  if (hasRiverPolygons) return null;
+
+  const waterwayWays = [];
+  for (const el of elements) {
+    const t = el?.tags || {};
+    if (el?.type !== 'way' || !Array.isArray(el.geometry) || el.geometry.length < 2) continue;
+    if (t.waterway === 'river' || t.waterway === 'canal' || t.waterway === 'stream' || t.waterway === 'fairway') {
+      waterwayWays.push(el.geometry);
+    }
+  }
+  if (waterwayWays.length === 0) return null;
+
+  const lat0 = (startLL[0] + goalLL[0]) * 0.5;
+  const lonScale = Math.max(0.15, Math.cos(lat0 * Math.PI / 180));
+  const mPerDegLat = 111320;
+  const mPerDegLon = 111320 * lonScale;
+  const distLLm = (lat1, lon1, lat2, lon2) => {
+    const dy = (lat2 - lat1) * mPerDegLat;
+    const dx = (lon2 - lon1) * mPerDegLon;
+    return Math.hypot(dx, dy);
+  };
+
+  // Пространственный хеш для сшивки узлов OSM в радиусе ~25 м
+  const snapCellM = 25;
+  const nodeCoords = []; // [lat, lon]
+  const adj = [];        // [[neighborIdx, weightM], ...]
+  const cellToNode = new Map();
+  const getOrAddNode = (lat, lon) => {
+    const gx = Math.round((lon * mPerDegLon) / snapCellM);
+    const gy = Math.round((lat * mPerDegLat) / snapCellM);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const key = `${gx + dx},${gy + dy}`;
+        const existing = cellToNode.get(key);
+        if (existing !== undefined) {
+          const nc = nodeCoords[existing];
+          if (distLLm(lat, lon, nc[0], nc[1]) <= 32) return existing;
+        }
+      }
+    }
+    const idx = nodeCoords.length;
+    nodeCoords.push([lat, lon]);
+    adj.push([]);
+    cellToNode.set(`${gx},${gy}`, idx);
+    return idx;
+  };
+
+  const addEdge = (u, v, w) => {
+    if (u === v || !Number.isFinite(w) || w <= 0) return;
+    adj[u].push([v, w]);
+    adj[v].push([u, w]);
+  };
+
+  const endpoints = [];
+  for (const geom of waterwayWays) {
+    let prevIdx = -1;
+    for (let i = 0; i < geom.length; i++) {
+      const pt = geom[i];
+      if (!pt || !Number.isFinite(pt.lat) || !Number.isFinite(pt.lon)) continue;
+      const idx = getOrAddNode(pt.lat, pt.lon);
+      if (i === 0 || i === geom.length - 1) endpoints.push(idx);
+      if (prevIdx >= 0 && prevIdx !== idx) {
+        const a = nodeCoords[prevIdx];
+        const b = nodeCoords[idx];
+        addEdge(prevIdx, idx, distLLm(a[0], a[1], b[0], b[1]));
+      }
+      prevIdx = idx;
+    }
+  }
+  if (nodeCoords.length < 2) return null;
+
+  // Сшиваем мелкие разрывы между концами отрезков русла (до 85 м, например под мостами)
+  const uniqEnd = Array.from(new Set(endpoints));
+  for (let i = 0; i < uniqEnd.length; i++) {
+    const u = uniqEnd[i];
+    const cu = nodeCoords[u];
+    for (let j = i + 1; j < uniqEnd.length; j++) {
+      const v = uniqEnd[j];
+      const cv = nodeCoords[v];
+      const d = distLLm(cu[0], cu[1], cv[0], cv[1]);
+      if (d > 32 && d <= 85) {
+        addEdge(u, v, d * 1.15);
+      }
+    }
+  }
+
+  let startNode = -1, startDistM = Infinity;
+  let goalNode = -1, goalDistM = Infinity;
+  for (let i = 0; i < nodeCoords.length; i++) {
+    const [la, lo] = nodeCoords[i];
+    const ds = distLLm(startLL[0], startLL[1], la, lo);
+    if (ds < startDistM) { startDistM = ds; startNode = i; }
+    const dg = distLLm(goalLL[0], goalLL[1], la, lo);
+    if (dg < goalDistM) { goalDistM = dg; goalNode = i; }
+  }
+  if (startNode < 0 || goalNode < 0 || startNode === goalNode) return null;
+  if (startDistM > 900 || goalDistM > 900) return null;
+
+  // A* по точному векторному графу русла
+  const N = nodeCoords.length;
+  const gScore = new Float64Array(N).fill(Infinity);
+  const parent = new Int32Array(N).fill(-1);
+  const closed = new Uint8Array(N);
+  gScore[startNode] = 0;
+  const heap = [[distLLm(nodeCoords[startNode][0], nodeCoords[startNode][1], nodeCoords[goalNode][0], nodeCoords[goalNode][1]), startNode]];
+  const pushH = (item) => {
+    heap.push(item);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heap[p][0] <= heap[i][0]) break;
+      const tmp = heap[p]; heap[p] = heap[i]; heap[i] = tmp;
+      i = p;
+    }
+  };
+  const popH = () => {
+    const top = heap[0];
+    const last = heap.pop();
+    if (heap.length > 0) {
+      heap[0] = last;
+      let i = 0;
+      const n = heap.length;
+      while (true) {
+        let l = (i << 1) + 1, r = l + 1, sm = i;
+        if (l < n && heap[l][0] < heap[sm][0]) sm = l;
+        if (r < n && heap[r][0] < heap[sm][0]) sm = r;
+        if (sm === i) break;
+        const tmp = heap[i]; heap[i] = heap[sm]; heap[sm] = tmp;
+        i = sm;
+      }
+    }
+    return top;
+  };
+
+  let found = false;
+  let guard = 0;
+  while (heap.length > 0 && guard++ < 120000) {
+    const [, u] = popH();
+    if (closed[u]) continue;
+    closed[u] = 1;
+    if (u === goalNode) { found = true; break; }
+    const gU = gScore[u];
+    const edges = adj[u];
+    for (let k = 0; k < edges.length; k++) {
+      const [v, w] = edges[k];
+      if (closed[v]) continue;
+      const ng = gU + w;
+      if (ng < gScore[v]) {
+        gScore[v] = ng;
+        parent[v] = u;
+        const h = distLLm(nodeCoords[v][0], nodeCoords[v][1], nodeCoords[goalNode][0], nodeCoords[goalNode][1]);
+        pushH([ng + h, v]);
+      }
+    }
+  }
+  if (!found) return null;
+
+  const pts = [];
+  let cur = goalNode;
+  while (cur >= 0) {
+    pts.push(nodeCoords[cur]);
+    cur = parent[cur];
+  }
+  pts.reverse();
+  if (pts.length < 2) return null;
+
+  let distanceKm = 0;
+  for (let i = 1; i < pts.length; i++) {
+    distanceKm += _localFastHaversineKm(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
+  }
+  return {
+    points: pts,
+    distanceKm,
+    snapStartM: startDistM,
+    snapGoalM: goalDistM
+  };
+}
+
 export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
   const a = _normLL(startLL);
   const b = _normLL(goalLL);
@@ -1003,6 +1194,37 @@ export function solveRouteOnPreparedGrid(G, grid, startLL, goalLL, opts = {}) {
   const elements = Array.isArray(opts.elements) ? opts.elements : (Array.isArray(G.elements) ? G.elements : []);
   const unclosedRings = opts.unclosedRings ?? G.ringDiag?.unclosedRings ?? 0;
   const fetchMs = opts.fetchMs || 0;
+
+  // Для малых/узких рек без площадных полигонов water=river/riverbank строим путь строго по векторному графу OSM,
+  // чтобы линия точно повторяла все изгибы русла без срезания петель по суше
+  if (mode === 'boat' && elements.length > 0 && opts.disableVectorWaterway !== true) {
+    const vecRes = _routeOnNarrowWaterwayVectorGraph(a, b, elements, opts);
+    if (vecRes && Array.isArray(vecRes.points) && vecRes.points.length >= 2) {
+      const vecPts = vecRes.points.slice();
+      if (!opts.snapStartToWaterOnly && vecRes.snapStartM > 300) vecPts.unshift([a[0], a[1]]);
+      if (!opts.snapGoalToWaterOnly && vecRes.snapGoalM > 300) vecPts.push([b[0], b[1]]);
+      return {
+        points: vecPts,
+        distanceKm: Number(vecRes.distanceKm.toFixed(2)),
+        warnings: [],
+        stats: {
+          mode,
+          cellM: G.cellM,
+          cols: G.cols,
+          rows: G.rows,
+          elements: elements.length,
+          snapStartM: Math.round(vecRes.snapStartM),
+          snapGoalM: Math.round(vecRes.snapGoalM),
+          rawCells: vecPts.length,
+          smoothedPoints: vecPts.length,
+          unclosedRings,
+          fetchMs,
+          bridgedGapUsed: false,
+          vectorWaterway: true
+        }
+      };
+    }
+  }
 
   const rawStart = G.toCell(a[0], a[1]);
   const rawGoal = G.toCell(b[0], b[1]);
