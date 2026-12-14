@@ -724,7 +724,11 @@ export function normalizeOpenMeteo(data, waterType) {
         wind: Math.round((data.hourly.wind_speed_10m?.[g] ?? 3) * 10) / 10,
         windDir: DIRS[Math.round(((data.hourly.wind_direction_10m?.[g] || 0) / 45)) % 8],
         cloud: data.hourly.cloud_cover?.[g] ?? 50,
-        precip: data.hourly.precipitation?.[g] ?? 0
+        precip: data.hourly.precipitation?.[g] ?? 0,
+        weatherCode: Number.isFinite(Number(data.hourly.weather_code?.[g])) ? Number(data.hourly.weather_code[g]) : 0,
+        snowDepth: Number.isFinite(Number(data.hourly.snow_depth?.[g])) ? Math.round(Number(data.hourly.snow_depth[g]) * 100) / 100 : 0,
+        snowfall: Number.isFinite(Number(data.hourly.snowfall?.[g])) ? Math.round(Number(data.hourly.snowfall[g]) * 100) / 100 : 0,
+        rain: Number.isFinite(Number(data.hourly.rain?.[g])) ? Math.round(Number(data.hourly.rain[g]) * 100) / 100 : 0
       });
     }
     const pAvg = Math.round(sumP / 24);
@@ -804,6 +808,18 @@ export function normalizeOpenMeteo(data, waterType) {
       ts: Date.now()
     };
   }
+  const curHrObj = todayObj?.hours?.[new Date().getHours()] || todayObj?.hours?.[12] || null;
+  const curApi = (data.current && typeof data.current === 'object') ? data.current : {};
+  const currentWeather = {
+    temperature_2m: Number.isFinite(Number(curApi.temperature_2m)) ? Number(curApi.temperature_2m) : (curHrObj?.tAir ?? todayObj?.tCurrent ?? null),
+    wind_speed_10m: Number.isFinite(Number(curApi.wind_speed_10m)) ? Number(curApi.wind_speed_10m) : (curHrObj?.wind ?? todayObj?.windMax ?? null),
+    weather_code: Number.isFinite(Number(curApi.weather_code)) ? Number(curApi.weather_code) : (curHrObj?.weatherCode ?? 0),
+    precipitation: Number.isFinite(Number(curApi.precipitation)) ? Number(curApi.precipitation) : (curHrObj?.precip ?? 0),
+    rain: Number.isFinite(Number(curApi.rain)) ? Number(curApi.rain) : (curHrObj?.rain ?? 0),
+    snowfall: Number.isFinite(Number(curApi.snowfall)) ? Number(curApi.snowfall) : (curHrObj?.snowfall ?? 0),
+    snow_depth: Number.isFinite(Number(curHrObj?.snowDepth)) ? Number(curHrObj.snowDepth) : 0,
+    cloud_cover: Number.isFinite(Number(curApi.cloud_cover)) ? Number(curApi.cloud_cover) : (curHrObj?.cloud ?? 50)
+  };
   return {
     days,
     archive5Days,
@@ -811,6 +827,7 @@ export function normalizeOpenMeteo(data, waterType) {
     hasRealArchive: archive5Days.length >= 3,
     elevation,
     normPress,
+    currentWeather,
     iceState: todayObj?.iceState || 'open_water',
     iceSubState: todayObj?.iceSubState || 'open_water',
     iceThickness: todayObj?.iceThickness || 0,
@@ -1095,7 +1112,7 @@ export async function fetchWeather(lat, lon, forceNetwork = false) {
   if (inFlightWeatherRequests.has(gridDedupKey) && !forceNetwork) {
     return inFlightWeatherRequests.get(gridDedupKey);
   }
-  const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${gLat}&longitude=${gLon}&past_days=14&current=temperature_2m,surface_pressure,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,surface_pressure,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max,wind_direction_10m_dominant&forecast_days=10&wind_speed_unit=ms&timezone=auto`;
+  const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${gLat}&longitude=${gLon}&past_days=14&current=temperature_2m,surface_pressure,wind_speed_10m,wind_direction_10m,weather_code,precipitation,rain,snowfall,cloud_cover&hourly=temperature_2m,surface_pressure,wind_speed_10m,wind_direction_10m,cloud_cover,precipitation,weather_code,snow_depth,snowfall,rain&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max,wind_direction_10m_dominant&forecast_days=10&wind_speed_unit=ms&timezone=auto`;
   const workerEdgeWeatherUrl = `${WORKER_WEATHER_EDGE_URL}?lat=${gLat}&lon=${gLon}`;
   const metUrl = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${gLat}&lon=${gLon}`;
   const isAndroidApkEnv = typeof window !== 'undefined' && Boolean(window.AndroidBridge);

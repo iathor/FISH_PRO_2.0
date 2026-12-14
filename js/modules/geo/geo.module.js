@@ -10843,28 +10843,26 @@ _bindGlobalBoatDebugLongPress();
 
 const _osmRiverInFlightByKey = new Set();
 
-// П. 5: Загрузка реальных водных путей из OpenStreetMap и отрисовка стрелочек течения СТРОГО по руслам рек (без возможности рекурсивного зацикливания!)
+// П. 5 (r322): Загрузка СТРОГО реальных водных путей из OpenStreetMap без грубых встроенных прямых отрезков (BUILTIN_RIVER_HYDRO_WAYS)
 async function fetchStrictRiverWaysForMapBounds(lat, lon) {
   const key = `${Number(lat).toFixed(1)}_${Number(lon).toFixed(1)}`;
   if (_osmRiverWaysCache.has(key)) return _osmRiverWaysCache.get(key);
-  const builtinNear = _getBuiltinRiverWaysNear(lat - 0.25, lon - 0.45, lat + 0.25, lon + 0.45);
   try {
     const rawSaved = localStorage.getItem(`klev_osm_river_ways_${key}`);
     if (rawSaved) {
       const parsed = JSON.parse(rawSaved);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        const merged = [...parsed, ...builtinNear];
-        _osmRiverWaysCache.set(key, merged);
-        return merged;
+        _osmRiverWaysCache.set(key, parsed);
+        return parsed;
       }
     }
   } catch (_e) {}
 
-  // Сразу записываем базовый набор в кэш до сетевого запроса, чтобы повторные вызовы renderStrictRiverFlowArrowsOnMap НИКОГДА не входили в цикл!
-  _osmRiverWaysCache.set(key, builtinNear);
+  // Записываем пустой массив в кэш до сетевого запроса, чтобы исключить повторный цикл и не рисовать прямые синтетические линии
+  _osmRiverWaysCache.set(key, []);
 
   if (_osmRiverInFlightByKey.has(key) || _forceOfflineTestMode || (typeof navigator !== 'undefined' && !navigator.onLine)) {
-    return builtinNear;
+    return [];
   }
   _osmRiverInFlightByKey.add(key);
   try {
@@ -10885,19 +10883,18 @@ async function fetchStrictRiverWaysForMapBounds(lat, lon) {
           });
         }
       }
-      const merged = [...ways, ...builtinNear];
-      _osmRiverWaysCache.set(key, merged);
+      _osmRiverWaysCache.set(key, ways);
       try {
         if (ways.length > 0) {
           localStorage.setItem(`klev_osm_river_ways_${key}`, JSON.stringify(ways.slice(0, 50)));
         }
       } catch (_e) {}
       _osmRiverInFlightByKey.delete(key);
-      return merged;
+      return ways;
     }
   } catch (_e) {}
   _osmRiverInFlightByKey.delete(key);
-  return builtinNear;
+  return [];
 }
 
 function renderStrictRiverFlowArrowsOnMap(allowNetworkFetch = true) {

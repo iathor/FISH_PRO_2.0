@@ -7,7 +7,7 @@
  * календарному сезону, температуре воздуха/воды, ледоставу и выбранному пользователем часу на графике.
  */
 
-import { syncWeatherAtmosphereLayer } from './weather-atmosphere.js?v=2.9.3-r321';
+import { syncWeatherAtmosphereLayer, resolveAtmosphereProfile } from './weather-atmosphere.js?v=2.9.3-r322';
 
 export const MACRO_REGIONS = {
   north_arctic: {
@@ -258,49 +258,55 @@ export function resolveSeasonalBackdropVariant({ stateOrContext = {}, solarPhase
   const d = (dateObj instanceof Date && !Number.isNaN(dateObj.getTime())) ? dateObj : new Date();
   const month = d.getUTCMonth(); // 0 = Jan .. 11 = Dec
   const nLat = Number(lat) || 66.08;
+  const numOrNull = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v))) ? Number(v) : null;
 
-  const iceState = String(stateOrContext.iceState || stateOrContext.ice || '').toLowerCase();
-  const rawAirTemp = stateOrContext.airTemp ?? stateOrContext.temp ?? stateOrContext.weather?.temp ?? null;
-  const rawWaterTemp = stateOrContext.waterTemp ?? stateOrContext.weather?.waterTemp ?? null;
-  const airTemp = (rawAirTemp !== null && rawAirTemp !== '' && Number.isFinite(Number(rawAirTemp))) ? Number(rawAirTemp) : null;
-  const waterTemp = (rawWaterTemp !== null && rawWaterTemp !== '' && Number.isFinite(Number(rawWaterTemp))) ? Number(rawWaterTemp) : null;
+  const cw = stateOrContext.currentWeather || stateOrContext.weather || null;
+  const daysArr = Array.isArray(stateOrContext.weatherDays) ? stateOrContext.weatherDays : [];
+  const dIdx = Number.isFinite(Number(stateOrContext.dayIdx)) && daysArr[stateOrContext.dayIdx] ? Number(stateOrContext.dayIdx) : (daysArr[2] ? 2 : 0);
+  const activeDay = daysArr[dIdx] || daysArr[0] || null;
+  const curHrObj = activeDay?.hours?.[new Date().getHours()] || activeDay?.hours?.[12] || null;
 
-  const hasIce = /ice_safe|ice_danger|ice_slush|freeze|frozen|лед|лёд/.test(iceState) ||
+  const iceState = String(stateOrContext.iceState || stateOrContext.ice || activeDay?.iceState || '').toLowerCase();
+  const airTemp = numOrNull(
+    stateOrContext.airTemp ?? stateOrContext.temp ??
+    cw?.temperature_2m ?? cw?.current?.temperature_2m ?? cw?.temp ??
+    curHrObj?.tAir ?? activeDay?.tCurrent ?? activeDay?.tDay
+  );
+  const waterTemp = numOrNull(stateOrContext.waterTemp ?? cw?.waterTemp ?? activeDay?.waterTemp);
+  const snowDepth = numOrNull(stateOrContext.snowDepth ?? stateOrContext.snow_depth ?? cw?.snow_depth ?? curHrObj?.snowDepth) ?? 0;
+  const snowfall = numOrNull(stateOrContext.snowfall ?? cw?.snowfall ?? curHrObj?.snowfall) ?? 0;
+
+  const hasRealSnowOrIce = /ice_safe|ice_danger|ice_slush|freeze|frozen|лед|лёд/.test(iceState) ||
+    snowDepth >= 0.02 ||
+    snowfall > 0.05 ||
     (waterTemp !== null && waterTemp <= 0.5) ||
-    (airTemp !== null && airTemp <= -2.5);
+    (airTemp !== null && airTemp <= -1.5);
 
-  // Календарная зима с учётом широты водоёма (если температура явно не указывает на тёплую погоду > +5°C)
+  // Реальные метеоданные приоритетны: календарь НЕ навязывает зиму на Юге при +5°C и выше
+  if (airTemp !== null || snowDepth >= 0.02 || snowfall > 0.05 || hasRealSnowOrIce) {
+    if (hasRealSnowOrIce) {
+      return 'winter_night';
+    }
+    if (solarPhase === 'night' || solarPhase === 'polar_night') {
+      return (airTemp !== null && airTemp <= 2.5) ? 'winter_night' : 'dawn_dusk';
+    }
+    if (solarPhase === 'dawn' || solarPhase === 'dusk' || solarPhase === 'white_night') {
+      return 'dawn_dusk';
+    }
+    if (airTemp !== null && airTemp < 13.0) {
+      return 'dawn_dusk';
+    }
+    return 'summer_day';
+  }
+
+  // Офлайн-заглушка (только если метеоданные ещё не загрузились)
   let isCalendarWinter = false;
-  if (airTemp === null || airTemp <= 4.5) {
-    if (nLat >= 62.0) {
-      isCalendarWinter = (month >= 9 || month <= 3); // Окт–Апр на Севере и в Арктике
-    } else if (nLat >= 50.0) {
-      isCalendarWinter = (month >= 10 || month <= 2); // Ноя–Март в средней полосе, Сибири и на Урале
-    } else {
-      isCalendarWinter = (month === 11 || month === 0 || month === 1); // Дек–Фев на Юге
-    }
-  }
+  if (nLat >= 62.0) isCalendarWinter = (month >= 9 || month <= 3);
+  else if (nLat >= 50.0) isCalendarWinter = (month >= 10 || month <= 2);
+  else isCalendarWinter = false;
 
-  // Календарное межсезонье (весна / осень или прохладная вода +1..+10°C)
-  let isInterseason = false;
-  if (!hasIce && !isCalendarWinter) {
-    if (airTemp !== null && airTemp > -2.5 && airTemp <= 9.5) {
-      isInterseason = true;
-    } else if (nLat >= 62.0 && (month === 4 || month === 8)) {
-      isInterseason = true; // Май и Сентябрь на Севере
-    } else if (nLat >= 50.0 && (month === 3 || month === 8 || month === 9)) {
-      isInterseason = true; // Апрель, Сентябрь, Октябрь в средней полосе
-    } else if (nLat < 50.0 && (month === 2 || month === 9 || month === 10)) {
-      isInterseason = true; // Март, Октябрь, Ноябрь на Юге
-    }
-  }
-
-  if (hasIce || isCalendarWinter || solarPhase === 'night') {
-    return 'winter_night';
-  }
-  if (solarPhase === 'dawn' || solarPhase === 'dusk' || solarPhase === 'white_night' || isInterseason) {
-    return 'dawn_dusk';
-  }
+  if (isCalendarWinter || solarPhase === 'night') return 'winter_night';
+  if (solarPhase === 'dawn' || solarPhase === 'dusk' || solarPhase === 'white_night') return 'dawn_dusk';
   return 'summer_day';
 }
 
@@ -596,4 +602,42 @@ export function initRegionalBackdrops(storeInstance = null) {
   }
 
   return res;
+}
+
+export function resolveRegionalBackdropSnapshot(stateOrContext = {}) {
+  const lat = Number(stateOrContext.lat) || 66.08;
+  const lon = Number(stateOrContext.lon) || 76.68;
+  const targetDate = new Date();
+  const solarInfo = computeSolarPhaseForWater({ lat, lon, dateObj: targetDate });
+  const variantKey = resolveSeasonalBackdropVariant({
+    stateOrContext,
+    solarPhase: solarInfo.phase,
+    dateObj: targetDate,
+    lat
+  });
+  const regionId = resolveMacroRegion({
+    lat,
+    lon,
+    basinCode: stateOrContext.basinCode,
+    locLabel: stateOrContext.locLabel,
+    waterName: stateOrContext.selectedWaterName
+  });
+  const regionObj = MACRO_REGIONS[regionId] || MACRO_REGIONS.north_arctic;
+  const photoUrl = regionObj?.variants?.[variantKey] || regionObj.photoUrl;
+  const atmosProfile = resolveAtmosphereProfile({
+    lat,
+    lon,
+    regionId,
+    solarPhase: solarInfo.phase,
+    dateObj: targetDate,
+    state: stateOrContext
+  });
+  return {
+    regionId,
+    variantKey,
+    solarPhase: solarInfo.phase,
+    regionTitle: regionObj.title,
+    photoUrl,
+    atmosProfile
+  };
 }

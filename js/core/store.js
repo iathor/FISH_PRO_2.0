@@ -638,6 +638,7 @@ function reducer(state, action) {
           : (state.hasRealArchive ?? true),
         elevation: action.payload.elevation ?? state.elevation,
         normPress: action.payload.normPress ?? state.normPress,
+        currentWeather: action.payload.currentWeather ?? state.currentWeather ?? null,
         iceState: action.payload.iceState ?? state.iceState,
         iceSubState: action.payload.iceSubState ?? state.iceSubState,
         iceThickness: action.payload.iceThickness ?? state.iceThickness,

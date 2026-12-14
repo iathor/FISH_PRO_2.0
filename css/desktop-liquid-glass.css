@@ -1010,44 +1010,137 @@ html[data-theme="light"] #desktopCalendarDateInspector .klev-cal-inspector-subca
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background:
-    radial-gradient(ellipse at 50% 35%, rgba(8, 20, 38, 0.28) 0%, rgba(3, 8, 18, 0.62) 100%);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: #030812;
+  overflow: hidden;
   animation: klevFadeInGlassLogin 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.klev-auth-live-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.klev-auth-live-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(ellipse at 50% 42%, rgba(4, 12, 24, 0.26) 0%, rgba(2, 7, 16, 0.66) 100%);
+  pointer-events: none;
+}
+
+.klev-auth-live-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
 @keyframes klevFadeInGlassLogin {
-  from { opacity: 0; transform: scale(0.97); }
+  from { opacity: 0; transform: scale(0.98); }
   to { opacity: 1; transform: scale(1); }
 }
 
 .klev-glass-login-card {
   position: relative;
-  width: min(92vw, 396px);
-  padding: 28px 24px 24px;
+  z-index: 4;
+  width: min(92vw, 356px);
+  padding: 18px 20px;
   border-radius: 24px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.11) 100%);
-  backdrop-filter: blur(16px) saturate(190%);
-  -webkit-backdrop-filter: blur(16px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.50);
+  background: rgba(10, 22, 40, 0.56);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1.5px solid rgba(0, 229, 255, 0.28);
   box-shadow:
-    0 24px 54px -10px rgba(2, 6, 23, 0.62),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.62),
-    inset 0 -1px 1px rgba(56, 189, 248, 0.22);
-  color: #f8fafc;
+    0 28px 64px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: #eef6ff;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
-html[data-theme="light"] .klev-glass-login-card {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.64) 0%, rgba(241, 245, 249, 0.50) 100%);
-  border-color: rgba(255, 255, 255, 0.85);
-  color: #0f172a;
-  box-shadow:
-    0 22px 48px -10px rgba(15, 23, 42, 0.24),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
+.klev-auth-card-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.klev-auth-head-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(0, 229, 255, 0.14);
+  border: 1px solid rgba(0, 229, 255, 0.34);
+  display: grid;
+  place-items: center;
+  color: #00e5ff;
+  flex-shrink: 0;
+}
+
+.klev-auth-head-title-wrap {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.klev-auth-head-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #f0f9ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.klev-auth-head-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(186, 218, 244, 0.84);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.klev-auth-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.klev-auth-head-brand {
+  font-size: 11px;
+  font-weight: 800;
+  color: #00e5ff;
+  opacity: 0.92;
+  white-space: nowrap;
+}
+
+.klev-auth-close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 184, 215, 0.28);
+  background: rgba(5, 13, 25, 0.62);
+  color: #e2f1ff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .klev-glass-login-card.has-snow-cap::before {
@@ -1056,65 +1149,59 @@ html[data-theme="light"] .klev-glass-login-card {
   top: -7px;
   left: 14px;
   right: 14px;
-  height: 15px;
+  height: 14px;
   border-radius: 14px 14px 10px 10px / 11px 11px 6px 6px;
-  background: linear-gradient(180deg, rgba(248, 250, 252, 0.95) 0%, rgba(224, 242, 254, 0.72) 68%, rgba(186, 230, 253, 0) 100%);
-  box-shadow: 0 4px 12px rgba(186, 230, 253, 0.26);
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.94) 0%, rgba(224, 242, 254, 0.68) 68%, rgba(186, 230, 253, 0) 100%);
+  box-shadow: 0 4px 12px rgba(186, 230, 253, 0.24);
   pointer-events: none;
 }
 
 @keyframes klevAuthCardShake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-7px); }
-  40% { transform: translateX(6px); }
-  60% { transform: translateX(-4px); }
-  80% { transform: translateX(3px); }
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-8px, 1px) rotate(-0.7deg); }
+  40% { transform: translate(7px, -1px) rotate(0.6deg); }
+  60% { transform: translate(-5px, 0) rotate(-0.3deg); }
+  80% { transform: translate(3px, 0) rotate(0.2deg); }
 }
 
 .klev-glass-login-card.is-auth-error {
-  animation: klevAuthCardShake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
-  border-color: rgba(239, 68, 68, 0.85) !important;
-  box-shadow: 0 24px 54px -10px rgba(2, 6, 23, 0.62), 0 0 0 2px rgba(239, 68, 68, 0.28);
+  animation: klevAuthCardShake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  border-color: rgba(255, 82, 82, 0.88) !important;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.58), 0 0 26px rgba(255, 82, 82, 0.36);
 }
 
 .klev-glass-login-card.is-auth-success {
-  border-color: rgba(16, 185, 129, 0.85) !important;
-  box-shadow: 0 24px 54px -10px rgba(2, 6, 23, 0.62), 0 0 0 2px rgba(16, 185, 129, 0.28);
+  border-color: rgba(0, 230, 118, 0.85) !important;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.58), 0 0 24px rgba(0, 230, 118, 0.30);
 }
 
 .klev-auth-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   padding: 4px;
   border-radius: 14px;
-  background: rgba(15, 23, 42, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-html[data-theme="light"] .klev-auth-tabs {
-  background: rgba(15, 23, 42, 0.08);
-  border-color: rgba(15, 23, 42, 0.14);
+  background: rgba(4, 11, 22, 0.62);
+  border: 1px solid rgba(148, 184, 215, 0.18);
 }
 
 .klev-auth-tab {
-  height: 36px;
+  min-height: 36px;
   border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
-  color: inherit;
+  color: rgba(186, 218, 244, 0.82);
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
-  opacity: 0.78;
-  transition: background 180ms ease, border-color 180ms ease, opacity 180ms ease, color 180ms ease;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 
 .klev-auth-tab.is-active {
-  background: linear-gradient(90deg, rgba(37, 99, 235, 0.88) 0%, rgba(20, 184, 166, 0.88) 100%);
-  border-color: rgba(125, 211, 252, 0.55);
+  background: linear-gradient(135deg, #0284c7 0%, rgba(0, 229, 255, 0.85) 100%);
+  border-color: rgba(125, 211, 252, 0.5);
   color: #ffffff;
-  opacity: 1;
+  box-shadow: 0 4px 14px rgba(0, 229, 255, 0.25);
 }
 
 .klev-pwd-strength-wrap {
@@ -1128,7 +1215,7 @@ html[data-theme="light"] .klev-auth-tabs {
   width: 100%;
   height: 5px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.26);
+  background: rgba(148, 163, 184, 0.24);
   overflow: hidden;
 }
 
@@ -1143,56 +1230,51 @@ html[data-theme="light"] .klev-auth-tabs {
   font-size: 11px;
   font-weight: 700;
   min-height: 15px;
-  opacity: 0.92;
+  color: rgba(186, 218, 244, 0.9);
 }
 
 .klev-glass-login-input {
   width: 100%;
-  height: 46px;
-  padding: 0 14px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.26) !important;
-  border: 1px solid rgba(255, 255, 255, 0.60) !important;
-  color: inherit !important;
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 14px;
+  background: rgba(5, 13, 25, 0.68) !important;
+  border: 1.5px solid rgba(0, 229, 255, 0.24) !important;
+  color: #ffffff !important;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   outline: none;
   box-sizing: border-box;
   transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
 }
 
+.klev-glass-login-input option {
+  background: #071324;
+  color: #eef6ff;
+}
+
 .klev-glass-login-input::placeholder {
-  color: rgba(248, 250, 252, 0.78);
+  color: rgba(186, 218, 244, 0.58);
   font-weight: 600;
 }
 
-html[data-theme="light"] .klev-glass-login-input {
-  background: rgba(255, 255, 255, 0.68) !important;
-  border-color: rgba(15, 23, 42, 0.22) !important;
-  color: #0f172a !important;
-}
-
-html[data-theme="light"] .klev-glass-login-input::placeholder {
-  color: rgba(15, 23, 42, 0.58);
-}
-
 .klev-glass-login-input:focus {
-  border-color: #38bdf8 !important;
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+  border-color: #00e5ff !important;
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.16);
 }
 
 .klev-glass-login-submit {
   width: 100%;
-  height: 46px;
-  border-radius: 12px;
+  height: 44px;
+  border-radius: 14px;
   border: none;
-  background: linear-gradient(90deg, #2563eb 0%, #14b8a6 100%);
-  color: #ffffff;
-  font-size: 15px;
-  font-weight: 800;
+  background: linear-gradient(135deg, #0284c7 0%, #00e5ff 100%);
+  color: #031322;
+  font-size: 14.5px;
+  font-weight: 900;
   letter-spacing: 0.2px;
   cursor: pointer;
-  box-shadow: 0 10px 24px -4px rgba(20, 184, 166, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  box-shadow: 0 10px 24px -4px rgba(0, 229, 255, 0.36), inset 0 1px 1px rgba(255, 255, 255, 0.45);
   transition: transform 140ms ease, filter 140ms ease;
 }
 

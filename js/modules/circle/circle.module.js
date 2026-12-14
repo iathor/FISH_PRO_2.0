@@ -10,7 +10,8 @@
  * - Закрытый режим Супер-Админа (только для Владельца + управляемая База Администраторов с синхронизацией).
  */
 import { events, KLEV_EVENTS, safeModuleRun } from '../../core/events.js?v=2.9.2-r286';
-import { evaluatePasswordStrength, getActiveAtmosphereProfile, triggerAtmosphereImpulse } from '../../ui/weather-atmosphere.js?v=2.9.3-r321';
+import { evaluatePasswordStrength, getActiveAtmosphereProfile, triggerAtmosphereImpulse, mountAuthAtmosphereCanvas } from '../../ui/weather-atmosphere.js?v=2.9.3-r322';
+import { resolveRegionalBackdropSnapshot } from '../../ui/regional-backdrops.js?v=2.9.3-r322';
 import {
   TEMP_GUEST_FISHER_ID_RE,
   PERM_FISHER_ID_RE,
@@ -2998,8 +2999,18 @@ export function syncBackgroundChatStateWithWorkers() {
       }).catch(() => {});
     }
     try {
-      window.KlevAndroidNav?.setBackgroundChatIdentity?.(ident.fisherId, regionCode, apiBase);
-      window.AndroidBridge?.setBackgroundChatIdentity?.(ident.fisherId, regionCode, apiBase);
+      const authHash = String(s?.userProfile?.authTokenHash || '');
+      const devId = String(ident.deviceId || '');
+      if (typeof window.AndroidBridge?.setBackgroundChatIdentityFull === 'function') {
+        window.AndroidBridge.setBackgroundChatIdentityFull(ident.fisherId, regionCode, apiBase, authHash, devId);
+      } else {
+        window.AndroidBridge?.setBackgroundChatIdentity?.(ident.fisherId, regionCode, apiBase);
+      }
+      if (typeof window.KlevAndroidNav?.setBackgroundChatIdentityFull === 'function') {
+        window.KlevAndroidNav.setBackgroundChatIdentityFull(ident.fisherId, regionCode, apiBase, authHash, devId);
+      } else {
+        window.KlevAndroidNav?.setBackgroundChatIdentity?.(ident.fisherId, regionCode, apiBase);
+      }
     } catch (_e) {}
   } catch (_e) {}
 }
@@ -3046,12 +3057,42 @@ export function checkMissedBackgroundChatMessagesOnStartup() {
   } catch (_e) {}
 }
 
+export function markChatNotificationsRead(channelId = '') {
+  try {
+    const s = store.getState();
+    const notifs = Array.isArray(s.notifications) ? s.notifications : [];
+    const targetChan = String(channelId || '').trim();
+    const isChatNotif = (n) => {
+      if (!n || n.read) return false;
+      const cat = String(n.category || '').toLowerCase();
+      const sub = String(n.subTab || '').toLowerCase();
+      if (targetChan) {
+        if (String(n.channelId || '').trim() === targetChan) return true;
+        return !n.channelId && (cat === 'dm' || cat === 'crew' || cat === 'chat' || sub === 'chats');
+      }
+      return cat === 'dm' || cat === 'crew' || cat === 'chat' || sub === 'chats';
+    };
+    if (!notifs.some(isChatNotif)) return false;
+    const marked = notifs.map(n => (isChatNotif(n) ? { ...n, read: true } : n));
+    storage.saveNotifications(marked);
+    store.dispatch({ type: 'SET_NOTIFICATIONS', payload: marked });
+    return true;
+  } catch (_e) {
+    return false;
+  }
+}
+
 export function syncCircleNavBadge() {
   if (typeof document === 'undefined') return;
   try {
-    const s = store.getState();
-    const unreadNotifs = (s.notifications || []).filter(n => n && !n.read).length;
+    let s = store.getState();
     const unreadChats = (s.chatMessages || []).filter(m => m && m.unread).length;
+    if (s.tab === 'chats' && unreadChats === 0) {
+      if (markChatNotificationsRead('')) {
+        s = store.getState();
+      }
+    }
+    const unreadNotifs = (s.notifications || []).filter(n => n && !n.read).length;
     const totalCount = unreadNotifs + unreadChats;
     document.querySelectorAll('.nav-chat-unread-badge').forEach(b => {
       if (totalCount <= 0) {
@@ -3112,6 +3153,7 @@ export function navigateToNotificationTarget(rawPayload) {
       storage.saveChatMessages(marked);
       store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: marked });
     }
+    markChatNotificationsRead(chanId);
     storage.saveSettings(store.getState());
     activeChatChannelId = chanId;
     isFullScreenChatOpen = true;
@@ -5614,6 +5656,15 @@ export function openNotificationsModal(onBackToHub = null) {
             <span style="min-width:0;line-height:1.3;"><b>Звуковые оповещения и вибрация</b></span>
             <span class="klev-switch"><input type="checkbox" data-notif-toggle="sound" ${prefs.sound !== false ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
           </label>
+          ${typeof window !== 'undefined' && typeof window.AndroidBridge?.setBackgroundMonitorEnabled === 'function' ? (() => {
+            let bgMonOn = false;
+            try { bgMonOn = Boolean(window.AndroidBridge.isBackgroundMonitorEnabled?.()); } catch (_e) {}
+            return `
+          <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;padding-top:6px;border-top:1px dashed var(--border);">
+            <span style="min-width:0;line-height:1.3;"><b>Фоновый мониторинг SOS и чатов (Android)</b><br><span style="font-size:11px;color:var(--muted);">Постоянная служба защиты от выгрузки системой (рекомендуется для Xiaomi/HyperOS)</span></span>
+            <span class="klev-switch"><input type="checkbox" id="notifAndroidBgMonitorToggle" ${bgMonOn ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
+          </label>`;
+          })() : ''}
           <div style="padding-top:6px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:6px;">
             <div style="font-size:11.5px;font-weight:800;color:var(--accent);">Тип звукового сигнала уведомлений:</div>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
@@ -5678,6 +5729,16 @@ export function openNotificationsModal(onBackToHub = null) {
     bodyEl.querySelector('#notifTestSonarWavBtn')?.addEventListener('click', () => {
       playNotificationPing('normal', 'sonar_wav');
       showToast('Воспроизведён акустический сигнал сонара (assets/audio/sonar-ping.wav)', 'info');
+    });
+    bodyEl.querySelector('#notifAndroidBgMonitorToggle')?.addEventListener('change', (ev) => {
+      const enabled = Boolean(ev.target?.checked);
+      try {
+        window.AndroidBridge?.setBackgroundMonitorEnabled?.(enabled);
+        syncBackgroundChatStateWithWorkers();
+        showToast(enabled ? 'Фоновый мониторинг SOS и чатов включён' : 'Фоновый мониторинг переведён в экономный режим (JobScheduler)', 'good');
+      } catch (_e) {
+        showToast('Не удалось переключить службу фонового мониторинга', 'warn');
+      }
     });
     bodyEl.querySelectorAll('[data-notif-toggle]').forEach(chk => {
       chk.addEventListener('change', () => {
@@ -5967,7 +6028,13 @@ if (typeof window !== 'undefined') {
 }
 
 
+let _authAtmosController = null;
+
 export function closeGlassAuthModal() {
+  if (_authAtmosController) {
+    try { _authAtmosController.destroy(); } catch (_e) {}
+    _authAtmosController = null;
+  }
   if (typeof document === 'undefined') return;
   const el = document.getElementById('klevGlassAuthModalBackdrop');
   if (el) el.remove();
@@ -5989,23 +6056,34 @@ export function openGlassAuthModal(options = {}) {
   backdrop.setAttribute('aria-modal', 'true');
   backdrop.setAttribute('aria-label', 'Авторизация Рыболовного ID');
 
-  const atmosProfile = getActiveAtmosphereProfile();
+  const backdropSnap = resolveRegionalBackdropSnapshot(s);
+  const atmosProfile = backdropSnap?.atmosProfile || getActiveAtmosphereProfile();
+  const tempBadge = Number.isFinite(Number(atmosProfile?.tempC))
+    ? `${atmosProfile.tempC > 0 ? '+' : ''}${atmosProfile.tempC}°C`
+    : '';
+  const liveSubtitle = options.reason
+    ? escapeHtml(options.reason)
+    : `${escapeHtml(backdropSnap?.regionTitle || curRegName)}${tempBadge ? ` • ${tempBadge}` : ''}`;
   const initialMode = !ident.isRegistered && options.mode === 'register' ? 'register' : 'login';
 
   backdrop.innerHTML = `
+    <div class="klev-auth-live-photo" style="background-image:url('${escapeHtml(backdropSnap?.photoUrl || '')}');"></div>
+    <div class="klev-auth-live-scrim"></div>
+    <canvas id="klevAuthAtmosCanvas" class="klev-auth-live-canvas" aria-hidden="true"></canvas>
     <form class="klev-glass-login-card${atmosProfile?.showSnowCap ? ' has-snow-cap' : ''}" id="klevGlassAuthForm" autocomplete="on" novalidate>
-      <button type="button" id="glassAuthCloseTopBtn" aria-label="Закрыть окно входа" style="position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.4);background:rgba(15,23,42,0.28);color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;font-weight:800;">×</button>
-      <div style="display:flex;flex-direction:column;gap:4px;padding-right:28px;">
-        <div style="display:inline-flex;align-items:center;gap:6px;">
-          <span class="pill ${ident.isRegistered ? 'pill-good' : 'pill-ice'}" style="font-size:11px;font-weight:900;">
-            ${ident.isRegistered ? `АКТИВЕН: ${escapeHtml(ident.fisherId)}` : `ГОСТЬ: ${escapeHtml(ident.fisherId)}`}
-          </span>
+      <div class="klev-auth-card-head">
+        <div class="klev-auth-head-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2.5-4.2 6.8-6.5 11.5-6.5 3.2 0 6.1 1.4 8.5 3.8-2.4 2.4-5.3 3.8-8.5 3.8-2.2 0-4.3-.6-6.2-1.8"/><path d="M2 12c2.5 4.2 6.8 6.5 11.5 6.5 3.2 0 6.1-1.4 8.5-3.8"/><circle cx="17" cy="10.5" r="1" fill="currentColor"/></svg>
         </div>
-        <h2 id="glassAuthHeading" style="margin:4px 0 0;font-size:23px;font-weight:900;letter-spacing:-0.4px;line-height:1.15;">
-          ${ident.isRegistered ? 'Профиль рыбака' : (initialMode === 'register' ? 'Регистрация ID' : 'Вход в профиль')}
-        </h2>
-        <div id="glassAuthSubtitle" style="font-size:12.5px;opacity:0.86;font-weight:600;line-height:1.35;">
-          ${options.reason ? escapeHtml(options.reason) : 'Позывной без телефона и e-mail (Zero-PII 152-ФЗ)'}
+        <div class="klev-auth-head-title-wrap">
+          <h2 id="glassAuthHeading" class="klev-auth-head-title">
+            ${ident.isRegistered ? `Профиль ${escapeHtml(ident.fisherId)}` : (initialMode === 'register' ? 'Регистрация ID' : 'Вход в профиль')}
+          </h2>
+          <div id="glassAuthSubtitle" class="klev-auth-head-sub">${liveSubtitle}</div>
+        </div>
+        <div class="klev-auth-head-actions">
+          <span class="klev-auth-head-brand">Клёв ПРО</span>
+          <button type="button" id="glassAuthCloseTopBtn" class="klev-auth-close-btn" aria-label="Закрыть окно входа">×</button>
         </div>
       </div>
 
@@ -6092,6 +6170,17 @@ export function openGlassAuthModal(options = {}) {
 
   document.body.appendChild(backdrop);
 
+  const authCanvas = backdrop.querySelector('#klevAuthAtmosCanvas');
+  if (authCanvas) {
+    _authAtmosController = mountAuthAtmosphereCanvas(authCanvas, {
+      lat: Number(s.lat) || 66.08,
+      lon: Number(s.lon) || 76.68,
+      regionId: backdropSnap?.regionId || 'north_arctic',
+      solarPhase: backdropSnap?.solarPhase || 'night',
+      state: s
+    });
+  }
+
   const loginInp = backdrop.querySelector('#glassAuthLoginInput');
   const pinInp = backdrop.querySelector('#glassAuthPinInput');
   const hintEl = backdrop.querySelector('#glassAuthLoginHint');
@@ -6176,6 +6265,7 @@ export function openGlassAuthModal(options = {}) {
     void formEl.offsetWidth;
     formEl.classList.add(kind === 'success' ? 'is-auth-success' : 'is-auth-error');
     triggerAtmosphereImpulse(kind);
+    if (_authAtmosController) _authAtmosController.triggerImpulse(kind);
     if (kind === 'error') {
       setTimeout(() => { formEl.classList.remove('is-auth-error'); }, 560);
     }
@@ -6270,7 +6360,8 @@ export function openGlassAuthModal(options = {}) {
               hintEl.textContent = `Позывной «${val}» уже занят. Выберите другой или перейдите во «Вход»`;
             }
           } else {
-            if (d.available) {
+            const loginExists = typeof d.exists === 'boolean' ? d.exists : !d.available;
+            if (!loginExists) {
               hintEl.style.color = '#fcd34d';
               hintEl.textContent = `Позывной «${val}» не найден. Перейдите в «Регистрация»`;
             } else {

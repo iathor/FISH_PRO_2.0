@@ -87,47 +87,85 @@ const SOUTHERN_WARM_REGIONS = new Set([
 ]);
 
 function extractWeatherMetrics(state = {}) {
-  const w = state.weather || state.currentWeather || null;
-  let tempC = null;
-  let windSpeed = null;
-  let weatherCode = 0;
+  const numOrNull = (val) => (val !== null && val !== undefined && val !== '' && Number.isFinite(Number(val))) ? Number(val) : null;
+  const w = state.currentWeather || state.weather || null;
+  let tempC = numOrNull(state.airTemp ?? state.temp);
+  let windSpeed = numOrNull(state.windSpeed);
+  let weatherCode = numOrNull(state.weatherCode);
+  let precipitation = numOrNull(state.precipitation);
+  let rain = numOrNull(state.rain);
+  let snowfall = numOrNull(state.snowfall);
+  let snowDepth = numOrNull(state.snowDepth ?? state.snow_depth);
+  let cloudCover = numOrNull(state.cloudCover ?? state.cloud_cover);
+  let iceState = String(state.iceState || state.ice || '').toLowerCase();
+  let waterTemp = numOrNull(state.waterTemp);
 
   if (w && typeof w === 'object') {
     const cur = w.current || w.current_weather || w;
-    if (Number.isFinite(Number(cur.temperature_2m))) tempC = Number(cur.temperature_2m);
-    else if (Number.isFinite(Number(cur.temperature))) tempC = Number(cur.temperature);
-    else if (Number.isFinite(Number(cur.temp))) tempC = Number(cur.temp);
+    if (tempC === null) tempC = numOrNull(cur.temperature_2m ?? cur.temperature ?? cur.temp);
+    if (windSpeed === null) windSpeed = numOrNull(cur.wind_speed_10m ?? cur.windspeed ?? cur.wind);
+    if (weatherCode === null) weatherCode = numOrNull(cur.weather_code ?? cur.weathercode ?? cur.code);
+    if (precipitation === null) precipitation = numOrNull(cur.precipitation ?? cur.precip);
+    if (rain === null) rain = numOrNull(cur.rain);
+    if (snowfall === null) snowfall = numOrNull(cur.snowfall);
+    if (snowDepth === null) snowDepth = numOrNull(cur.snow_depth ?? cur.snowDepth);
+    if (cloudCover === null) cloudCover = numOrNull(cur.cloud_cover ?? cur.cloud);
+    if (waterTemp === null) waterTemp = numOrNull(cur.waterTemp);
 
-    if (Number.isFinite(Number(cur.wind_speed_10m))) windSpeed = Number(cur.wind_speed_10m);
-    else if (Number.isFinite(Number(cur.windspeed))) windSpeed = Number(cur.windspeed);
-    else if (Number.isFinite(Number(cur.wind))) windSpeed = Number(cur.wind);
-
-    if (Number.isFinite(Number(cur.weather_code))) weatherCode = Number(cur.weather_code);
-    else if (Number.isFinite(Number(cur.weathercode))) weatherCode = Number(cur.weathercode);
-    else if (Number.isFinite(Number(cur.code))) weatherCode = Number(cur.code);
-
-    if (tempC === null && w.hourly && Array.isArray(w.hourly.temperature_2m) && w.hourly.temperature_2m.length > 0) {
-      const hr = Math.min(w.hourly.temperature_2m.length - 1, new Date().getHours());
-      const v = Number(w.hourly.temperature_2m[hr]);
-      if (Number.isFinite(v)) tempC = v;
-    }
-    if (windSpeed === null && w.hourly && Array.isArray(w.hourly.wind_speed_10m) && w.hourly.wind_speed_10m.length > 0) {
-      const hr = Math.min(w.hourly.wind_speed_10m.length - 1, new Date().getHours());
-      const v = Number(w.hourly.wind_speed_10m[hr]);
-      if (Number.isFinite(v)) windSpeed = v;
-    }
-    if (!weatherCode && w.hourly && Array.isArray(w.hourly.weather_code) && w.hourly.weather_code.length > 0) {
-      const hr = Math.min(w.hourly.weather_code.length - 1, new Date().getHours());
-      const v = Number(w.hourly.weather_code[hr]);
-      if (Number.isFinite(v)) weatherCode = v;
+    const hr = new Date().getHours();
+    if (w.hourly && typeof w.hourly === 'object') {
+      const pickHr = (arr) => (Array.isArray(arr) && arr.length > 0) ? numOrNull(arr[Math.min(arr.length - 1, hr)]) : null;
+      if (tempC === null) tempC = pickHr(w.hourly.temperature_2m);
+      if (windSpeed === null) windSpeed = pickHr(w.hourly.wind_speed_10m);
+      if (weatherCode === null) weatherCode = pickHr(w.hourly.weather_code);
+      if (precipitation === null) precipitation = pickHr(w.hourly.precipitation);
+      if (rain === null) rain = pickHr(w.hourly.rain);
+      if (snowfall === null) snowfall = pickHr(w.hourly.snowfall);
+      if (snowDepth === null) snowDepth = pickHr(w.hourly.snow_depth);
+      if (cloudCover === null) cloudCover = pickHr(w.hourly.cloud_cover);
     }
   }
 
-  return { tempC, windSpeed, weatherCode };
+  // Fallback к нормализованным дням прогноза Open-Meteo (store.weatherDays)
+  if (Array.isArray(state.weatherDays) && state.weatherDays.length > 0) {
+    const idx = Number.isFinite(Number(state.dayIdx)) && state.weatherDays[state.dayIdx]
+      ? Number(state.dayIdx)
+      : (state.weatherDays[2] ? 2 : 0);
+    const day = state.weatherDays[idx] || state.weatherDays[0];
+    if (day) {
+      const hr = Math.max(0, Math.min(23, new Date().getHours()));
+      const h = Array.isArray(day.hours) ? (day.hours[hr] || day.hours[12] || day.hours[0]) : null;
+      if (tempC === null) tempC = numOrNull(h?.tAir ?? day.tCurrent ?? day.tDay);
+      if (windSpeed === null) windSpeed = numOrNull(h?.wind ?? day.windMax);
+      if (weatherCode === null) weatherCode = numOrNull(h?.weatherCode);
+      if (precipitation === null) precipitation = numOrNull(h?.precip);
+      if (rain === null) rain = numOrNull(h?.rain);
+      if (snowfall === null) snowfall = numOrNull(h?.snowfall);
+      if (snowDepth === null) snowDepth = numOrNull(h?.snowDepth);
+      if (cloudCover === null) cloudCover = numOrNull(h?.cloud);
+      if (!iceState && day.iceState) iceState = String(day.iceState).toLowerCase();
+      if (waterTemp === null) waterTemp = numOrNull(day.waterTemp);
+    }
+  }
+
+  return {
+    tempC,
+    windSpeed,
+    weatherCode: weatherCode ?? 0,
+    precipitation: precipitation ?? 0,
+    rain: rain ?? 0,
+    snowfall: snowfall ?? 0,
+    snowDepth: snowDepth ?? 0,
+    cloudCover: cloudCover ?? 50,
+    iceState,
+    waterTemp
+  };
 }
 
 /**
- * Вычисляет физически корректный атмосферный профиль по региону, широте, сезону и прогнозу погоды.
+ * Вычисляет физически корректный атмосферный профиль СТРОГО по реальным метеоданным Open-Meteo
+ * (температура, WMO weather_code, дождь, снегопад, глубина снежного покрова, ветер, облачность, лёд).
+ * Календарный месяц используется ТОЛЬКО как офлайн-заглушка, когда реальная температура ещё не загружена.
  */
 export function resolveAtmosphereProfile(ctx = {}) {
   const lat = Number(ctx.lat) || 66.08;
@@ -136,73 +174,94 @@ export function resolveAtmosphereProfile(ctx = {}) {
   const dateObj = ctx.dateObj instanceof Date ? ctx.dateObj : new Date();
   const month = dateObj.getMonth() + 1; // 1..12
 
-  let season = 'winter';
-  if (month >= 3 && month <= 5) season = 'spring';
-  else if (month >= 6 && month <= 8) season = 'summer';
-  else if (month >= 9 && month <= 11) season = 'autumn';
-
   const metrics = extractWeatherMetrics(ctx.state || {});
   const isNorth = NORTHERN_AURORA_REGIONS.has(regionId) || lat >= 60;
   const isSouth = SOUTHERN_WARM_REGIONS.has(regionId) || lat <= 47;
 
+  const hasRealWeather = metrics.tempC !== null;
+  let calSeason = 'winter';
+  if (month >= 3 && month <= 5) calSeason = 'spring';
+  else if (month >= 6 && month <= 8) calSeason = 'summer';
+  else if (month >= 9 && month <= 11) calSeason = 'autumn';
+
   let tempC = metrics.tempC;
   if (tempC === null) {
-    if (season === 'winter') tempC = isSouth ? 2 : (isNorth ? -18 : -8);
-    else if (season === 'spring') tempC = isSouth ? 12 : (isNorth ? -2 : 4);
-    else if (season === 'summer') tempC = isSouth ? 26 : (isNorth ? 14 : 20);
-    else tempC = isSouth ? 13 : (isNorth ? 1 : 6);
+    if (calSeason === 'winter') tempC = isSouth ? 5 : (isNorth ? -18 : -7);
+    else if (calSeason === 'spring') tempC = isSouth ? 13 : (isNorth ? -2 : 5);
+    else if (calSeason === 'summer') tempC = isSouth ? 26 : (isNorth ? 14 : 20);
+    else tempC = isSouth ? 14 : (isNorth ? 0 : 6);
   }
 
-  const windSpeed = metrics.windSpeed !== null ? metrics.windSpeed : (season === 'winter' ? 6 : 4);
+  const windSpeed = metrics.windSpeed !== null ? metrics.windSpeed : 4;
   const wmo = metrics.weatherCode || 0;
+  const rain = metrics.rain || 0;
+  const snowfall = metrics.snowfall || 0;
+  const snowDepth = metrics.snowDepth || 0;
+  const precip = metrics.precipitation || 0;
+  const cloudCover = metrics.cloudCover ?? 50;
+  const iceState = metrics.iceState || '';
+  const waterTemp = metrics.waterTemp;
 
-  // Аврора строго только в северных регионах и в тёмное/сумеречное время суток
+  const isRainWmo = (wmo >= 51 && wmo <= 67) || (wmo >= 80 && wmo <= 82);
+  const isSnowWmo = (wmo >= 71 && wmo <= 77) || (wmo >= 85 && wmo <= 86);
+  const isStormWmo = wmo >= 95;
+  const hasIceFlag = /ice_safe|ice_danger|frozen|лед|лёд/.test(iceState);
+  const hasSlushFlag = /ice_slush|slush/.test(iceState);
+  const hasSnowOnGround = snowDepth >= 0.02;
+
+  // Фактический метеосезон по погоде, а не по календарю:
+  // Юг зимой при +5..+12°C без снега -> spring/autumn, а не winter.
+  // Север в октябре или мае со снегом/минусом -> winter.
+  let season = 'spring';
+  if (hasSnowOnGround || snowfall > 0.05 || isSnowWmo || hasIceFlag || tempC <= -1.0) {
+    season = 'winter';
+  } else if (tempC >= 15.0) {
+    season = 'summer';
+  } else if (month >= 8 && month <= 11 && tempC < 15.0 && tempC > -1.0) {
+    season = 'autumn';
+  } else {
+    season = 'spring';
+  }
+
+  // Аврора строго в северных регионах, в тёмную фазу, без грозы и сплошной плотной облачности
   const isDarkPhase = solarPhase === 'night' || solarPhase === 'polar_night' || solarPhase === 'dawn' || solarPhase === 'dusk';
-  const allowAurora = Boolean(isNorth && isDarkPhase && wmo < 95);
+  const allowAurora = Boolean(isNorth && isDarkPhase && wmo < 95 && cloudCover < 85);
 
-  // Состояние воды: лёд / шуга / открытая вода по реальной температуре и сезону
+  // Состояние воды по реальным данным льда, температуры воды и воздуха
   let waterState = 'liquid';
-  if (season === 'winter') {
-    if (isSouth && tempC > 2) waterState = 'liquid';
-    else if (tempC > -2 && tempC <= 2) waterState = 'slush';
-    else waterState = 'frozen';
-  } else if (season === 'spring') {
-    if (tempC <= -2) waterState = 'frozen';
-    else if (tempC <= 1) waterState = 'slush';
-    else waterState = 'liquid';
-  } else if (season === 'autumn') {
-    if (tempC <= -3) waterState = 'frozen';
-    else if (tempC <= 0) waterState = 'slush';
-    else waterState = 'liquid';
+  if (hasIceFlag || (waterTemp !== null && waterTemp <= 0.4) || tempC <= -3.0) {
+    waterState = 'frozen';
+  } else if (hasSlushFlag || (tempC <= 0.5 && (hasSnowOnGround || (waterTemp !== null && waterTemp <= 1.5)))) {
+    waterState = 'slush';
   } else {
     waterState = 'liquid';
   }
 
-  // Режим осадков: зимой снег/вьюга (НОЛЬ молний), весной капель (при >0) или мёрзлые сосульки (при <=0),
-  // летом дождь/гроза (молнии только летом), осенью дождь + жёлтые листья.
+  // Осадки СТРОГО по фактическим данным Open-Meteo (никакого искусственного снега/дождя при ясном небе)
   let precipMode = 'clear';
-  const isRainWmo = (wmo >= 51 && wmo <= 67) || (wmo >= 80 && wmo <= 82);
-  const isSnowWmo = (wmo >= 71 && wmo <= 77) || (wmo >= 85 && wmo <= 86);
-  const isStormWmo = wmo >= 95;
-
-  if (season === 'winter') {
-    if (isSouth && tempC > 3 && isRainWmo) precipMode = 'rain';
-    else precipMode = (windSpeed >= 9 || isSnowWmo) ? 'blizzard' : 'snow';
-  } else if (season === 'spring') {
-    if (tempC <= 0) precipMode = isSnowWmo ? 'snow' : 'icicles_frozen';
-    else precipMode = isRainWmo ? 'rain' : 'icicles_drip';
-  } else if (season === 'summer') {
-    if (isStormWmo) precipMode = 'storm';
-    else if (isRainWmo) precipMode = 'rain';
-    else precipMode = 'clear';
+  if (isStormWmo) {
+    precipMode = 'storm';
+  } else if (snowfall > 0.05 || isSnowWmo || (precip > 0.1 && tempC <= 0.5)) {
+    precipMode = (windSpeed >= 8.5 || snowfall >= 1.2) ? 'blizzard' : 'snow';
+  } else if (rain > 0.05 || isRainWmo || (precip > 0.1 && tempC > 0.5)) {
+    precipMode = (season === 'autumn' && tempC <= 12) ? 'autumn_rain_leaves' : 'rain';
+  } else if (hasSnowOnGround && tempC > 0.5 && tempC <= 6.0) {
+    precipMode = 'icicles_drip';
+  } else if (season === 'autumn' && windSpeed >= 5.0 && tempC > 0 && tempC <= 14) {
+    precipMode = 'autumn_leaves';
   } else {
-    if (tempC <= -1 && isSnowWmo) precipMode = 'snow';
-    else if (isRainWmo || isStormWmo) precipMode = 'autumn_rain_leaves';
-    else precipMode = 'autumn_leaves';
+    precipMode = 'clear';
   }
 
-  // Снежная шапка на карточке авторизации зимой и весной при холодной погоде
-  const showSnowCap = Boolean((season === 'winter' || season === 'spring') && (tempC <= 2 || precipMode === 'snow' || precipMode === 'blizzard' || precipMode === 'icicles_frozen'));
+  // Снежная шапка на карточке авторизации ТОЛЬКО при реальном снеге, снегопаде или прочном льде при холоде
+  const showSnowCap = Boolean(
+    hasSnowOnGround ||
+    snowfall > 0.05 ||
+    precipMode === 'snow' ||
+    precipMode === 'blizzard' ||
+    (hasIceFlag && tempC <= 1.0) ||
+    (!hasRealWeather && season === 'winter' && tempC <= 0)
+  );
 
   return {
     regionId,
@@ -212,11 +271,16 @@ export function resolveAtmosphereProfile(ctx = {}) {
     tempC: Math.round(tempC),
     windSpeed: Math.round(windSpeed * 10) / 10,
     weatherCode: wmo,
+    snowDepth: Math.round(snowDepth * 100) / 100,
+    snowfall: Math.round(snowfall * 100) / 100,
+    rain: Math.round(rain * 100) / 100,
+    cloudCover: Math.round(cloudCover),
+    hasRealWeather,
     allowAurora,
     waterState,
     precipMode,
     showSnowCap,
-    allowLightning: Boolean(season === 'summer' && precipMode === 'storm')
+    allowLightning: Boolean(precipMode === 'storm' && tempC >= 4)
   };
 }
 
@@ -661,4 +725,22 @@ export function triggerAtmosphereImpulse(type = 'error') {
   if (_engineInstance) {
     _engineInstance.triggerImpulse(type);
   }
+}
+
+export function mountAuthAtmosphereCanvas(canvasEl, ctx = {}) {
+  const profile = resolveAtmosphereProfile(ctx);
+  if (typeof document === 'undefined' || !canvasEl) {
+    return { profile, triggerImpulse() {}, destroy() {} };
+  }
+  const engine = new WeatherAtmosphereEngine(canvasEl);
+  engine.setProfile(profile);
+  return {
+    profile,
+    triggerImpulse(type = 'error') {
+      try { engine.triggerImpulse(type); } catch (_e) {}
+    },
+    destroy() {
+      try { engine.destroy(); } catch (_e) {}
+    }
+  };
 }

@@ -27,6 +27,7 @@ import {
   purgeExpiredCircleItems,
   getCurrentFisherIdentity,
   syncCircleNavBadge,
+  markChatNotificationsRead,
   renderCircleChatsHubBar,
   bindCircleChatsHubBarEvents,
   renderAdminSection,
@@ -160,11 +161,18 @@ export function renderChatsSubView(s, ident, visibleCrews) {
     setChatUiState({ activeChatChannelId: '', isFullScreenChatOpen: false });
   }
   const latestChatState = getChatUiState();
-  if (latestChatState.isFullScreenChatOpen && activeChan && allMsgs.some(m => m && m.channelId === activeChan.channelId && m.unread)) {
-    const marked = allMsgs.map(m => (m && m.channelId === activeChan.channelId ? { ...m, unread: false } : m));
-    storage.saveChatMessages(marked);
-    store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: marked });
-    syncCircleNavBadge();
+  if (latestChatState.isFullScreenChatOpen && activeChan) {
+    let badgeDirty = false;
+    if (allMsgs.some(m => m && m.channelId === activeChan.channelId && m.unread)) {
+      const marked = allMsgs.map(m => (m && m.channelId === activeChan.channelId ? { ...m, unread: false } : m));
+      storage.saveChatMessages(marked);
+      store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: marked });
+      badgeDirty = true;
+    }
+    if (markChatNotificationsRead(activeChan.channelId)) {
+      badgeDirty = true;
+    }
+    if (badgeDirty) syncCircleNavBadge();
   }
   const adminSnap = getAdminRuntimeSnapshot();
   const adminDashboardCache = adminSnap?.adminDashboardCache;

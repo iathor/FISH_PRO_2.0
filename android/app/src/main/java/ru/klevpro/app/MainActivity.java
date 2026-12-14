@@ -729,17 +729,17 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "2.9.3-r320";
+            return "2.9.3-r322";
         }
 
         @JavascriptInterface
         public int getAppBuildNumber() {
-            return 307;
+            return 322;
         }
 
         @JavascriptInterface
         public String getAppRevision() {
-            return "r320";
+            return "r322";
         }
 
         private boolean isTelegramUri(Uri uri) {
@@ -870,18 +870,58 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void setBackgroundChatIdentity(final String fisherId, final String regionCode, final String apiBase) {
+            setBackgroundChatIdentityFull(fisherId, regionCode, apiBase, "", "");
+        }
+
+        @JavascriptInterface
+        public void setBackgroundChatIdentityFull(final String fisherId, final String regionCode, final String apiBase, final String authTokenHash, final String deviceId) {
             try {
                 String cleanFid = fisherId != null ? fisherId.trim().toUpperCase(Locale.ROOT) : "";
                 String cleanReg = regionCode != null && !regionCode.trim().isEmpty() ? regionCode.trim() : "89";
                 String cleanApi = apiBase != null && !apiBase.trim().isEmpty() ? apiBase.trim() : "https://klevprohbot.thorantony82.workers.dev";
+                String cleanAuth = authTokenHash != null ? authTokenHash.trim() : "";
+                String cleanDev = deviceId != null ? deviceId.trim() : "";
                 android.content.SharedPreferences prefs = ctx.getSharedPreferences("klev_bg_chat_prefs", Context.MODE_PRIVATE);
-                prefs.edit()
+                android.content.SharedPreferences.Editor ed = prefs.edit()
                     .putString("fisherId", cleanFid)
                     .putString("regionCode", cleanReg)
-                    .putString("apiBase", cleanApi)
-                    .apply();
+                    .putString("apiBase", cleanApi);
+                if (!cleanAuth.isEmpty()) ed.putString("authTokenHash", cleanAuth);
+                if (!cleanDev.isEmpty()) ed.putString("deviceId", cleanDev);
+                ed.apply();
                 NavService.ensureBackgroundChatPoller(ctx);
+                BgPollJobService.schedulePeriodicPoll(ctx);
             } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void setBackgroundMonitorEnabled(final boolean enabled) {
+            try {
+                android.content.SharedPreferences prefs = ctx.getSharedPreferences("klev_bg_chat_prefs", Context.MODE_PRIVATE);
+                prefs.edit().putBoolean("bg_monitor_enabled", enabled).apply();
+                BgPollJobService.schedulePeriodicPoll(ctx);
+                Intent svc = new Intent(ctx, NavService.class);
+                svc.setAction(enabled ? NavService.ACTION_START_BG_GUARD : NavService.ACTION_STOP_BG_GUARD);
+                if (enabled) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        ctx.startForegroundService(svc);
+                    } else {
+                        ctx.startService(svc);
+                    }
+                } else {
+                    ctx.startService(svc);
+                }
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public boolean isBackgroundMonitorEnabled() {
+            try {
+                android.content.SharedPreferences prefs = ctx.getSharedPreferences("klev_bg_chat_prefs", Context.MODE_PRIVATE);
+                return prefs.getBoolean("bg_monitor_enabled", false);
+            } catch (Exception e) {
+                return false;
+            }
         }
 
         @JavascriptInterface
@@ -1190,18 +1230,31 @@ public class MainActivity extends Activity {
         try {
             android.content.SharedPreferences cachePrefs = getSharedPreferences("klev_webview_cache_meta", Context.MODE_PRIVATE);
             int lastCleanedVersionCode = cachePrefs.getInt("last_cleaned_version_code", 0);
-            if (lastCleanedVersionCode != 293320) {
+            if (lastCleanedVersionCode != 293322) {
                 webView.clearCache(true);
-                cachePrefs.edit().putInt("last_cleaned_version_code", 293320).apply();
+                cachePrefs.edit().putInt("last_cleaned_version_code", 293322).apply();
             }
         } catch (Exception ignored) {}
         String baseUa = ws.getUserAgentString();
-        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.3-r320" + (BuildConfig.IS_RUSTORE_BUILD ? " RuStoreBuild/1" : ""));
+        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.3-r322" + (BuildConfig.IS_RUSTORE_BUILD ? " RuStoreBuild/1" : ""));
 
         NativeBridge nativeBridgeInstance = new NativeBridge(this);
         webView.addJavascriptInterface(nativeBridgeInstance, "AndroidBridge");
         webView.addJavascriptInterface(nativeBridgeInstance, "KlevAndroidNav");
         NavService.ensureBackgroundChatPoller(this);
+        BgPollJobService.schedulePeriodicPoll(this);
+        try {
+            android.content.SharedPreferences bgPrefs = getSharedPreferences("klev_bg_chat_prefs", Context.MODE_PRIVATE);
+            if (bgPrefs.getBoolean("bg_monitor_enabled", false)) {
+                Intent guardIntent = new Intent(this, NavService.class);
+                guardIntent.setAction(NavService.ACTION_START_BG_GUARD);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(guardIntent);
+                } else {
+                    startService(guardIntent);
+                }
+            }
+        } catch (Exception ignored) {}
 
         webView.setDownloadListener(new DownloadListener() {
             @Override
@@ -1872,7 +1925,7 @@ public class MainActivity extends Activity {
             }
         }
         String entryHtml = getPackageName().contains("admin") ? "kp-control-89.html" : "index.html";
-        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.3_r320_" + System.currentTimeMillis();
+        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.3_r322_" + System.currentTimeMillis();
         if (intent != null && intent.getData() != null) {
             Uri data = intent.getData();
             String q = data.getEncodedQuery();
