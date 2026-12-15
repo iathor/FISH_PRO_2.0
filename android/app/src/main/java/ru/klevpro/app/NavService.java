@@ -714,15 +714,23 @@ public class NavService extends Service {
         } catch (Exception ignored) {}
     }
 
-    @Override
-    public void onTimeout(int startId, int fgsType) {
-        // Android 15-18 (API 35+): корректно завершаем dataSync FGS по достижении лимита и передаём эстафету AlarmManager
+    private void handleFgsTimeout(int startId) {
         try {
             BgPollAlarmReceiver.scheduleNextAlarm(getApplicationContext());
             BgPollJobService.schedulePeriodicPoll(getApplicationContext());
             stopForeground(true);
         } catch (Exception ignored) {}
         stopSelf(startId);
+    }
+
+    @Override
+    public void onTimeout(int startId) {
+        handleFgsTimeout(startId);
+    }
+
+    // Android 15-18 (API 35+): без @Override для совместимости с compileSdk 34
+    public void onTimeout(int startId, int fgsType) {
+        handleFgsTimeout(startId);
     }
 
     @Override
