@@ -811,7 +811,7 @@ export function createMap3dController(adapter = {}) {
               <polygon points="32,5 36.5,16 32,13.5 27.5,16" fill="#10b981" stroke="#ffffff" stroke-width="1"/>
             </svg>
           </div>
-          <div style="width:18px;height:18px;border-radius:999px;background:#10b981;border:3px solid #ffffff;box-shadow:0 0 0 5px rgba(16,185,129,0.28), 0 2px 8px rgba(0,0,0,0.65);position:relative;z-index:2;"></div>
+          <div style="width:18px;height:18px;border-radius:999px;background:var(--good);border:3px solid #ffffff;box-shadow:0 0 0 5px rgba(16,185,129,0.28), 0 2px 8px rgba(0,0,0,0.65);position:relative;z-index:2;"></div>
         </div>
       </div>
     `;
@@ -1459,12 +1459,12 @@ export function createMap3dController(adapter = {}) {
       hud.id = 'klev3dFlyoverHud';
       hud.innerHTML = `
         <div class="klev-3d-fly-header">
-          <span style="font-size:12px;font-weight:900;color:#38bdf8;white-space:nowrap;">3D ПРОЛЁТ</span>
+          <span style="font-size:12px;font-weight:900;color:var(--ice);white-space:nowrap;">3D ПРОЛЁТ</span>
           <div class="klev-3d-fly-metrics">
             <span id="klev3dFlyDistText">0.0 / 0.0 км</span>
             <span id="klev3dFlyElevText">Высота: -- м</span>
           </div>
-          <button type="button" class="klev-3d-fly-btn" id="klev3dFlyCloseBtn" style="min-height:30px;padding:2px 10px;">Закрыть</button>
+          <button type="button" class="klev-3d-fly-btn" id="klev3dFlyCloseBtn" style="min-height:44px;padding:2px 10px;">Закрыть</button>
         </div>
         <input type="range" class="klev-3d-fly-scrubber" id="klev3dFlyScrubber" min="0" max="1000" value="0" aria-label="Прогресс пролёта" />
         <div class="klev-3d-fly-controls">
@@ -1485,7 +1485,7 @@ export function createMap3dController(adapter = {}) {
       badge.id = 'klev3dLiveNavBadge';
       badge.innerHTML = `
         <span id="klev3dLiveNavLabel">3D-ведение активно</span>
-        <button type="button" class="klev-3d-fly-btn" id="klev3dLiveNavStopBtn" style="min-height:26px;padding:2px 8px;">Выйти</button>
+        <button type="button" class="klev-3d-fly-btn" id="klev3dLiveNavStopBtn" style="min-height:44px;padding:2px 8px;">Выйти</button>
       `;
       stageEl.appendChild(badge);
       const stopBtn = badge.querySelector('#klev3dLiveNavStopBtn');

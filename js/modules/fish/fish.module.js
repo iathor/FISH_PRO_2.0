@@ -570,7 +570,7 @@ export function openAppParamsModal(onBackToHub = null) {
                       <b>1. Системная геолокация (GPS/ГЛОНАСС)</b>
                       <div style="font-size:12px;color:var(--warn);">Геолокация выключена — включите GPS в настройках</div>
                     </div>
-                    <button type="button" class="btn btn-sm" id="settingsOpenSysLocationBtn" style="min-height:32px;font-weight:800;flex-shrink:0;">Настройки GPS</button>
+                    <button type="button" class="btn btn-sm" id="settingsOpenSysLocationBtn" style="min-height:44px;font-weight:800;flex-shrink:0;">Настройки GPS</button>
                   </div>
                 ` : ''}
                 ${!perms.bgLocGranted ? `
@@ -579,7 +579,7 @@ export function openAppParamsModal(onBackToHub = null) {
                       <b>2. Работа геолокации в фоновом режиме</b>
                       <div style="font-size:12px;color:var(--muted);">Необходимо для записи пути и ведения по маршруту при выключенном экране</div>
                     </div>
-                    <button type="button" class="btn btn-sm btn-accent" id="settingsReqBgLocBtn" style="min-height:32px;font-weight:800;flex-shrink:0;">Разрешить фон</button>
+                    <button type="button" class="btn btn-sm btn-accent" id="settingsReqBgLocBtn" style="min-height:44px;font-weight:800;flex-shrink:0;">Разрешить фон</button>
                   </div>
                 ` : ''}
                 ${!perms.batteryUnrestricted ? `
@@ -588,7 +588,7 @@ export function openAppParamsModal(onBackToHub = null) {
                       <b>3. Отключение экономии заряда батареи</b>
                       <div style="font-size:12px;color:var(--warn);">Отключите экономию, чтобы система не останавливала запись маршрута</div>
                     </div>
-                    <button type="button" class="btn btn-sm btn-good" id="settingsReqBatteryOptBtn" style="min-height:32px;font-weight:800;flex-shrink:0;">Настроить батарею</button>
+                    <button type="button" class="btn btn-sm btn-good" id="settingsReqBatteryOptBtn" style="min-height:44px;font-weight:800;flex-shrink:0;">Настроить батарею</button>
                   </div>
                 ` : ''}
               </div>
@@ -601,7 +601,7 @@ export function openAppParamsModal(onBackToHub = null) {
             <div class="card" id="appParamsFactorCalibCard" style="background:var(--card);padding:10px 12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
                 <span style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">КАЛИБРОВКА ВЕСОВ ФАКТОРОВ ПРОГНОЗА</span>
-                <button type="button" class="btn btn-sm" id="appParamsResetWeightsBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">Сбросить (100%)</button>
+                <button type="button" class="btn btn-sm" id="appParamsResetWeightsBtn" style="min-height:44px;padding:2px 8px;font-size:12px;">Сбросить (100%)</button>
               </div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;font-size:12px;">
                 <div style="background:var(--panel);padding:6px 8px;border-radius:6px;border:1px solid var(--border);">
@@ -674,7 +674,7 @@ export function openAppParamsModal(onBackToHub = null) {
           </div>
           <div style="padding-top:6px;border-top:1px dashed var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <span style="font-size:12px;color:var(--muted);">Правовая информация, авторские права и Политика (152-ФЗ • 12+)</span>
-            <button type="button" class="btn btn-sm" id="onbOpenLegalAgreementBtn" style="min-height:28px;padding:3px 10px;font-size:12px;">Прочитать</button>
+            <button type="button" class="btn btn-sm" id="onbOpenLegalAgreementBtn" style="min-height:44px;padding:3px 10px;font-size:12px;">Прочитать</button>
           </div>
           ${(isAndroidWebsiteVisitor() && !isRuStoreBuild()) ? `
             <div style="padding:8px 10px;background:rgba(16,185,129,0.10);border:1px solid var(--good);border-radius:var(--r-sm);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:2px;">
@@ -1298,7 +1298,7 @@ export function openProfileHubModal() {
           <div style="font-weight:800;font-size:var(--fs-md);color:var(--accent);">
             <svg class="k-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" fill="rgba(56,189,248,0.22)" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> ${savedLogin || ident.callsign} ${ownerMode ? '• Владелец' : (adminMode ? '• Админ' : '')}
           </div>
-          <button type="button" class="btn btn-sm btn-good fisher-id-copy-badge" data-copy-fisher-id="${ident.fisherId}" title="Нажмите для автокопирования вашего ID рыбака" style="min-height:30px;padding:3px 10px;font-family:var(--font-mono);font-weight:900;">
+          <button type="button" class="btn btn-sm btn-good fisher-id-copy-badge" data-copy-fisher-id="${ident.fisherId}" title="Нажмите для автокопирования вашего ID рыбака" style="min-height:44px;padding:3px 10px;font-family:var(--font-mono);font-weight:900;">
             ${ident.fisherId} Копировать ID
           </button>
         </div>
@@ -1521,7 +1521,7 @@ function buildFishResultsHtml(s, list) {
                   <button type="button" class="btn btn-accent" id="fishInPlaceCalcForecastBtn" data-inplace-calc-fish="${selFish.id}" style="min-height:40px;font-weight:900;font-size:12.5px;">
                     Рассчитать прогноз клёва
                   </button>
-                  <button type="button" class="btn btn-sm" data-info-fish="${selFish.id}" style="min-height:34px;font-weight:800;font-size:12px;">
+                  <button type="button" class="btn btn-sm" data-info-fish="${selFish.id}" style="min-height:44px;font-weight:800;font-size:12px;">
                     Полный паспорт ихтиолога
                   </button>
                 </div>

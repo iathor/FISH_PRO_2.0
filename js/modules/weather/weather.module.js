@@ -1929,9 +1929,9 @@ export function render(container) {
               <path d="${waveAreaD}" fill="url(#weatherWaveFill)"/>
               <path d="${wavePathD}" fill="none" stroke="var(--wave-stroke, #38bdf8)" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
             </svg>
-            <div class="bento-chart-dot" style="left:${((minPt.x / svgW) * 100).toFixed(1)}%;top:${((minPt.y / svgH) * 100).toFixed(1)}%;background:#38bdf8;"></div>
+            <div class="bento-chart-dot" style="left:${((minPt.x / svgW) * 100).toFixed(1)}%;top:${((minPt.y / svgH) * 100).toFixed(1)}%;background:var(--ice);"></div>
             
-            <div class="bento-chart-dot" style="left:${((maxPt.x / svgW) * 100).toFixed(1)}%;top:${((maxPt.y / svgH) * 100).toFixed(1)}%;background:#10b981;"></div>
+            <div class="bento-chart-dot" style="left:${((maxPt.x / svgW) * 100).toFixed(1)}%;top:${((maxPt.y / svgH) * 100).toFixed(1)}%;background:var(--good);"></div>
             
           </div>
           <div class="bento-chart-ticks-grid">

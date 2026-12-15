@@ -3,28 +3,28 @@
  * @description Конфигурация приложения (Релиз 2.9.3 r301), картографические слои и адаптивные справочники снастей и сезонных наживок
  */
 export const APP_VERSION = '2.9.3';
-export const APP_BUILD_NUMBER = 331;
-export const APP_REVISION = 'r331';
-export const APP_FULL_VERSION = '2.9.3-r331';
-export const APP_DISPLAY_VERSION = 'v2.9.3 r331';
-export const APP_RELEASE_LABEL = 'v2.9.3 (r331)';
-export const APP_VERSION_CODE = 293331;
+export const APP_BUILD_NUMBER = 332;
+export const APP_REVISION = 'r332';
+export const APP_FULL_VERSION = '2.9.3-r332';
+export const APP_DISPLAY_VERSION = 'v2.9.3 r332';
+export const APP_RELEASE_LABEL = 'v2.9.3 (r332)';
+export const APP_VERSION_CODE = 293332;
 export const STATE_CACHE_KEY = 'klev_pro_state_v2.0';
 export const WEATHER_CACHE_KEY = 'klev_pro_weather_v2.0';
 export const RELEASE_CACHE_KEY = 'klev_pro_release_v2.0';
 export const WEATHER_TTL_MS = 2 * 60 * 60 * 1000;
 export const CURRENT_RELEASE_INFO = {
   "version": "2.9.3",
-  "versionCode": 293331,
-  "buildNumber": 331,
-  "revision": "r331",
-  "displayVersion": "v2.9.3 r331",
-  "releaseLabel": "v2.9.3 (r331)",
+  "versionCode": 293332,
+  "buildNumber": 332,
+  "revision": "r332",
+  "displayVersion": "v2.9.3 r332",
+  "releaseLabel": "v2.9.3 (r332)",
   "date": "14 декабря 2026",
   "releasedAt": "2026-12-14T10:00:00Z",
   "apkUrl": "https://klevpro.ru/apk/klev-pro.apk",
   "fileSize": "38.8 МБ",
-  "title": "Обновление «Клёв ПРО 2.0» (v2.9.3 r331)",
+  "title": "Обновление «Клёв ПРО 2.0» (v2.9.3 r332)",
   "subtitle": "Мобильная 3D-карта рельефа с высотами и изолиниями, 3D-пролёт и ведение по маршруту для лодки, 14-дневная карта активности клёва.",
   "summary": "Добавлена мобильная 3D-карта с рельефом, высотами, изолиниями и кэшем офлайн-тайлов (Яндекс Гибрид сохранён как справочный слой), режим 3D-пролёта и живого 3D-ведения по маршруту, а отображение зон клёва продлено до 14 дней с плавным затуханием.",
   "highlights": [
@@ -101,7 +101,7 @@ export const SPOT_CATEGORIES = {
     short: 'Слип',
     color: '#38bdf8',
     icon: '<svg class="k-svg" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none"><use href="#point-slip"></use></svg>',
-    mapPinIcon: '<svg class="k-map-pin-ico" style="width:14px;height:14px;color:#38bdf8;display:block;" viewBox="0 0 24 24" fill="none"><path d="M3 17l18-5v7H3v-2z" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="1.9" stroke-linejoin="round"/><path d="M6 12l9-3 3 3-12 2v-2z" fill="#38bdf8"/></svg>',
+    mapPinIcon: '<svg class="k-map-pin-ico" style="width:14px;height:14px;color:var(--ice);display:block;" viewBox="0 0 24 24" fill="none"><path d="M3 17l18-5v7H3v-2z" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="1.9" stroke-linejoin="round"/><path d="M6 12l9-3 3 3-12 2v-2z" fill="#38bdf8"/></svg>',
     label: 'Слип / Спуск лодки'
   },
   snag: {
@@ -109,7 +109,7 @@ export const SPOT_CATEGORIES = {
     short: 'Коряга',
     color: '#d97706',
     icon: '<svg class="k-svg" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none"><use href="#point-snag"></use></svg>',
-    mapPinIcon: '<svg class="k-map-pin-ico" style="width:14px;height:14px;color:#f59e0b;display:block;" viewBox="0 0 24 24" fill="none"><path d="M12 20V8m0 4l-5-4m5 6l5-5M7 20h10" stroke="#f59e0b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    mapPinIcon: '<svg class="k-map-pin-ico" style="width:14px;height:14px;color:var(--warn);display:block;" viewBox="0 0 24 24" fill="none"><path d="M12 20V8m0 4l-5-4m5 6l5-5M7 20h10" stroke="#f59e0b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     label: 'Коряга / Бровка / Зацеп'
   },
   camp: {
@@ -117,7 +117,7 @@ export const SPOT_CATEGORIES = {
     short: 'Стоянка',
     color: '#10b981',
     icon: '<svg class="k-svg" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none"><use href="#point-camp"></use></svg>',
-    mapPinIcon: '<svg class="k-map-pin-ico" style="width:14px;height:14px;color:#10b981;display:block;" viewBox="0 0 24 24" fill="none"><path d="M12 4L3 19h18L12 4z" fill="rgba(16,185,129,0.28)" stroke="#10b981" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 12l-3 7h6l-3-7z" fill="#10b981"/></svg>',
+    mapPinIcon: '<svg class="k-map-pin-ico" style="width:14px;height:14px;color:var(--good);display:block;" viewBox="0 0 24 24" fill="none"><path d="M12 4L3 19h18L12 4z" fill="rgba(16,185,129,0.28)" stroke="#10b981" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 12l-3 7h6l-3-7z" fill="#10b981"/></svg>',
     label: 'Стоянка / Лагерь / Ночлег'
   },
   danger: {
@@ -125,7 +125,7 @@ export const SPOT_CATEGORIES = {
     short: 'Опасность',
     color: '#ef4444',
     icon: '<svg class="k-svg" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none"><use href="#point-danger"></use></svg>',
-    mapPinIcon: '<svg class="k-map-pin-ico" style="width:14px;height:14px;color:#ef4444;display:block;" viewBox="0 0 24 24" fill="none"><path d="M12 3L2.5 19.5h19L12 3z" fill="rgba(239,68,68,0.28)" stroke="#ef4444" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 9v5M12 17h.01" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    mapPinIcon: '<svg class="k-map-pin-ico" style="width:14px;height:14px;color:var(--bad);display:block;" viewBox="0 0 24 24" fill="none"><path d="M12 3L2.5 19.5h19L12 3z" fill="rgba(239,68,68,0.28)" stroke="#ef4444" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 9v5M12 17h.01" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/></svg>',
     label: 'Опасность (промоина / мель / сеть)'
   },
   bite: {
@@ -133,7 +133,7 @@ export const SPOT_CATEGORIES = {
     short: 'Клёв',
     color: '#0ea5e9',
     icon: '<svg class="k-svg" style="width:18px;height:18px;" viewBox="0 0 24 24" fill="none"><use href="#point-spot"></use></svg>',
-    mapPinIcon: '<svg class="k-map-pin-ico" style="width:14px;height:14px;color:#38bdf8;display:block;" viewBox="0 0 24 24" fill="none"><path d="M2 12s4-6 11-6c4.2 0 7 2.5 9 6-2 3.5-4.8 6-9 6-7 0-11-6-11-6z" fill="rgba(56,189,248,0.34)" stroke="#38bdf8" stroke-width="1.9" stroke-linejoin="round"/><circle cx="16.5" cy="10.8" r="1.4" fill="#ffffff"/></svg>',
+    mapPinIcon: '<svg class="k-map-pin-ico" style="width:14px;height:14px;color:var(--ice);display:block;" viewBox="0 0 24 24" fill="none"><path d="M2 12s4-6 11-6c4.2 0 7 2.5 9 6-2 3.5-4.8 6-9 6-7 0-11-6-11-6z" fill="rgba(56,189,248,0.34)" stroke="#38bdf8" stroke-width="1.9" stroke-linejoin="round"/><circle cx="16.5" cy="10.8" r="1.4" fill="#ffffff"/></svg>',
     label: 'Рабочая точка клёва (стая / яма)'
   },
   shop: {

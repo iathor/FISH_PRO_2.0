@@ -302,10 +302,10 @@ export function renderCalendar(container, fishId) {
           </div>
         </div>
         <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm" id="calMonthPrevBtn" style="min-height:32px;padding:4px 10px;font-weight:900;">‹</button>
+          <button type="button" class="btn btn-sm" id="calMonthPrevBtn" style="min-height:44px;padding:4px 10px;font-weight:900;">‹</button>
           <span style="font-size:13.5px;font-weight:900;min-width:130px;text-align:center;">${MONTHS_NOM[_calViewMonth]} ${_calViewYear}</span>
-          <button type="button" class="btn btn-sm" id="calMonthNextBtn" style="min-height:32px;padding:4px 10px;font-weight:900;">›</button>
-          <button type="button" class="btn btn-sm btn-accent" id="calMonthTodayBtn" style="min-height:32px;padding:4px 10px;font-size:12px;font-weight:800;">Сегодня</button>
+          <button type="button" class="btn btn-sm" id="calMonthNextBtn" style="min-height:44px;padding:4px 10px;font-weight:900;">›</button>
+          <button type="button" class="btn btn-sm btn-accent" id="calMonthTodayBtn" style="min-height:44px;padding:4px 10px;font-size:12px;font-weight:800;">Сегодня</button>
         </div>
       </div>
 

@@ -1128,7 +1128,7 @@ export function openCatchWizard(prefill = {}) {
                 aiBadgeEl.innerHTML = `
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
                     <span><b>ИИ подтвердил (${top.confidence}%):</b> ${escapeHtml(top.fish.name)} • ~${top.estimatedWeightKg} кг (~${top.estimatedLengthCm} см)</span>
-                    <button type="button" class="btn btn-sm btn-good" id="cwApplyAiDetectedBtn" style="min-height:26px;padding:2px 8px;font-size:12px;">Подставить вес/длину</button>
+                    <button type="button" class="btn btn-sm btn-good" id="cwApplyAiDetectedBtn" style="min-height:44px;padding:2px 8px;font-size:12px;">Подставить вес/длину</button>
                   </div>
                 `;
               }
@@ -1417,7 +1417,7 @@ export function renderLog(container) {
                 </div>
               </div>
               ${guestLocked ? `
-                <button type="button" class="btn btn-sm btn-accent" id="logGuestOpenGlassAuthBtn" style="min-height:32px;padding:4px 12px;font-size:12px;font-weight:800;">
+                <button type="button" class="btn btn-sm btn-accent" id="logGuestOpenGlassAuthBtn" style="min-height:44px;padding:4px 12px;font-size:12px;font-weight:800;">
                   Войти в Рыболовный ID
                 </button>
               ` : `<span class="pill pill-good" style="font-size:12px;font-weight:900;">D1 ВКЛ</span>`}

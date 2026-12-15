@@ -991,7 +991,7 @@ export function renderBaitWithColorDots(baitText = '') {
     dots.push(`<span class="bait-color-dot" title="Расцветка «Билайн» (жёлто-чёрный контраст)" style="background:linear-gradient(135deg,#ffd600 50%,#111827 50%);"></span>`);
   }
   if (low.includes('триколор')) {
-    dots.push(`<span class="bait-color-dot" title="Расцветка «Триколор» (бело-сине-красный)" style="background:linear-gradient(180deg,#ffffff 33%,#2563eb 33%,#2563eb 66%,#dc2626 66%);"></span>`);
+    dots.push(`<span class="bait-color-dot" title="Расцветка «Триколор» (бело-сине-красный)" style="background:linear-gradient(180deg,#ffffff 33%,#2563eb 33%,#2563eb 66%,var(--bad) 66%);"></span>`);
   }
   if (low.includes('кислот') || low.includes('шартрез') || low.includes('firetiger')) {
     dots.push(`<span class="bait-color-dot" title="Расцветка «Кислотник / Шартрез»" style="background:linear-gradient(135deg,#a3e635 50%,#facc15 50%);"></span>`);
@@ -1010,7 +1010,7 @@ export function renderBaitWithColorDots(baitText = '') {
   }
   if (dots.length === 0) {
     if (low.includes('мотыл') || low.includes('черв') || low.includes('красн')) {
-      dots.push(`<span class="bait-color-dot" title="Естественный красный / рубиновый цвет" style="background:#ef4444;"></span>`);
+      dots.push(`<span class="bait-color-dot" title="Естественный красный / рубиновый цвет" style="background:var(--bad);"></span>`);
     } else if (low.includes('опарыш') || low.includes('хлеб') || low.includes('манн') || low.includes('тесто')) {
       dots.push(`<span class="bait-color-dot" title="Светлая / белая насадка" style="background:#f8fafc;"></span>`);
     } else if (low.includes('кукуруз') || low.includes('горох') || low.includes('перловк')) {
@@ -2041,9 +2041,9 @@ export function renderExpress(container) {
   const buildDayResetBadgeHtml = () => {
     if (!isNonTodayDay) return '';
     return `
-      <span class="klev-selected-day-amber-badge" style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.65);color:#fbbf24;font-size:12px;font-weight:800;white-space:nowrap;">
+      <span class="klev-selected-day-amber-badge" style="display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.65);color:var(--warn);font-size:12px;font-weight:800;white-space:nowrap;">
         <span>${escapeHtml(activeDayTitleLabel)}</span>
-        <button type="button" class="btn btn-sm" data-reset-today-day="1" title="Вернуться на Сегодня" style="min-height:22px;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:900;background:rgba(245,158,11,0.24);border:1px solid #fbbf24;color:#fff;cursor:pointer;">Сегодня</button>
+        <button type="button" class="btn btn-sm" data-reset-today-day="1" title="Вернуться на Сегодня" style="min-height:44px;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:900;background:rgba(245,158,11,0.24);border:1px solid var(--warn);color:#fff;cursor:pointer;">Сегодня</button>
       </span>
     `;
   };
@@ -2052,7 +2052,7 @@ export function renderExpress(container) {
     if (_pinnedHourIdx === null) return '';
     const pHrStr = `${String(_pinnedHourIdx).padStart(2, '0')}:00`;
     return `
-      <button type="button" class="pill pill-warn" data-unpin-hour="1" title="Сбросить фиксацию часа и вернуть Средний пик" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid #fbbf24;background:rgba(251,191,36,0.18);color:#fbbf24;">
+      <button type="button" class="pill pill-warn" data-unpin-hour="1" title="Сбросить фиксацию часа и вернуть Средний пик" style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid var(--warn);background:rgba(251,191,36,0.18);color:var(--warn);">
         <span>Час ${pHrStr} • Зафиксирован ×</span>
       </button>
     `;
@@ -2163,8 +2163,8 @@ export function renderExpress(container) {
             </div>
           </div>
           <div style="display:flex;gap:6px;">
-            <button type="button" class="btn btn-sm" id="proOpenChecklistBtn" style="min-height:28px;padding:2px 8px;font-size:12px;">Чек-лист выезда</button>
-            <button type="button" class="btn btn-sm" id="proResetWeightsBtn" style="min-height:28px;padding:2px 8px;font-size:12px;">Сбросить (1.0x)</button>
+            <button type="button" class="btn btn-sm" id="proOpenChecklistBtn" style="min-height:44px;padding:2px 8px;font-size:12px;">Чек-лист выезда</button>
+            <button type="button" class="btn btn-sm" id="proResetWeightsBtn" style="min-height:44px;padding:2px 8px;font-size:12px;">Сбросить (1.0x)</button>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;font-size:12px;">
@@ -2216,7 +2216,7 @@ export function renderExpress(container) {
             <span>Рыбы водоёма</span>
           </div>
           <div class="card-actions-right" style="display:inline-flex;align-items:center;gap:8px;">
-            <button type="button" class="btn btn-sm" id="desktopOpenAll115FishBtn" style="min-height:32px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;color:var(--accent);border-color:var(--accent);white-space:nowrap;">Все 115 рыб РФ</button>
+            <button type="button" class="btn btn-sm" id="desktopOpenAll115FishBtn" style="min-height:44px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;color:var(--accent);border-color:var(--accent);white-space:nowrap;">Все 115 рыб РФ</button>
             <button type="button" class="bento-width-cycle-btn card-span-btn" data-cycle-card-width="1" title="Изменить ширину блока">${_WIDTH_CYCLE_SVG}</button>
           </div>
         </div>
@@ -2248,8 +2248,8 @@ export function renderExpress(container) {
           <div class="card-actions-right" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
             ${buildDayResetBadgeHtml()}
             ${buildPinResetBadgeHtml()}
-            <button type="button" class="btn btn-sm" id="bentoPrevFishBtn" title="Предыдущая рыба" style="min-height:28px;padding:2px 8px;font-size:14px;font-weight:900;border-radius:999px;">‹</button>
-            <button type="button" class="btn btn-sm" id="bentoNextFishBtn" title="Следующая рыба" style="min-height:28px;padding:2px 8px;font-size:14px;font-weight:900;border-radius:999px;">›</button>
+            <button type="button" class="btn btn-sm" id="bentoPrevFishBtn" title="Предыдущая рыба" style="min-height:44px;padding:2px 8px;font-size:14px;font-weight:900;border-radius:999px;">‹</button>
+            <button type="button" class="btn btn-sm" id="bentoNextFishBtn" title="Следующая рыба" style="min-height:44px;padding:2px 8px;font-size:14px;font-weight:900;border-radius:999px;">›</button>
             <button type="button" class="bento-width-cycle-btn card-span-btn" data-cycle-card-width="1" title="Изменить ширину блока">${_WIDTH_CYCLE_SVG}</button>
           </div>
         </div>
@@ -2356,16 +2356,16 @@ export function renderExpress(container) {
               <line x1="${mPt.x}" y1="${mPt.y}" x2="${mPt.x}" y2="${svgH - 6}" stroke="#10b981" stroke-dasharray="3 3" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity="0.75"/>
               <line x1="${ePt.x}" y1="${ePt.y}" x2="${ePt.x}" y2="${svgH - 6}" stroke="#38bdf8" stroke-dasharray="3 3" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity="0.75"/>
             </svg>
-            <div class="bento-chart-dot bento-chart-default-marker" style="left:${((mPt.x / svgW) * 100).toFixed(1)}%;top:${((mPt.y / svgH) * 100).toFixed(1)}%;background:#10b981;z-index:2;"></div>
+            <div class="bento-chart-dot bento-chart-default-marker" style="left:${((mPt.x / svgW) * 100).toFixed(1)}%;top:${((mPt.y / svgH) * 100).toFixed(1)}%;background:var(--good);z-index:2;"></div>
             <div class="bento-chart-badge bento-chart-default-marker" style="left:${Math.max(14, Math.min(44, (mPt.x / svgW) * 100)).toFixed(1)}%;top:${Math.max(18, ((mPt.y / svgH) * 100) - 6).toFixed(1)}%;border-color:rgba(16,185,129,0.55);z-index:2;">
               ${String(mPt.hr).padStart(2, '0')}:00 (${mPt.sc}%)
             </div>
-            <div class="bento-chart-dot bento-chart-default-marker" style="left:${((ePt.x / svgW) * 100).toFixed(1)}%;top:${((ePt.y / svgH) * 100).toFixed(1)}%;background:#38bdf8;z-index:2;"></div>
+            <div class="bento-chart-dot bento-chart-default-marker" style="left:${((ePt.x / svgW) * 100).toFixed(1)}%;top:${((ePt.y / svgH) * 100).toFixed(1)}%;background:var(--ice);z-index:2;"></div>
             <div class="bento-chart-badge bento-chart-default-marker" style="left:${Math.max(58, Math.min(86, (ePt.x / svgW) * 100)).toFixed(1)}%;top:${Math.max(18, ((ePt.y / svgH) * 100) - 6).toFixed(1)}%;border-color:var(--accent);z-index:2;">
               ${String(ePt.hr).padStart(2, '0')}:00 (${ePt.sc}%)
             </div>
             <div class="bento-scrub-cursor-line" id="bentoScrubCursorLine" style="left:${_pinnedHourIdx !== null ? ((pts[_pinnedHourIdx].x / svgW) * 100).toFixed(1) : '50'}%;${_pinnedHourIdx !== null ? 'display:block;opacity:1;' : ''}z-index:3;"></div>
-            <div class="bento-scrub-cursor-dot" id="bentoScrubCursorDot" style="left:${_pinnedHourIdx !== null ? ((pts[_pinnedHourIdx].x / svgW) * 100).toFixed(1) : '50'}%;top:${_pinnedHourIdx !== null ? ((pts[_pinnedHourIdx].y / svgH) * 100).toFixed(1) : '50'}%;${_pinnedHourIdx !== null ? 'display:block;opacity:1;background:#fbbf24;' : ''}z-index:3;"></div>
+            <div class="bento-scrub-cursor-dot" id="bentoScrubCursorDot" style="left:${_pinnedHourIdx !== null ? ((pts[_pinnedHourIdx].x / svgW) * 100).toFixed(1) : '50'}%;top:${_pinnedHourIdx !== null ? ((pts[_pinnedHourIdx].y / svgH) * 100).toFixed(1) : '50'}%;${_pinnedHourIdx !== null ? 'display:block;opacity:1;background:var(--warn);' : ''}z-index:3;"></div>
             <div class="bento-scrub-hud-badge" id="bentoScrubHudBadge" style="left:50%;z-index:4;"></div>
           </div>
 
@@ -2834,11 +2834,11 @@ function renderArchiveDayLogger(container, s, defaultDay, currentFish) {
     const precipVal = Number(hObj.precip ?? 0);
     const scColor = sc >= 70 ? '#10b981' : (sc >= 50 ? '#38bdf8' : (sc >= 25 ? '#f59e0b' : '#94a3b8'));
     const skyIcon = precipVal > 0.2
-      ? `<svg class="k-ico" style="width:20px;height:20px;color:#38bdf8;" viewBox="0 0 24 24" fill="none"><path d="M7 15h9.5a3.5 3.5 0 0 0 .4-6.97A5 5 0 0 0 7.2 6.5 4 4 0 0 0 7 15z" fill="rgba(148,163,184,0.28)" stroke="currentColor" stroke-width="1.7"/><path d="M9 18v2M13 18v2M17 18v2" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/></svg>`
+      ? `<svg class="k-ico" style="width:20px;height:20px;color:var(--ice);" viewBox="0 0 24 24" fill="none"><path d="M7 15h9.5a3.5 3.5 0 0 0 .4-6.97A5 5 0 0 0 7.2 6.5 4 4 0 0 0 7 15z" fill="rgba(148,163,184,0.28)" stroke="currentColor" stroke-width="1.7"/><path d="M9 18v2M13 18v2M17 18v2" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/></svg>`
       : (isDaySlot
           ? (cloudVal >= 75
               ? `<svg class="k-ico" style="width:20px;height:20px;color:#94a3b8;" viewBox="0 0 24 24" fill="none"><path d="M7 17h10a4 4 0 0 0 .4-7.97A5.5 5.5 0 0 0 6.8 7.5 4.5 4.5 0 0 0 7 17z" fill="rgba(148,163,184,0.32)" stroke="currentColor" stroke-width="1.7"/></svg>`
-              : `<svg class="k-ico" style="width:20px;height:20px;color:#fbbf24;" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"/></svg>`)
+              : `<svg class="k-ico" style="width:20px;height:20px;color:var(--warn);" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"/></svg>`)
           : `<svg class="k-ico" style="width:20px;height:20px;color:#cbd5e1;" viewBox="0 0 24 24" fill="none"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" fill="rgba(251,191,36,0.28)" stroke="currentColor" stroke-width="1.6"/></svg>`);
     return `
       <div class="bento-metric-tile arch-4h-slot" style="padding:8px 6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;gap:4px;border-radius:12px;">
@@ -4169,7 +4169,7 @@ function renderMobileRedesignForecast(container) {
                   <span style="color:var(--muted);">Закат <b style="color:var(--text);">${fmtHM(astro.ss)}</b></span>
                 </div>
                 <div style="width:100%;height:6px;border-radius:99px;background:rgba(148,163,184,0.18);overflow:hidden;">
-                  <div style="width:${daylightPct}%;height:100%;border-radius:99px;background:linear-gradient(90deg, #38bdf8, #fbbf24, #0284c7);"></div>
+                  <div style="width:${daylightPct}%;height:100%;border-radius:99px;background:linear-gradient(90deg, var(--ice), var(--warn), var(--accent-strong));"></div>
                 </div>
               </div>
             </div>

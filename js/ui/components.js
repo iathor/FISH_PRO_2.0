@@ -1534,9 +1534,9 @@ export function initWebStorageNoticeOnce() {
   banner.innerHTML = `
     <div style="flex:1;min-width:0;">
       Приложение использует localStorage и IndexedDB для сохранения настроек, точек и офлайн-карт на устройстве.
-      <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent, #38bdf8);text-decoration:underline;font-weight:700;margin-left:4px;white-space:nowrap;">Политика</a>
+      <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent, var(--ice));text-decoration:underline;font-weight:700;margin-left:4px;white-space:nowrap;">Политика</a>
     </div>
-    <button type="button" id="klevWebStorageNoticeOkBtn" class="btn btn-sm" style="flex-shrink:0;min-height:32px;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:800;white-space:nowrap;">Понятно</button>
+    <button type="button" id="klevWebStorageNoticeOkBtn" class="btn btn-sm" style="flex-shrink:0;min-height:44px;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:800;white-space:nowrap;">Понятно</button>
   `;
 
   const okBtn = banner.querySelector('#klevWebStorageNoticeOkBtn');

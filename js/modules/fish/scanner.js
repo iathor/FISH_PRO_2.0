@@ -1878,7 +1878,7 @@ export function openFishPhotoScannerModal(options = {}) {
           ${quotaBadgeText ? `
             <div id="scannerVipQuotaBar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:var(--panel);border:1px solid ${isLimitReached ? "rgba(245,158,11,0.55)" : "var(--border)"};font-size:12px;font-weight:800;">
               <span style="color:${isLimitReached ? "#fbbf24" : (vipSnap?.isVip ? "#fde68a" : "var(--muted)")};">${escapeHtml(quotaBadgeText)}</span>
-              ${!vipSnap?.isVip && !vipSnap?.isOwner ? `<button type="button" class="btn btn-sm" id="scannerQuotaVipLinkBtn" style="min-height:26px;padding:2px 8px;font-size:12px;font-weight:800;border-color:rgba(245,158,11,0.5);color:#fde68a;">VIP</button>` : ""}
+              ${!vipSnap?.isVip && !vipSnap?.isOwner ? `<button type="button" class="btn btn-sm" id="scannerQuotaVipLinkBtn" style="min-height:44px;padding:2px 8px;font-size:12px;font-weight:800;border-color:rgba(245,158,11,0.5);color:#fde68a;">VIP</button>` : ""}
             </div>
           ` : ""}
 

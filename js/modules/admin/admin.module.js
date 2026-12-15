@@ -506,7 +506,7 @@ function renderAdminUgcReportsPanelHtml(db = {}) {
   return `
     <div id="admUgcReportsSection" style="display:flex;flex-direction:column;gap:8px;">
       <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;">
-        <button type="button" class="btn btn-sm btn-accent" id="admRefreshUgcReportsBtn" style="min-height:34px;padding:4px 12px;font-weight:800;">
+        <button type="button" class="btn btn-sm btn-accent" id="admRefreshUgcReportsBtn" style="min-height:44px;padding:4px 12px;font-weight:800;">
           ${_adminUgcReportsLoading ? 'Загрузка...' : 'Обновить жалобы'}
         </button>
       </div>
@@ -568,7 +568,7 @@ function renderAdminUgcReportsPanelHtml(db = {}) {
                   <button type="button" class="btn btn-sm btn-good" data-adm-sanction="clear" data-adm-ugc-sanction="clear" data-adm-sanction-fid="${escapeHtml(authorFid)}" data-fisher-id="${escapeHtml(authorFid)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" data-report-id="${escapeHtml(repId)}" data-target-id="${escapeHtml(targetId)}" data-channel-id="${escapeHtml(chanId)}" style="min-height:36px;font-size:11px;font-weight:800;justify-content:center;">
                     Снять санкции / Закрыть
                   </button>
-                  <button type="button" class="btn btn-sm" data-adm-sanction="delete_msg" data-adm-ugc-sanction="delete_msg" data-adm-sanction-fid="${escapeHtml(authorFid)}" data-fisher-id="${escapeHtml(authorFid)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" data-report-id="${escapeHtml(repId)}" data-target-id="${escapeHtml(targetId)}" data-channel-id="${escapeHtml(chanId)}" data-message-text="${escapeHtml(msgTxt)}" style="grid-column:1 / -1;min-height:38px;font-size:11.5px;font-weight:900;color:#fff;background:rgba(239,68,68,0.22);border-color:#ef4444;justify-content:center;">
+                  <button type="button" class="btn btn-sm" data-adm-sanction="delete_msg" data-adm-ugc-sanction="delete_msg" data-adm-sanction-fid="${escapeHtml(authorFid)}" data-fisher-id="${escapeHtml(authorFid)}" data-adm-sanction-name="${escapeHtml(authorName)}" data-adm-report-id="${escapeHtml(repId)}" data-report-id="${escapeHtml(repId)}" data-target-id="${escapeHtml(targetId)}" data-channel-id="${escapeHtml(chanId)}" data-message-text="${escapeHtml(msgTxt)}" style="grid-column:1 / -1;min-height:38px;font-size:11.5px;font-weight:900;color:#fff;background:rgba(239,68,68,0.22);border-color:var(--bad);justify-content:center;">
                     Удалить запись из чата
                   </button>
                 </div>
@@ -1120,7 +1120,7 @@ export function renderAdminSection(customContainer = null) {
     container.innerHTML = `
       <div class="card" style="max-width:480px;margin:16px auto;border:2px solid var(--accent);padding:18px;display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);padding-bottom:10px;">
-          <svg class="k-ico" style="color:#fbbf24;width:26px;height:26px;flex-shrink:0;" viewBox="0 0 24 24" fill="none"><path d="M3 18h18l-2-11-5 4-2-6-2 6-5-4-2 11z" fill="rgba(251,191,36,0.32)" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <svg class="k-ico" style="color:var(--warn);width:26px;height:26px;flex-shrink:0;" viewBox="0 0 24 24" fill="none"><path d="M3 18h18l-2-11-5 4-2-6-2 6-5-4-2 11z" fill="rgba(251,191,36,0.32)" stroke="#fbbf24" stroke-width="1.8" stroke-linejoin="round"/></svg>
           <div>
             <div style="font-size:var(--fs-md);font-weight:900;color:var(--accent);">Вход в «Клёв ПРО Админ»</div>
             <div style="font-size:11.5px;color:var(--muted);">Введите логин и мастер-пароль Владельца (сохраняются на устройстве)</div>
@@ -1421,7 +1421,7 @@ export function renderAdminSection(customContainer = null) {
                 </div>
                 <div style="font-size:10.5px;color:var(--muted);font-family:monospace;">${escapeHtml(gw.host)} ${r ? `• ${r.latencyMs} мс` : ''}</div>
               </div>
-              <button type="button" class="btn btn-sm ${isPinned ? 'btn-good' : ''}" data-pin-db-gateway="${gw.kind}" style="min-height:32px;padding:4px 10px;font-size:11px;font-weight:800;">
+              <button type="button" class="btn btn-sm ${isPinned ? 'btn-good' : ''}" data-pin-db-gateway="${gw.kind}" style="min-height:44px;padding:4px 10px;font-size:11px;font-weight:800;">
                 ${isPinned ? 'Закреплён' : 'Выбрать'}
               </button>
             </div>
@@ -1814,7 +1814,7 @@ export function renderAdminSection(customContainer = null) {
               <div style="font-size:11px;color:var(--text);">${escapeHtml(bt.label || 'Бета-тестер')}${addedAtFmt ? ` <span style="color:var(--muted);">(${escapeHtml(addedAtFmt)})</span>` : ''}</div>
             </div>
             ${!isOwnerFisherId(bt.id) ? `
-              <button type="button" class="btn btn-sm" data-adm-remove-beta="${escapeHtml(bt.id)}" style="min-height:32px;padding:4px 10px;font-size:11.5px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);">
+              <button type="button" class="btn btn-sm" data-adm-remove-beta="${escapeHtml(bt.id)}" style="min-height:44px;padding:4px 10px;font-size:11.5px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);">
                 Снять Бета
               </button>
             ` : `<span class="pill pill-good" style="font-size:10.5px;">Владелец</span>`}
@@ -1842,11 +1842,11 @@ export function renderAdminSection(customContainer = null) {
           return `
             <div style="padding:10px;background:var(--panel);border:1px solid ${isVipUser ? 'rgba(245,158,11,0.65)' : (isBeta ? 'var(--good)' : 'var(--border)')};border-radius:8px;display:flex;flex-direction:column;gap:6px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span class="fisher-id-copy-badge" data-copy-fisher-id="${escapeHtml(u.fisherId)}" style="font-family:monospace;font-weight:900;font-size:13.5px;color:${isOwn ? 'var(--good)' : (isVipUser ? '#fbbf24' : (isRz ? 'var(--warn)' : 'var(--accent)'))};cursor:pointer;">
+                <span class="fisher-id-copy-badge" data-copy-fisher-id="${escapeHtml(u.fisherId)}" style="font-family:monospace;font-weight:900;font-size:13.5px;color:${isOwn ? 'var(--good)' : (isVipUser ? 'var(--warn)' : (isRz ? 'var(--warn)' : 'var(--accent)'))};cursor:pointer;">
                   ${escapeHtml(u.fisherId)}
                 </span>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                  ${isVipUser ? '<span class="pill" style="font-size:10px;border-color:rgba(245,158,11,0.65);color:#fbbf24;font-weight:900;">VIP</span>' : ''}
+                  ${isVipUser ? '<span class="pill" style="font-size:10px;border-color:rgba(245,158,11,0.65);color:var(--warn);font-weight:900;">VIP</span>' : ''}
                   ${isBeta ? '<span class="pill pill-good" style="font-size:10px;">БЕТА-ТЕСТЕР</span>' : ''}
                   <span class="pill ${isOwn ? 'pill-good' : (isRz ? 'pill-warn' : 'pill-accent')}" style="font-size:10px;">
                     ${isOwn ? 'ВЛАДЕЛЕЦ' : (isRz ? 'Резерв RZ' : 'Постоянный')}
@@ -1855,7 +1855,7 @@ export function renderAdminSection(customContainer = null) {
               </div>
               <div style="font-size:12px;color:var(--text);">
                 <b>${escapeHtml(u.login || u.callsign || 'Гость')}</b> • [${escapeHtml(u.regionCode || 'РФ')}] ${escapeHtml(u.locLabel || 'РФ')}
-                ${u.tgUsername ? ` • <span style="color:#38bdf8;">@${escapeHtml(u.tgUsername)}</span>` : ''}
+                ${u.tgUsername ? ` • <span style="color:var(--ice);">@${escapeHtml(u.tgUsername)}</span>` : ''}
               </div>
               <div style="font-size:11px;color:var(--muted);">
                 ${escapeHtml(u.platform || 'WEB')} • Сессий: ${u.sessionsCount || 1} • Точек: ${u.circlePostsCount || 0} • Был: ${timeStr}
@@ -1863,21 +1863,21 @@ export function renderAdminSection(customContainer = null) {
               ${!isOwn ? `
                 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:2px;">
                   ${!isRz ? (isVipUser ? `
-                    <button type="button" class="btn btn-sm" data-adm-vip-extend="${escapeHtml(activeVipRec?.baseFisherId || u.fisherId)}" data-adm-vip-vid="${escapeHtml(activeVipRec?.vipFisherId || u.fisherId)}" data-adm-vip-plan="${escapeHtml(activeVipRec?.plan || 'month')}" data-adm-vip-beta="${(activeVipRec?.betaPermanent || isBeta) ? '1' : '0'}" style="min-height:34px;font-size:11px;font-weight:900;color:#fbbf24;border-color:rgba(245,158,11,0.5);justify-content:center;">
+                    <button type="button" class="btn btn-sm" data-adm-vip-extend="${escapeHtml(activeVipRec?.baseFisherId || u.fisherId)}" data-adm-vip-vid="${escapeHtml(activeVipRec?.vipFisherId || u.fisherId)}" data-adm-vip-plan="${escapeHtml(activeVipRec?.plan || 'month')}" data-adm-vip-beta="${(activeVipRec?.betaPermanent || isBeta) ? '1' : '0'}" style="min-height:44px;font-size:11px;font-weight:900;color:var(--warn);border-color:rgba(245,158,11,0.5);justify-content:center;">
                       Продлить VIP
                     </button>
                   ` : `
-                    <button type="button" class="btn btn-sm" data-adm-quick-vip="${escapeHtml(u.fisherId)}" data-adm-quick-vip-reg="${escapeHtml(u.regionCode || String(u.fisherId || '').slice(3, 5) || '89')}" style="min-height:34px;font-size:11px;font-weight:900;color:#fbbf24;border-color:rgba(245,158,11,0.5);justify-content:center;">
+                    <button type="button" class="btn btn-sm" data-adm-quick-vip="${escapeHtml(u.fisherId)}" data-adm-quick-vip-reg="${escapeHtml(u.regionCode || String(u.fisherId || '').slice(3, 5) || '89')}" style="min-height:44px;font-size:11px;font-weight:900;color:var(--warn);border-color:rgba(245,158,11,0.5);justify-content:center;">
                       Выдать VIP
                     </button>
                   `) : ''}
-                  <button type="button" class="btn btn-sm ${isBeta ? '' : 'btn-good'}" data-adm-quick-beta="${escapeHtml(u.fisherId)}" data-adm-quick-beta-name="${escapeHtml(u.login || u.callsign || 'Рыболов')}" data-adm-quick-beta-mode="${isBeta ? 'remove' : 'add'}" style="min-height:34px;font-size:11px;font-weight:800;justify-content:center;">
+                  <button type="button" class="btn btn-sm ${isBeta ? '' : 'btn-good'}" data-adm-quick-beta="${escapeHtml(u.fisherId)}" data-adm-quick-beta-name="${escapeHtml(u.login || u.callsign || 'Рыболов')}" data-adm-quick-beta-mode="${isBeta ? 'remove' : 'add'}" style="min-height:44px;font-size:11px;font-weight:800;justify-content:center;">
                     ${isBeta ? 'Снять Бета' : '+ В Бета'}
                   </button>
-                  <button type="button" class="btn btn-sm btn-accent" data-adm-reply-err-user="${escapeHtml(u.fisherId)}" data-adm-reply-err-name="${escapeHtml(u.login || u.callsign || 'Рыболов')}" style="min-height:34px;font-size:11px;font-weight:800;justify-content:center;">
+                  <button type="button" class="btn btn-sm btn-accent" data-adm-reply-err-user="${escapeHtml(u.fisherId)}" data-adm-reply-err-name="${escapeHtml(u.login || u.callsign || 'Рыболов')}" style="min-height:44px;font-size:11px;font-weight:800;justify-content:center;">
                     Написать
                   </button>
-                  <button type="button" class="btn btn-sm" data-adm-del-user="${escapeHtml(u.fisherId)}" data-adm-del-name="${escapeHtml(u.callsign || u.login || u.fisherId)}" style="min-height:34px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">
+                  <button type="button" class="btn btn-sm" data-adm-del-user="${escapeHtml(u.fisherId)}" data-adm-del-name="${escapeHtml(u.callsign || u.login || u.fisherId)}" style="min-height:44px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">
                     Удалить УЗ
                   </button>
                 </div>
@@ -1904,24 +1904,24 @@ export function renderAdminSection(customContainer = null) {
         <div style="font-size:11.5px;font-weight:800;">Лимит VIP (антиспам/сут): <span style="color:var(--muted);font-weight:600;">обычный: 3/сут • ТГ-гость: 1</span></div>
         <div style="display:flex;gap:6px;align-items:center;">
           <input type="number" id="admVipDailyLimitInp" min="5" max="200" value="${Number(vipCfg.vipDailyLimit) || 30}" class="input" style="width:70px;min-height:32px;font-size:12px;text-align:center;">
-          <button type="button" id="admSaveVipLimitBtn" class="btn btn-sm btn-accent" style="min-height:32px;font-weight:800;">Сохранить</button>
+          <button type="button" id="admSaveVipLimitBtn" class="btn btn-sm btn-accent" style="min-height:44px;font-weight:800;">Сохранить</button>
         </div>
       </div>
-      <div style="font-size:11px;font-weight:800;color:#fbbf24;text-transform:uppercase;">Входящие заявки на VIP (${pendingVipReqs.length}):</div>
+      <div style="font-size:11px;font-weight:800;color:var(--warn);text-transform:uppercase;">Входящие заявки на VIP (${pendingVipReqs.length}):</div>
       <div style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;">
         ${pendingVipReqs.length === 0 ? '<div style="font-size:11.5px;color:var(--muted);">Новых заявок нет.</div>' : pendingVipReqs.map(rq => `
           <div style="padding:8px 10px;background:var(--panel);border:1px solid rgba(245,158,11,0.45);border-radius:10px;display:flex;flex-direction:column;gap:5px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-              <b style="font-family:monospace;font-size:12.5px;color:#fbbf24;">${escapeHtml(rq.fisherId)} -> ${escapeHtml(rq.desiredVipId)}</b>
+              <b style="font-family:monospace;font-size:12.5px;color:var(--warn);">${escapeHtml(rq.fisherId)} -> ${escapeHtml(rq.desiredVipId)}</b>
               <span class="pill pill-accent" style="font-size:10px;">${escapeHtml(planLabelRu(rq.plan))} • Бета: ${rq.wantBeta ? 'Да' : 'Нет'}</span>
             </div>
             <div style="font-size:11px;color:var(--muted);">${escapeHtml(rq.callsign || 'Рыболов')}${rq.tgUsername ? ' • @' + escapeHtml(String(rq.tgUsername).replace(/^@/, '')) : ''}${rq.message ? ' • «' + escapeHtml(rq.message) + '»' : ''}</div>
             ${rq.adminNote ? `<div style="font-size:10.5px;color:var(--accent);">Заметка: ${escapeHtml(rq.adminNote)}</div>` : ''}
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;">
-              <button type="button" class="btn btn-sm btn-good" data-adm-vip-approve="${escapeHtml(rq.id)}" data-adm-vip-fid="${escapeHtml(rq.fisherId)}" data-adm-vip-id="${escapeHtml(rq.desiredVipId)}" data-adm-vip-plan="${escapeHtml(rq.plan)}" data-adm-vip-beta="${rq.wantBeta ? '1' : '0'}" style="min-height:32px;font-size:11px;font-weight:900;justify-content:center;">Одобрить</button>
-              <button type="button" class="btn btn-sm btn-accent" data-adm-vip-edit="${escapeHtml(rq.id)}" data-adm-vip-id="${escapeHtml(rq.desiredVipId)}" data-adm-vip-plan="${escapeHtml(rq.plan)}" data-adm-vip-beta="${rq.wantBeta ? '1' : '0'}" data-adm-vip-note="${escapeHtml(rq.adminNote || '')}" style="min-height:32px;font-size:11px;font-weight:800;justify-content:center;">Править</button>
-              <button type="button" class="btn btn-sm btn-accent" data-adm-reply-err-user="${escapeHtml(rq.fisherId)}" data-adm-reply-err-name="${escapeHtml(rq.callsign || rq.login || 'Рыболов')}" style="min-height:32px;font-size:11px;font-weight:800;justify-content:center;">Написать</button>
-              <button type="button" class="btn btn-sm" data-adm-vip-reject="${escapeHtml(rq.id)}" data-adm-vip-fid="${escapeHtml(rq.fisherId)}" data-adm-vip-id="${escapeHtml(rq.desiredVipId)}" style="min-height:32px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">Отклонить</button>
+              <button type="button" class="btn btn-sm btn-good" data-adm-vip-approve="${escapeHtml(rq.id)}" data-adm-vip-fid="${escapeHtml(rq.fisherId)}" data-adm-vip-id="${escapeHtml(rq.desiredVipId)}" data-adm-vip-plan="${escapeHtml(rq.plan)}" data-adm-vip-beta="${rq.wantBeta ? '1' : '0'}" style="min-height:44px;font-size:11px;font-weight:900;justify-content:center;">Одобрить</button>
+              <button type="button" class="btn btn-sm btn-accent" data-adm-vip-edit="${escapeHtml(rq.id)}" data-adm-vip-id="${escapeHtml(rq.desiredVipId)}" data-adm-vip-plan="${escapeHtml(rq.plan)}" data-adm-vip-beta="${rq.wantBeta ? '1' : '0'}" data-adm-vip-note="${escapeHtml(rq.adminNote || '')}" style="min-height:44px;font-size:11px;font-weight:800;justify-content:center;">Править</button>
+              <button type="button" class="btn btn-sm btn-accent" data-adm-reply-err-user="${escapeHtml(rq.fisherId)}" data-adm-reply-err-name="${escapeHtml(rq.callsign || rq.login || 'Рыболов')}" style="min-height:44px;font-size:11px;font-weight:800;justify-content:center;">Написать</button>
+              <button type="button" class="btn btn-sm" data-adm-vip-reject="${escapeHtml(rq.id)}" data-adm-vip-fid="${escapeHtml(rq.fisherId)}" data-adm-vip-id="${escapeHtml(rq.desiredVipId)}" style="min-height:44px;font-size:11px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);justify-content:center;">Отклонить</button>
             </div>
           </div>
         `).join('')}
@@ -1941,13 +1941,13 @@ export function renderAdminSection(customContainer = null) {
           return `
             <div style="padding:7px 9px;background:var(--panel);border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
               <div>
-                <b style="font-family:monospace;font-size:12px;color:#fbbf24;">${escapeHtml(rec.vipFisherId)}</b>${vipUserName && vipUserName !== 'Рыболов' ? ` <b style="font-size:11.5px;color:var(--text);">• ${escapeHtml(vipUserName)}</b>` : ''}
+                <b style="font-family:monospace;font-size:12px;color:var(--warn);">${escapeHtml(rec.vipFisherId)}</b>${vipUserName && vipUserName !== 'Рыболов' ? ` <b style="font-size:11.5px;color:var(--text);">• ${escapeHtml(vipUserName)}</b>` : ''}
                 <span style="font-size:10.5px;color:var(--muted);"> (баз: ${escapeHtml(rec.baseFisherId)}) • ${escapeHtml(statusLabelRu(rec.status))} • ${escapeHtml(untilPart)}${rec.betaPermanent ? ' • Бета∞' : ''}</span>
               </div>
               <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm btn-accent" data-adm-reply-err-user="${escapeHtml(msgFid)}" data-adm-reply-err-name="${escapeHtml(vipUserName)}" style="min-height:28px;font-size:10.5px;font-weight:800;">Написать</button>
-                <button type="button" class="btn btn-sm btn-good" data-adm-vip-extend="${escapeHtml(rec.baseFisherId)}" data-adm-vip-vid="${escapeHtml(rec.vipFisherId)}" data-adm-vip-plan="${escapeHtml(rec.plan || 'month')}" data-adm-vip-beta="${rec.betaPermanent ? '1' : '0'}" style="min-height:28px;font-size:10.5px;font-weight:800;">Продлить</button>
-                <button type="button" class="btn btn-sm" data-adm-vip-revoke="${escapeHtml(rec.baseFisherId)}" data-adm-vip-vid="${escapeHtml(rec.vipFisherId)}" style="min-height:28px;font-size:10.5px;font-weight:800;color:var(--bad);">Снять</button>
+                <button type="button" class="btn btn-sm btn-accent" data-adm-reply-err-user="${escapeHtml(msgFid)}" data-adm-reply-err-name="${escapeHtml(vipUserName)}" style="min-height:44px;font-size:10.5px;font-weight:800;">Написать</button>
+                <button type="button" class="btn btn-sm btn-good" data-adm-vip-extend="${escapeHtml(rec.baseFisherId)}" data-adm-vip-vid="${escapeHtml(rec.vipFisherId)}" data-adm-vip-plan="${escapeHtml(rec.plan || 'month')}" data-adm-vip-beta="${rec.betaPermanent ? '1' : '0'}" style="min-height:44px;font-size:10.5px;font-weight:800;">Продлить</button>
+                <button type="button" class="btn btn-sm" data-adm-vip-revoke="${escapeHtml(rec.baseFisherId)}" data-adm-vip-vid="${escapeHtml(rec.vipFisherId)}" style="min-height:44px;font-size:10.5px;font-weight:800;color:var(--bad);">Снять</button>
               </div>
             </div>
           `;
@@ -1959,7 +1959,7 @@ export function renderAdminSection(customContainer = null) {
       renderAdminAccordionCard({
         id: 'adm_blk_vip',
         title: '2.0 VIP-статусы, заявки и перепривязка ID',
-        badgeHtml: `<span class="pill" style="font-size:10px;border-color:rgba(245,158,11,0.55);color:#fbbf24;">Заявок: ${pendingVipReqs.length} • VIP: ${vipRecords.length}</span>`,
+        badgeHtml: `<span class="pill" style="font-size:10px;border-color:rgba(245,158,11,0.55);color:var(--warn);">Заявок: ${pendingVipReqs.length} • VIP: ${vipRecords.length}</span>`,
         borderColor: '#f59e0b',
         bodyHtml: vipBodyHtml
       }),
@@ -2007,7 +2007,7 @@ export function renderAdminSection(customContainer = null) {
               <b>${pt.sos ? 'SOS' : (pt.t === 'crew' ? `Экипаж <code>${escapeHtml(pt.crewKey || '')}</code>` : (pt.t === 'spot' ? 'Слип/Точка' : 'Круг'))}</b> • ${escapeHtml(pt.fn || 'Точка')} (${escapeHtml(pt.wn || pt.lb || 'Водоём')})
               <div style="font-size:11px;color:var(--accent);font-family:monospace;">Автор: ${escapeHtml(pt.fid || '—')}</div>
             </div>
-            <button type="button" class="btn btn-sm" data-adm-del-srv-point="${escapeHtml(pt.id)}" data-adm-del-srv-title="${escapeHtml(`${pt.fn || 'Точка'} (${pt.wn || pt.lb || 'Водоём'})`)}" style="min-height:32px;padding:4px 10px;color:var(--bad);border-color:rgba(239,68,68,0.45);font-weight:800;">
+            <button type="button" class="btn btn-sm" data-adm-del-srv-point="${escapeHtml(pt.id)}" data-adm-del-srv-title="${escapeHtml(`${pt.fn || 'Точка'} (${pt.wn || pt.lb || 'Водоём'})`)}" style="min-height:44px;padding:4px 10px;color:var(--bad);border-color:rgba(239,68,68,0.45);font-weight:800;">
               Удалить
             </button>
           </div>
@@ -2022,7 +2022,7 @@ export function renderAdminSection(customContainer = null) {
         Введите код региона (например, <code>REG-89</code> или <code>89</code>), чтобы полностью очистить историю регионального чата на сервере D1 у всех участников:
       </div>
       <input type="text" id="admWipeRegCodeInput" class="input" placeholder="Код региона (например: REG-89)" value="REG-89" style="width:100%;min-height:42px;font-family:monospace;font-weight:900;">
-      <button type="button" class="btn btn-sm" id="admWipeRegChatBtn" style="width:100%;min-height:42px;font-weight:900;background:#ef4444;border-color:#ef4444;color:#fff;justify-content:center;">
+      <button type="button" class="btn btn-sm" id="admWipeRegChatBtn" style="width:100%;min-height:42px;font-weight:900;background:var(--bad);border-color:var(--bad);color:#fff;justify-content:center;">
         Очистить региональный чат на сервере D1
       </button>
     `;
@@ -2039,7 +2039,7 @@ export function renderAdminSection(customContainer = null) {
             <span><b style="font-family:monospace;color:var(--good);">${escapeHtml(adm.id)}</b> • ${escapeHtml(adm.label)}</span>
             ${DEFAULT_ADMIN_IDS.includes(adm.id)
               ? `<span class="pill pill-good" style="font-size:10px;">Владелец</span>`
-              : `<button type="button" class="btn btn-sm" data-adm-remove-mod="${escapeHtml(adm.id)}" data-adm-remove-label="${escapeHtml(adm.label)}" style="min-height:28px;padding:2px 8px;color:var(--bad);">Снять</button>`}
+              : `<button type="button" class="btn btn-sm" data-adm-remove-mod="${escapeHtml(adm.id)}" data-adm-remove-label="${escapeHtml(adm.label)}" style="min-height:44px;padding:2px 8px;color:var(--bad);">Снять</button>`}
           </div>
         `).join('')}
       </div>
@@ -2099,7 +2099,7 @@ export function renderAdminSection(customContainer = null) {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;font-size:11px;">
         <span>Активная редакция: <b style="color:var(--accent);">${escapeHtml(polState.policyVersion || '2026.11.10-v2.8.3')}</b></span>
         <span>Приняли в D1: <b style="color:var(--good);">${acceptedCurrCount} чел.</b></span>
-        <button type="button" class="btn btn-sm" id="admBumpPolicyVerBtn" style="min-height:26px;padding:2px 8px;font-size:10.5px;font-weight:800;">+ Новая дата/номер</button>
+        <button type="button" class="btn btn-sm" id="admBumpPolicyVerBtn" style="min-height:44px;padding:2px 8px;font-size:10.5px;font-weight:800;">+ Новая дата/номер</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
         <div>

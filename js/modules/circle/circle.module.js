@@ -333,7 +333,7 @@ export function renderBlockedUsersListHtml() {
           <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;">
             <b>${escapeHtml(u.name || u.id)}</b> <span style="color:var(--muted);font-family:var(--font-mono);font-size:11px;">(${escapeHtml(u.id)})</span>
           </div>
-          <button type="button" class="btn btn-sm btn-good" data-unblock-fisher-id="${escapeHtml(u.id)}" style="min-height:32px;padding:4px 12px;font-size:11.5px;font-weight:800;">
+          <button type="button" class="btn btn-sm btn-good" data-unblock-fisher-id="${escapeHtml(u.id)}" style="min-height:44px;padding:4px 12px;font-size:11.5px;font-weight:800;">
             Разблокировать
           </button>
         </div>
@@ -1681,7 +1681,7 @@ export function openWelcomeOnboardingGuideModal(forceOpen = false) {
         </div>
         <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
           ${steps.map((_, idx) => `
-            <button type="button" class="btn btn-sm ${idx === curStepIdx ? 'btn-accent' : ''}" data-guide-step-idx="${idx}" style="min-height:30px;padding:2px 4px;font-size:11.5px;font-weight:800;">
+            <button type="button" class="btn btn-sm ${idx === curStepIdx ? 'btn-accent' : ''}" data-guide-step-idx="${idx}" style="min-height:44px;padding:2px 4px;font-size:11.5px;font-weight:800;">
               Шаг ${idx + 1}
             </button>
           `).join('')}
@@ -5268,7 +5268,7 @@ export function openAddThematicMapPointModal(initialCat = 'slip', explicitCoords
           </label>
           <div id="thematicSpotPhotoPreviewWrap" style="display:none;align-items:center;gap:8px;padding:4px 8px;border-radius:12px;background:var(--card);border:1px solid var(--accent);">
             <img id="thematicSpotPhotoThumb" src="" alt="Фото точки" style="width:42px;height:42px;object-fit:cover;border-radius:10px;border:1px solid var(--border);">
-            <button type="button" class="btn btn-sm" id="thematicSpotPhotoClearBtn" style="min-height:32px;padding:2px 8px;font-size:11.5px;color:var(--bad);">Убрать</button>
+            <button type="button" class="btn btn-sm" id="thematicSpotPhotoClearBtn" style="min-height:44px;padding:2px 8px;font-size:11.5px;color:var(--bad);">Убрать</button>
           </div>
         </div>
       </div>
@@ -5605,7 +5605,7 @@ export function openShareModalForCurrentContext(initialMode = 'circle', override
             Опубликовать в Круге
           </button>
           ${currentMode === 'sos' && isUserAdmin(store.getState()) ? `
-            <button type="button" class="btn btn-sm" id="shareOpenOffGridCommBtn" style="width:100%;min-height:40px;font-weight:800;border:1.5px solid #ef4444;background:rgba(239,68,68,0.14);color:var(--text);">
+            <button type="button" class="btn btn-sm" id="shareOpenOffGridCommBtn" style="width:100%;min-height:40px;font-weight:800;border:1.5px solid var(--bad);background:rgba(239,68,68,0.14);color:var(--text);">
               Пульт Авто-SOS, Радиомодема и Маяка выживания (Админ)
             </button>
           ` : ''}
@@ -5855,10 +5855,10 @@ export function openNotificationsModal(onBackToHub = null) {
           <div style="display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.45);border:1px solid var(--border);">
             <div id="notifAndroidBgDiagBox" style="font-size:11px;line-height:1.35;color:var(--muted);">${diagText}</div>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
-              <button type="button" class="btn btn-sm btn-accent" id="notifAndroidBgPollNowBtn" style="min-height:34px;font-weight:800;">Проверить связь сейчас</button>
-              <button type="button" class="btn btn-sm" id="notifAndroidBgTestNotifBtn" style="min-height:34px;font-weight:800;">Тест уведомления</button>
+              <button type="button" class="btn btn-sm btn-accent" id="notifAndroidBgPollNowBtn" style="min-height:44px;font-weight:800;">Проверить связь сейчас</button>
+              <button type="button" class="btn btn-sm" id="notifAndroidBgTestNotifBtn" style="min-height:44px;font-weight:800;">Тест уведомления</button>
             </div>
-            ${!batteryOk ? `<button type="button" class="btn btn-sm btn-warn" id="notifAndroidBatteryBtn" style="min-height:32px;font-weight:800;">Отключить контроль батареи (Xiaomi / Android)</button>` : ''}
+            ${!batteryOk ? `<button type="button" class="btn btn-sm btn-warn" id="notifAndroidBatteryBtn" style="min-height:44px;font-weight:800;">Отключить контроль батареи (Xiaomi / Android)</button>` : ''}
           </div>`;
           })() : ''}
           <div style="padding-top:6px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:6px;">
@@ -5867,7 +5867,7 @@ export function openNotificationsModal(onBackToHub = null) {
               <button type="button" class="btn btn-sm ${(prefs.soundMode || 'sonar_wav') === 'sonar_wav' ? 'btn-accent' : ''}" data-notif-sound-mode="sonar_wav" style="min-height:36px;font-weight:800;">Звук сонара (.WAV)</button>
               <button type="button" class="btn btn-sm ${prefs.soundMode === 'system_beep' ? 'btn-accent' : ''}" data-notif-sound-mode="system_beep" style="min-height:36px;font-weight:800;">Системный сигнал</button>
             </div>
-            <button type="button" class="btn btn-sm btn-good" id="notifTestSonarWavBtn" style="min-height:34px;font-weight:800;">Прослушать импульс сонара (sonar-ping.wav)</button>
+            <button type="button" class="btn btn-sm btn-good" id="notifTestSonarWavBtn" style="min-height:44px;font-weight:800;">Прослушать импульс сонара (sonar-ping.wav)</button>
           </div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -6811,7 +6811,7 @@ export function openAuthAndBackupModal(onBackToHub = null) {
                 ${ident.isRegistered && (ident.tgLinkedId || tgUser?.id || (ident.isOwner && ident.tgUsername))
                   ? `<span class="pill pill-good" style="font-size:11.5px;">Связан: ${(ident.tgUsername || tgUser?.username || (ident.isOwner ? 'thorantony82' : '')) ? '@' + (ident.tgUsername || tgUser?.username || 'thorantony82') : 'ID ' + (ident.tgLinkedId || tgUser?.id)}</span>`
                   : `<span class="pill" style="font-size:11.5px;">Не привязан</span>`}
-                <button type="button" class="btn btn-sm" id="authCheckTgBindBtn" style="padding:4px 8px;font-size:11.5px;min-height:28px;" title="Проверить статус привязки в боте @KlevProClubBot">Проверить</button>
+                <button type="button" class="btn btn-sm" id="authCheckTgBindBtn" style="padding:4px 8px;font-size:11.5px;min-height:44px;" title="Проверить статус привязки в боте @KlevProClubBot">Проверить</button>
               </div>
             </div>
             <button type="button" class="btn btn-sm ${ident.isRegistered ? 'btn-accent' : ''}" id="authBindTelegramBtn" style="width:100%;min-height:38px;padding:8px 12px;text-align:center;justify-content:center;font-weight:800;">
@@ -6883,7 +6883,7 @@ export function openAuthAndBackupModal(onBackToHub = null) {
             <div style="font-size:var(--fs-xs);font-weight:900;color:var(--bad);">
               Удаление учётной записи
             </div>
-            <button type="button" class="btn btn-sm" id="authDeleteAccountFullBtn" style="width:100%;min-height:38px;font-weight:900;background:#ef4444;border-color:#ef4444;color:#fff;justify-content:center;">
+            <button type="button" class="btn btn-sm" id="authDeleteAccountFullBtn" style="width:100%;min-height:38px;font-weight:900;background:var(--bad);border-color:var(--bad);color:#fff;justify-content:center;">
               Удалить УЗ
             </button>
           </div>
@@ -7551,13 +7551,13 @@ export function render(container) {
           </div>
         ` : ""}
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px;">
-          <button type="button" class="btn btn-sm ${activeOwnershipFilter === 'all' ? 'btn-accent' : ''}" data-circle-owner="all" style="min-height:34px;padding:4px 6px;white-space:nowrap;">
+          <button type="button" class="btn btn-sm ${activeOwnershipFilter === 'all' ? 'btn-accent' : ''}" data-circle-owner="all" style="min-height:44px;padding:4px 6px;white-space:nowrap;">
             Все (${nonHiddenItems.filter(x => x.t === 'spot').length})
           </button>
-          <button type="button" class="btn btn-sm ${activeOwnershipFilter === 'mine' ? 'btn-good' : ''}" data-circle-owner="mine" style="min-height:34px;padding:4px 6px;white-space:nowrap;">
+          <button type="button" class="btn btn-sm ${activeOwnershipFilter === 'mine' ? 'btn-good' : ''}" data-circle-owner="mine" style="min-height:44px;padding:4px 6px;white-space:nowrap;">
             Мои (${mineItems.filter(x => x.t === 'spot').length})
           </button>
-          <button type="button" class="btn btn-sm ${activeOwnershipFilter === 'foreign' ? 'btn-accent' : ''}" data-circle-owner="foreign" style="min-height:34px;padding:4px 6px;white-space:nowrap;">
+          <button type="button" class="btn btn-sm ${activeOwnershipFilter === 'foreign' ? 'btn-accent' : ''}" data-circle-owner="foreign" style="min-height:44px;padding:4px 6px;white-space:nowrap;">
             Чужие (${foreignItems.filter(x => x.t === 'spot').length})
           </button>
         </div>
@@ -7591,21 +7591,21 @@ export function render(container) {
         </div>
         <!-- 3. Панель фильтрации радара (Принадлежность + Тип сигнала без обрезки кнопок) -->
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px;">
-          <button type="button" class="btn btn-sm ${activeOwnershipFilter === 'all' ? 'btn-accent' : ''}" data-circle-owner="all" style="min-height:34px;padding:4px 6px;white-space:nowrap;">
+          <button type="button" class="btn btn-sm ${activeOwnershipFilter === 'all' ? 'btn-accent' : ''}" data-circle-owner="all" style="min-height:44px;padding:4px 6px;white-space:nowrap;">
             Все (${nonHiddenItems.filter(x => x.t !== 'workshop').length})
           </button>
-          <button type="button" class="btn btn-sm ${activeOwnershipFilter === 'mine' ? 'btn-good' : ''}" data-circle-owner="mine" style="min-height:34px;padding:4px 6px;white-space:nowrap;">
+          <button type="button" class="btn btn-sm ${activeOwnershipFilter === 'mine' ? 'btn-good' : ''}" data-circle-owner="mine" style="min-height:44px;padding:4px 6px;white-space:nowrap;">
             Мои (${mineItems.filter(x => x.t !== 'workshop').length})
           </button>
-          <button type="button" class="btn btn-sm ${activeOwnershipFilter === 'foreign' ? 'btn-accent' : ''}" data-circle-owner="foreign" style="min-height:34px;padding:4px 6px;white-space:nowrap;">
+          <button type="button" class="btn btn-sm ${activeOwnershipFilter === 'foreign' ? 'btn-accent' : ''}" data-circle-owner="foreign" style="min-height:44px;padding:4px 6px;white-space:nowrap;">
             Чужие (${foreignItems.filter(x => x.t !== 'workshop').length})
           </button>
         </div>
         <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:10px;">
-          <button type="button" class="btn btn-sm ${activeCategoryFilter === 'all' ? 'btn-accent' : ''}" data-circle-cat="all" style="min-height:34px;padding:4px 4px;font-size:11px;white-space:nowrap;">Все (${radarBaseList.length})</button>
-          <button type="button" class="btn btn-sm ${activeCategoryFilter === 'circle' ? 'btn-accent' : ''}" data-circle-cat="circle" style="min-height:34px;padding:4px 4px;font-size:11px;white-space:nowrap;">Круг (${radarBaseList.filter(x => x.t === 'circle').length})</button>
-          <button type="button" class="btn btn-sm ${activeCategoryFilter === 'crew' ? 'btn-accent' : ''}" data-circle-cat="crew" style="min-height:34px;padding:4px 4px;font-size:11px;white-space:nowrap;">Экипаж (${radarBaseList.filter(x => x.t === 'crew' && !x.sos).length})</button>
-          <button type="button" class="btn btn-sm ${activeCategoryFilter === 'sos' ? 'btn-good' : ''}" data-circle-cat="sos" style="min-height:34px;padding:4px 4px;font-size:11px;white-space:nowrap;${activeCategoryFilter === 'sos' ? 'background:var(--bad);border-color:var(--bad);' : 'color:var(--bad);border-color:rgba(239,68,68,0.45);'}">SOS (${radarBaseList.filter(x => x.t === 'crew' && x.sos).length})</button>
+          <button type="button" class="btn btn-sm ${activeCategoryFilter === 'all' ? 'btn-accent' : ''}" data-circle-cat="all" style="min-height:44px;padding:4px 4px;font-size:11px;white-space:nowrap;">Все (${radarBaseList.length})</button>
+          <button type="button" class="btn btn-sm ${activeCategoryFilter === 'circle' ? 'btn-accent' : ''}" data-circle-cat="circle" style="min-height:44px;padding:4px 4px;font-size:11px;white-space:nowrap;">Круг (${radarBaseList.filter(x => x.t === 'circle').length})</button>
+          <button type="button" class="btn btn-sm ${activeCategoryFilter === 'crew' ? 'btn-accent' : ''}" data-circle-cat="crew" style="min-height:44px;padding:4px 4px;font-size:11px;white-space:nowrap;">Экипаж (${radarBaseList.filter(x => x.t === 'crew' && !x.sos).length})</button>
+          <button type="button" class="btn btn-sm ${activeCategoryFilter === 'sos' ? 'btn-good' : ''}" data-circle-cat="sos" style="min-height:44px;padding:4px 4px;font-size:11px;white-space:nowrap;${activeCategoryFilter === 'sos' ? 'background:var(--bad);border-color:var(--bad);' : 'color:var(--bad);border-color:rgba(239,68,68,0.45);'}">SOS (${radarBaseList.filter(x => x.t === 'crew' && x.sos).length})</button>
         </div>
         <!-- 4. Компактный список событий радара -->
         <div class="circle-compact-list" style="display:flex;flex-direction:column;gap:6px;">
@@ -7765,7 +7765,7 @@ export async function openFullServerWebConsoleModal() {
           <div style="font-weight:800;font-size:11px;color:var(--accent);margin-bottom:6px;">УНИКАЛЬНЫЕ УСТАНОВКИ (D1, НЕ УДАЛЯЮТСЯ ЧЕРЕЗ 24 Ч):</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;">
             <div style="padding:7px 9px;background:var(--panel);border:1px solid var(--border);border-radius:8px;">
-              <div style="font-size:16px;font-weight:900;color:#38bdf8;">${rsInst.total}</div>
+              <div style="font-size:16px;font-weight:900;color:var(--ice);">${rsInst.total}</div>
               <div style="font-size:11px;font-weight:700;color:var(--text);">RuStore</div>
               <div style="font-size:10.5px;color:var(--muted);">+${rsInst.last24h} за 24ч / +${rsInst.last7d} за 7д</div>
             </div>
@@ -7863,7 +7863,7 @@ export async function openFullServerWebConsoleModal() {
                       <td style="padding:6px;">[${escapeHtml(u.regionCode || 'РФ')}] ${escapeHtml(u.locLabel || 'РФ')}</td>
                       <td style="padding:6px;">${escapeHtml(u.platform || 'WEB')} <span style="color:var(--muted);font-size:11.5px;">v${escapeHtml(u.version || APP_VERSION)}</span></td>
                       <td style="padding:6px;text-align:right;">
-                        ${isOwn ? '<span style="color:var(--good);font-weight:800;">Владелец</span>' : `<button type="button" class="btn btn-sm" data-wc-del-user="${escapeHtml(u.fisherId)}" style="min-height:24px;padding:1px 7px;color:var(--bad);border-color:var(--bad);">Удалить</button>`}
+                        ${isOwn ? '<span style="color:var(--good);font-weight:800;">Владелец</span>' : `<button type="button" class="btn btn-sm" data-wc-del-user="${escapeHtml(u.fisherId)}" style="min-height:44px;padding:1px 7px;color:var(--bad);border-color:var(--bad);">Удалить</button>`}
                       </td>
                     </tr>
                   `;
@@ -7884,7 +7884,7 @@ export async function openFullServerWebConsoleModal() {
                     <span style="font-family:var(--font-mono);color:var(--accent);">${escapeHtml(pt.fid || '')}</span> •
                     <span style="color:var(--muted);font-size:11.5px;">осталось ~${decay.hoursLeft} ч</span>
                   </div>
-                  <button type="button" class="btn btn-sm" data-wc-del-point="${escapeHtml(pt.id)}" style="min-height:24px;padding:1px 7px;color:var(--bad);border-color:var(--bad);">Удалить</button>
+                  <button type="button" class="btn btn-sm" data-wc-del-point="${escapeHtml(pt.id)}" style="min-height:44px;padding:1px 7px;color:var(--bad);border-color:var(--bad);">Удалить</button>
                 </div>
               `;
             }).join('')}
@@ -8929,7 +8929,7 @@ export function openCrewKickManagementModal(crewKeyRaw, container = null) {
             <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;">
               <b>${mb.name}</b> <span style="color:var(--muted);font-family:var(--font-mono);font-size:11px;">(${escapeHtml(mb.fid)})</span>
             </div>
-            <button type="button" class="btn btn-sm" data-modal-kick-fid="${escapeHtml(mb.fid)}" data-modal-kick-name="${mb.name}" style="min-height:32px;padding:4px 12px;font-size:11.5px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);">
+            <button type="button" class="btn btn-sm" data-modal-kick-fid="${escapeHtml(mb.fid)}" data-modal-kick-name="${mb.name}" style="min-height:44px;padding:4px 12px;font-size:11.5px;font-weight:800;color:var(--bad);border-color:rgba(239,68,68,0.45);">
               Исключить
             </button>
           </div>
@@ -9002,7 +9002,7 @@ export function openCreateCrewFromDmModal(peerIdRaw, peerNameRaw, container = nu
         ${knownPeers.length > 0 ? `
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
             ${knownPeers.slice(0, 8).map(kp => `
-              <button type="button" class="btn btn-sm" data-dm-crew-pick-peer="${escapeHtml(kp.id)}" data-dm-crew-pick-name="${escapeHtml(kp.name)}" style="min-height:30px;padding:2px 8px;font-size:11px;">
+              <button type="button" class="btn btn-sm" data-dm-crew-pick-peer="${escapeHtml(kp.id)}" data-dm-crew-pick-name="${escapeHtml(kp.name)}" style="min-height:44px;padding:2px 8px;font-size:11px;">
                 + ${escapeHtml(kp.name)} (${escapeHtml(kp.id)})
               </button>
             `).join('')}
@@ -10929,7 +10929,7 @@ export function openOffGridCommModal(initialTab = 'timer') {
         ` : ''}
 
         ${activeTab === 'crypto' ? `
-          <div class="card" style="padding:12px;border:1.5px solid #10b981;display:flex;flex-direction:column;gap:10px;">
+          <div class="card" style="padding:12px;border:1.5px solid var(--good);display:flex;flex-direction:column;gap:10px;">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
               <div style="font-weight:900;font-size:13px;">Крипто-ядро Zero-Trust (ECDSA P-256 + AES-256-GCM + Anti-Replay)</div>
               <span class="pill pill-good" style="font-size:11.5px;">WebCrypto API • Стандарт P-256</span>
@@ -11683,10 +11683,10 @@ function renderProfileVipSlot(slotEl, ident, vipSnap = null) {
     slotEl.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span class="pill" style="background:rgba(245,158,11,0.2);border:1px solid rgba(245,158,11,0.65);color:#fbbf24;font-weight:900;font-size:11.5px;">VIP</span>
+          <span class="pill" style="background:rgba(245,158,11,0.2);border:1px solid rgba(245,158,11,0.65);color:var(--warn);font-weight:900;font-size:11.5px;">VIP</span>
           <span style="font-weight:900;font-size:var(--fs-xs);color:var(--text);font-family:var(--font-mono);">${escapeHtml(vip.activeFisherId || ident.fisherId)}</span>
         </div>
-        <span style="font-size:11.5px;font-weight:800;color:#fbbf24;">${escapeHtml(termText)}</span>
+        <span style="font-size:11.5px;font-weight:800;color:var(--warn);">${escapeHtml(termText)}</span>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:11.5px;color:var(--muted);">
         <span>Бета-доступ: <b style="color:${hasBeta ? 'var(--good)' : 'var(--text)'};">${hasBeta ? 'активен' : 'не подключён'}</b></span>
@@ -11804,8 +11804,8 @@ function openVipDissolveModal(vipSnap) {
     <div style="width:100%;max-width:400px;background:var(--card,#0f172a);border:1px solid rgba(245,158,11,0.5);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;color:var(--text,#f8fafc);box-shadow:0 20px 50px rgba(0,0,0,0.6);">
       <div style="font-size:16px;font-weight:900;text-align:center;">Срок действия VIP-статуса завершён</div>
       <div style="position:relative;height:56px;display:flex;align-items:center;justify-content:center;background:var(--panel,rgba(255,255,255,0.05));border-radius:14px;overflow:hidden;">
-        <div style="position:absolute;font-family:monospace;font-size:20px;font-weight:900;color:#fbbf24;animation:klevVipBlurOut 2.8s ease forwards;">${escapeHtml(vipSnap.vipFisherId || 'VIP')}</div>
-        <div style="position:absolute;font-family:monospace;font-size:20px;font-weight:900;color:#38bdf8;animation:klevBaseFadeIn 2.8s ease forwards;">${escapeHtml(vipSnap.baseFisherId || vipSnap.activeFisherId)}</div>
+        <div style="position:absolute;font-family:monospace;font-size:20px;font-weight:900;color:var(--warn);animation:klevVipBlurOut 2.8s ease forwards;">${escapeHtml(vipSnap.vipFisherId || 'VIP')}</div>
+        <div style="position:absolute;font-family:monospace;font-size:20px;font-weight:900;color:var(--ice);animation:klevBaseFadeIn 2.8s ease forwards;">${escapeHtml(vipSnap.baseFisherId || vipSnap.activeFisherId)}</div>
       </div>
       <div style="font-size:12.5px;line-height:1.45;color:var(--muted,#cbd5e1);display:flex;flex-direction:column;gap:6px;">
         <div>Ваш красивый номер <b>${escapeHtml(vipSnap.vipFisherId)}</b> зарезервирован за вами на <b>${vipSnap.reserveDaysLeft || 30} дн.</b> При продлении вы вернёте его без потерь.</div>
@@ -11860,12 +11860,12 @@ function openVipRequestModal(vipSnap = null) {
     <div style="width:100%;max-width:400px;background:var(--card,#0f172a);border:1px solid rgba(245,158,11,0.45);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;color:var(--text,#f8fafc);">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <div style="font-size:16px;font-weight:900;">Заявка на VIP-статус</div>
-        <button type="button" id="klevVipReqCloseBtn" class="btn btn-sm" style="min-height:30px;padding:0 10px;">Закрыть</button>
+        <button type="button" id="klevVipReqCloseBtn" class="btn btn-sm" style="min-height:44px;padding:0 10px;">Закрыть</button>
       </div>
       <div style="font-size:11.5px;color:var(--muted);">Ваш текущий ID: <b>${escapeHtml(fid)}</b>. Заявка придёт администратору в ЛС приложения и в Telegram.</div>
       <div style="display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;">
         <div style="display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:0 10px;min-height:40px;">
-          <span style="font-family:monospace;font-weight:900;color:#fbbf24;">FP_${escapeHtml(regCode)}VIP</span>
+          <span style="font-family:monospace;font-weight:900;color:var(--warn);">FP_${escapeHtml(regCode)}VIP</span>
           <input type="text" id="klevVipDigitsInp" maxlength="3" inputmode="numeric" value="${escapeHtml(defDigits)}" style="width:54px;background:transparent;border:none;outline:none;color:var(--text);font-family:monospace;font-size:15px;font-weight:900;">
         </div>
         <button type="button" id="klevVipCheckBtn" class="btn btn-sm btn-accent" style="min-height:40px;font-weight:800;">Проверить</button>

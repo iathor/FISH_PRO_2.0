@@ -188,14 +188,14 @@ export function renderBathymetryOverlay(mapInstance, overlayLayerGroup, stateObj
 
         const popupHtml =
           `<div style="font-size:12.5px;line-height:1.45;min-width:195px;">` +
-          `<div style="font-weight:900;color:#38bdf8;margin-bottom:3px;">Промер глубины: ${dVal.toFixed(1)} м</div>` +
+          `<div style="font-weight:900;color:var(--ice);margin-bottom:3px;">Промер глубины: ${dVal.toFixed(1)} м</div>` +
           `<div><b>Зона:</b> ${_escHtml(getDepthZoneLabel(dVal))}</div>` +
           `<div><b>Дно:</b> ${_escHtml(pt.bottomType || 'Твёрдое дно / Ракушка')}</div>` +
           (pt.note ? `<div><b>Заметка:</b> ${_escHtml(pt.note)}</div>` : '') +
           `<div style="font-size:12px;color:#94a3b8;margin-top:3px;">${Number(pt.lat).toFixed(5)}°N, ${Number(pt.lon).toFixed(5)}°E</div>` +
           `<div style="display:flex;gap:6px;margin-top:6px;">` +
-          `<button type="button" class="btn btn-sm btn-good" data-popup-nav-spot="1" data-nav-lat="${pt.lat}" data-nav-lon="${pt.lon}" data-nav-title="${_escHtml(`Промер ${dVal.toFixed(1)} м (${pt.bottomType || 'точка'})`)}" data-nav-cat="Промер глубин" style="min-height:28px;padding:3px 10px;font-size:12px;font-weight:800;border-radius:999px;cursor:pointer;">Маршрут</button>` +
-          `<button type="button" class="btn btn-sm" data-popup-del-bathy-pt="${_escHtml(pt.id)}" style="min-height:28px;padding:3px 10px;font-size:12px;font-weight:800;border-radius:999px;border-color:#ef4444;color:#fca5a5;cursor:pointer;">Удалить</button>` +
+          `<button type="button" class="btn btn-sm btn-good" data-popup-nav-spot="1" data-nav-lat="${pt.lat}" data-nav-lon="${pt.lon}" data-nav-title="${_escHtml(`Промер ${dVal.toFixed(1)} м (${pt.bottomType || 'точка'})`)}" data-nav-cat="Промер глубин" style="min-height:44px;padding:3px 10px;font-size:12px;font-weight:800;border-radius:999px;cursor:pointer;">Маршрут</button>` +
+          `<button type="button" class="btn btn-sm" data-popup-del-bathy-pt="${_escHtml(pt.id)}" style="min-height:44px;padding:3px 10px;font-size:12px;font-weight:800;border-radius:999px;border-color:var(--bad);color:var(--pill-bad-text);cursor:pointer;">Удалить</button>` +
           `</div>` +
           `</div>`;
 
