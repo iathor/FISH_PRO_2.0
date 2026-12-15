@@ -128,3 +128,17 @@ test('P2: geo.offline-manager.js extracted cleanly (>3000 lines) and bound via b
   assert.match(offSrc, /export function bindOfflineManagerHost/);
   assert.match(offSrc, /export async function openOfflineMapsManagerModal/);
 });
+
+test('P2: geo.phase3-tracks.js extracted cleanly (>2800 lines), bound via bindPhase3TracksHost, and all _host keys/setters match', () => {
+  const geoSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+  const p3Src = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8');
+  const geoLines = geoSrc.split(/\r?\n/).length;
+  const p3Lines = p3Src.split(/\r?\n/).length;
+
+  assert.ok(p3Lines >= 2800, `Expected geo.phase3-tracks.js >= 2800 lines, got ${p3Lines}`);
+  assert.ok(geoLines < 11600, `Expected geo.module.js < 11600 lines after Phase 3 extraction, got ${geoLines}`);
+  assert.ok(p3Src.includes('export function bindPhase3TracksHost('), 'geo.phase3-tracks.js must export bindPhase3TracksHost');
+  assert.ok(geoSrc.includes('bindPhase3TracksHost({'), 'geo.module.js must bind host into geo.phase3-tracks.js');
+  assert.ok(geoSrc.includes('openPhase3RoutesModal'), 'geo.module.js must re-export openPhase3RoutesModal');
+  assert.ok(geoSrc.includes('startPhase3RouteRecording'), 'geo.module.js must re-export startPhase3RouteRecording');
+});

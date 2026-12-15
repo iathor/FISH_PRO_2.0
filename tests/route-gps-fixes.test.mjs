@@ -164,7 +164,7 @@ function haversineKm(la1, lo1, la2, lo2) {
       store: { getState: () => ({ weatherDays: [], dayIdx: 0, iceState: 'open_water', savedSpots: saved, circleItems: [] }) },
       getTrueUserGpsCoords: () => ({ lat: HOME[0], lon: HOME[1], isRealGps: true }),
       acquireFreshHighAccuracyGpsFix: async () => null,
-      _liveGpsFix: { hasRealFix: true, ts: Date.now() },
+      _liveGpsFix: { hasRealFix: true, ts: Date.now() }, getLiveGpsFix: () => ({ hasRealFix: true, ts: Date.now() }),
       calcHaversineKm: haversineKm,
       _arcRouteBuilderMode: null, _arcBuiltRoute: null, _arcRouteBuildSeq: 1,
       showToast: (m) => calls.toasts.push(m),
