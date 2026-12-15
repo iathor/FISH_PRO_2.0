@@ -729,17 +729,17 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "2.9.3-r326";
+            return "2.9.3-r327";
         }
 
         @JavascriptInterface
         public int getAppBuildNumber() {
-            return 326;
+            return 327;
         }
 
         @JavascriptInterface
         public String getAppRevision() {
-            return "r326";
+            return "r327";
         }
 
         private boolean isTelegramUri(Uri uri) {
@@ -1139,8 +1139,8 @@ public class MainActivity extends Activity {
                         .setDefaults(Notification.DEFAULT_ALL);
                 }
 
-                builder.setSmallIcon(R.drawable.ic_stat_klev)
-                    .setContentTitle(title != null && !title.isEmpty() ? title : "Клёв ПРО 2.0")
+                NavService.applySmallNotificationIcon(builder);
+                builder                    .setContentTitle(title != null && !title.isEmpty() ? title : "Клёв ПРО 2.0")
                     .setContentText(body != null ? body : "")
                     .setStyle(new Notification.BigTextStyle().bigText(body != null ? body : ""))
                     .setAutoCancel(true)
@@ -1348,13 +1348,13 @@ public class MainActivity extends Activity {
         try {
             android.content.SharedPreferences cachePrefs = getSharedPreferences("klev_webview_cache_meta", Context.MODE_PRIVATE);
             int lastCleanedVersionCode = cachePrefs.getInt("last_cleaned_version_code", 0);
-            if (lastCleanedVersionCode != 293326) {
+            if (lastCleanedVersionCode != 293327) {
                 webView.clearCache(true);
-                cachePrefs.edit().putInt("last_cleaned_version_code", 293326).apply();
+                cachePrefs.edit().putInt("last_cleaned_version_code", 293327).apply();
             }
         } catch (Exception ignored) {}
         String baseUa = ws.getUserAgentString();
-        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.3-r326" + (BuildConfig.IS_RUSTORE_BUILD ? " RuStoreBuild/1" : ""));
+        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.3-r327" + (BuildConfig.IS_RUSTORE_BUILD ? " RuStoreBuild/1" : ""));
 
         NativeBridge nativeBridgeInstance = new NativeBridge(this);
         webView.addJavascriptInterface(nativeBridgeInstance, "AndroidBridge");
@@ -1813,8 +1813,8 @@ public class MainActivity extends Activity {
             } else {
                 builder = new Notification.Builder(this).setPriority(Notification.PRIORITY_LOW);
             }
-            builder.setSmallIcon(R.drawable.ic_stat_klev)
-                .setContentTitle(title)
+            NavService.applySmallNotificationIcon(builder);
+            builder                .setContentTitle(title)
                 .setContentText(body)
                 .setOngoing(true)
                 .setContentIntent(pi);
@@ -2052,7 +2052,7 @@ public class MainActivity extends Activity {
             }
         }
         String entryHtml = getPackageName().contains("admin") ? "kp-control-89.html" : "index.html";
-        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.3_r326_" + System.currentTimeMillis();
+        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.3_r327_" + System.currentTimeMillis();
         if (intent != null && intent.getData() != null) {
             Uri data = intent.getData();
             String q = data.getEncodedQuery();

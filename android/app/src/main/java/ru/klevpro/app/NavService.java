@@ -506,6 +506,46 @@ public class NavService extends Service {
         }
     }
 
+    private static android.graphics.drawable.Icon cachedSmallNotifIcon = null;
+
+    public static void applySmallNotificationIcon(Notification.Builder builder) {
+        if (builder == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                if (cachedSmallNotifIcon == null) {
+                    int size = 64;
+                    android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+                    android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+                    android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                    paint.setColor(Color.WHITE);
+                    paint.setStyle(android.graphics.Paint.Style.STROKE);
+                    paint.setStrokeWidth(4.5f);
+                    canvas.drawCircle(32f, 32f, 25f, paint);
+
+                    paint.setStyle(android.graphics.Paint.Style.FILL);
+                    android.graphics.Path fish = new android.graphics.Path();
+                    fish.moveTo(13f, 23f);
+                    fish.lineTo(22f, 32f);
+                    fish.lineTo(13f, 41f);
+                    fish.close();
+                    canvas.drawPath(fish, paint);
+
+                    android.graphics.RectF body = new android.graphics.RectF(19f, 22f, 51f, 42f);
+                    canvas.drawOval(body, paint);
+
+                    paint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
+                    canvas.drawCircle(43f, 30f, 2.3f, paint);
+                    paint.setXfermode(null);
+
+                    cachedSmallNotifIcon = android.graphics.drawable.Icon.createWithBitmap(bmp);
+                }
+                builder.setSmallIcon(cachedSmallNotifIcon);
+                return;
+            } catch (Exception ignored) {}
+        }
+        builder.setSmallIcon(R.drawable.ic_launcher);
+    }
+
     private static String resolveSenderDisplayName(JSONObject contactNames, String senderId, JSONObject pkt) {
         if (pkt != null) {
             String pktName = pkt.optString("senderName", "").trim();
@@ -562,8 +602,8 @@ public class NavService extends Service {
                     .setVibrate(sosVib)
                     .setDefaults(Notification.DEFAULT_SOUND);
             }
-            builder.setSmallIcon(R.drawable.ic_stat_klev)
-                .setContentTitle(title)
+            applySmallNotificationIcon(builder);
+            builder                .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(new Notification.BigTextStyle().bigText(body))
                 .setAutoCancel(true)
@@ -613,8 +653,8 @@ public class NavService extends Service {
                     .setPriority(Notification.PRIORITY_HIGH)
                     .setDefaults(Notification.DEFAULT_ALL);
             }
-            builder.setSmallIcon(R.drawable.ic_stat_klev)
-                .setContentTitle(title)
+            applySmallNotificationIcon(builder);
+            builder                .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(new Notification.BigTextStyle().bigText(body))
                 .setAutoCancel(true)
@@ -662,24 +702,15 @@ public class NavService extends Service {
                 piFlags |= PendingIntent.FLAG_IMMUTABLE;
             }
             PendingIntent pi = PendingIntent.getActivity(this, 2001, openIntent, piFlags);
-            Notification n;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                n = new Notification.Builder(this, CHANNEL_BG_GUARD)
-                    .setContentTitle("Клёв ПРО 2.0 • мониторинг SOS и чатов")
-                    .setContentText("Фоновая служба активна для приёма экстренных сигналов")
-                    .setSmallIcon(R.drawable.ic_stat_klev)
-                    .setOngoing(true)
-                    .setContentIntent(pi)
-                    .build();
-            } else {
-                n = new Notification.Builder(this)
-                    .setContentTitle("Клёв ПРО 2.0 • мониторинг SOS и чатов")
-                    .setContentText("Фоновая служба активна для приёма экстренных сигналов")
-                    .setSmallIcon(R.drawable.ic_stat_klev)
-                    .setOngoing(true)
-                    .setContentIntent(pi)
-                    .build();
-            }
+            Notification.Builder nb = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                ? new Notification.Builder(this, CHANNEL_BG_GUARD)
+                : new Notification.Builder(this);
+            nb.setContentTitle("Клёв ПРО 2.0 • мониторинг SOS и чатов")
+                .setContentText("Фоновая служба активна для приёма экстренных сигналов")
+                .setOngoing(true)
+                .setContentIntent(pi);
+            applySmallNotificationIcon(nb);
+            Notification n = nb.build();
             try {
                 if (Build.VERSION.SDK_INT >= 29) {
                     startForeground(2001, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
@@ -692,20 +723,13 @@ public class NavService extends Service {
             return START_STICKY;
         }
 
-        Notification n;
-        if (Build.VERSION.SDK_INT >= 26) {
-            n = new Notification.Builder(this, "klev_pro_nav")
-                .setContentTitle("Клёв ПРО 2.0 • ведение по маршруту")
-                .setSmallIcon(R.drawable.ic_stat_klev)
-                .setOngoing(true)
-                .build();
-        } else {
-            n = new Notification.Builder(this)
-                .setContentTitle("Клёв ПРО 2.0 • ведение по маршруту")
-                .setSmallIcon(R.drawable.ic_stat_klev)
-                .setOngoing(true)
-                .build();
-        }
+        Notification.Builder nbNav = (Build.VERSION.SDK_INT >= 26)
+            ? new Notification.Builder(this, "klev_pro_nav")
+            : new Notification.Builder(this);
+        nbNav.setContentTitle("Клёв ПРО 2.0 • ведение по маршруту")
+            .setOngoing(true);
+        applySmallNotificationIcon(nbNav);
+        Notification n = nbNav.build();
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(1999, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
