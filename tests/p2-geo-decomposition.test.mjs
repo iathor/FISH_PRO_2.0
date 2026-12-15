@@ -142,3 +142,17 @@ test('P2: geo.phase3-tracks.js extracted cleanly (>2800 lines), bound via bindPh
   assert.ok(geoSrc.includes('openPhase3RoutesModal'), 'geo.module.js must re-export openPhase3RoutesModal');
   assert.ok(geoSrc.includes('startPhase3RouteRecording'), 'geo.module.js must re-export startPhase3RouteRecording');
 });
+
+test('P2: geo.smart-router.js extracted cleanly (>2600 lines) and bound via bindSmartRouterHost', () => {
+  const geoSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+  const srSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8');
+  const geoLines = geoSrc.split(/\r?\n/).length;
+  const srLines = srSrc.split(/\r?\n/).length;
+
+  assert.ok(srLines >= 2600, `Expected geo.smart-router.js >= 2600 lines, got ${srLines}`);
+  assert.ok(geoLines < 9000, `Expected geo.module.js < 9000 lines after Smart Router extraction, got ${geoLines}`);
+  assert.ok(srSrc.includes('export function bindSmartRouterHost('), 'geo.smart-router.js must export bindSmartRouterHost');
+  assert.ok(geoSrc.includes('bindSmartRouterHost({'), 'geo.module.js must bind host into geo.smart-router.js');
+  assert.ok(geoSrc.includes('computeSmartTransportRoute'), 'geo.module.js must re-export computeSmartTransportRoute');
+  assert.ok(geoSrc.includes('buildWaterNavMesh'), 'geo.module.js must re-export buildWaterNavMesh');
+});

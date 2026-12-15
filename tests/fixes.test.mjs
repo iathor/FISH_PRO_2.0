@@ -81,8 +81,8 @@ test('3.3 Регулярка шлюз тайлов блокирует чужие
 
 test('3.4 & 4.8 Единый источник версии VERSION (2.9.0 r240) синхронизирован во всех файлах и ссылка на APK валидна', () => {
   assert.equal(verData.version, '2.9.3');
-  assert.equal(verData.revision, 'r336');
-  assert.equal(verData.versionCode, 293336);
+  assert.equal(verData.revision, 'r337');
+  assert.equal(verData.versionCode, 293337);
 
   const vJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const apkVJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apk/apk-version.json'), 'utf8'));
@@ -301,7 +301,7 @@ test("6.1 Редизайн v2.9.1 (r241): 16 векторных значков �
 
 test('6.2 Аудит r244: вращение карты без transform:none, конвейер фильтрации GPS, пакет ошибок из 5 записей и NavService', () => {
   const layoutCss = fs.readFileSync(path.join(ROOT, 'css/layout.css'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const appSrc = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(layoutCss), 'В .compass-bearing-active #mapBox не должно быть transform: none !important');
   assert.ok(!geoSrc.includes('_arcCompassHeadingDeg = 35'), 'Зашитый курс 35° должен быть удалён');
@@ -311,7 +311,7 @@ test('6.2 Аудит r244: вращение карты без transform:none, к
 });
 
 test('6.3 Аудит r244: раздельный GPS/Компас, 2-пальцевое вращение+зум, автоцентрация в Слоях и временный выбор точки', () => {
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   assert.ok(geoSrc.includes('_isMapCenteredOnUser'), 'Должен отслеживаться флаг центрирования карты');
   assert.ok(geoSrc.includes('arcBtnCompassResetNorth'), 'Должна быть отдельная кнопка Компаса для сброса на Север');
   assert.ok(geoSrc.includes('__klevPinchRotateBound'), 'Должен быть обработчик 2-пальцевого вращения и зума');
@@ -320,7 +320,7 @@ test('6.3 Аудит r244: раздельный GPS/Компас, 2-пальце
 });
 
 test('6.4 Аудит r244: изоляция #mapBox, постоянный квадратный холст и переключение Liquid Glass', () => {
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
   assert.ok(geoSrc.includes('klevArcUiOverlayMount') && geoSrc.includes('_ensureSquareMapCanvasSize'), 'UI карты должен рендериться в #klevArcUiOverlayMount без пересоздания #mapBox');
   assert.ok(geoSrc.includes('clientToRotatedMapPoint'), 'Координаты мультитач и удержания должны пересчитываться относительно повёрнутого холста');
@@ -329,7 +329,7 @@ test('6.4 Аудит r244: изоляция #mapBox, постоянный ква
 
 test('6.5 Аудит r245: устранение дёрганья карты, удаление синей точки на мобильном, авто-GPS/погода, шторм/волна в Погоде и grid-router', async () => {
   const layoutCss = fs.readFileSync(path.join(ROOT, 'css/layout.css'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const fcSrc = fs.readFileSync(path.join(ROOT, 'js/modules/forecast/forecast.module.js'), 'utf8');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*will-change:\s*transform/i.test(layoutCss), 'will-change: transform должен быть убран с #mapBox при вращении');
   assert.ok(geoSrc.includes('transform-origin:14px 27px;') && geoSrc.includes('keepBuffer: 4'), 'Вращение карты должно идти через RAF и keepBuffer: 4');
@@ -381,7 +381,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
 
-  assert.equal(verJson.fullVersion, '2.9.3-r336', 'В VERSION должен быть fullVersion 2.9.2-r261');
+  assert.equal(verJson.fullVersion, '2.9.3-r337', 'В VERSION должен быть fullVersion 2.9.2-r261');
   assert.equal(rtSrc, bundleSrc, 'app-runtime.js и js/app.bundle.js должны быть идентичны');
   for (const sym of ['transform-origin:14px 27px;', 'fcWeatherRoadStormCard', 'fcWeatherHourlyWaveCard', '_klevTouchStart', '__KLEV_STARTUP_GPS_SYNCED__']) {
     assert.ok(rtSrc.includes(sym), `В скомпилированном app-runtime.js отсутствует ${sym}`);
@@ -390,7 +390,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   assert.ok(layoutCss.includes('img.leaflet-marker-icon') && idxHtml.includes('img.leaflet-marker-icon'), 'Синий дефолтный img.leaflet-marker-icon должен скрываться на мобильных через CSS');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(idxHtml), 'В index.html не должно быть transform: none для #mapBox');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(kpHtml), 'В kp-control-89.html не должно быть transform: none для #mapBox');
-  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.3-r336"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
+  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.3-r337"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
   assert.ok(stringsXml.includes('Клёв ПРО 2.0'), 'В strings.xml должно быть имя Клёв ПРО 2.0');
   assert.ok(mainJava.includes('compassWanted = true') && mainJava.includes('TYPE_MAGNETIC_FIELD'), 'В MainActivity.java должен быть включён компас с резервом TYPE_MAGNETIC_FIELD');
   assert.ok(wf.includes('/tmp/klev-android-user') && wf.includes('/tmp/klev-android-admin'), 'Workflow должен собирать User и Admin APK в изолированных директориях');
@@ -404,7 +404,7 @@ test('r248: 8 исправлений (меню 5 иконок без подпи�
   const tgJs = fs.readFileSync(path.join(ROOT, 'js/core/telegram.js'), 'utf8');
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
   const gridJs = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
 
   // 1. Меню инструментов: 5 равных колонок, кнопки 58px, SVG 27px, подписи скрыты
   assert.ok(compCss.includes('grid-template-columns: repeat(5, minmax(0, 1fr))'), '5 равных колонок в .menu-grid-5');
@@ -432,7 +432,7 @@ test('r248: 8 исправлений (меню 5 иконок без подпи�
 });
 
 test('r249: алгоритм сдвига карты со включённым компасом (r243/r244), горизонтальная стабилизация попапов/надписей точек и 2-пальцевое перемещение карты', () => {
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const rtJs = fs.readFileSync(path.join(ROOT, 'app-runtime.js'), 'utf8');
 
   // 1. Алгоритм работы карты при сдвиге со включённым компасом
@@ -471,7 +471,7 @@ test('r249: алгоритм сдвига карты со включённым �
 });
 
 test('r253: фоновое голосовое ведение и автозавершение, вкладка Слипы без падения hazard, общие точки в Круге без удаления чужих, чистый TTS без метроветров и старт маршрута от первой точки', async () => {
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const cirJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
   const cfgJs = fs.readFileSync(path.join(ROOT, 'js/core/config.js'), 'utf8');
 
@@ -529,7 +529,7 @@ test('r253: полный аудит безопасности воркера, ф�
 });
 
 test('r253: устранение белого экрана карты, сброса локации при просмотре точек, мигания GPS/Компаса, счётчика Круг и редиректов тайл-прокси', () => {
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const mainJava = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/ru/klevpro/app/MainActivity.java'), 'utf8');
 
   assert.ok(geoJs.includes("_syncArcGpsCompassButtonsUi"), 'Кнопки GPS и Компаса должны обновляться через _syncArcGpsCompassButtonsUi без полной перерисовки render()');
@@ -574,7 +574,7 @@ test('r253: модульная архитектура (events.js, 4 entry points
 });
 
 test('r255: закрытие всех 9 пунктов глубокой инспекции модульной архитектуры v2.9.2 r255', () => {
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const adminJs = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
   const configJs = fs.readFileSync(path.join(ROOT, 'js/core/config.js'), 'utf8');
   const appJs = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
@@ -593,10 +593,10 @@ test('r255: закрытие всех 9 пунктов глубокой инсп
   assert.ok(adminJs.includes('setChatUiState') && adminJs.includes('setChatUiState({ isFullScreenChatOpen: false })'), 'В admin.module.js должен вызываться сеттер setChatUiState');
 
   // 3. Синхронизация buildNumber === 255 и getAppBuildNumber() -> 255
-  assert.equal(verJson.buildNumber, 336, 'buildNumber в version.json должен быть 336');
-  assert.equal(apkVerJson.buildNumber, 336, 'buildNumber в apk/apk-version.json должен быть 336');
-  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 336;') && configJs.includes('"buildNumber": 336'), 'В config.js должен быть APP_BUILD_NUMBER = 336');
-  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+336;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 307');
+  assert.equal(verJson.buildNumber, 337, 'buildNumber в version.json должен быть 337');
+  assert.equal(apkVerJson.buildNumber, 337, 'buildNumber в apk/apk-version.json должен быть 337');
+  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 337;') && configJs.includes('"buildNumber": 337'), 'В config.js должен быть APP_BUILD_NUMBER = 337');
+  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+337;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 307');
   assert.ok(gatewayJava.includes('KlevPro/2.9.2'), 'В LocalGatewayClient.java должен быть User-Agent KlevPro/2.9.2');
 
   // 4. prevUserPos и remMeters <= 25 в geo.module.js
@@ -630,7 +630,7 @@ test('r256: очистка гео-дефолтов для новых рыбак�
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
   const gridJs = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
   const boatJs = fs.readFileSync(path.join(ROOT, 'js/modules/geo/boat-router.js'), 'utf8');
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const geoRoutingJs = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.routing.js'), 'utf8');
   const workerJs = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const indexHtml = readHtmlWithCoreCss('index.html');
@@ -652,7 +652,7 @@ test('r256: очистка гео-дефолтов для новых рыбак�
 });
 
 test('r257: проверка всех 5 пунктов BUGS (офлайн-квадраты без надписей, импорт треков GPX/GPX.BIN/KML/KMZ + выбор старта, кнопка Мои маршруты, OLED Стекло/Обычный UX/UI, конвейер Vision ИИ)', async () => {
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
   const idxHtml = readHtmlWithCoreCss('index.html');
   const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
@@ -761,11 +761,11 @@ test('r259: защита ключей GEMINI_CONFIG_V2 / GEMINI_KEYS_VAULT_V2 в
 
   // Побайтовая идентичность корневого воркера и bot/cloudflare-worker-bot.js + синхронизация Android assets/www
   assert.equal(workerJs, botWorkerJs, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
-  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r336";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
-  assert.ok(wwwIdx.includes('2.9.3-r336'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.fullVersion, '2.9.3-r336', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.buildNumber, 336, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 336');
-  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 336;') && wwwCfg.includes('2.9.3-r336'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.3-r336 (292)');
+  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r337";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
+  assert.ok(wwwIdx.includes('2.9.3-r337'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.fullVersion, '2.9.3-r337', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.buildNumber, 337, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 337');
+  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 337;') && wwwCfg.includes('2.9.3-r337'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.3-r337 (292)');
 
   // 1. Защита и восстановление всех 3 слотов apiKeys в applyParsedGeminiConfigToStore, syncFreshGeminiConfigFromD1 и persistSystemMeta
   assert.ok(
@@ -895,8 +895,8 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
   const basinsJs = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
 
   assert.ok(mainJava.includes('webView.clearCache(true);'), 'В MainActivity.java должен вызываться webView.clearCache(true) для сброса HTTP/JS-байткод кэша WebView');
-  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r336_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r336_clean');
-  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r336_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r336_clean');
+  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r337_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r337_clean');
+  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r337_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r337_clean');
   assert.ok(wfYml.includes('find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip"'), 'В build-android-apk.yml должна работать динамическая распаковка любых архивов FISH_PRO_2.0*.zip');
   assert.ok(storeJs.includes('const validSavedFish = FISH_DB.some(') && storeJs.includes('const initPinnedDays ='), 'В store.js должны быть защитные проверки сохраненного состояния');
   assert.ok(basinsJs.includes("filter(item => item && typeof item === 'object'"), 'В basins.js должна быть фильтрация некорректных элементов в rankSpeciesWithUserPriority');
@@ -918,7 +918,7 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
 });
 
 test('r260: закрытие всех 9 пунктов FISHING/BUGS (замок вращения карты, авто-зум GPS Z17, плавный 60 FPS компас, Журнал с мультифильтрами и кнопкой Резервная копия, блокировка фонового скролла, тумблеры .klev-switch, пиксельное центрирование заставки iOS, автоскролл 10 дней прогноза и sticky лента дат в Погоде)', async () => {
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const compassJs = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.compass.js'), 'utf8');
   const logJs = fs.readFileSync(path.join(ROOT, 'js/modules/log/log.module.js'), 'utf8');
   const fcJs = fs.readFileSync(path.join(ROOT, 'js/modules/forecast/forecast.module.js'), 'utf8');
@@ -1222,7 +1222,7 @@ test('r261: Фаза 1 модернизации — вычислительное
   assert.equal(contracts.validateSpotContract({ id: 's1', name: 'Яма на Пуре', lat: 66.08, lon: 76.68, category: 'hazard' }).spot.category, 'danger');
 
   // Проверка подключения модулей в geo.module.js, circle.module.js, circle.api.js, store.js
-  const geoModJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoModJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const circleModJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
   const circleApiJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.api.js'), 'utf8');
   const storeJs = fs.readFileSync(path.join(ROOT, 'js/core/store.js'), 'utf8');
@@ -1237,7 +1237,7 @@ test('r262: Фаза 2 модернизации — реактивный пла�
   const layoutCss = fs.readFileSync(path.join(ROOT, 'css/layout.css'), 'utf8');
   const idxHtml = readHtmlWithCoreCss('index.html');
   const admHtml = readHtmlWithCoreCss('kp-control-89.html');
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
 
   for (const [label, cssText] of [['components.css', compCss], ['index.html', idxHtml], ['kp-control-89.html', admHtml]]) {
     assert.ok(
@@ -1367,11 +1367,11 @@ test('r262: Фаза 2 модернизации — реактивный пла�
 test('r263: Фаза 3 модернизации — LRU-кэш офлайн-тайлов, идемпотентная очередь синхронизации sync-queue, пакетный загрузчик полной базы РФ в Cloudflare D1 в один прогон и валидация KLEV_PRO_D1_DATABASE_FULL.json', async () => {
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const verRoot = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
-  assert.equal(verJson.fullVersion, '2.9.3-r336');
-  assert.equal(verJson.versionCode, 293336);
-  assert.equal(verJson.buildNumber, 336);
-  assert.equal(verRoot.fullVersion, '2.9.3-r336');
-  assert.equal(verRoot.versionCode, 293336);
+  assert.equal(verJson.fullVersion, '2.9.3-r337');
+  assert.equal(verJson.versionCode, 293337);
+  assert.equal(verJson.buildNumber, 337);
+  assert.equal(verRoot.fullVersion, '2.9.3-r337');
+  assert.equal(verRoot.versionCode, 293337);
 
   function loadEsmModule(relPath, cache = new Map()) {
     const absPath = path.resolve(ROOT, relPath);
@@ -1764,7 +1764,7 @@ test('r265 & r267: Сохранение 100% UI-полировки FISH_PRO_2.0_
   const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
   const layCss = fs.readFileSync(path.join(ROOT, 'css/layout.css'), 'utf8');
   const idxHtml = readHtmlWithCoreCss('index.html');
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const fcJs = fs.readFileSync(path.join(ROOT, 'js/modules/forecast/forecast.module.js'), 'utf8');
   const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
   const scJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/scanner.js'), 'utf8');
@@ -1921,7 +1921,7 @@ test('r267: Пункт 1 (Система контроля версий/реви�
   assert.ok(diff263.releases.every(r => r.buildNumber > 263), 'Для r263 должны выдаваться только релизы новее r263');
   assert.ok(diff263.releases.some(r => r.buildNumber === 267) && diff263.releases.some(r => r.buildNumber === 266), 'Для r263 должны присутствовать r266 и r267');
 
-  const diff267 = relNotesMod.getDifferentialReleaseNotes('2.9.2', 'r336');
+  const diff267 = relNotesMod.getDifferentialReleaseNotes('2.9.2', 'r337');
   assert.strictEqual(diff267.isOutdated, false, 'Для актуальной версии 2.9.2 r267 обновление не требуется');
   assert.ok(diff267.releases.length <= 1, 'Для актуальной версии возвращается не более текущего релиза');
 
@@ -1965,7 +1965,7 @@ test('r268 (Subtest 36): Полная готовность к модерации
   const wfYml = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const updaterJs = fs.readFileSync(path.join(ROOT, 'js/core/updater.js'), 'utf8');
   const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
   const chatJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.chat.js'), 'utf8');
@@ -1983,9 +1983,9 @@ test('r268 (Subtest 36): Полная готовность к модерации
   assert.ok(
     gradleSrc.includes('buildConfigField "boolean", "IS_RUSTORE_BUILD"') &&
     gradleSrc.includes('project.hasProperty("rustoreBuild")') &&
-    gradleSrc.includes('293336') &&
-    gradleSrc.includes('versionName "2.9.3-r336"'),
-    'В android/app/build.gradle должны быть IS_RUSTORE_BUILD, 293336 и 2.9.3-r336'
+    gradleSrc.includes('293337') &&
+    gradleSrc.includes('versionName "2.9.3-r337"'),
+    'В android/app/build.gradle должны быть IS_RUSTORE_BUILD, 293337 и 2.9.3-r337'
   );
   assert.ok(
     mainJava.includes('public boolean isRuStoreBuild()') &&
@@ -2211,7 +2211,7 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
   const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
   const adminJs = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
   const layoutCss = fs.readFileSync(path.join(ROOT, 'css/layout.css'), 'utf8');
   const idxHtml = readHtmlWithCoreCss('index.html');
@@ -2219,14 +2219,14 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
   const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const botWorkerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
 
-  // 0. Проверка синхронизации версий r269 (293336) и побайтовой идентичности воркеров
-  assert.equal(verJson.revision, 'r336');
-  assert.equal(verJson.buildNumber, 336);
-  assert.equal(verJson.versionCode, 293336);
-  assert.equal(verFileJson.revision, 'r336');
-  assert.equal(apkVerJson.revision, 'r336');
-  assert.ok(cfgJs.includes("APP_REVISION = 'r336'") && cfgJs.includes('APP_VERSION_CODE = 293336'));
-  assert.ok(relNotesJs.includes("revision: 'r336'") || relNotesJs.includes('2.9.3'));
+  // 0. Проверка синхронизации версий r269 (293337) и побайтовой идентичности воркеров
+  assert.equal(verJson.revision, 'r337');
+  assert.equal(verJson.buildNumber, 337);
+  assert.equal(verJson.versionCode, 293337);
+  assert.equal(verFileJson.revision, 'r337');
+  assert.equal(apkVerJson.revision, 'r337');
+  assert.ok(cfgJs.includes("APP_REVISION = 'r337'") && cfgJs.includes('APP_VERSION_CODE = 293337'));
+  assert.ok(relNotesJs.includes("revision: 'r337'") || relNotesJs.includes('2.9.3'));
   assert.equal(workerSrc, botWorkerSrc, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
 
   // 1. Пункт 1: Модерация чатов, удержание сообщения, двусторонняя блокировка, Экипаж из ЛС и панель санкций в Админке
@@ -2401,13 +2401,13 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
 });
 
 
-test('r272: проверка всех 12 пунктов релиза v2.9.2 r287 (293336)', () => {
+test('r272: проверка всех 12 пунктов релиза v2.9.2 r287 (293337)', () => {
   const cf = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const adm = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
   const appJs = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   const chatJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.chat.js'), 'utf8');
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const geoOvJs = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.overlays.js'), 'utf8');
   const forecastJs = fs.readFileSync(path.join(ROOT, 'js/modules/forecast/forecast.module.js'), 'utf8');
   const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
@@ -2453,11 +2453,11 @@ test('r272: проверка всех 12 пунктов релиза v2.9.2 r287
 });
 
 
-test('r273 (Subtest 39): проверка всех 16 пунктов релиза v2.9.2 r287 (293336)', () => {
+test('r273 (Subtest 39): проверка всех 16 пунктов релиза v2.9.2 r287 (293337)', () => {
   const chatJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.chat.js'), 'utf8');
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
   const forecastJs = fs.readFileSync(path.join(ROOT, 'js/modules/forecast/forecast.module.js'), 'utf8');
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const logJs = fs.readFileSync(path.join(ROOT, 'js/modules/log/log.module.js'), 'utf8');
   const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
   const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
@@ -2534,7 +2534,7 @@ test('r287 (Subtest 40): полная отрисовка графика 00:00-24
   const indexHtml = readHtmlWithCoreCss('index.html');
   const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
   const forecastJs = fs.readFileSync(path.join(ROOT, 'js/modules/forecast/forecast.module.js'), 'utf8');
-  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const appJs = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   const updaterJs = fs.readFileSync(path.join(ROOT, 'js/core/updater.js'), 'utf8');
   const relNotesJs = fs.readFileSync(path.join(ROOT, 'js/data/release-notes.js'), 'utf8');
@@ -2692,7 +2692,7 @@ test('r287 (Subtest 44): Модернизация Десктоп-интерфе�
   assert.ok(fcModJs.includes('klev-flasks-grid-8') && fcModJs.includes('klev-glass-flask') && fcModJs.includes('klev-flask-liquid'), 'В Блоке 4 должны отрисовываться 8 стеклянных вертикальных колб факторов Либиха–Шелфорда');
 
   // 5. Вкладки 2–7 в нативных модулях + отдельное окно Glassmorphism Login (Zero-PII без email и без Забыл пароль) + 35-ячеечный Календарь
-  const geoModJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoModJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const weatherModJs = fs.readFileSync(path.join(ROOT, 'js/modules/weather/weather.module.js'), 'utf8');
   const fishModJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
   const calModJs = fs.readFileSync(path.join(ROOT, 'js/modules/calendar/calendar.module.js'), 'utf8');
@@ -2802,7 +2802,7 @@ test('r292 (Subtest 46): Комплексные исправления VIP/D1, �
   const adminSrc = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
   const configSrc = fs.readFileSync(path.join(ROOT, 'js/core/config.js'), 'utf8');
   const updaterSrc = fs.readFileSync(path.join(ROOT, 'js/core/updater.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const applySrc = fs.readFileSync(path.join(ROOT, 'tools/apply-fixes.mjs'), 'utf8');
   const vJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const apkVJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apk/apk-version.json'), 'utf8'));
@@ -2829,13 +2829,13 @@ test('r292 (Subtest 46): Комплексные исправления VIP/D1, �
 
   // Block 4: Versioning, Updater, APK Guardrails & GPS in TMA
   assert.ok(configSrc.includes("APP_VERSION = '2.9.3'"), 'APP_VERSION в config.js должен быть 2.9.3');
-  assert.ok(configSrc.includes("APP_DISPLAY_VERSION = 'v2.9.3 r336'"), 'APP_DISPLAY_VERSION в config.js должен быть v2.9.3 r336');
+  assert.ok(configSrc.includes("APP_DISPLAY_VERSION = 'v2.9.3 r337'"), 'APP_DISPLAY_VERSION в config.js должен быть v2.9.3 r337');
   assert.ok(updaterSrc.includes('isNewerOrEqualKey'), 'updater.js должен защищать klev_pro_dismissed_rev от отката');
   assert.ok(geoSrc.includes('GEO_DENIED_LS_KEY') && geoSrc.includes('_hasSavedUserLocation'), 'geo.module.js должен защищать TMA от повторного запроса GPS');
   assert.equal(vJson.apkUrl, 'https://klevpro.ru/apk/klev-pro.apk', 'apkUrl в version.json должен оставаться klev-pro.apk');
   assert.equal(vJson.apkFileName, 'klev-pro.apk', 'apkFileName должен совпадать с файлом из GitHub Actions');
   assert.equal(vJson.adminApkFileName, 'klev-pro-admin.apk', 'adminApkFileName должен совпадать с файлом из GitHub Actions');
-  assert.equal(apkVJson.versionCode, 293336, 'apk/apk-version.json должен иметь versionCode 293336');
+  assert.equal(apkVJson.versionCode, 293337, 'apk/apk-version.json должен иметь versionCode 293337');
   assert.ok(applySrc.includes("'klev-pro-rustore.apk'"), 'apply-fixes.mjs expectedSet должен защищать klev-pro-rustore.apk');
 
   // Offline Taiga Mode: re-anchor cached 10-day forecast to real calendar today
@@ -2876,7 +2876,7 @@ test('r292 VIP protection: pruneExpiredTemporaryUsers sorts VIP first, never ban
 
 test('r292: Изолированный 3D-модуль карты (geo.map3d.js, MapLibre+Mapterhorn+Offline IDB+Flyover+3D Nav), 14-дневные гексагоны и 5 чистых имён APK', () => {
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const circleSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
   const buildSrc = fs.readFileSync(path.join(ROOT, 'android/buildSrc/build.gradle'), 'utf8');
 
@@ -2914,7 +2914,7 @@ test('r292: Изолированный 3D-модуль карты (geo.map3d.js,
 
 test('r293: 3D-слои (Яндекс только Гибрид, Night/Light 3D, офлайн 50/120 км, фильтры только 3D), точки, маршруты, без автозапуска, GPS/компас, чистое закрытие', () => {
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
 
   // 1. Ночная/Светлая 3D через _appliedStyleId, только Яндекс Гибрид на мобильной, нет кнопки 12 км, фильтры только для 3D
   assert.ok(map3dSrc.includes('_appliedStyleId'), 'geo.map3d.js должен отслеживать _appliedStyleId для переключения Night/Light 3D');
@@ -2948,11 +2948,11 @@ test('r293: 3D-слои (Яндекс только Гибрид, Night/Light 3D,
 
 test('r294: чистый Яндекс Гибрид без 3D-фильтров, единые SVG-иконки точек и маркер GPS со стрелкой в 3D, плавный 60 FPS компас, плавный наезд GPS и выбор точки по тапу в 3D', () => {
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
 
   // 1. Чистый Яндекс Гибрид на мобильных
   assert.ok(geoSrc.includes('const isMobCleanHybrid = isMobileOrTabletMapMode();'), 'Яндекс Гибрид на мобильных должен сбрасывать CSS-фильтры hydro/dim');
-  assert.ok(geoSrc.includes('if (!_arcRiverFlowEnabled || !isMobileOrTabletMapMode() || !_isMap3dActive()) return;'), 'Стрелки течения не должны рисоваться поверх 2D Гибрида');
+  assert.ok(geoSrc.includes('if (!_host._arcRiverFlowEnabled || !_host.isMobileOrTabletMapMode() || !_host._isMap3dActive()) return;'), 'Стрелки течения не должны рисоваться поверх 2D Гибрида');
 
   // 2. Единые иконки точек и маркер пользователя со стрелкой направления в 3D
   assert.ok(map3dSrc.includes('_ensureSpotCategoryIconInMap') && map3dSrc.includes("id: 'klev-spots-icons'"), '3D-карта должна рендерить единые векторные значки категорий точек');
@@ -2969,7 +2969,7 @@ test('r294: чистый Яндекс Гибрид без 3D-фильтров, �
 
 test('r295: срочный фикс 3D GPS-центрации (_haversineKm без ReferenceError), видимости курсора (.maplibregl-marker z-index + ранний syncData), синхронизации компаса без конфликта с flyTo и invalidateSize при возврате в 2D', () => {
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
 
   assert.equal(map3dSrc.includes('_haversineMeters'), false, 'В geo.map3d.js не должно быть несуществующей функции _haversineMeters');
   assert.ok(map3dSrc.includes('_haversineKm(curC.lat, curC.lng, tLat, tLon)'), 'setCenterZoom должен вычислять дистанцию через _haversineKm');
@@ -2980,7 +2980,7 @@ test('r295: срочный фикс 3D GPS-центрации (_haversineKm бе
 
 test('r296: анти-зомби защита завершённых маршрутов, 3D GPS маркер поверх зданий (pitchAlignment viewport), 2D Canvas рисование пальцем + 2-пальцевое перемещение, маркеры точек маршрута, 3D офлайн-карты и зеркало Maven Central в settings.gradle', () => {
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const gradleSettings = fs.readFileSync(path.join(ROOT, 'android/settings.gradle'), 'utf8');
 
   // 1. Анти-зомби защита завершённого маршрута
@@ -3009,7 +3009,7 @@ test('r296: анти-зомби защита завершённых маршру
 test('r297: нижние шторки Bottom Sheet (кроме авторизации), зимнее окно лодки (Понял / Всё равно построить), 3D DEM-сэмплер (обход кос + тальвег) и кеш водных русел в офлайн 3D-картах', async () => {
   const indexHtml = readHtmlWithCoreCss('index.html');
   const compSrc = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const gridSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
   const demRaw = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.dem-sampler.js'), 'utf8');
   const demMod = await import('data:text/javascript;base64,' + Buffer.from(demRaw, 'utf8').toString('base64'));
@@ -3045,7 +3045,7 @@ test('r297: нижние шторки Bottom Sheet (кроме авториза�
 });
 
 test('r298: снятие дублирующего зимнего блока после Всё равно построить и защита маркера GPS от скрытия 3D-рельефом (occludedOpacity: 1 + opacity: 1 !important)', () => {
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
 
   assert.ok(geoSrc.includes("if (useV2 && effIceBoat !== 'open_water' && !_boatWinterOverrideConfirmed)"), 'Второй зимний блок в computeSmartTransportRoute должен учитывать _boatWinterOverrideConfirmed');
@@ -3053,7 +3053,7 @@ test('r298: снятие дублирующего зимнего блока по
 });
 
 test('r299: быстрый единый расчёт лодки A->B без сухопутных отростков, мостик разрывов + DEM-fallback, ETA, шкала прогресса и яркие контрастные линии маршрута', async () => {
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const gridSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
   const routingSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.routing.js'), 'utf8');
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
@@ -3073,7 +3073,7 @@ test('r299: быстрый единый расчёт лодки A->B без су
 
   // 4. Гонка переключения транспорта, шкала прогресса и защита от двойного клика
   assert.ok(geoSrc.includes('_arcRouteBuildSeq') && geoSrc.includes('arcRouteBuildProgressBanner') && geoSrc.includes('arcCancelRouteBuildBtn'), 'Должны быть счётчик гонки, шкала прогресса и кнопка Отмена');
-  assert.ok(geoSrc.includes('if (_arcRouteBuildState.active) return;'), 'Кнопки построения маршрута должны блокировать повторный клик во время расчёта');
+  assert.ok(geoSrc.includes('if (getArcRouteBuildState().active) return;'), 'Кнопки построения маршрута должны блокировать повторный клик во время расчёта');
 
   // 5. Яркие контрастные линии маршрута с тёмной обводкой (2D и 3D)
   assert.ok(map3dSrc.includes('klev-route-casing') && map3dSrc.includes("boat: { line: '#ff5a1f'"), '3D-карта должна рисовать тёмную обводку и яркую оранжевую линию для лодки');
@@ -3082,7 +3082,7 @@ test('r299: быстрый единый расчёт лодки A->B без су
 
 test('r300: исправление _styleId для яркой оранжевой линии 3D, быстрые дальние реки (>25 км без озёр), строгие водные промежуточные точки, полоса прогресса без перекрытия и 3D-карта по умолчанию', () => {
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const gridSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
 
   assert.ok(!map3dSrc.includes('_currentStyleId'), 'В geo.map3d.js не должно быть несуществующей переменной _currentStyleId');
@@ -3097,7 +3097,7 @@ test('r301: антимерцание 3D-маршрута (2D Canvas + signature 
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
   const gridSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
   const boatSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/boat-router.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const demSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.dem-sampler.js'), 'utf8');
   const corSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.offline-corridor.js'), 'utf8');
   const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
@@ -3130,7 +3130,7 @@ test('r301: антимерцание 3D-маршрута (2D Canvas + signature 
   assert.ok(!/api\.codetabs\.com|corsproxy\.io|thingproxy\.freeboard\.io|cors-anywhere\.com/.test(workerSrc), 'В cloudflare-worker-bot.js не должно остаться 4 публичных прокси');
   assert.ok(workerSrc.includes('api.proxyapi.ru'), 'api.proxyapi.ru должен быть сохранён');
   assert.strictEqual(workerSrc, botWorkerSrc, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть идентичны');
-  assert.strictEqual(policyVer.appRevision, 'r336', 'policy-version.json должен быть синхронизирован с r301');
+  assert.strictEqual(policyVer.appRevision, 'r337', 'policy-version.json должен быть синхронизирован с r301');
   assert.strictEqual(policyVer.buildNumber, 307, 'policy-version.json buildNumber должен быть 307');
   assert.ok(privacyHtml.includes('v2.9.3 r301'), 'privacy.html должен быть обновлён до v2.9.3 r301');
   assert.ok(scannerSrc.includes('без лиц и документов'), 'scanner.js должен содержать подсказку без лиц и документов');
@@ -3152,7 +3152,7 @@ test('r301: антимерцание 3D-маршрута (2D Canvas + signature 
 });
 
 test('r302: спутниковый фарватер JRC, рисование лодки пальцем по сегментам, 3D-клиппинг без артефактов и фикс входа Админки в D1', () => {
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const gridSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
   const demSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.dem-sampler.js'), 'utf8');
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
@@ -3171,7 +3171,7 @@ test('r302: спутниковый фарватер JRC, рисование ло
 });
 
 test('r303: быстрое построение маршрутов по точкам и пальцем (circuit-breaker DEM/JRC + лёгкий коридор Overpass) и перелёт 3D-камеры при поиске города/водоёма', () => {
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const gridSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
   const boatSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/boat-router.js'), 'utf8');
   const demSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.dem-sampler.js'), 'utf8');
@@ -3203,7 +3203,7 @@ test('r303: быстрое построение маршрутов по точк
 });
 
 test('r304: каскадный возврат к векторному речному графу (без обрыва в прямую), локальный fallback полигонов, единый freehand и уведомление+голос после построения', () => {
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const gridSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
   const boatSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/boat-router.js'), 'utf8');
 
@@ -3229,7 +3229,7 @@ test('r305: защита IndexedDB-кеша гидрографии (fullSector),
   const demSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.dem-sampler.js'), 'utf8');
   const corrSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.offline-corridor.js'), 'utf8');
   const gridSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
 
   // 1. Защита IndexedDB-кеша гидрографии: только полные непустые сектора (fullSector === true)
   assert.ok(demSrc.includes('rec.fullSector === true && Array.isArray(rec.elements) && rec.elements.length > 0'), 'getCachedWaterElementsForBbox должен игнорировать неполные/пустые сектора без флага fullSector');
@@ -3256,7 +3256,7 @@ test('r306: полигоны water=river + отмели/острова на дл
   const gridSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
   const boatSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/boat-router.js'), 'utf8');
   const m3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
 
   // 1. Длинные реки (>25 км): полигоны water=river + отмели/косы + острова (без озёр тундры) + reuse coarse.elements в refinement
   assert.ok(geoSrc.includes('way["water"="river"]') && geoSrc.includes('way["natural"~"^(sand|shoal|shingle|beach)$"]'), 'buildFastRiverOnlyQuery должен включать полигоны water=river, отмели и острова');
@@ -3275,7 +3275,7 @@ test('r306: полигоны water=river + отмели/острова на дл
 
 test('r307: локальная MVT-вода MapLibre (5 мс), последовательный Overpass без 429, отмена маршрута, DEM-перепады русла, 3D-лес/болота/дороги, неперекрываемая метка Я, гексагоны 3D, офлайн-зоны и 1:1 синхронизация слоёв', () => {
   const m3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const demSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.dem-sampler.js'), 'utf8');
   const gridSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
 
@@ -3309,7 +3309,7 @@ test('r308: читаемая тёмная 3D-карта (liberty + дороги)
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
   const demSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.dem-sampler.js'), 'utf8');
   const grSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
 
   // 1. Читаемая тёмная 3D-карта на базе liberty + яркие дороги + контрастные офлайн-зоны с обводкой
   assert.ok(map3dSrc.includes("bgColor: '#263244'"), 'night3d должен иметь графитовый читаемый фон #263244');
@@ -3338,7 +3338,7 @@ test('r308: читаемая тёмная 3D-карта (liberty + дороги)
 
 
 test('r310: компактная панель в движении, авто-3D, ручной выбор слипа на карте, умная перестройка от слипа, 2-фазное ведение Авто->Слип->Лодка и 4-уровневый приоритет тостов/TTS', async () => {
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const ttsSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.tts.js'), 'utf8');
   const compSrc = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
 
@@ -3370,7 +3370,7 @@ test('r310: компактная панель в движении, авто-3D, 
 
 test('r310: свежесть GPS (2 мин), приглушённый stale-курсор, гистерезис 3D без innerHTML, авто->слип->лодка для freehand, адаптивный радиус 12->40 км и Overpass без барьера', () => {
   const gpsSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.gps.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
 
   assert.ok(gpsSrc.includes('LAST_REAL_GPS_MAX_AGE_MS = 120000') && gpsSrc.includes('isLastKnown: true'), 'geo.gps.js должен проверять свежесть GPS (2 мин) и помечать isLastKnown');
@@ -3405,7 +3405,7 @@ test('r312: миграция 3D-движка на MapLibre GL JS v6.21.0 (ESM-з
 
 test('r313: фикс Webpack 5 для MapLibre v6, кластеризация 3D, единая мини-карточка 2D/3D, 3/4 транспорт, выбор слипа, сброс маршрута и круглые крестики', () => {
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
-  const geoModSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoModSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const iconsSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.transport-icons.js'), 'utf8');
   const cssSrc = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
   const uiCompSrc = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
@@ -3444,12 +3444,12 @@ test('r313: фикс Webpack 5 для MapLibre v6, кластеризация 3D
 });
 
 test('r314: 3D-точки 1:1 с 2D (включая уловы), fitBounds кластеров, прямой маршрут от слипа, валидация покрытия MVT-воды и чистый сброс повторного построения', () => {
-  const geoMod = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8')) + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.offline-manager.js'), 'utf8');
+  const geoMod = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8')) + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.offline-manager.js'), 'utf8');
   const map3d = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
 
-  assert.equal(verJson.revision, 'r336');
-  assert.equal(verJson.versionCode, 293336);
+  assert.equal(verJson.revision, 'r337');
+  assert.equal(verJson.versionCode, 293337);
 
   // 1. 3D-точки строятся строго из prepareOverlayMarkerLists (включая s.catches и дедупликацию)
   assert.ok(
@@ -3494,7 +3494,7 @@ test('r314: 3D-точки 1:1 с 2D (включая уловы), fitBounds кл�
 
 
 test('r315: загрузка 3D-квадратов с прокси и регистрацией в списке, прогресс коридоров, умный подбор слипа по пути, сохранение русла при смене слипа, плавный 3D-пролёт (Авто->Лодка) и приглушённая сетка офлайн-зон', () => {
-  const geoMod = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8')) + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.offline-manager.js'), 'utf8');
+  const geoMod = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8')) + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.offline-manager.js'), 'utf8');
   const map3d = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
 
   // 1. Офлайн 3D-квадраты: прокси-каскад, AbortSignal, честный счётчик и сохранение в хранилище packs (Загруженные карты)
@@ -3549,7 +3549,7 @@ test('r315: загрузка 3D-квадратов с прокси и регис
 
 
 test('r316: восстановление загрузки русла Ямсовей (requiredPoints в _getWaterElementsForGrid и валидация cachedHydro) + режим Поправить/достроить маршрут на 2D-карте (лодка и снегоход)', async () => {
-  const geoMod = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoMod = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const vm = await import('node:vm');
 
   // 1. В _getWaterElementsForGrid передаётся G.requiredPoints, а cachedHydro проверяет _isWaterCorridorCoveringEndpoints
@@ -3608,7 +3608,7 @@ test('r316: восстановление загрузки русла Ямсов�
 
 test('r317: обход отмелей JRC, плавный 3D-пролёт без дёргания и оранжевых трасс, фикс петли от слипа', () => {
   const demSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.dem-sampler.js'), 'utf8');
-  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8'));
+  const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8'));
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
   const rnSrc = fs.readFileSync(path.join(ROOT, 'js/data/release-notes.js'), 'utf8');
 
@@ -3678,10 +3678,10 @@ test('r320: векторный граф малых рек без срезани�
   assert.ok(gridSrc.includes('const rad = G.cellM >= 35') && gridSrc.includes('maxCells = 220000'), 'На грубой сетке узкие реки должны штамповаться строго в 1 клетку с повышенным maxCells');
   assert.ok(ovSrc.includes('const coordSpotIndex = new Map();') && ovSrc.includes('const isRealCoord ='), 'geo.overlays.js должен строго валидировать координаты уловов и схлопывать дубли по координатам без потери точек');
   assert.ok(workerSrc.includes('if (merged.size === 0 && usersRegistryStore.size > 0)'), 'Воркер должен автоматически переносить существующих пользователей в пустую unique_installs');
-  assert.ok(rnSrc.includes("revision: 'r336'") && rnSrc.includes('v2.9.3 r336'), 'release-notes.js должен быть обновлён до v2.9.3 r336');
+  assert.ok(rnSrc.includes("revision: 'r337'") && rnSrc.includes('v2.9.3 r337'), 'release-notes.js должен быть обновлён до v2.9.3 r337');
 });
 
-test('r336: единая дедупликация уведомлений (foreground suppression + seenPacketIds), имена отправителей в фоне, монохромная иконка ic_stat_klev и бейдж чатов unreadChats', () => {
+test('r337: единая дедупликация уведомлений (foreground suppression + seenPacketIds), имена отправителей в фоне, монохромная иконка ic_stat_klev и бейдж чатов unreadChats', () => {
   const mainAct = fs.readFileSync('android/app/src/main/java/ru/klevpro/app/MainActivity.java', 'utf8');
   const navSvc = fs.readFileSync('android/app/src/main/java/ru/klevpro/app/NavService.java', 'utf8');
   const circleJs = fs.readFileSync('js/modules/circle/circle.module.js', 'utf8');
@@ -3703,7 +3703,7 @@ test('r336: единая дедупликация уведомлений (foregr
   assert.equal(/nav-chat-unread-badge[\s\S]{0,80}unreadChats\s*<=\s*0/.test(circleJs), true, '.nav-chat-unread-badge должен отображать unreadChats');
 });
 
-test('r336: synchronized pollServerForNewChatMessages, стабильный notifId по channelId и ускоренный опрос 20-30 сек', () => {
+test('r337: synchronized pollServerForNewChatMessages, стабильный notifId по channelId и ускоренный опрос 20-30 сек', () => {
   const navSvc = fs.readFileSync('android/app/src/main/java/ru/klevpro/app/NavService.java', 'utf8');
   const alarmRec = fs.readFileSync('android/app/src/main/java/ru/klevpro/app/BgPollAlarmReceiver.java', 'utf8');
   assert.equal(navSvc.includes('public static synchronized boolean pollServerForNewChatMessages('), true);

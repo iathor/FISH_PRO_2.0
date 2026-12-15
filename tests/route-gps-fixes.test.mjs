@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const geoSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+const geoSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8');
 let passed = 0;
 function ok(name, cond) { assert.ok(cond, name); passed++; console.log('OK  ', name); }
 
@@ -15,7 +15,7 @@ function slice(startMarker, endMarker) {
   const a = geoSrc.indexOf(startMarker);
   const b = geoSrc.indexOf(endMarker, a + 1);
   assert.ok(a >= 0 && b > a, `не найден фрагмент ${startMarker}`);
-  return geoSrc.slice(a, b);
+  return geoSrc.slice(a, b).replace(/\bexport\s+$/, '');
 }
 function haversineKm(la1, lo1, la2, lo2) {
   const R = 6371, d2r = Math.PI / 180;
@@ -37,7 +37,7 @@ function haversineKm(la1, lo1, la2, lo2) {
     Date: { now: () => 1_000_000 },
     Number, Math, JSON, Array, Object, String, Boolean, Date2: Date
   };
-  vm.createContext(ctx);
+  ctx._host = ctx; vm.createContext(ctx);
   vm.runInContext(gpsSrc + '\nthis.api = { getTrueUserGpsCoords, _saveRealUserGpsCoords, LAST_REAL_GPS_MAX_AGE_MS };', ctx);
   const api = ctx.api;
   api._saveRealUserGpsCoords(66.1, 76.7, 8);
@@ -55,7 +55,7 @@ function haversineKm(la1, lo1, la2, lo2) {
 {
   const code = slice('const USER_MOVE_ON_MPS', 'let _movingStartedTs');
   const ctx = { _isUserMoving: false };
-  vm.createContext(ctx);
+  ctx._host = ctx; vm.createContext(ctx);
   vm.runInContext(code.replace(/^const /gm, 'var ').replace(/^let /gm, 'var ') + '\nthis.f = _resolveUserMovingState; this.set = (v) => { _isUserMoving = v; };', ctx);
   let t = 0, moving = false;
   const step = (sp, held = false) => { t += 1000; moving = ctx.f(sp, held, t); ctx.set(moving); return moving; };
@@ -88,7 +88,7 @@ function haversineKm(la1, lo1, la2, lo2) {
       navigator: { onLine: false },
       Number, Math, String, Array, Set, Promise
     };
-    vm.createContext(ctx);
+    ctx._host = ctx; vm.createContext(ctx);
     vm.runInContext(code + '\nthis.find = _findCandidateSlipwaysForBoatRoute; this.near = _filterWaterElementsNearPoint;', ctx);
     ctx.state = { savedSpots: saved, circleItems: [] };
     return ctx;
@@ -186,7 +186,7 @@ function haversineKm(la1, lo1, la2, lo2) {
       getTransportRouteSurfaceHint: () => '',
       Number, Math, String, Array, Set, Promise, Boolean, Object, Infinity, Date, JSON
     };
-    vm.createContext(ctx);
+    ctx._host = ctx; vm.createContext(ctx);
     vm.runInContext(helpers + '\n' + calcMin + '\n' + coverCheck + '\n' + spurs + '\n' + fnCode + '\nthis.inner = _computeSmartTransportRouteInner;', ctx);
     return ctx.inner(stroke, 'boat', mode, origin, 1, () => {}).then((r) => ({ r, calls }));
   }
