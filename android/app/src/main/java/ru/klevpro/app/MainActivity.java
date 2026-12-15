@@ -729,17 +729,17 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "2.9.3-r325";
+            return "2.9.3-r326";
         }
 
         @JavascriptInterface
         public int getAppBuildNumber() {
-            return 325;
+            return 326;
         }
 
         @JavascriptInterface
         public String getAppRevision() {
-            return "r325";
+            return "r326";
         }
 
         private boolean isTelegramUri(Uri uri) {
@@ -893,6 +893,76 @@ public class MainActivity extends Activity {
                 BgPollJobService.schedulePeriodicPoll(ctx);
                 BgPollAlarmReceiver.scheduleNextAlarm(ctx);
             } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void syncBackgroundChatState(final long lastNotifiedTs, final String seenPacketIdsJson, final String contactNamesJson) {
+            try {
+                android.content.SharedPreferences prefs = ctx.getSharedPreferences("klev_bg_chat_prefs", Context.MODE_PRIVATE);
+                android.content.SharedPreferences.Editor ed = prefs.edit();
+                long currentTs = prefs.getLong("lastNotifiedTs", 0L);
+                if (lastNotifiedTs > currentTs) {
+                    ed.putLong("lastNotifiedTs", lastNotifiedTs);
+                }
+                if (seenPacketIdsJson != null && !seenPacketIdsJson.trim().isEmpty()) {
+                    java.util.LinkedHashSet<String> merged = new java.util.LinkedHashSet<>();
+                    try {
+                        org.json.JSONArray existingArr = new org.json.JSONArray(prefs.getString("seenPacketIdsJson", "[]"));
+                        for (int i = 0; i < existingArr.length(); i++) {
+                            String id = existingArr.optString(i, "").trim();
+                            if (!id.isEmpty()) merged.add(id);
+                        }
+                    } catch (Exception ignored) {}
+                    try {
+                        org.json.JSONArray incomingArr = new org.json.JSONArray(seenPacketIdsJson);
+                        for (int i = 0; i < incomingArr.length(); i++) {
+                            String id = incomingArr.optString(i, "").trim();
+                            if (!id.isEmpty()) merged.add(id);
+                        }
+                    } catch (Exception ignored) {}
+                    java.util.List<String> list = new java.util.ArrayList<>(merged);
+                    if (list.size() > 150) {
+                        list = list.subList(list.size() - 150, list.size());
+                    }
+                    org.json.JSONArray outArr = new org.json.JSONArray();
+                    for (String s : list) outArr.put(s);
+                    ed.putString("seenPacketIdsJson", outArr.toString());
+                }
+                if (contactNamesJson != null && !contactNamesJson.trim().isEmpty()) {
+                    try {
+                        org.json.JSONObject mergedNames = new org.json.JSONObject(prefs.getString("contactNamesJson", "{}"));
+                        org.json.JSONObject incNames = new org.json.JSONObject(contactNamesJson);
+                        java.util.Iterator<String> keys = incNames.keys();
+                        while (keys.hasNext()) {
+                            String k = keys.next();
+                            String v = incNames.optString(k, "").trim();
+                            if (k != null && !k.trim().isEmpty() && !v.isEmpty()) {
+                                mergedNames.put(k.trim().toUpperCase(Locale.ROOT), v);
+                            }
+                        }
+                        ed.putString("contactNamesJson", mergedNames.toString());
+                    } catch (Exception ignored) {}
+                }
+                ed.apply();
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public String getNativeNotifiedStateJson() {
+            try {
+                android.content.SharedPreferences prefs = ctx.getSharedPreferences("klev_bg_chat_prefs", Context.MODE_PRIVATE);
+                org.json.JSONObject obj = new org.json.JSONObject();
+                obj.put("lastNotifiedTs", prefs.getLong("lastNotifiedTs", 0L));
+                obj.put("appInForeground", prefs.getBoolean("app_in_foreground", false));
+                try {
+                    obj.put("seenPacketIds", new org.json.JSONArray(prefs.getString("seenPacketIdsJson", "[]")));
+                } catch (Exception ignored) {
+                    obj.put("seenPacketIds", new org.json.JSONArray());
+                }
+                return obj.toString();
+            } catch (Exception e) {
+                return "{}";
+            }
         }
 
         @JavascriptInterface
@@ -1069,7 +1139,7 @@ public class MainActivity extends Activity {
                         .setDefaults(Notification.DEFAULT_ALL);
                 }
 
-                builder.setSmallIcon(R.drawable.ic_launcher)
+                builder.setSmallIcon(R.drawable.ic_stat_klev)
                     .setContentTitle(title != null && !title.isEmpty() ? title : "Клёв ПРО 2.0")
                     .setContentText(body != null ? body : "")
                     .setStyle(new Notification.BigTextStyle().bigText(body != null ? body : ""))
@@ -1246,6 +1316,10 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         initNotificationChannels();
+        try {
+            getSharedPreferences("klev_bg_chat_prefs", Context.MODE_PRIVATE)
+                .edit().putBoolean("app_in_foreground", true).apply();
+        } catch (Exception ignored) {}
 
         Window window = getWindow();
         if (window != null) {
@@ -1274,13 +1348,13 @@ public class MainActivity extends Activity {
         try {
             android.content.SharedPreferences cachePrefs = getSharedPreferences("klev_webview_cache_meta", Context.MODE_PRIVATE);
             int lastCleanedVersionCode = cachePrefs.getInt("last_cleaned_version_code", 0);
-            if (lastCleanedVersionCode != 293325) {
+            if (lastCleanedVersionCode != 293326) {
                 webView.clearCache(true);
-                cachePrefs.edit().putInt("last_cleaned_version_code", 293325).apply();
+                cachePrefs.edit().putInt("last_cleaned_version_code", 293326).apply();
             }
         } catch (Exception ignored) {}
         String baseUa = ws.getUserAgentString();
-        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.3-r325" + (BuildConfig.IS_RUSTORE_BUILD ? " RuStoreBuild/1" : ""));
+        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.3-r326" + (BuildConfig.IS_RUSTORE_BUILD ? " RuStoreBuild/1" : ""));
 
         NativeBridge nativeBridgeInstance = new NativeBridge(this);
         webView.addJavascriptInterface(nativeBridgeInstance, "AndroidBridge");
@@ -1739,7 +1813,7 @@ public class MainActivity extends Activity {
             } else {
                 builder = new Notification.Builder(this).setPriority(Notification.PRIORITY_LOW);
             }
-            builder.setSmallIcon(R.drawable.ic_launcher)
+            builder.setSmallIcon(R.drawable.ic_stat_klev)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setOngoing(true)
@@ -1870,6 +1944,10 @@ public class MainActivity extends Activity {
         super.onResume();
         isAppInForeground = true;
         try {
+            getSharedPreferences("klev_bg_chat_prefs", Context.MODE_PRIVATE)
+                .edit().putBoolean("app_in_foreground", true).apply();
+        } catch (Exception ignored) {}
+        try {
             if (webView != null) {
                 webView.onResume();
                 webView.resumeTimers();
@@ -1882,6 +1960,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         isAppInForeground = false;
+        try {
+            getSharedPreferences("klev_bg_chat_prefs", Context.MODE_PRIVATE)
+                .edit().putBoolean("app_in_foreground", false).apply();
+        } catch (Exception ignored) {}
         try {
             if (webView != null) {
                 webView.evaluateJavascript("try{if(window.__klevFlushAllToNativeVault)window.__klevFlushAllToNativeVault();}catch(e){}", null);
@@ -1970,7 +2052,7 @@ public class MainActivity extends Activity {
             }
         }
         String entryHtml = getPackageName().contains("admin") ? "kp-control-89.html" : "index.html";
-        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.3_r325_" + System.currentTimeMillis();
+        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.3_r326_" + System.currentTimeMillis();
         if (intent != null && intent.getData() != null) {
             Uri data = intent.getData();
             String q = data.getEncodedQuery();

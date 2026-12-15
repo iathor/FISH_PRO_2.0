@@ -2999,6 +2999,49 @@ export function syncBackgroundChatStateWithWorkers() {
       }).catch(() => {});
     }
     try {
+      const contactNames = {};
+      const putContactName = (fid, name) => {
+        const k = String(fid || '').trim().toUpperCase();
+        const v = String(name || '').trim();
+        if (k && v && k !== v.toUpperCase() && !/^FP_\d{2}/i.test(v)) {
+          contactNames[k] = v;
+        }
+      };
+      for (const m of msgs) {
+        if (m) putContactName(m.senderId, m.senderName);
+      }
+      const chList = Array.isArray(s.chatChannels) ? s.chatChannels : [];
+      for (const ch of chList) {
+        if (ch && ch.peerId) putContactName(ch.peerId, ch.peerName || ch.title);
+      }
+      const cItems = Array.isArray(s.circleItems) ? s.circleItems : [];
+      for (const ci of cItems) {
+        if (ci && ci.fid) putContactName(ci.fid, ci.au);
+      }
+      const cUsers = Array.isArray(s.cloudUsers) ? s.cloudUsers : [];
+      for (const cu of cUsers) {
+        if (cu && cu.fisherId) putContactName(cu.fisherId, cu.login || cu.name);
+      }
+      const seenIds = msgs
+        .filter(m => m && m.id && !String(m.id).startsWith('sys_'))
+        .slice(-120)
+        .map(m => String(m.id));
+
+      let effectiveLastTs = lastNotifiedTs;
+      try {
+        const rawNative = window.AndroidBridge?.getNativeNotifiedStateJson?.() || window.KlevAndroidNav?.getNativeNotifiedStateJson?.() || '';
+        if (rawNative) {
+          const parsedNative = JSON.parse(rawNative);
+          const nTs = Number(parsedNative?.lastNotifiedTs) || 0;
+          if (nTs > effectiveLastTs) {
+            effectiveLastTs = nTs;
+            if (typeof localStorage !== 'undefined') {
+              localStorage.setItem(LAST_BG_NOTIFIED_MSG_TS_KEY, String(nTs));
+            }
+          }
+        }
+      } catch (_ne) {}
+
       const authHash = String(s?.userProfile?.sessionToken || s?.userProfile?.authTokenHash || s?.userProfile?.adminSessionToken || '');
       const devId = String(ident.deviceId || '');
       if (typeof window.AndroidBridge?.setBackgroundChatIdentityFull === 'function') {
@@ -3006,10 +3049,16 @@ export function syncBackgroundChatStateWithWorkers() {
       } else {
         window.AndroidBridge?.setBackgroundChatIdentity?.(ident.fisherId, regionCode, apiBase);
       }
+      if (typeof window.AndroidBridge?.syncBackgroundChatState === 'function') {
+        window.AndroidBridge.syncBackgroundChatState(effectiveLastTs, JSON.stringify(seenIds), JSON.stringify(contactNames));
+      }
       if (typeof window.KlevAndroidNav?.setBackgroundChatIdentityFull === 'function') {
         window.KlevAndroidNav.setBackgroundChatIdentityFull(ident.fisherId, regionCode, apiBase, authHash, devId);
       } else {
         window.KlevAndroidNav?.setBackgroundChatIdentity?.(ident.fisherId, regionCode, apiBase);
+      }
+      if (typeof window.KlevAndroidNav?.syncBackgroundChatState === 'function') {
+        window.KlevAndroidNav.syncBackgroundChatState(effectiveLastTs, JSON.stringify(seenIds), JSON.stringify(contactNames));
       }
     } catch (_e) {}
   } catch (_e) {}
@@ -3021,11 +3070,25 @@ export function checkMissedBackgroundChatMessagesOnStartup() {
     const s = store.getState();
     const ident = getCurrentFisherIdentity(s);
     if (!ident || !ident.fisherId) return;
-    const prevBgTs = Number(localStorage.getItem(LAST_BG_NOTIFIED_MSG_TS_KEY)) || 0;
+    let nativeSeenSet = new Set();
+    let nativeLastTs = 0;
+    try {
+      const rawNative = window.AndroidBridge?.getNativeNotifiedStateJson?.() || window.KlevAndroidNav?.getNativeNotifiedStateJson?.() || '';
+      if (rawNative) {
+        const parsed = JSON.parse(rawNative);
+        nativeLastTs = Number(parsed?.lastNotifiedTs) || 0;
+        if (Array.isArray(parsed?.seenPacketIds)) {
+          nativeSeenSet = new Set(parsed.seenPacketIds.map(x => String(x || '').trim()).filter(Boolean));
+        }
+      }
+    } catch (_ne) {}
+    const prevBgTs = Math.max(Number(localStorage.getItem(LAST_BG_NOTIFIED_MSG_TS_KEY)) || 0, nativeLastTs);
     const allMsgs = Array.isArray(s.chatMessages) ? s.chatMessages : [];
     const missedIncoming = allMsgs.filter(m => {
       if (!m || !m.id || !m.text) return false;
-      if (String(m.id).startsWith('sys_')) return false;
+      const mid = String(m.id).trim();
+      if (mid.startsWith('sys_')) return false;
+      if (nativeSeenSet.has(mid)) return false;
       if (m.senderId === ident.fisherId) return false;
       const ts = Number(m.ts) || 0;
       return m.unread && ts > prevBgTs;
@@ -3095,11 +3158,11 @@ export function syncCircleNavBadge() {
     const unreadNotifs = (s.notifications || []).filter(n => n && !n.read).length;
     const totalCount = unreadNotifs + unreadChats;
     document.querySelectorAll('.nav-chat-unread-badge').forEach(b => {
-      if (totalCount <= 0) {
+      if (unreadChats <= 0) {
         b.style.display = 'none';
         b.textContent = '';
       } else {
-        b.textContent = totalCount > 99 ? '99+' : String(totalCount);
+        b.textContent = unreadChats > 99 ? '99+' : String(unreadChats);
         b.style.display = 'inline-flex';
       }
     });
@@ -3208,7 +3271,7 @@ export function navigateToNotificationTarget(rawPayload) {
 if (typeof window !== 'undefined') {
   window.__KLEV_HANDLE_NOTIFICATION_TAP__ = navigateToNotificationTarget;
 }
-export function pushAppNotification({ category = 'circle', title = '', body = '', subTab = 'radar', channelId = '', itemId = '', lat = null, lon = null, silentToast = false }) {
+export function pushAppNotification({ category = 'circle', title = '', body = '', subTab = 'radar', channelId = '', itemId = '', packetId = '', lat = null, lon = null, silentToast = false }) {
   title = String(title || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim();
   body = String(body || '').replace(/<svg[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, '').trim();
   const s = store.getState();
@@ -3249,7 +3312,21 @@ export function pushAppNotification({ category = 'circle', title = '', body = ''
 
   playNotificationPing(category === 'sos' ? 'sos' : 'normal');
   triggerHaptic(category === 'sos' ? 'error' : 'light');
-  if (!isTmaEnv) {
+  const isNativeAndroid = typeof window !== 'undefined' && (typeof window.AndroidBridge !== 'undefined' || typeof window.KlevAndroidNav !== 'undefined');
+  const isVisibleOnScreen = typeof document !== 'undefined' && document.visibilityState === 'visible';
+  let alreadyNotifiedNatively = false;
+  if (isNativeAndroid && packetId) {
+    try {
+      const rawNative = window.AndroidBridge?.getNativeNotifiedStateJson?.() || window.KlevAndroidNav?.getNativeNotifiedStateJson?.() || '';
+      if (rawNative) {
+        const parsed = JSON.parse(rawNative);
+        if (Array.isArray(parsed?.seenPacketIds) && parsed.seenPacketIds.includes(String(packetId))) {
+          alreadyNotifiedNatively = true;
+        }
+      }
+    } catch (_ne) {}
+  }
+  if (!isTmaEnv && !(isNativeAndroid && isVisibleOnScreen) && !alreadyNotifiedNatively) {
     triggerSystemNotificationCrossPlatform(notif.title, notif.body, category, actionPayload);
   }
   syncCircleNavBadge();
@@ -4479,7 +4556,8 @@ export function appendIncomingChatMessage(msgObj, notifyIfExternal = true) {
       title: isCrew ? `Сообщение в Экипаже (${msgObj.crewKey || 'Экипаж'})` : `Сообщение от ${msgObj.senderName || msgObj.senderId}`,
       body: `${msgObj.senderName || 'Рыболов'}: ${msgObj.text.slice(0, 65)}`,
       subTab: 'chats',
-      channelId: normalizedChanId
+      channelId: normalizedChanId,
+      packetId: msgObj.id || ''
     });
   }
   return true;

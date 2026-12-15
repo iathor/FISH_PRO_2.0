@@ -399,29 +399,52 @@ public class NavService extends Service {
                 return true;
             }
 
+            boolean isAppInForeground = prefs.getBoolean("app_in_foreground", false);
+            java.util.LinkedHashSet<String> seenPacketIds = new java.util.LinkedHashSet<>();
+            try {
+                JSONArray seenArr = new JSONArray(prefs.getString("seenPacketIdsJson", "[]"));
+                for (int si = 0; si < seenArr.length(); si++) {
+                    String sid = seenArr.optString(si, "").trim();
+                    if (!sid.isEmpty()) seenPacketIds.add(sid);
+                }
+            } catch (Exception ignored) {}
+
+            JSONObject contactNames = new JSONObject();
+            try {
+                contactNames = new JSONObject(prefs.getString("contactNamesJson", "{}"));
+            } catch (Exception ignored) {}
+
             long maxTs = lastTs;
             int notifiedCount = 0;
+            boolean seenChanged = false;
             for (int i = 0; i < packets.length(); i++) {
                 JSONObject pkt = packets.optJSONObject(i);
                 if (pkt == null) continue;
                 long ts = pkt.optLong("ts", 0L);
                 if (ts > maxTs) maxTs = ts;
+                String pktId = pkt.optString("id", "").trim();
                 String senderId = pkt.optString("senderId", "").trim().toUpperCase(Locale.ROOT);
                 if (senderId.isEmpty() || senderId.equals(fisherId)) continue;
+                if (!pktId.isEmpty() && seenPacketIds.contains(pktId)) continue;
                 if (ts <= lastTs) continue;
 
                 String kind = pkt.optString("kind", "").trim().toLowerCase(Locale.ROOT);
                 String pktBox = pkt.optString("channelId", pkt.optString("box", "")).trim().toUpperCase(Locale.ROOT);
+                String senderDisplay = resolveSenderDisplayName(contactNames, senderId, pkt);
 
                 if ("sos".equals(kind) || pktBox.startsWith("SOS_")) {
-                    String sosTitle = "СИГНАЛ SOS НА ВОДЕ (" + senderId + ")";
-                    String sosBody = "Рыбак " + senderId + " подал сигнал бедствия! Откройте Клёв ПРО 2.0 для просмотра координат.";
+                    String sosTitle = "СИГНАЛ SOS НА ВОДЕ (" + senderDisplay + ")";
+                    String sosBody = "Рыбак " + senderDisplay + " подал сигнал бедствия! Откройте Клёв ПРО 2.0 для просмотра координат.";
                     JSONObject sosAction = new JSONObject();
                     sosAction.put("category", "sos");
                     sosAction.put("subTab", "circle");
                     sosAction.put("senderId", senderId);
                     postBackgroundSosNotification(ctx, sosTitle, sosBody, sosAction.toString());
-                    speakSosAlertInBackground(ctx, senderId);
+                    speakSosAlertInBackground(ctx, senderDisplay);
+                    if (!pktId.isEmpty()) {
+                        seenPacketIds.add(pktId);
+                        seenChanged = true;
+                    }
                     notifiedCount++;
                     continue;
                 }
@@ -431,6 +454,10 @@ public class NavService extends Service {
                 boolean isChatKind = "dm_chat".equals(kind) || "crew_chat".equals(kind) || "chat".equals(kind);
                 if (!isChatKind && !isDmBox && !isCrewBox) continue;
 
+                if (isAppInForeground) {
+                    continue;
+                }
+
                 boolean isCrew = "crew_chat".equals(kind) || isCrewBox;
                 String crewKey = pkt.optString("crewKey", "");
                 String channelId = isCrew
@@ -439,7 +466,7 @@ public class NavService extends Service {
 
                 String title = isCrew
                     ? ("Сообщение в чате Экипажа " + (!crewKey.isEmpty() ? crewKey : regionCode))
-                    : ("Новое сообщение от " + senderId);
+                    : ("Новое сообщение от " + senderDisplay);
                 String body = "Откройте Клёв ПРО 2.0, чтобы прочитать сообщение в чате.";
 
                 JSONObject actionObj = new JSONObject();
@@ -448,11 +475,28 @@ public class NavService extends Service {
                 actionObj.put("channelId", channelId);
 
                 postBackgroundChatNotification(ctx, title, body, actionObj.toString());
+                if (!pktId.isEmpty()) {
+                    seenPacketIds.add(pktId);
+                    seenChanged = true;
+                }
                 notifiedCount++;
             }
 
-            if (maxTs > lastTs) {
-                prefs.edit().putLong("lastNotifiedTs", maxTs).apply();
+            if (maxTs > lastTs || seenChanged) {
+                SharedPreferences.Editor ed = prefs.edit();
+                if (maxTs > lastTs) {
+                    ed.putLong("lastNotifiedTs", maxTs);
+                }
+                if (seenChanged) {
+                    List<String> list = new ArrayList<>(seenPacketIds);
+                    if (list.size() > 150) {
+                        list = list.subList(list.size() - 150, list.size());
+                    }
+                    JSONArray outArr = new JSONArray();
+                    for (String s : list) outArr.put(s);
+                    ed.putString("seenPacketIdsJson", outArr.toString());
+                }
+                ed.apply();
             }
             savePollDiagnostics(prefs, true, res.gateway, totalPackets, notifiedCount, "");
             return true;
@@ -460,6 +504,22 @@ public class NavService extends Service {
             savePollDiagnostics(prefs, false, res.gateway, 0, 0, "parse_error");
             return false;
         }
+    }
+
+    private static String resolveSenderDisplayName(JSONObject contactNames, String senderId, JSONObject pkt) {
+        if (pkt != null) {
+            String pktName = pkt.optString("senderName", "").trim();
+            if (!pktName.isEmpty() && !pktName.equalsIgnoreCase(senderId)) {
+                return pktName;
+            }
+        }
+        if (contactNames != null && senderId != null && !senderId.isEmpty()) {
+            String cached = contactNames.optString(senderId.trim().toUpperCase(Locale.ROOT), "").trim();
+            if (!cached.isEmpty()) {
+                return cached;
+            }
+        }
+        return senderId != null && !senderId.isEmpty() ? senderId : "Рыболов";
     }
 
     @SuppressLint("MissingPermission")
@@ -502,7 +562,7 @@ public class NavService extends Service {
                     .setVibrate(sosVib)
                     .setDefaults(Notification.DEFAULT_SOUND);
             }
-            builder.setSmallIcon(R.drawable.ic_launcher)
+            builder.setSmallIcon(R.drawable.ic_stat_klev)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(new Notification.BigTextStyle().bigText(body))
@@ -553,7 +613,7 @@ public class NavService extends Service {
                     .setPriority(Notification.PRIORITY_HIGH)
                     .setDefaults(Notification.DEFAULT_ALL);
             }
-            builder.setSmallIcon(R.drawable.ic_launcher)
+            builder.setSmallIcon(R.drawable.ic_stat_klev)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(new Notification.BigTextStyle().bigText(body))
@@ -607,7 +667,7 @@ public class NavService extends Service {
                 n = new Notification.Builder(this, CHANNEL_BG_GUARD)
                     .setContentTitle("Клёв ПРО 2.0 • мониторинг SOS и чатов")
                     .setContentText("Фоновая служба активна для приёма экстренных сигналов")
-                    .setSmallIcon(R.drawable.ic_launcher)
+                    .setSmallIcon(R.drawable.ic_stat_klev)
                     .setOngoing(true)
                     .setContentIntent(pi)
                     .build();
@@ -615,7 +675,7 @@ public class NavService extends Service {
                 n = new Notification.Builder(this)
                     .setContentTitle("Клёв ПРО 2.0 • мониторинг SOS и чатов")
                     .setContentText("Фоновая служба активна для приёма экстренных сигналов")
-                    .setSmallIcon(R.drawable.ic_launcher)
+                    .setSmallIcon(R.drawable.ic_stat_klev)
                     .setOngoing(true)
                     .setContentIntent(pi)
                     .build();
@@ -636,13 +696,13 @@ public class NavService extends Service {
         if (Build.VERSION.SDK_INT >= 26) {
             n = new Notification.Builder(this, "klev_pro_nav")
                 .setContentTitle("Клёв ПРО 2.0 • ведение по маршруту")
-                .setSmallIcon(R.drawable.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_klev)
                 .setOngoing(true)
                 .build();
         } else {
             n = new Notification.Builder(this)
                 .setContentTitle("Клёв ПРО 2.0 • ведение по маршруту")
-                .setSmallIcon(R.drawable.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_klev)
                 .setOngoing(true)
                 .build();
         }
