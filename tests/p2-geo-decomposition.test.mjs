@@ -156,3 +156,17 @@ test('P2: geo.smart-router.js extracted cleanly (>2600 lines) and bound via bind
   assert.ok(geoSrc.includes('computeSmartTransportRoute'), 'geo.module.js must re-export computeSmartTransportRoute');
   assert.ok(geoSrc.includes('buildWaterNavMesh'), 'geo.module.js must re-export buildWaterNavMesh');
 });
+
+test('P2: geo.mobile-ui.js extracted cleanly (>2900 lines), bound via bindMobileUiHost, and geo.module.js reduced below 6300 lines', () => {
+  const geoSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+  const uiSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8');
+  const geoLines = geoSrc.split(/\r?\n/).length;
+  const uiLines = uiSrc.split(/\r?\n/).length;
+
+  assert.ok(uiLines >= 2900, `Expected geo.mobile-ui.js >= 2900 lines, got ${uiLines}`);
+  assert.ok(geoLines <= 6300, `Expected geo.module.js <= 6300 lines after full P2 geo decomposition, got ${geoLines}`);
+  assert.ok(uiSrc.includes('export function bindMobileUiHost('), 'geo.mobile-ui.js must export bindMobileUiHost');
+  assert.ok(geoSrc.includes('bindMobileUiHost({'), 'geo.module.js must bind host into geo.mobile-ui.js');
+  assert.ok(geoSrc.includes('openBathymetryMapsModal'), 'geo.module.js must re-export openBathymetryMapsModal');
+  assert.ok(geoSrc.includes('exportBathymetryPointsToCsv'), 'geo.module.js must re-export exportBathymetryPointsToCsv');
+});
