@@ -3,23 +3,23 @@
  * @description Конфигурация приложения (Релиз 2.9.3 r301), картографические слои и адаптивные справочники снастей и сезонных наживок
  */
 export const APP_VERSION = '2.9.3';
-export const APP_BUILD_NUMBER = 328;
-export const APP_REVISION = 'r328';
-export const APP_FULL_VERSION = '2.9.3-r328';
-export const APP_DISPLAY_VERSION = 'v2.9.3 r328';
-export const APP_RELEASE_LABEL = 'v2.9.3 (r328)';
-export const APP_VERSION_CODE = 293328;
+export const APP_BUILD_NUMBER = 330;
+export const APP_REVISION = 'r330';
+export const APP_FULL_VERSION = '2.9.3-r330';
+export const APP_DISPLAY_VERSION = 'v2.9.3 r330';
+export const APP_RELEASE_LABEL = 'v2.9.3 (r330)';
+export const APP_VERSION_CODE = 293330;
 export const STATE_CACHE_KEY = 'klev_pro_state_v2.0';
 export const WEATHER_CACHE_KEY = 'klev_pro_weather_v2.0';
 export const RELEASE_CACHE_KEY = 'klev_pro_release_v2.0';
 export const WEATHER_TTL_MS = 2 * 60 * 60 * 1000;
 export const CURRENT_RELEASE_INFO = {
   "version": "2.9.3",
-  "versionCode": 293328,
-  "buildNumber": 328,
-  "revision": "r328",
-  "displayVersion": "v2.9.3 r328",
-  "releaseLabel": "v2.9.3 (r328)",
+  "versionCode": 293330,
+  "buildNumber": 330,
+  "revision": "r330",
+  "displayVersion": "v2.9.3 r330",
+  "releaseLabel": "v2.9.3 (r330)",
   "date": "14 декабря 2026",
   "releasedAt": "2026-12-14T10:00:00Z",
   "apkUrl": "https://klevpro.ru/apk/klev-pro.apk",

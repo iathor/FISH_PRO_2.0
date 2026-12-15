@@ -4181,6 +4181,45 @@ function saveOwnSharePackLocally(finalPack, showFeedbackToast = false) {
   }
   return item;
 }
+function isSameFisherOrOwnerAlias(fidRaw, ident) {
+  const fUp = String(fidRaw || '').trim().toUpperCase();
+  if (!fUp) return false;
+  if (fUp === String(ident?.fisherId || '').trim().toUpperCase()) return true;
+  if (ident?.baseFisherId && fUp === String(ident.baseFisherId).trim().toUpperCase()) return true;
+  if (ident?.isOwner && isOwnerFisherId(fUp)) return true;
+  return false;
+}
+function resolveDmPeerIdForMessageOrChannel(chanId, targetMsg, ident) {
+  if (targetMsg) {
+    if (targetMsg.senderId && !isSameFisherOrOwnerAlias(targetMsg.senderId, ident)) {
+      return String(targetMsg.senderId).trim().toUpperCase();
+    }
+    if (targetMsg.peerId && !isSameFisherOrOwnerAlias(targetMsg.peerId, ident)) {
+      return String(targetMsg.peerId).trim().toUpperCase();
+    }
+  }
+  const chanStr = String(chanId || '');
+  if (chanStr.startsWith('dm:')) {
+    const parts = chanStr.slice(3).split(':').map(p => String(p || '').trim().toUpperCase()).filter(Boolean);
+    const other = parts.find(p => !isSameFisherOrOwnerAlias(p, ident));
+    if (other) return other;
+    if (parts.length > 0) return parts[0];
+  }
+  return '';
+}
+function refreshChatUiAfterRelayMutation() {
+  const secChats = typeof document !== 'undefined' ? document.getElementById('secChats') : null;
+  if (secChats && secChats.classList.contains('active')) {
+    renderChatsSection(secChats);
+  }
+  const admChatsBox = typeof document !== 'undefined' ? document.getElementById('admEmbeddedChatsBox') : null;
+  if (admChatsBox) {
+    renderChatsSection(admChatsBox);
+  } else if (isFullScreenChatOpen) {
+    renderChatsSection();
+  }
+  syncCircleNavBadge();
+}
 export async function pushEncryptedRelayPacket({ id = '', msgId = '', channelId, cipherPayload, kind = 'chat', regionGrid = '', crewKey = '', peerId = '' }, fromOutbox = false) {
   const ident = getCurrentFisherIdentity();
   if (!ident.isRegistered || ident.isTemporaryReserve) return false;
@@ -4387,13 +4426,13 @@ export async function pollEncryptedRelayPackets(manual = false) {
         }
         if (msgObj && msgObj.kind === 'chat_msg_delete' && msgObj.targetMsgId) {
           _explicitlyDeletedLocalIds.add(msgObj.targetMsgId);
+          _persistRelaySyncState();
           const curMsgs = store.getState().chatMessages || [];
           const nextMsgs = curMsgs.filter(m => m && m.id !== msgObj.targetMsgId);
           storage.saveChatMessages(nextMsgs);
           store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: nextMsgs });
           stateChanged = true;
-          const secChats = document.getElementById('secChats');
-          if (secChats && secChats.classList.contains('active')) renderChatsSection(secChats);
+          refreshChatUiAfterRelayMutation();
           continue;
         }
         if (msgObj && msgObj.kind === 'chat_msg_edit' && msgObj.targetMsgId && typeof msgObj.newText === 'string') {
@@ -4402,8 +4441,7 @@ export async function pollEncryptedRelayPackets(manual = false) {
           storage.saveChatMessages(nextMsgs);
           store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: nextMsgs });
           stateChanged = true;
-          const secChats = document.getElementById('secChats');
-          if (secChats && secChats.classList.contains('active')) renderChatsSection(secChats);
+          refreshChatUiAfterRelayMutation();
           continue;
         }
         if (msgObj && msgObj.kind === 'chat_user_messages_purge' && msgObj.targetChannelId && msgObj.senderId) {
@@ -4412,29 +4450,70 @@ export async function pollEncryptedRelayPackets(manual = false) {
           storage.saveChatMessages(nextMsgs);
           store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: nextMsgs });
           stateChanged = true;
-          const secChats = document.getElementById('secChats');
-          if (secChats && secChats.classList.contains('active')) renderChatsSection(secChats);
+          refreshChatUiAfterRelayMutation();
           continue;
         }
         if (msgObj && msgObj.kind === 'crew_member_kick' && msgObj.crewKey && msgObj.targetFisherId) {
           addCrewKickedMemberLocal(msgObj.crewKey, msgObj.targetFisherId);
           stateChanged = true;
-          const secChats = document.getElementById('secChats');
-          if (secChats && secChats.classList.contains('active')) renderChatsSection(secChats);
+          refreshChatUiAfterRelayMutation();
           continue;
         }
         if (msgObj && msgObj.kind === 'chat_chan_wipe' && msgObj.targetChannelId) {
-          const targetWipeChan = msgObj.targetChannelId;
+          const targetWipeChan = String(msgObj.targetChannelId || '').trim();
+          const senderUp = String(msgObj.senderId || pkt.senderId || '').trim().toUpperCase();
+          const wipeTs = Number(msgObj.ts) || Date.now();
           const curMsgs = store.getState().chatMessages || [];
-          const nextMsgs = curMsgs.filter(m => m && m.channelId !== targetWipeChan);
-          _deletedChatTimestamps.set(targetWipeChan, Date.now());
+          const wipeChannelIds = new Set([targetWipeChan]);
+          if (targetWipeChan.startsWith('dm:') && senderUp && !isSameFisherOrOwnerAlias(senderUp, ident)) {
+            const canonicalWipeChan = getCanonicalDmChannelId(ident.fisherId, senderUp, curMsgs);
+            if (canonicalWipeChan) wipeChannelIds.add(canonicalWipeChan);
+          }
+          const nextMsgs = curMsgs.filter(m => {
+            if (!m) return false;
+            let isMatch = wipeChannelIds.has(m.channelId);
+            if (!isMatch && targetWipeChan.startsWith('dm:') && String(m.channelId || '').startsWith('dm:') && senderUp && !isSameFisherOrOwnerAlias(senderUp, ident)) {
+              const mOther = isSameFisherOrOwnerAlias(m.senderId, ident) ? m.peerId : m.senderId;
+              if (mOther && (String(mOther).trim().toUpperCase() === senderUp || (isOwnerFisherId(senderUp) && isOwnerFisherId(mOther)))) {
+                isMatch = true;
+              }
+            }
+            if (isMatch) {
+              if (m.channelId) wipeChannelIds.add(m.channelId);
+              if (m.id) _seenRelayPacketIds.add(m.id);
+              if (m.ts && m.ts > wipeTs + 5000) return true;
+              return false;
+            }
+            return true;
+          });
+          const effectiveDelTs = Math.max(Date.now(), wipeTs);
+          wipeChannelIds.forEach(cid => {
+            _deletedChatTimestamps.set(cid, effectiveDelTs);
+          });
+          if (senderUp && !isSameFisherOrOwnerAlias(senderUp, ident)) {
+            _deletedChatTimestamps.set(`peer:${senderUp}`, effectiveDelTs);
+            if (isOwnerFisherId(senderUp)) {
+              _deletedChatTimestamps.set(`peer:${OWNER_BOUND_FISHER_ID}`, effectiveDelTs);
+              _deletedChatTimestamps.set(`peer:${OWNER_SECONDARY_FISHER_ID}`, effectiveDelTs);
+            }
+          }
+          _persistRelaySyncState();
           storage.saveChatMessages(nextMsgs);
           store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: nextMsgs });
-          store.dispatch({ type: 'DELETE_CHAT_CHANNEL', payload: targetWipeChan });
+          wipeChannelIds.forEach(cid => {
+            if (!nextMsgs.some(m => m && m.channelId === cid)) {
+              store.dispatch({ type: 'DELETE_CHAT_CHANNEL', payload: cid });
+            }
+          });
           storage.saveSettings(store.getState());
+          if (activeChatChannelId && wipeChannelIds.has(activeChatChannelId)) {
+            activeChatChannelId = '';
+            isFullScreenChatOpen = false;
+            try { if (typeof document !== 'undefined' && document.body) document.body.style.overflow = ''; } catch (e) {}
+            showToast('Собеседник удалил переписку', 'info');
+          }
           stateChanged = true;
-          const secChats = document.getElementById('secChats');
-          if (secChats && secChats.classList.contains('active')) renderChatsSection(secChats);
+          refreshChatUiAfterRelayMutation();
           continue;
         }
         if (msgObj && msgObj.id) {
@@ -4526,8 +4605,9 @@ export function appendIncomingChatMessage(msgObj, notifyIfExternal = true) {
   const delPeerTs = otherFid ? (_deletedChatTimestamps.get(`peer:${String(otherFid).toUpperCase()}`) || 0) : 0;
   const delNameTs = senderNameNorm ? (_deletedChatTimestamps.get(`name:${senderNameNorm}`) || 0) : 0;
   const effectiveDeletedTs = Math.max(delChanTs, delPeerTs, delNameTs);
-  if (effectiveDeletedTs > 0 && msgObj.senderId !== ident.fisherId) {
-    if (!msgTs || msgTs <= effectiveDeletedTs + 5000) {
+  if (effectiveDeletedTs > 0) {
+    const delCutoff = msgObj.senderId === ident.fisherId ? effectiveDeletedTs : (effectiveDeletedTs + 5000);
+    if (!msgTs || msgTs <= delCutoff) {
       return false;
     }
   }
@@ -8398,7 +8478,7 @@ export function renderAdminSection(customContainer = null) {
     return window.__KLEV_ADMIN_MODULE__.render(container);
   }
 }
-function executeChatChannelDeletion(targetChanId, targetTitle, scope, container) {
+async function executeChatChannelDeletion(targetChanId, targetTitle, scope, container) {
   const now = Date.now();
   const isRegional = /^crew:REG-/i.test(targetChanId);
   const identNow = getCurrentFisherIdentity();
@@ -8482,43 +8562,6 @@ function executeChatChannelDeletion(targetChanId, targetTitle, scope, container)
   store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: remaining });
   store.dispatch({ type: 'DELETE_CHAT_CHANNEL', payload: targetChanId });
   storage.saveSettings(store.getState());
-  if (!isRegional && effectiveScope === 'all') {
-    const isCrew = targetChanId.startsWith('crew:');
-    const encKey = isCrew
-      ? targetChanId.replace(/^crew:/i, '').toUpperCase()
-      : [ident.fisherId, Array.from(peerIdsToPurge)[0] || ''].sort().join(':');
-    const wipeCtrl = {
-      id: `ctrl_wipe_${now.toString(36)}`,
-      kind: 'chat_chan_wipe',
-      targetChannelId: targetChanId,
-      senderId: ident.fisherId,
-      ts: now
-    };
-    const cipherPayload = encryptChatPayload(wipeCtrl, encKey);
-    const relayBox = isCrew ? `CREW_${encKey}` : `DM_${Array.from(peerIdsToPurge)[0] || ''}`;
-    pushEncryptedRelayPacket({
-      channelId: relayBox,
-      cipherPayload,
-      kind: isCrew ? 'crew_chat' : 'dm_chat',
-      crewKey: isCrew ? encKey : '',
-      peerId: !isCrew ? (Array.from(peerIdsToPurge)[0] || '') : ''
-    }).catch(() => {});
-    const sNow = store.getState();
-    workerFetch('/api/relay/delete-channel', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        viewerFid: ident.fisherId,
-        deviceId: ident.deviceId,
-        authTokenHash: sNow?.userProfile?.authTokenHash || '',
-        adminToken: getServerAdminSessionToken() || sNow?.userProfile?.adminSessionToken || '',
-        channelId: targetChanId,
-        scope: 'all',
-        wipeAll: true,
-        peerIds: Array.from(peerIdsToPurge)
-      })
-    }, 4500, 1).catch(() => {});
-  }
   if (activeChatChannelId === targetChanId) {
     activeChatChannelId = '';
     isFullScreenChatOpen = false;
@@ -8532,6 +8575,51 @@ function executeChatChannelDeletion(targetChanId, targetTitle, scope, container)
     'info'
   );
   renderChatsSection(container);
+  if (!isRegional && effectiveScope === 'all') {
+    const isCrew = targetChanId.startsWith('crew:');
+    const primaryPeerId = !isCrew
+      ? (Array.from(peerIdsToPurge).find(p => !isSameFisherOrOwnerAlias(p, ident)) || resolveDmPeerIdForMessageOrChannel(targetChanId, null, ident))
+      : '';
+    const encKey = isCrew
+      ? targetChanId.replace(/^crew:/i, '').toUpperCase()
+      : [ident.fisherId, primaryPeerId].sort().join(':');
+    const wipeCtrl = {
+      id: `ctrl_wipe_${now.toString(36)}`,
+      kind: 'chat_chan_wipe',
+      targetChannelId: targetChanId,
+      senderId: ident.fisherId,
+      ts: now
+    };
+    const cipherPayload = encryptChatPayload(wipeCtrl, encKey);
+    const relayBox = isCrew ? `CREW_${encKey}` : (primaryPeerId ? `DM_${primaryPeerId}` : '');
+    if (relayBox) {
+      await pushEncryptedRelayPacket({
+        id: wipeCtrl.id,
+        msgId: wipeCtrl.id,
+        channelId: relayBox,
+        cipherPayload,
+        kind: isCrew ? 'crew_chat' : 'dm_chat',
+        crewKey: isCrew ? encKey : '',
+        peerId: !isCrew ? primaryPeerId : ''
+      }).catch(() => {});
+    }
+    const sNow = store.getState();
+    await workerFetch('/api/relay/delete-channel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        viewerFid: ident.fisherId,
+        deviceId: ident.deviceId,
+        authTokenHash: sNow?.userProfile?.authTokenHash || '',
+        adminToken: getServerAdminSessionToken() || sNow?.userProfile?.adminSessionToken || '',
+        channelId: targetChanId,
+        scope: 'all',
+        wipeAll: true,
+        wipePacketId: wipeCtrl.id,
+        peerIds: Array.from(peerIdsToPurge)
+      })
+    }, 4500, 1).catch(() => {});
+  }
 }
 function deleteChatChannelWithConfirm(targetChanId, targetTitle, container) {
   if (!targetChanId) return;
@@ -8541,40 +8629,38 @@ function deleteChatChannelWithConfirm(targetChanId, targetTitle, container) {
   const html = isRegional ? `
     <div style="display:flex;flex-direction:column;gap:10px;font-size:var(--fs-sm);line-height:1.45;">
       <div style="padding:10px 12px;background:var(--accent-soft-bg);border:1px solid var(--accent);border-radius:var(--r-sm);color:var(--text);">
-        <b>Управление региональным чатом «${cleanTitle}»</b>:<br>
-        Вы можете удалить все свои сообщения из этого регионального чата (как при выходе из чата, так и оставаясь в нём) либо просто скрыть чат на своём устройстве.
+        Региональный чат <b>«${cleanTitle}»</b>: выберите действие.
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
-        <button type="button" class="btn btn-sm" id="confirmRegExitAndPurgeMineBtn" style="min-height:40px;font-weight:900;background:#ef4444;border-color:#ef4444;color:#fff;">
-          Выйти из чата и удалить все мои сообщения (у всех)
+        <button type="button" class="btn btn-sm" id="confirmRegExitAndPurgeMineBtn" style="min-height:44px;font-weight:900;background:var(--bad);border-color:var(--bad);color:#fff;">
+          Выйти и удалить мои сообщения у всех
         </button>
-        <button type="button" class="btn btn-sm btn-accent" id="confirmRegPurgeMineStayBtn" style="min-height:40px;font-weight:800;">
-          Удалить все мои сообщения (остаться в чате)
+        <button type="button" class="btn btn-sm btn-accent" id="confirmRegPurgeMineStayBtn" style="min-height:44px;font-weight:800;">
+          Удалить мои сообщения (остаться)
         </button>
-        <button type="button" class="btn btn-sm" id="confirmDeleteChatSelfBtn" style="min-height:38px;font-weight:800;">
-          Выйти (скрыть чат только на моём устройстве)
+        <button type="button" class="btn btn-sm" id="confirmDeleteChatSelfBtn" style="min-height:44px;font-weight:800;">
+          Скрыть чат только у себя
         </button>
         ${identConfirm.isOwner ? `
-          <button type="button" class="btn btn-sm" id="confirmDeleteChatAllBtn" style="min-height:38px;font-weight:900;border-color:var(--warn);color:var(--warn);">
-            Очистить весь региональный чат у всех (Супер-Админ)
+          <button type="button" class="btn btn-sm" id="confirmDeleteChatAllBtn" style="min-height:44px;font-weight:900;border-color:var(--warn);color:var(--warn);">
+            Очистить весь чат у всех (Админ)
           </button>
         ` : ''}
-        <button type="button" class="btn btn-sm" id="cancelDeleteChatScopeBtn" style="min-height:38px;font-weight:800;">Отмена</button>
       </div>
     </div>
   ` : `
     <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--fs-sm);line-height:1.45;">
       <div style="padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text);">
-        Выберите режим удаления чата <b>«${cleanTitle}»</b>: скрыть переписку только на вашем устройстве или полностью удалить чат у всех участников.
+        Удалить чат <b>«${cleanTitle}»</b> только на этом устройстве или у всех участников?
       </div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
-        <button type="button" class="btn btn-sm btn-accent" id="confirmDeleteChatSelfBtn" style="min-height:40px;font-weight:800;">Удалить у меня</button>
-        <button type="button" class="btn btn-sm" id="confirmDeleteChatAllBtn" style="min-height:40px;font-weight:900;background:#ef4444;border-color:#ef4444;color:#fff;">Удалить у всех</button>
-      </div>
-      <button type="button" class="btn btn-sm" id="cancelDeleteChatScopeBtn" style="min-height:38px;font-weight:800;width:100%;">Отмена</button>
     </div>
   `;
-  openModal(isRegional ? 'Удаление регионального чата (только у себя)' : 'Удалить чат: у меня или у всех?', html, (bodyEl) => {
+  const footerHtml = isRegional ? '' : `
+    <button type="button" class="btn btn-sm btn-accent" id="confirmDeleteChatSelfBtn" style="min-height:44px;font-weight:800;">У меня</button>
+    <button type="button" class="btn btn-sm" id="confirmDeleteChatAllBtn" style="min-height:44px;font-weight:900;background:var(--bad);border-color:var(--bad);color:#fff;">У всех</button>
+  `;
+  openModal(isRegional ? 'Региональный чат' : 'Удаление чата', html, (bodyEl, footerEl) => {
+    const scopeRoot = footerEl || bodyEl;
     bodyEl.querySelector('#confirmRegExitAndPurgeMineBtn')?.addEventListener('click', () => {
       closeModal();
       executeChatChannelDeletion(targetChanId, targetTitle, 'mine_exit', container);
@@ -8583,18 +8669,15 @@ function deleteChatChannelWithConfirm(targetChanId, targetTitle, container) {
       closeModal();
       executeChatChannelDeletion(targetChanId, targetTitle, 'mine_stay', container);
     });
-    bodyEl.querySelector('#confirmDeleteChatSelfBtn')?.addEventListener('click', () => {
+    (scopeRoot.querySelector('#confirmDeleteChatSelfBtn') || bodyEl.querySelector('#confirmDeleteChatSelfBtn'))?.addEventListener('click', () => {
       closeModal();
       executeChatChannelDeletion(targetChanId, targetTitle, 'self', container);
     });
-    bodyEl.querySelector('#confirmDeleteChatAllBtn')?.addEventListener('click', () => {
+    (scopeRoot.querySelector('#confirmDeleteChatAllBtn') || bodyEl.querySelector('#confirmDeleteChatAllBtn'))?.addEventListener('click', () => {
       closeModal();
       executeChatChannelDeletion(targetChanId, targetTitle, 'all', container);
     });
-    bodyEl.querySelector('#cancelDeleteChatScopeBtn')?.addEventListener('click', () => {
-      closeModal();
-    });
-  });
+  }, true, footerHtml ? { footerHtml } : {});
 }
 function openDeleteChatMessageModal(msgId, container) {
   if (!msgId) return;
@@ -8605,30 +8688,18 @@ function openDeleteChatMessageModal(msgId, container) {
   if (!targetMsg) return;
   const isMe = targetMsg.senderId === ident.fisherId || ident.isOwner;
   const snippet = escapeHtml(String(targetMsg.text || '').replace(/<[^>]+>/g, '').trim().slice(0, 90));
-  const html = isMe ? `
-    <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--fs-sm);line-height:1.45;">
+  const html = `
+    <div style="display:flex;flex-direction:column;gap:10px;font-size:var(--fs-sm);line-height:1.45;">
       <div style="padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text);">
-        Удалить ваше сообщение: <i>«${snippet}»</i>?<br>
-        Вы можете удалить его только у себя на устройстве или у всех участников чата.
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
-        <button type="button" class="btn btn-sm btn-accent" id="confirmDelMsgSelfBtn" style="min-height:40px;font-weight:800;">Удалить у меня</button>
-        <button type="button" class="btn btn-sm" id="confirmDelMsgAllBtn" style="min-height:40px;font-weight:900;background:#ef4444;border-color:#ef4444;color:#fff;">Удалить у всех</button>
-      </div>
-      <button type="button" class="btn btn-sm" id="cancelDelMsgBtn" style="min-height:38px;font-weight:800;width:100%;">Отмена</button>
-    </div>
-  ` : `
-    <div style="display:flex;flex-direction:column;gap:12px;font-size:var(--fs-sm);line-height:1.45;">
-      <div style="padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text);">
-        Чужое сообщение (<i>«${snippet}»</i>) можно удалить только для себя на этом устройстве. Подтверждаете удаление?
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
-        <button type="button" class="btn btn-sm" id="confirmDelMsgSelfBtn" style="min-height:40px;font-weight:900;background:#ef4444;border-color:#ef4444;color:#fff;">Удалить у меня</button>
-        <button type="button" class="btn btn-sm" id="cancelDelMsgBtn" style="min-height:40px;font-weight:800;">Отмена</button>
+        ${isMe ? `Удалить сообщение <i>«${snippet}»</i>?` : `Удалить чужое сообщение <i>«${snippet}»</i> на этом устройстве?`}
       </div>
     </div>
   `;
-  openModal(isMe ? 'Удаление вашего сообщения' : 'Удалить сообщение у себя?', html, (bodyEl) => {
+  const footerHtml = isMe
+    ? `<button type="button" class="btn btn-sm btn-accent" id="confirmDelMsgSelfBtn" style="min-height:44px;font-weight:800;">У меня</button>
+       <button type="button" class="btn btn-sm" id="confirmDelMsgAllBtn" style="min-height:44px;font-weight:900;background:var(--bad);border-color:var(--bad);color:#fff;">У всех</button>`
+    : `<button type="button" class="btn btn-sm" id="confirmDelMsgSelfBtn" style="min-height:44px;font-weight:900;background:var(--bad);border-color:var(--bad);color:#fff;">Удалить у меня</button>`;
+  openModal('Удалить сообщение', html, (bodyEl, footerEl) => {
     const performMsgDelete = (scopeAll) => {
       _explicitlyDeletedLocalIds.add(msgId);
       _persistRelaySyncState();
@@ -8639,9 +8710,10 @@ function openDeleteChatMessageModal(msgId, container) {
       if (isMe && scopeAll) {
         const chanId = targetMsg.channelId || activeChatChannelId || '';
         const isCrew = chanId.startsWith('crew:');
+        const targetPeerFid = isCrew ? '' : resolveDmPeerIdForMessageOrChannel(chanId, targetMsg, ident);
         const encKey = isCrew
           ? String(targetMsg.crewKey || chanId.replace(/^crew:/i, '')).toUpperCase()
-          : [ident.fisherId, String(targetMsg.peerId || '').toUpperCase()].sort().join(':');
+          : [ident.fisherId, targetPeerFid].sort().join(':');
         const ctrlPkt = {
           id: `ctrl_del_${Date.now().toString(36)}`,
           kind: 'chat_msg_delete',
@@ -8651,14 +8723,18 @@ function openDeleteChatMessageModal(msgId, container) {
           ts: Date.now()
         };
         const cipherPayload = encryptChatPayload(ctrlPkt, encKey);
-        const relayBox = isCrew ? `CREW_${encKey}` : `DM_${String(targetMsg.peerId || '').toUpperCase()}`;
-        pushEncryptedRelayPacket({
-          channelId: relayBox,
-          cipherPayload,
-          kind: isCrew ? 'crew_chat' : 'dm_chat',
-          crewKey: isCrew ? encKey : '',
-          peerId: !isCrew ? String(targetMsg.peerId || '').toUpperCase() : ''
-        }).catch(() => {});
+        const relayBox = isCrew ? `CREW_${encKey}` : (targetPeerFid ? `DM_${targetPeerFid}` : '');
+        if (relayBox) {
+          pushEncryptedRelayPacket({
+            id: ctrlPkt.id,
+            msgId: ctrlPkt.id,
+            channelId: relayBox,
+            cipherPayload,
+            kind: isCrew ? 'crew_chat' : 'dm_chat',
+            crewKey: isCrew ? encKey : '',
+            peerId: !isCrew ? targetPeerFid : ''
+          }).catch(() => {});
+        }
         const sNow = store.getState();
         workerFetch('/api/relay/delete-message', {
           method: 'POST',
@@ -8678,10 +8754,10 @@ function openDeleteChatMessageModal(msgId, container) {
       showToast(scopeAll && isMe ? 'Сообщение удалено у всех участников' : 'Сообщение удалено у вас', 'info');
       renderChatsSection(container);
     };
-    bodyEl.querySelector('#confirmDelMsgSelfBtn')?.addEventListener('click', () => performMsgDelete(false));
-    bodyEl.querySelector('#confirmDelMsgAllBtn')?.addEventListener('click', () => performMsgDelete(true));
-    bodyEl.querySelector('#cancelDelMsgBtn')?.addEventListener('click', () => closeModal());
-  });
+    const btnRoot = footerEl || bodyEl;
+    btnRoot.querySelector('#confirmDelMsgSelfBtn')?.addEventListener('click', () => performMsgDelete(false));
+    btnRoot.querySelector('#confirmDelMsgAllBtn')?.addEventListener('click', () => performMsgDelete(true));
+  }, true, { footerHtml });
 }
 function openEditChatMessageModal(msgId, container) {
   if (!msgId) return;
@@ -8702,21 +8778,18 @@ function openEditChatMessageModal(msgId, container) {
   const cleanCurrent = String(targetMsg.text || '').replace(/<[^>]+>/g, '').trim();
   const html = `
     <div style="display:flex;flex-direction:column;gap:10px;font-size:var(--fs-sm);">
-      <label for="editChatMsgInput" style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">ИЗМЕНИТЬ ТЕКСТ СООБЩЕНИЯ:</label>
-      <textarea id="editChatMsgInput" class="input" rows="3" style="width:100%;min-height:76px;padding:8px 10px;resize:vertical;">${escapeHtml(cleanCurrent)}</textarea>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px;">
-        <button type="button" class="btn btn-sm btn-good" id="confirmSaveEditMsgBtn" style="min-height:40px;font-weight:900;">Сохранить</button>
-        <button type="button" class="btn btn-sm" id="cancelEditMsgBtn" style="min-height:40px;font-weight:800;">Отмена</button>
-      </div>
+      <label for="editChatMsgInput" style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">ТЕКСТ СООБЩЕНИЯ:</label>
+      <textarea id="editChatMsgInput" class="input" rows="3" style="width:100%;min-height:84px;padding:10px 12px;resize:vertical;">${escapeHtml(cleanCurrent)}</textarea>
     </div>
   `;
-  openModal('Редактировать сообщение', html, (bodyEl) => {
+  const footerHtml = `<button type="button" class="btn btn-sm btn-good" id="confirmSaveEditMsgBtn" style="min-height:44px;font-weight:900;">Сохранить</button>`;
+  openModal('Редактирование', html, (bodyEl, footerEl) => {
     const inp = bodyEl.querySelector('#editChatMsgInput');
     if (inp) {
       inp.focus();
       inp.setSelectionRange(inp.value.length, inp.value.length);
     }
-    bodyEl.querySelector('#confirmSaveEditMsgBtn')?.addEventListener('click', () => {
+    (footerEl || bodyEl).querySelector('#confirmSaveEditMsgBtn')?.addEventListener('click', () => {
       const nextText = String(inp?.value || '').trim();
       if (!nextText) {
         showToast('Текст сообщения не может быть пустым', 'warn');
@@ -8729,9 +8802,10 @@ function openEditChatMessageModal(msgId, container) {
       store.dispatch({ type: 'SET_CHAT_MESSAGES', payload: updated });
       const chanId = targetMsg.channelId || activeChatChannelId || '';
       const isCrew = chanId.startsWith('crew:');
+      const targetPeerFid = isCrew ? '' : resolveDmPeerIdForMessageOrChannel(chanId, targetMsg, ident);
       const encKey = isCrew
         ? String(targetMsg.crewKey || chanId.replace(/^crew:/i, '')).toUpperCase()
-        : [ident.fisherId, String(targetMsg.peerId || '').toUpperCase()].sort().join(':');
+        : [ident.fisherId, targetPeerFid].sort().join(':');
       const ctrlEdit = {
         id: `ctrl_edit_${nowTs.toString(36)}`,
         kind: 'chat_msg_edit',
@@ -8743,21 +8817,24 @@ function openEditChatMessageModal(msgId, container) {
         ts: nowTs
       };
       const cipherPayload = encryptChatPayload(ctrlEdit, encKey);
-      const relayBox = isCrew ? `CREW_${encKey}` : `DM_${String(targetMsg.peerId || '').toUpperCase()}`;
-      pushEncryptedRelayPacket({
-        channelId: relayBox,
-        cipherPayload,
-        kind: isCrew ? 'crew_chat' : 'dm_chat',
-        crewKey: isCrew ? encKey : '',
-        peerId: !isCrew ? String(targetMsg.peerId || '').toUpperCase() : ''
-      }).catch(() => {});
+      const relayBox = isCrew ? `CREW_${encKey}` : (targetPeerFid ? `DM_${targetPeerFid}` : '');
+      if (relayBox) {
+        pushEncryptedRelayPacket({
+          id: ctrlEdit.id,
+          msgId: ctrlEdit.id,
+          channelId: relayBox,
+          cipherPayload,
+          kind: isCrew ? 'crew_chat' : 'dm_chat',
+          crewKey: isCrew ? encKey : '',
+          peerId: !isCrew ? targetPeerFid : ''
+        }).catch(() => {});
+      }
       _selectedChatMsgId = '';
       closeModal();
       showToast('Сообщение изменено', 'good');
       renderChatsSection(container);
     });
-    bodyEl.querySelector('#cancelEditMsgBtn')?.addEventListener('click', () => closeModal());
-  });
+  }, true, { footerHtml });
 }
 export async function executeCrewMemberKick(crewKeyRaw, targetFidRaw, targetNameRaw, container = null) {
   const crewKey = String(crewKeyRaw || '').trim().toUpperCase();
@@ -8932,18 +9009,11 @@ export function openCreateCrewFromDmModal(peerIdRaw, peerNameRaw, container = nu
           </div>
         ` : ''}
       </div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;">
-        <button type="button" class="btn btn-good" id="dmCrewCreateConfirmBtn" style="min-height:40px;font-weight:900;justify-content:center;">
-          Создать Экипаж ${escapeHtml(generatedCrewKey)}
-        </button>
-        <button type="button" class="btn" id="dmCrewCreateCancelBtn" style="min-height:40px;font-weight:800;justify-content:center;">
-          Отмена
-        </button>
-      </div>
     </div>
   `;
+  const footerHtml = `<button type="button" class="btn btn-good" id="dmCrewCreateConfirmBtn" style="min-height:44px;font-weight:900;justify-content:center;">Создать ${escapeHtml(generatedCrewKey)}</button>`;
 
-  openModal('Создать Экипаж из диалога', html, (bodyEl) => {
+  openModal('Новый экипаж', html, (bodyEl, footerEl) => {
     const listEl = bodyEl.querySelector('#dmCrewAddedMembersList');
     const inpEl = bodyEl.querySelector('#dmCrewAddMemberInput');
 
@@ -9007,8 +9077,7 @@ export function openCreateCrewFromDmModal(peerIdRaw, peerNameRaw, container = nu
         addCandidateFisher(btn.getAttribute('data-dm-crew-pick-peer'), btn.getAttribute('data-dm-crew-pick-name'));
       });
     });
-    bodyEl.querySelector('#dmCrewCreateCancelBtn')?.addEventListener('click', () => closeModal());
-    bodyEl.querySelector('#dmCrewCreateConfirmBtn')?.addEventListener('click', async () => {
+    (footerEl || bodyEl).querySelector('#dmCrewCreateConfirmBtn')?.addEventListener('click', async () => {
       if (inpEl && inpEl.value.trim()) {
         await addCandidateFisher(inpEl.value.trim());
       }
@@ -9054,7 +9123,7 @@ export function openCreateCrewFromDmModal(peerIdRaw, peerNameRaw, container = nu
       renderChatsSection(container);
       showToast(`Создан групповой чат Экипажа ${generatedCrewKey}`, 'good');
     });
-  });
+  }, true, { footerHtml });
 }
 export function bindChatViewEvents(container) {
   if (!container) return;
@@ -9515,7 +9584,6 @@ export function bindChatViewEvents(container) {
     openCreateCrewFromDmModal(peerId, peerName, container);
   };
   q('#chatAddFisherToCrewBtn')?.addEventListener('click', handleCreateCrewFromDm);
-  q('#chatAddFisherToCrewBtn')?.addEventListener('click', handleCreateCrewFromDm);
 
   const handleBlockPeerFromDm = (e) => {
     e.preventDefault();
@@ -9533,7 +9601,6 @@ export function bindChatViewEvents(container) {
     }
     renderChatsSection(container);
   };
-  q('#chatBlockPeerTopBtn')?.addEventListener('click', handleBlockPeerFromDm);
   q('#chatBlockPeerTopBtn')?.addEventListener('click', handleBlockPeerFromDm);
 
   q('#btnInviteToCrewFromHeader')?.addEventListener('click', (e) => {
@@ -9579,7 +9646,6 @@ export function bindChatViewEvents(container) {
     if (!activeChatChannelId) return;
     deleteChatChannelWithConfirm(activeChatChannelId, activeChatChannelId, container);
   };
-  q('#chatDeleteHistoryBtn')?.addEventListener('click', handleDeleteCurrentChatThread);
   q('#chatDeleteHistoryBtn')?.addEventListener('click', handleDeleteCurrentChatThread);
   const chatInput = q('#chatComposeInput');
   const chatSendBtn = q('#chatSendMsgBtn');

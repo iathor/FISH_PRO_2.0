@@ -64,12 +64,12 @@ public class NavService extends Service {
     private static volatile long lastNetPollTriggerTs = 0L;
 
     private static final String[] GATEWAY_CASCADE = new String[]{
+        "direct_primary",
+        "direct_worker",
         "relay_hexlet_raw",
         "relay_hexlet_json",
         "relay_vercel_seven",
-        "relay_everyorigin",
-        "direct_worker",
-        "direct_primary"
+        "relay_everyorigin"
     };
 
     private static class PollHttpResult {
