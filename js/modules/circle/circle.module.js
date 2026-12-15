@@ -2972,7 +2972,7 @@ export function syncBackgroundChatStateWithWorkers() {
       apiBase,
       lastNotifiedTs,
       channels,
-      authTokenHash: String(s?.userProfile?.authTokenHash || ''),
+      authTokenHash: String(s?.userProfile?.sessionToken || s?.userProfile?.authTokenHash || s?.userProfile?.adminSessionToken || ''),
       deviceId: String(ident.deviceId || '')
     };
     if (typeof caches !== 'undefined') {
@@ -2999,7 +2999,7 @@ export function syncBackgroundChatStateWithWorkers() {
       }).catch(() => {});
     }
     try {
-      const authHash = String(s?.userProfile?.authTokenHash || '');
+      const authHash = String(s?.userProfile?.sessionToken || s?.userProfile?.authTokenHash || s?.userProfile?.adminSessionToken || '');
       const devId = String(ident.deviceId || '');
       if (typeof window.AndroidBridge?.setBackgroundChatIdentityFull === 'function') {
         window.AndroidBridge.setBackgroundChatIdentityFull(ident.fisherId, regionCode, apiBase, authHash, devId);
@@ -5658,12 +5658,50 @@ export function openNotificationsModal(onBackToHub = null) {
           </label>
           ${typeof window !== 'undefined' && typeof window.AndroidBridge?.setBackgroundMonitorEnabled === 'function' ? (() => {
             let bgMonOn = false;
+            let batteryOk = true;
+            let diagText = 'Ожидание первой проверки связи...';
             try { bgMonOn = Boolean(window.AndroidBridge.isBackgroundMonitorEnabled?.()); } catch (_e) {}
+            try {
+              if (typeof window.AndroidBridge.isIgnoringBatteryOptimizations === 'function') {
+                batteryOk = Boolean(window.AndroidBridge.isIgnoringBatteryOptimizations());
+              }
+            } catch (_e) {}
+            try {
+              if (typeof window.AndroidBridge.getBackgroundPollDiagnostics === 'function') {
+                const rawDiag = window.AndroidBridge.getBackgroundPollDiagnostics();
+                const d = JSON.parse(rawDiag || '{}');
+                const gwLabels = {
+                  relay_hexlet_raw: 'Hexlet RF Raw',
+                  relay_hexlet_json: 'Hexlet RF JSON',
+                  relay_vercel_seven: 'Vercel AWS',
+                  relay_everyorigin: 'EveryOrigin AWS',
+                  direct_worker: 'Direct Worker',
+                  direct_primary: 'Direct klevpro.ru'
+                };
+                const gw = gwLabels[d.lastPollGateway] || d.lastPollGateway || 'нет';
+                const tStr = d.lastPollTs ? new Date(Number(d.lastPollTs)).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'ещё не было';
+                const idPart = d.fisherId ? `ID: ${d.fisherId}` : 'ID не задан';
+                const authPart = d.hasAuth ? 'токен: ОК' : 'токен: нет';
+                const permPart = d.notifPermGranted ? 'права ОС: ОК' : 'права ОС: ЗАПРЕЩЕНЫ';
+                const alarmStr = d.lastAlarmTs ? new Date(Number(d.lastAlarmTs)).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'ожидание';
+                const sdkPart = d.androidSdk ? `API ${d.androidSdk}` : '';
+                const stPart = d.lastPollTs ? (d.lastPollOk ? `связь: ОК (${gw}, ${tStr}, пакетов: ${d.lastPollPackets || 0}) | Doze-таймер: ${alarmStr} ${sdkPart}` : `ошибка: ${d.lastPollError || 'нет ответа'} (${tStr}) | Doze: ${alarmStr}`) : `опрос ещё не выполнялся | Doze-таймер: ${alarmStr}`;
+                diagText = `${idPart} | ${authPart} | ${permPart}<br>${stPart}`;
+              }
+            } catch (_e) {}
             return `
           <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;padding-top:6px;border-top:1px dashed var(--border);">
             <span style="min-width:0;line-height:1.3;"><b>Фоновый мониторинг SOS и чатов (Android)</b><br><span style="font-size:11px;color:var(--muted);">Постоянная служба защиты от выгрузки системой (рекомендуется для Xiaomi/HyperOS)</span></span>
             <span class="klev-switch"><input type="checkbox" id="notifAndroidBgMonitorToggle" ${bgMonOn ? 'checked' : ''}><span class="klev-switch-slider"></span></span>
-          </label>`;
+          </label>
+          <div style="display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:rgba(15,23,42,0.45);border:1px solid var(--border);">
+            <div id="notifAndroidBgDiagBox" style="font-size:11px;line-height:1.35;color:var(--muted);">${diagText}</div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+              <button type="button" class="btn btn-sm btn-accent" id="notifAndroidBgPollNowBtn" style="min-height:34px;font-weight:800;">Проверить связь сейчас</button>
+              <button type="button" class="btn btn-sm" id="notifAndroidBgTestNotifBtn" style="min-height:34px;font-weight:800;">Тест уведомления</button>
+            </div>
+            ${!batteryOk ? `<button type="button" class="btn btn-sm btn-warn" id="notifAndroidBatteryBtn" style="min-height:32px;font-weight:800;">Отключить контроль батареи (Xiaomi / Android)</button>` : ''}
+          </div>`;
           })() : ''}
           <div style="padding-top:6px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:6px;">
             <div style="font-size:11.5px;font-weight:800;color:var(--accent);">Тип звукового сигнала уведомлений:</div>
@@ -5739,6 +5777,59 @@ export function openNotificationsModal(onBackToHub = null) {
       } catch (_e) {
         showToast('Не удалось переключить службу фонового мониторинга', 'warn');
       }
+    });
+    bodyEl.querySelector('#notifAndroidBgPollNowBtn')?.addEventListener('click', () => {
+      const diagBox = bodyEl.querySelector('#notifAndroidBgDiagBox');
+      if (diagBox) diagBox.textContent = 'Проверка связи через каскад шлюзов РФ...';
+      try {
+        syncBackgroundChatStateWithWorkers();
+        window.__klevOnBgPollDiagUpdate = (rawJson) => {
+          try {
+            const d = JSON.parse(rawJson || '{}');
+            const gwLabels = {
+              relay_hexlet_raw: 'Hexlet RF Raw',
+              relay_hexlet_json: 'Hexlet RF JSON',
+              relay_vercel_seven: 'Vercel AWS',
+              relay_everyorigin: 'EveryOrigin AWS',
+              direct_worker: 'Direct Worker',
+              direct_primary: 'Direct klevpro.ru'
+            };
+            const gw = gwLabels[d.lastPollGateway] || d.lastPollGateway || 'нет';
+            const tStr = d.lastPollTs ? new Date(Number(d.lastPollTs)).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+            const idPart = d.fisherId ? `ID: ${d.fisherId}` : 'ID не задан';
+            const authPart = d.hasAuth ? 'токен: ОК' : 'токен: нет';
+            const permPart = d.notifPermGranted ? 'права ОС: ОК' : 'права ОС: ЗАПРЕЩЕНЫ';
+            const stPart = d.lastPollOk ? `связь: ОК (${gw}, ${tStr}, пакетов: ${d.lastPollPackets || 0})` : `ошибка: ${d.lastPollError || 'нет ответа'} (${tStr})`;
+            const box = document.getElementById('notifAndroidBgDiagBox');
+            if (box) box.innerHTML = `${idPart} | ${authPart} | ${permPart}<br>${stPart}`;
+            showToast(d.lastPollOk ? `Фоновая связь активна через ${gw}` : `Фоновый опрос: ошибка (${d.lastPollError || 'нет связи'})`, d.lastPollOk ? 'good' : 'warn');
+          } catch (_e) {}
+        };
+        if (typeof window.AndroidBridge?.triggerBackgroundPollNow === 'function') {
+          window.AndroidBridge.triggerBackgroundPollNow();
+        } else {
+          showToast('Обновите APK до сборки r323 для диагностики фоновой связи', 'warn');
+        }
+      } catch (_e) {
+        showToast('Ошибка запуска проверки фоновой связи', 'warn');
+      }
+    });
+    bodyEl.querySelector('#notifAndroidBgTestNotifBtn')?.addEventListener('click', () => {
+      try {
+        const ok = window.AndroidBridge?.sendTestBackgroundNotification?.();
+        if (ok) {
+          showToast('Тестовое системное уведомление отправлено в шторку Android', 'good');
+        } else {
+          showToast('Нет разрешения Android на уведомления. Нажмите «Системные Push» ниже.', 'warn');
+        }
+      } catch (_e) {
+        showToast('Не удалось отправить тестовое уведомление', 'warn');
+      }
+    });
+    bodyEl.querySelector('#notifAndroidBatteryBtn')?.addEventListener('click', () => {
+      try {
+        window.AndroidBridge?.requestIgnoreBatteryOptimizations?.();
+      } catch (_e) {}
     });
     bodyEl.querySelectorAll('[data-notif-toggle]').forEach(chk => {
       chk.addEventListener('change', () => {

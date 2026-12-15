@@ -12,10 +12,19 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
+import android.speech.tts.TextToSpeech;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -23,6 +32,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -47,10 +58,63 @@ public class NavService extends Service {
     private static final AtomicInteger BG_NOTIF_SEQ = new AtomicInteger(7000);
     private static final ExecutorService BG_EXECUTOR = Executors.newSingleThreadExecutor();
     private static Handler bgHandler;
+    private static final AtomicBoolean NET_CB_REGISTERED = new AtomicBoolean(false);
+    private static volatile TextToSpeech bgSosTts;
+    private static volatile long lastNetPollTriggerTs = 0L;
+
+    private static final String[] GATEWAY_CASCADE = new String[]{
+        "relay_hexlet_raw",
+        "relay_hexlet_json",
+        "relay_vercel_seven",
+        "relay_everyorigin",
+        "direct_worker",
+        "direct_primary"
+    };
+
+    private static class PollHttpResult {
+        final String body;
+        final String gateway;
+        final String error;
+
+        PollHttpResult(String body, String gateway, String error) {
+            this.body = body;
+            this.gateway = gateway;
+            this.error = error;
+        }
+    }
+
+    private static void registerNetworkRecoveryCallback(final Context appCtx) {
+        if (appCtx == null || !NET_CB_REGISTERED.compareAndSet(false, true)) return;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) appCtx.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return;
+            ConnectivityManager.NetworkCallback cb = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network network) {
+                    long now = System.currentTimeMillis();
+                    if (now - lastNetPollTriggerTs < 15000L) return;
+                    lastNetPollTriggerTs = now;
+                    triggerBackgroundChatPollNow(appCtx);
+                }
+            };
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                cm.registerDefaultNetworkCallback(cb);
+            } else {
+                NetworkRequest req = new NetworkRequest.Builder()
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .build();
+                cm.registerNetworkCallback(req, cb);
+            }
+        } catch (Exception ignored) {
+            NET_CB_REGISTERED.set(false);
+        }
+    }
 
     public static void ensureBackgroundChatPoller(final Context context) {
         if (context == null) return;
         final Context appCtx = context.getApplicationContext();
+        registerNetworkRecoveryCallback(appCtx);
+        BgPollAlarmReceiver.scheduleNextAlarm(appCtx);
         if (POLLER_STARTED.compareAndSet(false, true)) {
             bgHandler = new Handler(Looper.getMainLooper());
             final Runnable pollTask = new Runnable() {
@@ -69,8 +133,18 @@ public class NavService extends Service {
     }
 
     public static void triggerBackgroundChatPollNow(final Context appCtx) {
-        if (appCtx == null) return;
-        if (!POLL_IN_FLIGHT.compareAndSet(false, true)) return;
+        triggerBackgroundChatPollWithCallback(appCtx, null);
+    }
+
+    public static void triggerBackgroundChatPollWithCallback(final Context appCtx, final Runnable onDone) {
+        if (appCtx == null) {
+            if (onDone != null) onDone.run();
+            return;
+        }
+        if (!POLL_IN_FLIGHT.compareAndSet(false, true)) {
+            if (onDone != null) onDone.run();
+            return;
+        }
         BG_EXECUTOR.execute(new Runnable() {
             @Override
             public void run() {
@@ -79,35 +153,56 @@ public class NavService extends Service {
                 } catch (Exception ignored) {
                 } finally {
                     POLL_IN_FLIGHT.set(false);
+                    if (onDone != null) {
+                        try {
+                            onDone.run();
+                        } catch (Exception ignored) {}
+                    }
                 }
             }
         });
     }
 
-    private static String fetchPollJson(String apiBase, String fisherId, String regionCode, String boxes, long lastTs, String authTokenHash, String deviceId) {
+    private static String fetchSingleGatewayBody(String gatewayKind, String innerWorkerUrl, String authTokenHash, String deviceId) {
         HttpURLConnection conn = null;
         try {
-            StringBuilder urlSb = new StringBuilder();
-            urlSb.append(apiBase)
-                .append("/api/chat/poll?fid=").append(URLEncoder.encode(fisherId, "UTF-8"))
-                .append("&viewer=").append(URLEncoder.encode(fisherId, "UTF-8"))
-                .append("&region=").append(URLEncoder.encode(regionCode, "UTF-8"))
-                .append("&boxes=").append(URLEncoder.encode(boxes, "UTF-8"))
-                .append("&since=").append(lastTs);
-            if (deviceId != null && !deviceId.isEmpty()) {
-                urlSb.append("&deviceId=").append(URLEncoder.encode(deviceId, "UTF-8"));
+            String requestUrl;
+            boolean unwrapContentsJson = false;
+            boolean isDirect = false;
+            String encodedInner = URLEncoder.encode(innerWorkerUrl, "UTF-8");
+
+            if ("relay_hexlet_raw".equals(gatewayKind)) {
+                requestUrl = "https://allorigins.hexlet.app/raw?disableCache=true&url=" + encodedInner;
+            } else if ("relay_hexlet_json".equals(gatewayKind)) {
+                requestUrl = "https://allorigins.hexlet.app/get?disableCache=true&url=" + encodedInner;
+                unwrapContentsJson = true;
+            } else if ("relay_vercel_seven".equals(gatewayKind)) {
+                requestUrl = "https://corsproxy-seven.vercel.app/api?url=" + encodedInner;
+            } else if ("relay_everyorigin".equals(gatewayKind)) {
+                requestUrl = "https://every-origin.vercel.app/api/get?url=" + encodedInner + "&_t=" + System.currentTimeMillis();
+                unwrapContentsJson = true;
+            } else if ("direct_primary".equals(gatewayKind)) {
+                requestUrl = innerWorkerUrl.replace(DEFAULT_FALLBACK_API, DEFAULT_PRIMARY_API);
+                isDirect = true;
+            } else {
+                requestUrl = innerWorkerUrl;
+                isDirect = true;
             }
-            URL url = new URL(urlSb.toString());
+
+            URL url = new URL(requestUrl);
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
-            conn.setConnectTimeout(6500);
-            conn.setReadTimeout(6500);
-            conn.setRequestProperty("Accept", "application/json");
-            if (authTokenHash != null && !authTokenHash.isEmpty()) {
-                conn.setRequestProperty("X-Auth-Token", authTokenHash);
-            }
-            if (deviceId != null && !deviceId.isEmpty()) {
-                conn.setRequestProperty("X-Device-Id", deviceId);
+            conn.setConnectTimeout(isDirect ? 4500 : 7000);
+            conn.setReadTimeout(isDirect ? 4500 : 7500);
+            conn.setRequestProperty("Accept", "application/json, text/plain, */*");
+            conn.setRequestProperty("Cache-Control", "no-cache");
+            if (isDirect) {
+                if (authTokenHash != null && !authTokenHash.isEmpty()) {
+                    conn.setRequestProperty("X-Auth-Token", authTokenHash);
+                }
+                if (deviceId != null && !deviceId.isEmpty()) {
+                    conn.setRequestProperty("X-Device-Id", deviceId);
+                }
             }
             int code = conn.getResponseCode();
             if (code != 200) return null;
@@ -120,7 +215,19 @@ public class NavService extends Service {
                 sb.append(line);
             }
             reader.close();
-            return sb.toString();
+            String raw = sb.toString().trim();
+            if (raw.isEmpty() || !raw.startsWith("{")) return null;
+
+            if (unwrapContentsJson) {
+                JSONObject wrapper = new JSONObject(raw);
+                String contents = wrapper.optString("contents", "").trim();
+                if (contents.isEmpty() || !contents.startsWith("{")) return null;
+                raw = contents;
+            }
+
+            JSONObject check = new JSONObject(raw);
+            if (!check.has("packets") && !check.has("ok")) return null;
+            return raw;
         } catch (Exception ignored) {
             return null;
         } finally {
@@ -130,23 +237,138 @@ public class NavService extends Service {
         }
     }
 
+    private static PollHttpResult fetchPollJsonViaCascade(
+        SharedPreferences prefs,
+        String fisherId,
+        String regionCode,
+        String boxes,
+        long lastTs,
+        String authTokenHash,
+        String deviceId
+    ) {
+        try {
+            StringBuilder innerSb = new StringBuilder();
+            innerSb.append(DEFAULT_FALLBACK_API)
+                .append("/api/chat/poll?fid=").append(URLEncoder.encode(fisherId, "UTF-8"))
+                .append("&viewer=").append(URLEncoder.encode(fisherId, "UTF-8"))
+                .append("&region=").append(URLEncoder.encode(regionCode, "UTF-8"))
+                .append("&boxes=").append(URLEncoder.encode(boxes, "UTF-8"))
+                .append("&since=").append(lastTs)
+                .append("&_t=").append(System.currentTimeMillis());
+            if (authTokenHash != null && !authTokenHash.isEmpty()) {
+                innerSb.append("&authTokenHash=").append(URLEncoder.encode(authTokenHash, "UTF-8"));
+            }
+            if (deviceId != null && !deviceId.isEmpty()) {
+                innerSb.append("&deviceId=").append(URLEncoder.encode(deviceId, "UTF-8"));
+            }
+            String innerWorkerUrl = innerSb.toString();
+
+            String lastGood = prefs != null ? prefs.getString("lastWorkingGateway", "") : "";
+            List<String> order = new ArrayList<>();
+            if (lastGood != null && !lastGood.isEmpty()) {
+                order.add(lastGood);
+            }
+            for (String gw : GATEWAY_CASCADE) {
+                if (!order.contains(gw)) {
+                    order.add(gw);
+                }
+            }
+
+            for (String gw : order) {
+                String body = fetchSingleGatewayBody(gw, innerWorkerUrl, authTokenHash, deviceId);
+                if (body != null) {
+                    if (prefs != null) {
+                        prefs.edit().putString("lastWorkingGateway", gw).apply();
+                    }
+                    return new PollHttpResult(body, gw, "");
+                }
+            }
+            return new PollHttpResult(null, "", "all_gateways_failed");
+        } catch (Exception e) {
+            return new PollHttpResult(null, "", e.getClass().getSimpleName());
+        }
+    }
+
+    private static void savePollDiagnostics(
+        SharedPreferences prefs,
+        boolean ok,
+        String gateway,
+        int packetsCount,
+        int notifiedCount,
+        String error
+    ) {
+        if (prefs == null) return;
+        try {
+            prefs.edit()
+                .putLong("lastPollTs", System.currentTimeMillis())
+                .putBoolean("lastPollOk", ok)
+                .putString("lastPollGateway", gateway != null ? gateway : "")
+                .putInt("lastPollPackets", packetsCount)
+                .putInt("lastPollNotified", notifiedCount)
+                .putString("lastPollError", error != null ? error : "")
+                .apply();
+        } catch (Exception ignored) {}
+    }
+
+    public static String getBackgroundPollDiagnosticsJson(Context ctx) {
+        JSONObject out = new JSONObject();
+        try {
+            if (ctx == null) return out.toString();
+            SharedPreferences prefs = ctx.getSharedPreferences(BG_CHAT_PREFS, Context.MODE_PRIVATE);
+            String fid = prefs.getString("fisherId", "");
+            String auth = prefs.getString("authTokenHash", "");
+            boolean permGranted = true;
+            if (Build.VERSION.SDK_INT >= 33) {
+                permGranted = ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
+            }
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            boolean osNotifsEnabled = nm == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N || nm.areNotificationsEnabled();
+
+            out.put("fisherId", fid != null ? fid : "");
+            out.put("hasAuth", auth != null && !auth.trim().isEmpty());
+            out.put("bgMonitorEnabled", prefs.getBoolean("bg_monitor_enabled", false));
+            out.put("notifPermGranted", permGranted && osNotifsEnabled);
+            out.put("androidSdk", Build.VERSION.SDK_INT);
+            out.put("lastAlarmTs", prefs.getLong("lastAlarmTs", 0L));
+            out.put("lastPollTs", prefs.getLong("lastPollTs", 0L));
+            out.put("lastPollOk", prefs.getBoolean("lastPollOk", false));
+            out.put("lastPollGateway", prefs.getString("lastPollGateway", ""));
+            out.put("lastWorkingGateway", prefs.getString("lastWorkingGateway", ""));
+            out.put("lastPollPackets", prefs.getInt("lastPollPackets", 0));
+            out.put("lastPollNotified", prefs.getInt("lastPollNotified", 0));
+            out.put("lastPollError", prefs.getString("lastPollError", ""));
+        } catch (Exception ignored) {}
+        return out.toString();
+    }
+
+    public static boolean sendTestBackgroundNotification(Context ctx) {
+        if (ctx == null) return false;
+        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            return false;
+        }
+        postBackgroundChatNotification(
+            ctx,
+            "Клёв ПРО 2.0 • Тест фоновых уведомлений",
+            "Системный канал уведомлений Android работает исправно.",
+            "{\"category\":\"dm\",\"subTab\":\"chats\"}"
+        );
+        return true;
+    }
+
     public static boolean pollServerForNewChatMessages(Context ctx) {
         if (ctx == null) return false;
         SharedPreferences prefs = ctx.getSharedPreferences(BG_CHAT_PREFS, Context.MODE_PRIVATE);
         String fisherId = prefs.getString("fisherId", "");
-        if (fisherId == null) return false;
+        if (fisherId == null) fisherId = "";
         fisherId = fisherId.trim().toUpperCase(Locale.ROOT);
-        if (fisherId.isEmpty() || fisherId.matches("^FP_\\d{2}RZ\\d{4}$")) return false;
+        if (fisherId.isEmpty() || fisherId.matches("^FP_\\d{2}RZ\\d{4}$")) {
+            savePollDiagnostics(prefs, false, "", 0, 0, "guest_or_empty_id");
+            return false;
+        }
 
         String regionCode = prefs.getString("regionCode", "89");
         if (regionCode == null || regionCode.trim().isEmpty()) regionCode = "89";
         regionCode = regionCode.trim();
-
-        String apiBase = prefs.getString("apiBase", DEFAULT_FALLBACK_API);
-        if (apiBase == null || apiBase.trim().isEmpty()) {
-            apiBase = DEFAULT_FALLBACK_API;
-        }
-        apiBase = apiBase.trim().replaceAll("/+$", "");
 
         String authTokenHash = prefs.getString("authTokenHash", "");
         if (authTokenHash == null) authTokenHash = "";
@@ -162,19 +384,23 @@ public class NavService extends Service {
         }
 
         String boxes = "DM_" + fisherId + ",CREW_REG-" + regionCode + ",SOS_ALL,SOS_REG-" + regionCode;
-        String rawResponse = fetchPollJson(apiBase, fisherId, regionCode, boxes, lastTs, authTokenHash, deviceId);
-        if (rawResponse == null) {
-            String fallbackApi = apiBase.contains("klevpro.ru") ? DEFAULT_FALLBACK_API : DEFAULT_PRIMARY_API;
-            rawResponse = fetchPollJson(fallbackApi, fisherId, regionCode, boxes, lastTs, authTokenHash, deviceId);
+        PollHttpResult res = fetchPollJsonViaCascade(prefs, fisherId, regionCode, boxes, lastTs, authTokenHash, deviceId);
+        if (res.body == null) {
+            savePollDiagnostics(prefs, false, "", 0, 0, res.error);
+            return false;
         }
-        if (rawResponse == null) return false;
 
         try {
-            JSONObject json = new JSONObject(rawResponse);
+            JSONObject json = new JSONObject(res.body);
             JSONArray packets = json.optJSONArray("packets");
-            if (packets == null) return true;
+            int totalPackets = packets != null ? packets.length() : 0;
+            if (packets == null) {
+                savePollDiagnostics(prefs, true, res.gateway, 0, 0, "");
+                return true;
+            }
 
             long maxTs = lastTs;
+            int notifiedCount = 0;
             for (int i = 0; i < packets.length(); i++) {
                 JSONObject pkt = packets.optJSONObject(i);
                 if (pkt == null) continue;
@@ -185,9 +411,9 @@ public class NavService extends Service {
                 if (ts <= lastTs) continue;
 
                 String kind = pkt.optString("kind", "").trim().toLowerCase(Locale.ROOT);
-                String box = pkt.optString("box", "").trim().toUpperCase(Locale.ROOT);
+                String pktBox = pkt.optString("channelId", pkt.optString("box", "")).trim().toUpperCase(Locale.ROOT);
 
-                if ("sos".equals(kind) || box.startsWith("SOS_")) {
+                if ("sos".equals(kind) || pktBox.startsWith("SOS_")) {
                     String sosTitle = "СИГНАЛ SOS НА ВОДЕ (" + senderId + ")";
                     String sosBody = "Рыбак " + senderId + " подал сигнал бедствия! Откройте Клёв ПРО 2.0 для просмотра координат.";
                     JSONObject sosAction = new JSONObject();
@@ -195,12 +421,17 @@ public class NavService extends Service {
                     sosAction.put("subTab", "circle");
                     sosAction.put("senderId", senderId);
                     postBackgroundSosNotification(ctx, sosTitle, sosBody, sosAction.toString());
+                    speakSosAlertInBackground(ctx, senderId);
+                    notifiedCount++;
                     continue;
                 }
 
-                if (!"dm_chat".equals(kind) && !"crew_chat".equals(kind)) continue;
+                boolean isDmBox = pktBox.startsWith("DM_");
+                boolean isCrewBox = pktBox.startsWith("CREW_");
+                boolean isChatKind = "dm_chat".equals(kind) || "crew_chat".equals(kind) || "chat".equals(kind);
+                if (!isChatKind && !isDmBox && !isCrewBox) continue;
 
-                boolean isCrew = "crew_chat".equals(kind);
+                boolean isCrew = "crew_chat".equals(kind) || isCrewBox;
                 String crewKey = pkt.optString("crewKey", "");
                 String channelId = isCrew
                     ? ("crew:" + (!crewKey.isEmpty() ? crewKey : ("REG-" + regionCode)))
@@ -217,13 +448,16 @@ public class NavService extends Service {
                 actionObj.put("channelId", channelId);
 
                 postBackgroundChatNotification(ctx, title, body, actionObj.toString());
+                notifiedCount++;
             }
 
             if (maxTs > lastTs) {
                 prefs.edit().putLong("lastNotifiedTs", maxTs).apply();
             }
+            savePollDiagnostics(prefs, true, res.gateway, totalPackets, notifiedCount, "");
             return true;
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            savePollDiagnostics(prefs, false, res.gateway, 0, 0, "parse_error");
             return false;
         }
     }
@@ -422,6 +656,73 @@ public class NavService extends Service {
             stopSelf();
         }
         return START_STICKY;
+    }
+
+    private static void speakSosAlertInBackground(final Context ctx, final String senderId) {
+        if (ctx == null) return;
+        try {
+            final Context appCtx = ctx.getApplicationContext();
+            final String phrase = "Внимание! Сигнал СОС на воде от рыбака " + (senderId != null ? senderId : "");
+            Handler mainH = new Handler(Looper.getMainLooper());
+            mainH.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (bgSosTts != null) {
+                            speakWithBgTts(bgSosTts, phrase);
+                            return;
+                        }
+                        bgSosTts = new TextToSpeech(appCtx, new TextToSpeech.OnInitListener() {
+                            @Override
+                            public void onInit(int status) {
+                                if (status == TextToSpeech.SUCCESS && bgSosTts != null) {
+                                    try {
+                                        int res = bgSosTts.setLanguage(new Locale("ru", "RU"));
+                                        if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                                            bgSosTts.setLanguage(new Locale("ru"));
+                                        }
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                                            bgSosTts.setAudioAttributes(new AudioAttributes.Builder()
+                                                .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                                                .build());
+                                        }
+                                        speakWithBgTts(bgSosTts, phrase);
+                                    } catch (Exception ignored) {}
+                                }
+                            }
+                        });
+                    } catch (Exception ignored) {}
+                }
+            });
+        } catch (Exception ignored) {}
+    }
+
+    private static void speakWithBgTts(TextToSpeech tts, String phrase) {
+        if (tts == null || phrase == null || phrase.isEmpty()) return;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                Bundle params = new Bundle();
+                params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC);
+                params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
+                tts.speak(phrase, TextToSpeech.QUEUE_FLUSH, params, "klev_bg_sos_" + System.currentTimeMillis());
+            } else {
+                java.util.HashMap<String, String> params = new java.util.HashMap<>();
+                params.put(TextToSpeech.Engine.KEY_PARAM_STREAM, String.valueOf(AudioManager.STREAM_MUSIC));
+                tts.speak(phrase, TextToSpeech.QUEUE_FLUSH, params);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onTimeout(int startId, int fgsType) {
+        // Android 15-18 (API 35+): корректно завершаем dataSync FGS по достижении лимита и передаём эстафету AlarmManager
+        try {
+            BgPollAlarmReceiver.scheduleNextAlarm(getApplicationContext());
+            BgPollJobService.schedulePeriodicPoll(getApplicationContext());
+            stopForeground(true);
+        } catch (Exception ignored) {}
+        stopSelf(startId);
     }
 
     @Override
