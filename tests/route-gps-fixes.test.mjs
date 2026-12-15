@@ -83,7 +83,7 @@ function haversineKm(la1, lo1, la2, lo2) {
       calcHaversineKm: haversineKm,
       normalizeSpotCatKey: (k) => String(k || ''),
       _extractLocalMap3dTerrainForBbox: () => null,
-      _forceOfflineTestMode: true,
+      _forceOfflineTestMode: true, isOfflineMapTestModeActive: () => true,
       _queryOverpassJson: async () => null,
       navigator: { onLine: false },
       Number, Math, String, Array, Set, Promise
@@ -170,7 +170,7 @@ function haversineKm(la1, lo1, la2, lo2) {
       showToast: (m) => calls.toasts.push(m),
       localStorage: { getItem: () => null },
       window: {}, navigator: { onLine: false },
-      _boatWinterOverrideConfirmed: true, _forceOfflineTestMode: true,
+      _boatWinterOverrideConfirmed: true, _forceOfflineTestMode: true, isOfflineMapTestModeActive: () => true,
       _extractLocalMap3dWaterForBbox: () => riverEls,
       _extractLocalMap3dTerrainForBbox: () => null,
       _getWaterElementsForGrid: async () => null,

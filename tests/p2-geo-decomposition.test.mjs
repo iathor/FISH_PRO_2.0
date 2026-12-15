@@ -1,0 +1,130 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '..');
+
+function calcHaversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function loadEsmModuleInVm(relPath, extraGlobals = {}) {
+  const raw = fs.readFileSync(path.join(REPO_ROOT, relPath), 'utf8');
+  const exportedNames = [];
+  const transformed = raw
+    .replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
+    .replace(/export\s+const\s+([A-Za-z0-9_$]+)/g, (_, n) => {
+      exportedNames.push(n);
+      return `const ${n}`;
+    })
+    .replace(/export\s+function\s+([A-Za-z0-9_$]+)/g, (_, n) => {
+      exportedNames.push(n);
+      return `function ${n}`;
+    });
+  const wrapper = `${transformed}\n;({ ${exportedNames.join(', ')} })`;
+  return vm.runInNewContext(wrapper, { ...extraGlobals });
+}
+
+test('P2: geo.geometry.js classifies OSM water bodies and formats distances/transport hints', () => {
+  const geom = loadEsmModuleInVm('js/modules/geo/geo.geometry.js', { calcHaversineKm });
+
+  assert.equal(geom.classifyOsmWaterElement({}, 'Уренгойская ГРЭС', false).wType, 'cooling_reservoir');
+  assert.equal(geom.classifyOsmWaterElement({ tags: { waterway: 'river' } }, 'р. Пур', false).wType, 'big_river');
+  assert.equal(geom.classifyOsmWaterElement({ tags: { waterway: 'stream' } }, 'р. Седе-Яха', false).wType, 'small_river');
+  assert.equal(geom.classifyOsmWaterElement({ tags: { natural: 'bay' } }, 'Обская губа', true).wType, 'sea_gulf');
+  assert.equal(geom.classifyOsmWaterElement({ tags: { water: 'quarry' } }, 'Карьер 2', false).wType, 'quarry');
+
+  assert.equal(geom.formatExactRouteDistanceRu(0.345), '345 м');
+  assert.equal(geom.formatExactRouteDistanceRu(2.0), '2 км');
+  assert.equal(geom.formatExactRouteDistanceRu(2.36), '2,4 км');
+
+  assert.match(geom.getTransportRouteSurfaceHint('boat'), /Лодка/);
+  assert.match(geom.getTransportRouteSurfaceHint('snowmobile'), /Снегоход/);
+  assert.match(geom.getTransportRouteSurfaceHint('car'), /Автомобиль/);
+});
+
+test('P2: geo.geometry.js polygon/segment intersection, densification, loop pruning and indoor jitter filter', () => {
+  const geom = loadEsmModuleInVm('js/modules/geo/geo.geometry.js', { calcHaversineKm });
+
+  assert.ok(Array.isArray(geom.BUILTIN_RIVER_ISLANDS) && geom.BUILTIN_RIVER_ISLANDS.length >= 3);
+  const square = [[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]];
+  assert.equal(geom.isPointInPolygonRing(0.5, 0.5, square), true);
+  assert.equal(geom.isPointInPolygonRing(2.0, 2.0, square), false);
+  assert.equal(geom.segmentsStrictlyIntersect([0, 0], [1, 1], [0, 1], [1, 0]), true);
+  assert.equal(geom.segmentsStrictlyIntersect([0, 0], [0, 1], [1, 0], [1, 1]), false);
+  assert.equal(geom.doesSegmentIntersectPolygonRing([-0.5, 0.5], [1.5, 0.5], square), true);
+
+  const densified = geom.densifyWayGeometry([[66.08, 76.68], [66.09, 76.68]], 0.1);
+  assert.ok(densified.length > 5, '1.1 km segment at 0.1 km step should produce >5 points');
+
+  // Indoor jitter track: 30 points inside a tiny 50m box claiming 3.5 km distance
+  const jitterPts = Array.from({ length: 30 }, (_, i) => ({
+    lat: 66.083 + (i % 3) * 0.0001,
+    lon: 76.681 + (i % 2) * 0.0001
+  }));
+  assert.equal(geom.isCorruptedIndoorJitterTrack({ points: jitterPts, totalDistKm: 3.5 }), true);
+  assert.equal(geom.isCorruptedIndoorJitterTrack({ points: jitterPts, totalDistKm: 0.4 }), false);
+});
+
+test('P2: geo.tracks-export.js builds valid GPX, KML, and CSV with XML/CSV escaping', () => {
+  const exp = loadEsmModuleInVm('js/modules/geo/geo.tracks-export.js');
+
+  const gpx = exp.buildSpotsGpxXml([{ lat: 66.083, lon: 76.681, depth: 4.5, name: 'Яма <1> & "Щука"', water: 'big_river' }], '2026-12-15');
+  assert.equal(gpx.fileName, 'klev-pro-spots-2026-12-15.gpx');
+  assert.match(gpx.xml, /<wpt lat="66\.083" lon="76\.681">/);
+  assert.match(gpx.xml, /<name>Яма 1  Щука<\/name>/);
+
+  const kml = exp.buildSpotsKmlXml([{ lat: 66.083, lon: 76.681, depth: 3.0, name: 'Бровка' }], '2026-12-15');
+  assert.equal(kml.fileName, 'klev-pro-spots-2026-12-15.kml');
+  assert.match(kml.xml, /<coordinates>76\.681,66\.083,-3<\/coordinates>/);
+
+  const trk = exp.buildPhase3RouteGpxXml({
+    title: 'Река Пур',
+    points: [
+      { lat: 66.083, lon: 76.681, ele: 12.4, ts: 1734200000000 },
+      [66.090, 76.690]
+    ]
+  }, '2026-12-15');
+  assert.match(trk.xml, /<trkpt lat="66\.0830000" lon="76\.6810000"><ele>12\.4<\/ele><time>/);
+  assert.match(trk.xml, /<trkpt lat="66\.0900000" lon="76\.6900000"><\/trkpt>/);
+
+  const csv = exp.buildBathymetryCsv([
+    { lat: 66.083, lon: 76.681, depth: 5.2, bottomType: 'Песок "плотный"', note: 'Свал', waterName: 'р. Пур', createdAt: '2026-12-15T10:00:00Z' }
+  ], {}, '2026-12-15T10:00:00Z');
+  assert.ok(csv.csv.startsWith('\uFEFFlat,lon,depth_m'));
+  assert.match(csv.csv, /"Песок ""плотный"""/);
+  assert.equal(csv.count, 1);
+});
+
+test('P2: geo.module.js delegates geometry and track exports to dedicated submodules', () => {
+  const src = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+  assert.match(src, /from '\.\/geo\.geometry\.js\?v=/);
+  assert.match(src, /from '\.\/geo\.tracks-export\.js\?v=/);
+  assert.doesNotMatch(src, /export function classifyOsmWaterElement\s*\(/);
+  assert.doesNotMatch(src, /function _isPointInPolygonRing\s*\(/);
+  assert.doesNotMatch(src, /function _pruneRouteSpursAndLoops\s*\(/);
+  assert.doesNotMatch(src, /export function formatExactRouteDistanceRu\s*\(/);
+  assert.doesNotMatch(src, /export function getTransportRouteSurfaceHint\s*\(/);
+});
+
+test('P2: geo.offline-manager.js extracted cleanly (>3000 lines) and bound via bindOfflineManagerHost', () => {
+  const geoSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+  const offSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.offline-manager.js'), 'utf8');
+  assert.ok(offSrc.split('\n').length > 3000, 'geo.offline-manager.js should hold the full offline subsystem');
+  assert.ok(geoSrc.split('\n').length < 14500, 'geo.module.js should shrink by >3000 lines');
+  assert.match(geoSrc, /from '\.\/geo\.offline-manager\.js\?v=/);
+  assert.match(geoSrc, /bindOfflineManagerHost\(\{/);
+  assert.doesNotMatch(geoSrc, /const OFFLINE_DB_NAME = 'KlevProOfflineMapsDB_v5'/);
+  assert.match(offSrc, /export function bindOfflineManagerHost/);
+  assert.match(offSrc, /export async function openOfflineMapsManagerModal/);
+});

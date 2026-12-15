@@ -81,8 +81,8 @@ test('3.3 Регулярка шлюз тайлов блокирует чужие
 
 test('3.4 & 4.8 Единый источник версии VERSION (2.9.0 r240) синхронизирован во всех файлах и ссылка на APK валидна', () => {
   assert.equal(verData.version, '2.9.3');
-  assert.equal(verData.revision, 'r333');
-  assert.equal(verData.versionCode, 293333);
+  assert.equal(verData.revision, 'r335');
+  assert.equal(verData.versionCode, 293335);
 
   const vJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const apkVJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apk/apk-version.json'), 'utf8'));
@@ -381,7 +381,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
 
-  assert.equal(verJson.fullVersion, '2.9.3-r333', 'В VERSION должен быть fullVersion 2.9.2-r261');
+  assert.equal(verJson.fullVersion, '2.9.3-r335', 'В VERSION должен быть fullVersion 2.9.2-r261');
   assert.equal(rtSrc, bundleSrc, 'app-runtime.js и js/app.bundle.js должны быть идентичны');
   for (const sym of ['transform-origin:14px 27px;', 'fcWeatherRoadStormCard', 'fcWeatherHourlyWaveCard', '_klevTouchStart', '__KLEV_STARTUP_GPS_SYNCED__']) {
     assert.ok(rtSrc.includes(sym), `В скомпилированном app-runtime.js отсутствует ${sym}`);
@@ -390,7 +390,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   assert.ok(layoutCss.includes('img.leaflet-marker-icon') && idxHtml.includes('img.leaflet-marker-icon'), 'Синий дефолтный img.leaflet-marker-icon должен скрываться на мобильных через CSS');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(idxHtml), 'В index.html не должно быть transform: none для #mapBox');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(kpHtml), 'В kp-control-89.html не должно быть transform: none для #mapBox');
-  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.3-r333"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
+  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.3-r335"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
   assert.ok(stringsXml.includes('Клёв ПРО 2.0'), 'В strings.xml должно быть имя Клёв ПРО 2.0');
   assert.ok(mainJava.includes('compassWanted = true') && mainJava.includes('TYPE_MAGNETIC_FIELD'), 'В MainActivity.java должен быть включён компас с резервом TYPE_MAGNETIC_FIELD');
   assert.ok(wf.includes('/tmp/klev-android-user') && wf.includes('/tmp/klev-android-admin'), 'Workflow должен собирать User и Admin APK в изолированных директориях');
@@ -593,10 +593,10 @@ test('r255: закрытие всех 9 пунктов глубокой инсп
   assert.ok(adminJs.includes('setChatUiState') && adminJs.includes('setChatUiState({ isFullScreenChatOpen: false })'), 'В admin.module.js должен вызываться сеттер setChatUiState');
 
   // 3. Синхронизация buildNumber === 255 и getAppBuildNumber() -> 255
-  assert.equal(verJson.buildNumber, 333, 'buildNumber в version.json должен быть 333');
-  assert.equal(apkVerJson.buildNumber, 333, 'buildNumber в apk/apk-version.json должен быть 333');
-  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 333;') && configJs.includes('"buildNumber": 333'), 'В config.js должен быть APP_BUILD_NUMBER = 333');
-  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+333;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 307');
+  assert.equal(verJson.buildNumber, 335, 'buildNumber в version.json должен быть 335');
+  assert.equal(apkVerJson.buildNumber, 335, 'buildNumber в apk/apk-version.json должен быть 335');
+  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 335;') && configJs.includes('"buildNumber": 335'), 'В config.js должен быть APP_BUILD_NUMBER = 335');
+  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+335;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 307');
   assert.ok(gatewayJava.includes('KlevPro/2.9.2'), 'В LocalGatewayClient.java должен быть User-Agent KlevPro/2.9.2');
 
   // 4. prevUserPos и remMeters <= 25 в geo.module.js
@@ -660,7 +660,8 @@ test('r257: проверка всех 5 пунктов BUGS (офлайн-ква
   const workerJs = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
 
   // Пункт 1: отсутствие klev-offline-pack-corner-label в renderOfflinePackPerimetersOnMap
-  const mPerim = geoJs.match(/function renderOfflinePackPerimetersOnMap\([\s\S]*?\n\}/);
+  const geoOffJs = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.offline-manager.js'), 'utf8');
+  const mPerim = (geoJs + '\n' + geoOffJs).match(/function renderOfflinePackPerimetersOnMap\([\s\S]*?\n\}/);
   assert.ok(mPerim, 'Функция renderOfflinePackPerimetersOnMap должна присутствовать в geo.module.js');
   assert.ok(!mPerim[0].includes('klev-offline-pack-corner-label'), 'В renderOfflinePackPerimetersOnMap не должно быть текстовых табличек klev-offline-pack-corner-label');
   assert.ok(!geoJs.includes('klev-offline-pack-corner-label'), 'В geo.module.js не должно быть klev-offline-pack-corner-label');
@@ -760,11 +761,11 @@ test('r259: защита ключей GEMINI_CONFIG_V2 / GEMINI_KEYS_VAULT_V2 в
 
   // Побайтовая идентичность корневого воркера и bot/cloudflare-worker-bot.js + синхронизация Android assets/www
   assert.equal(workerJs, botWorkerJs, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
-  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r333";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
-  assert.ok(wwwIdx.includes('2.9.3-r333'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.fullVersion, '2.9.3-r333', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.buildNumber, 333, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 333');
-  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 333;') && wwwCfg.includes('2.9.3-r333'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.3-r333 (292)');
+  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r335";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r259');
+  assert.ok(wwwIdx.includes('2.9.3-r335'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.fullVersion, '2.9.3-r335', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.buildNumber, 335, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 335');
+  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 335;') && wwwCfg.includes('2.9.3-r335'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.3-r335 (292)');
 
   // 1. Защита и восстановление всех 3 слотов apiKeys в applyParsedGeminiConfigToStore, syncFreshGeminiConfigFromD1 и persistSystemMeta
   assert.ok(
@@ -894,8 +895,8 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
   const basinsJs = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
 
   assert.ok(mainJava.includes('webView.clearCache(true);'), 'В MainActivity.java должен вызываться webView.clearCache(true) для сброса HTTP/JS-байткод кэша WebView');
-  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r333_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r333_clean');
-  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r333_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r333_clean');
+  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r335_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r335_clean');
+  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r335_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r335_clean');
   assert.ok(wfYml.includes('find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip"'), 'В build-android-apk.yml должна работать динамическая распаковка любых архивов FISH_PRO_2.0*.zip');
   assert.ok(storeJs.includes('const validSavedFish = FISH_DB.some(') && storeJs.includes('const initPinnedDays ='), 'В store.js должны быть защитные проверки сохраненного состояния');
   assert.ok(basinsJs.includes("filter(item => item && typeof item === 'object'"), 'В basins.js должна быть фильтрация некорректных элементов в rankSpeciesWithUserPriority');
@@ -1366,11 +1367,11 @@ test('r262: Фаза 2 модернизации — реактивный пла�
 test('r263: Фаза 3 модернизации — LRU-кэш офлайн-тайлов, идемпотентная очередь синхронизации sync-queue, пакетный загрузчик полной базы РФ в Cloudflare D1 в один прогон и валидация KLEV_PRO_D1_DATABASE_FULL.json', async () => {
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const verRoot = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
-  assert.equal(verJson.fullVersion, '2.9.3-r333');
-  assert.equal(verJson.versionCode, 293333);
-  assert.equal(verJson.buildNumber, 333);
-  assert.equal(verRoot.fullVersion, '2.9.3-r333');
-  assert.equal(verRoot.versionCode, 293333);
+  assert.equal(verJson.fullVersion, '2.9.3-r335');
+  assert.equal(verJson.versionCode, 293335);
+  assert.equal(verJson.buildNumber, 335);
+  assert.equal(verRoot.fullVersion, '2.9.3-r335');
+  assert.equal(verRoot.versionCode, 293335);
 
   function loadEsmModule(relPath, cache = new Map()) {
     const absPath = path.resolve(ROOT, relPath);
@@ -1920,7 +1921,7 @@ test('r267: Пункт 1 (Система контроля версий/реви�
   assert.ok(diff263.releases.every(r => r.buildNumber > 263), 'Для r263 должны выдаваться только релизы новее r263');
   assert.ok(diff263.releases.some(r => r.buildNumber === 267) && diff263.releases.some(r => r.buildNumber === 266), 'Для r263 должны присутствовать r266 и r267');
 
-  const diff267 = relNotesMod.getDifferentialReleaseNotes('2.9.2', 'r333');
+  const diff267 = relNotesMod.getDifferentialReleaseNotes('2.9.2', 'r335');
   assert.strictEqual(diff267.isOutdated, false, 'Для актуальной версии 2.9.2 r267 обновление не требуется');
   assert.ok(diff267.releases.length <= 1, 'Для актуальной версии возвращается не более текущего релиза');
 
@@ -1982,9 +1983,9 @@ test('r268 (Subtest 36): Полная готовность к модерации
   assert.ok(
     gradleSrc.includes('buildConfigField "boolean", "IS_RUSTORE_BUILD"') &&
     gradleSrc.includes('project.hasProperty("rustoreBuild")') &&
-    gradleSrc.includes('293333') &&
-    gradleSrc.includes('versionName "2.9.3-r333"'),
-    'В android/app/build.gradle должны быть IS_RUSTORE_BUILD, 293333 и 2.9.3-r333'
+    gradleSrc.includes('293335') &&
+    gradleSrc.includes('versionName "2.9.3-r335"'),
+    'В android/app/build.gradle должны быть IS_RUSTORE_BUILD, 293335 и 2.9.3-r335'
   );
   assert.ok(
     mainJava.includes('public boolean isRuStoreBuild()') &&
@@ -2218,14 +2219,14 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
   const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const botWorkerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
 
-  // 0. Проверка синхронизации версий r269 (293333) и побайтовой идентичности воркеров
-  assert.equal(verJson.revision, 'r333');
-  assert.equal(verJson.buildNumber, 333);
-  assert.equal(verJson.versionCode, 293333);
-  assert.equal(verFileJson.revision, 'r333');
-  assert.equal(apkVerJson.revision, 'r333');
-  assert.ok(cfgJs.includes("APP_REVISION = 'r333'") && cfgJs.includes('APP_VERSION_CODE = 293333'));
-  assert.ok(relNotesJs.includes("revision: 'r333'") || relNotesJs.includes('2.9.3'));
+  // 0. Проверка синхронизации версий r269 (293335) и побайтовой идентичности воркеров
+  assert.equal(verJson.revision, 'r335');
+  assert.equal(verJson.buildNumber, 335);
+  assert.equal(verJson.versionCode, 293335);
+  assert.equal(verFileJson.revision, 'r335');
+  assert.equal(apkVerJson.revision, 'r335');
+  assert.ok(cfgJs.includes("APP_REVISION = 'r335'") && cfgJs.includes('APP_VERSION_CODE = 293335'));
+  assert.ok(relNotesJs.includes("revision: 'r335'") || relNotesJs.includes('2.9.3'));
   assert.equal(workerSrc, botWorkerSrc, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
 
   // 1. Пункт 1: Модерация чатов, удержание сообщения, двусторонняя блокировка, Экипаж из ЛС и панель санкций в Админке
@@ -2322,7 +2323,7 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       crewKey: 'KP-7788',
-      targetFisherId: 'FP_77AAA333',
+      targetFisherId: 'FP_77AAA334',
       actorFisherId: 'FP_89AAA001',
       action: 'kick'
     })
@@ -2330,7 +2331,7 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
   assert.equal(kickRes.status, 200);
   const kickJson = await kickRes.json();
   assert.equal(kickJson.ok, true);
-  assert.equal(kickJson.targetFisherId, 'FP_77AAA333');
+  assert.equal(kickJson.targetFisherId, 'FP_77AAA334');
 
   // 2. Пункт 2: В плашке 8.3 («Точки на карте») удалён список точек filteredSpotItems.slice — остались только 3 ряда кнопок фильтрации на CSS Grid (gap: 8px)
   assert.equal(geoJs.includes('filteredSpotItems.slice'), false, 'В geo.module.js не должно быть прокручиваемого списка точек filteredSpotItems.slice в плашке 8.3');
@@ -2400,7 +2401,7 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
 });
 
 
-test('r272: проверка всех 12 пунктов релиза v2.9.2 r287 (293332)', () => {
+test('r272: проверка всех 12 пунктов релиза v2.9.2 r287 (293335)', () => {
   const cf = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const adm = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
   const appJs = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
@@ -2452,7 +2453,7 @@ test('r272: проверка всех 12 пунктов релиза v2.9.2 r287
 });
 
 
-test('r273 (Subtest 39): проверка всех 16 пунктов релиза v2.9.2 r287 (293332)', () => {
+test('r273 (Subtest 39): проверка всех 16 пунктов релиза v2.9.2 r287 (293335)', () => {
   const chatJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.chat.js'), 'utf8');
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
   const forecastJs = fs.readFileSync(path.join(ROOT, 'js/modules/forecast/forecast.module.js'), 'utf8');
@@ -2828,13 +2829,13 @@ test('r292 (Subtest 46): Комплексные исправления VIP/D1, �
 
   // Block 4: Versioning, Updater, APK Guardrails & GPS in TMA
   assert.ok(configSrc.includes("APP_VERSION = '2.9.3'"), 'APP_VERSION в config.js должен быть 2.9.3');
-  assert.ok(configSrc.includes("APP_DISPLAY_VERSION = 'v2.9.3 r333'"), 'APP_DISPLAY_VERSION в config.js должен быть v2.9.3 r333');
+  assert.ok(configSrc.includes("APP_DISPLAY_VERSION = 'v2.9.3 r335'"), 'APP_DISPLAY_VERSION в config.js должен быть v2.9.3 r335');
   assert.ok(updaterSrc.includes('isNewerOrEqualKey'), 'updater.js должен защищать klev_pro_dismissed_rev от отката');
   assert.ok(geoSrc.includes('GEO_DENIED_LS_KEY') && geoSrc.includes('_hasSavedUserLocation'), 'geo.module.js должен защищать TMA от повторного запроса GPS');
   assert.equal(vJson.apkUrl, 'https://klevpro.ru/apk/klev-pro.apk', 'apkUrl в version.json должен оставаться klev-pro.apk');
   assert.equal(vJson.apkFileName, 'klev-pro.apk', 'apkFileName должен совпадать с файлом из GitHub Actions');
   assert.equal(vJson.adminApkFileName, 'klev-pro-admin.apk', 'adminApkFileName должен совпадать с файлом из GitHub Actions');
-  assert.equal(apkVJson.versionCode, 293333, 'apk/apk-version.json должен иметь versionCode 293333');
+  assert.equal(apkVJson.versionCode, 293335, 'apk/apk-version.json должен иметь versionCode 293335');
   assert.ok(applySrc.includes("'klev-pro-rustore.apk'"), 'apply-fixes.mjs expectedSet должен защищать klev-pro-rustore.apk');
 
   // Offline Taiga Mode: re-anchor cached 10-day forecast to real calendar today
@@ -2997,8 +2998,9 @@ test('r296: анти-зомби защита завершённых маршру
   assert.ok(map3dSrc.includes('function _syncDraftWaypointMarkers(') && map3dSrc.includes('klev-3d-wp-badge'), 'Точки черновика маршрута в 3D должны отображаться нативными пронумерованными маркерами');
 
   // 5. 3D офлайн-карты в менеджере и быстром запросе
-  assert.ok(geoSrc.includes('3D-рельеф и высоты (офлайн)') && geoSrc.includes("chosenLayerMode === 'terrain3d'"), 'Менеджер офлайн-карт на мобильном должен поддерживать режим 3D Рельеф и очистку 3D-кеша');
-  assert.ok(geoSrc.includes('offMapClear3dCacheBtn') && geoSrc.includes('clearMap3dOfflineCache'), 'Должна быть кнопка очистки 3D-кеша в менеджере офлайн-карт');
+  const geoOffSrc296 = geoSrc + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.offline-manager.js'), 'utf8');
+  assert.ok(geoOffSrc296.includes('3D-рельеф и высоты (офлайн)') && geoOffSrc296.includes("chosenLayerMode === 'terrain3d'"), 'Менеджер офлайн-карт на мобильном должен поддерживать режим 3D Рельеф и очистку 3D-кеша');
+  assert.ok(geoOffSrc296.includes('offMapClear3dCacheBtn') && geoOffSrc296.includes('clearMap3dOfflineCache'), 'Должна быть кнопка очистки 3D-кеша в менеджере офлайн-карт');
 
   // 6. Постоянный фикс 429 Maven Central через зеркало Google
   assert.ok(gradleSettings.includes('https://maven-central.storage-download.googleapis.com/maven2'), 'android/settings.gradle должен содержать зеркало Google Maven Central');
@@ -3121,13 +3123,14 @@ test('r301: антимерцание 3D-маршрута (2D Canvas + signature 
   assert.ok(corSrc.includes('export async function downloadOfflineCorridor'), 'geo.offline-corridor.js должен экспортировать downloadOfflineCorridor');
   assert.ok(corSrc.includes('export async function deleteOfflineCorridor'), 'geo.offline-corridor.js должен экспортировать deleteOfflineCorridor');
   assert.ok(geoSrc.includes('openOfflineCorridorDownloadModal'), 'geo.module.js должен содержать openOfflineCorridorDownloadModal');
-  assert.ok(geoSrc.includes('offMapDrawCorridorBtn'), 'geo.module.js должен содержать кнопку рисования коридора пальцем');
+  const geoOffSrc301 = geoSrc + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.offline-manager.js'), 'utf8');
+  assert.ok(geoOffSrc301.includes('offMapDrawCorridorBtn'), 'geo.module.js / geo.offline-manager.js должен содержать кнопку рисования коридора пальцем');
 
   // Track C: Safe 152-FZ compliance fixes
   assert.ok(!/api\.codetabs\.com|corsproxy\.io|thingproxy\.freeboard\.io|cors-anywhere\.com/.test(workerSrc), 'В cloudflare-worker-bot.js не должно остаться 4 публичных прокси');
   assert.ok(workerSrc.includes('api.proxyapi.ru'), 'api.proxyapi.ru должен быть сохранён');
   assert.strictEqual(workerSrc, botWorkerSrc, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть идентичны');
-  assert.strictEqual(policyVer.appRevision, 'r333', 'policy-version.json должен быть синхронизирован с r301');
+  assert.strictEqual(policyVer.appRevision, 'r335', 'policy-version.json должен быть синхронизирован с r301');
   assert.strictEqual(policyVer.buildNumber, 307, 'policy-version.json buildNumber должен быть 307');
   assert.ok(privacyHtml.includes('v2.9.3 r301'), 'privacy.html должен быть обновлён до v2.9.3 r301');
   assert.ok(scannerSrc.includes('без лиц и документов'), 'scanner.js должен содержать подсказку без лиц и документов');
@@ -3184,7 +3187,7 @@ test('r303: быстрое построение маршрутов по точк
   assert.ok(demSrc.includes('maxNetworkBudgetMs') && demSrc.includes('export function resetTileNetworkCircuitBreakers'), 'geo.dem-sampler.js должен ограничивать сетевой бюджет maxNetworkBudgetMs');
   assert.ok(gridSrc.includes('offlineTilesOnly') && gridSrc.includes('tileNetworkBudgetMs'), 'grid-router.js должен передавать offlineTilesOnly и tileNetworkBudgetMs');
   assert.ok(boatSrc.includes('offlineTilesOnly: true, tileNetworkBudgetMs: 0'), 'boat-router.js должен отключать сетевые ретраи тайлов на повторных шагах LADDER и уточнении');
-  assert.ok((geoSrc.includes('offlineTilesOnly: i > 0') || geoSrc.includes('offlineTilesOnly: _forceOfflineTestMode')) && geoSrc.includes('tileNetworkBudgetMs:'), 'geo.module.js должен ограничивать сетевой бюджет тайлов на многосегментном маршруте');
+  assert.ok((geoSrc.includes('offlineTilesOnly: i > 0') || geoSrc.includes('offlineTilesOnly: isOfflineMapTestModeActive()')) && geoSrc.includes('tileNetworkBudgetMs:'), 'geo.module.js должен ограничивать сетевой бюджет тайлов на многосегментном маршруте');
 
   // 3. Перелёт 3D-камеры при поиске города и выборе водоёма
   assert.ok(geoSrc.includes('function _syncMap3dCamera('), 'geo.module.js должен содержать _syncMap3dCamera');
@@ -3441,12 +3444,12 @@ test('r313: фикс Webpack 5 для MapLibre v6, кластеризация 3D
 });
 
 test('r314: 3D-точки 1:1 с 2D (включая уловы), fitBounds кластеров, прямой маршрут от слипа, валидация покрытия MVT-воды и чистый сброс повторного построения', () => {
-  const geoMod = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+  const geoMod = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.offline-manager.js'), 'utf8');
   const map3d = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
 
-  assert.equal(verJson.revision, 'r333');
-  assert.equal(verJson.versionCode, 293333);
+  assert.equal(verJson.revision, 'r335');
+  assert.equal(verJson.versionCode, 293335);
 
   // 1. 3D-точки строятся строго из prepareOverlayMarkerLists (включая s.catches и дедупликацию)
   assert.ok(
@@ -3491,7 +3494,7 @@ test('r314: 3D-точки 1:1 с 2D (включая уловы), fitBounds кл�
 
 
 test('r315: загрузка 3D-квадратов с прокси и регистрацией в списке, прогресс коридоров, умный подбор слипа по пути, сохранение русла при смене слипа, плавный 3D-пролёт (Авто->Лодка) и приглушённая сетка офлайн-зон', () => {
-  const geoMod = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+  const geoMod = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.offline-manager.js'), 'utf8');
   const map3d = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
 
   // 1. Офлайн 3D-квадраты: прокси-каскад, AbortSignal, честный счётчик и сохранение в хранилище packs (Загруженные карты)
@@ -3611,7 +3614,7 @@ test('r317: обход отмелей JRC, плавный 3D-пролёт без
 
   assert.ok(demSrc.includes('/__klev_tile_proxy__?url=') && demSrc.includes('/api/tile-proxy?url='), 'JRC-тайлы должны поддерживать прокси-фоллбэк');
   assert.ok(demSrc.includes('grid[i] = Math.max(base, 1.0) * 16.0;') && demSrc.includes('grid[i] = Math.max(base, 1.0) * 7.5;'), 'Штрафы за песчаные косы и отмели JRC должны быть усилены');
-  assert.ok(geoSrc.includes('offlineTilesOnly: _forceOfflineTestMode,') && geoSrc.includes('tileNetworkBudgetMs: _forceOfflineTestMode ? 0 : (i === 0 ? 2200 : 1200)'), 'Онлайн-загрузка JRC-тайлов должна быть активна при построении лодочного маршрута');
+  assert.ok(geoSrc.includes('offlineTilesOnly: isOfflineMapTestModeActive(),') && geoSrc.includes('tileNetworkBudgetMs: isOfflineMapTestModeActive() ? 0 : (i === 0 ? 2200 : 1200)'), 'Онлайн-загрузка JRC-тайлов должна быть активна при построении лодочного маршрута');
   assert.ok(geoSrc.includes('let forwardStroke = strokeSrc.slice(nearestIdx);') && geoSrc.includes('guideStroke = combinedFwd;'), 'При автоподборе слипа во freehand-режиме хвост до слипа должен отсекаться без петли туда-обратно');
   assert.ok(map3dSrc.includes("isDark ? '#fb923c' : '#ea580c'"), 'В ночной 3D-теме дороги должны оставаться яркими и читаемыми (маршрут приклеен поверх них в WebGL)');
   assert.ok(map3dSrc.includes('Math.min(0.45, Math.max(0.04, _flyoverTotalKm / 180))'), 'Скорость 3D-пролёта на 1x должна быть ограничена для плавного просмотра');
@@ -3675,10 +3678,10 @@ test('r320: векторный граф малых рек без срезани�
   assert.ok(gridSrc.includes('const rad = G.cellM >= 35') && gridSrc.includes('maxCells = 220000'), 'На грубой сетке узкие реки должны штамповаться строго в 1 клетку с повышенным maxCells');
   assert.ok(ovSrc.includes('const coordSpotIndex = new Map();') && ovSrc.includes('const isRealCoord ='), 'geo.overlays.js должен строго валидировать координаты уловов и схлопывать дубли по координатам без потери точек');
   assert.ok(workerSrc.includes('if (merged.size === 0 && usersRegistryStore.size > 0)'), 'Воркер должен автоматически переносить существующих пользователей в пустую unique_installs');
-  assert.ok(rnSrc.includes("revision: 'r333'") && rnSrc.includes('v2.9.3 r333'), 'release-notes.js должен быть обновлён до v2.9.3 r333');
+  assert.ok(rnSrc.includes("revision: 'r335'") && rnSrc.includes('v2.9.3 r335'), 'release-notes.js должен быть обновлён до v2.9.3 r335');
 });
 
-test('r333: единая дедупликация уведомлений (foreground suppression + seenPacketIds), имена отправителей в фоне, монохромная иконка ic_stat_klev и бейдж чатов unreadChats', () => {
+test('r335: единая дедупликация уведомлений (foreground suppression + seenPacketIds), имена отправителей в фоне, монохромная иконка ic_stat_klev и бейдж чатов unreadChats', () => {
   const mainAct = fs.readFileSync('android/app/src/main/java/ru/klevpro/app/MainActivity.java', 'utf8');
   const navSvc = fs.readFileSync('android/app/src/main/java/ru/klevpro/app/NavService.java', 'utf8');
   const circleJs = fs.readFileSync('js/modules/circle/circle.module.js', 'utf8');
@@ -3700,7 +3703,7 @@ test('r333: единая дедупликация уведомлений (foregr
   assert.equal(/nav-chat-unread-badge[\s\S]{0,80}unreadChats\s*<=\s*0/.test(circleJs), true, '.nav-chat-unread-badge должен отображать unreadChats');
 });
 
-test('r333: synchronized pollServerForNewChatMessages, стабильный notifId по channelId и ускоренный опрос 20-30 сек', () => {
+test('r335: synchronized pollServerForNewChatMessages, стабильный notifId по channelId и ускоренный опрос 20-30 сек', () => {
   const navSvc = fs.readFileSync('android/app/src/main/java/ru/klevpro/app/NavService.java', 'utf8');
   const alarmRec = fs.readFileSync('android/app/src/main/java/ru/klevpro/app/BgPollAlarmReceiver.java', 'utf8');
   assert.equal(navSvc.includes('public static synchronized boolean pollServerForNewChatMessages('), true);
