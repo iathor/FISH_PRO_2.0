@@ -50,6 +50,54 @@ import {
   mountFullScreenChatOverlayPortal,
   renderChatsSection as _renderChatsSectionImpl
 } from './circle.chat.js?v=2.9.2-r286';
+import {
+  CIPHER_SALT,
+  E2E_PREFIX,
+  fnv1a32,
+  deriveSecureAuthToken,
+  encryptChatPayload,
+  decryptChatPayload
+} from './circle.crypto.js?v=2.9.3-r333';
+import {
+  BLOCKED_FISHER_IDS_STORAGE_KEY,
+  BLOCKED_FISHERS_META_STORAGE_KEY,
+  BLOCKED_BY_PEERS_STORAGE_KEY,
+  CREW_KICKED_MAP_STORAGE_KEY,
+  REPORTED_UGC_IDS_STORAGE_KEY,
+  MODERATION_SANCTION_STATE_KEY,
+  getBlockedFisherIds,
+  getBlockedFishersMetaList,
+  getBlockedByPeersList,
+  saveBlockedByPeersList,
+  isPeerBlockingMe,
+  getReportedUgcIds,
+  getCrewKickedMap,
+  getCrewKickedIdsForCrew,
+  addCrewKickedMemberLocal as _addCrewKickedMemberStorage
+} from './circle.moderation.js?v=2.9.3-r333';
+
+export {
+  CIPHER_SALT,
+  E2E_PREFIX,
+  fnv1a32,
+  deriveSecureAuthToken,
+  encryptChatPayload,
+  decryptChatPayload,
+  BLOCKED_FISHER_IDS_STORAGE_KEY,
+  BLOCKED_FISHERS_META_STORAGE_KEY,
+  BLOCKED_BY_PEERS_STORAGE_KEY,
+  CREW_KICKED_MAP_STORAGE_KEY,
+  REPORTED_UGC_IDS_STORAGE_KEY,
+  MODERATION_SANCTION_STATE_KEY,
+  getBlockedFisherIds,
+  getBlockedFishersMetaList,
+  getBlockedByPeersList,
+  saveBlockedByPeersList,
+  isPeerBlockingMe,
+  getReportedUgcIds,
+  getCrewKickedMap,
+  getCrewKickedIdsForCrew
+};
 import { store } from '../../core/store.js?v=2.9.2-r286';
 import { storage, calcGeoDistanceKm, safeJsonParse } from '../../core/storage.js?v=2.9.2-r286';
 import { router } from '../../core/router.js?v=2.9.2-r286';
@@ -94,141 +142,13 @@ import { setLocation } from '../geo/geo.module.js?v=2.9.2-r286';
 import { calcDynamicRig } from '../forecast/forecast.module.js?v=2.9.2-r286';
 export const CREW_TTL_MS = 72 * 60 * 60 * 1000;
 
-// ── Механизмы модерации UGC по п. 3.5 Правил RuStore, двусторонняя блокировка в ЛС, Экипаж и санкции ──
-export const BLOCKED_FISHER_IDS_STORAGE_KEY = 'klev_blocked_fisher_ids_v1';
-export const BLOCKED_FISHERS_META_STORAGE_KEY = 'klev_blocked_fishers_meta_v1';
-export const BLOCKED_BY_PEERS_STORAGE_KEY = 'klev_blocked_by_peers_v1';
-export const CREW_KICKED_MAP_STORAGE_KEY = 'klev_crew_kicked_map_v1';
-export const REPORTED_UGC_IDS_STORAGE_KEY = 'klev_reported_ugc_ids_v1';
-export const MODERATION_SANCTION_STATE_KEY = 'klev_moderation_sanction_state_v1';
-
-export function getBlockedFisherIds() {
-  try {
-    if (typeof localStorage === 'undefined') return [];
-    const raw = localStorage.getItem(BLOCKED_FISHER_IDS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.map(x => String(x || '').trim().toUpperCase()).filter(Boolean)
-      : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-export function getBlockedFishersMetaList() {
-  try {
-    if (typeof localStorage === 'undefined') return [];
-    const raw = localStorage.getItem(BLOCKED_FISHERS_META_STORAGE_KEY);
-    const metaArr = raw ? JSON.parse(raw) : [];
-    const metaMap = new Map();
-    if (Array.isArray(metaArr)) {
-      metaArr.forEach(item => {
-        if (item && item.id) {
-          const cid = String(item.id).trim().toUpperCase();
-          metaMap.set(cid, {
-            id: cid,
-            name: String(item.name || cid).replace(/<[^>]+>/g, '').trim() || cid,
-            ts: Number(item.ts) || Date.now()
-          });
-        }
-      });
-    }
-    const ids = getBlockedFisherIds();
-    for (const fid of ids) {
-      if (!metaMap.has(fid)) {
-        metaMap.set(fid, { id: fid, name: fid, ts: Date.now() });
-      }
-    }
-    return Array.from(metaMap.values()).filter(x => ids.includes(x.id));
-  } catch (e) {
-    return [];
-  }
-}
-
-export function getBlockedByPeersList() {
-  try {
-    if (typeof localStorage === 'undefined') return [];
-    const raw = localStorage.getItem(BLOCKED_BY_PEERS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.filter(x => x && x.blockerId).map(x => ({
-          blockerId: String(x.blockerId).trim().toUpperCase(),
-          blockerName: String(x.blockerName || x.blockerId).replace(/<[^>]+>/g, '').trim()
-        }))
-      : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-export function saveBlockedByPeersList(list = []) {
-  try {
-    if (typeof localStorage === 'undefined') return;
-    const clean = Array.isArray(list)
-      ? list.filter(x => x && (x.blockerId || x.blocker_id)).map(x => ({
-          blockerId: String(x.blockerId || x.blocker_id).trim().toUpperCase(),
-          blockerName: String(x.blockerName || x.blocker_name || x.blockerId || x.blocker_id || 'Рыболов').replace(/<[^>]+>/g, '').trim()
-        }))
-      : [];
-    localStorage.setItem(BLOCKED_BY_PEERS_STORAGE_KEY, JSON.stringify(clean));
-  } catch (e) {}
-}
-
-export function isPeerBlockingMe(peerId = '') {
-  const cleanPeer = String(peerId || '').trim().toUpperCase();
-  if (!cleanPeer || isOwnerFisherId(cleanPeer)) return null;
-  const list = getBlockedByPeersList();
-  return list.find(x => x.blockerId === cleanPeer) || null;
-}
-
-export function getReportedUgcIds() {
-  try {
-    if (typeof localStorage === 'undefined') return [];
-    const raw = localStorage.getItem(REPORTED_UGC_IDS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.map(x => String(x || '').trim()).filter(Boolean)
-      : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-export function getCrewKickedMap() {
-  try {
-    if (typeof localStorage === 'undefined') return {};
-    const raw = localStorage.getItem(CREW_KICKED_MAP_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return (parsed && typeof parsed === 'object') ? parsed : {};
-  } catch (e) {
-    return {};
-  }
-}
-
-export function getCrewKickedIdsForCrew(crewKey = '') {
-  const ck = String(crewKey || '').trim().toUpperCase();
-  if (!ck) return [];
-  const map = getCrewKickedMap();
-  const list = map[ck];
-  return Array.isArray(list) ? list.map(x => String(x || '').trim().toUpperCase()).filter(Boolean) : [];
-}
-
+// ── Механизмы модерации UGC (хранилище вынесено в circle.moderation.js) ──
 export function addCrewKickedMemberLocal(crewKey = '', targetFisherId = '') {
   const ck = String(crewKey || '').trim().toUpperCase();
   const tf = String(targetFisherId || '').trim().toUpperCase();
   if (!ck || !tf) return;
   try {
-    const map = getCrewKickedMap();
-    const set = new Set(Array.isArray(map[ck]) ? map[ck] : []);
-    set.add(tf);
-    map[ck] = Array.from(set);
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(CREW_KICKED_MAP_STORAGE_KEY, JSON.stringify(map));
-    }
+    _addCrewKickedMemberStorage(ck, tf);
     const ident = getCurrentFisherIdentity();
     if (ident && ident.fisherId === tf) {
       const s = store.getState();
@@ -574,8 +494,6 @@ export const CIRCLE_BLUR_RADIUS_KM = 5.0;
 export const CIRCLE_OLDER_BLUR_RADIUS_KM = 10.0;
 export const REGIONAL_K_ANONYMITY_THRESHOLD = 3;
 const PACK_PREFIX = 'KP1_';
-const CIPHER_SALT = 'KlevProCircle_v2.1_Salt_RU';
-const E2E_PREFIX = 'KPE2E_';
 const EPOCH_2024_MS = 1704067200000; // 2024-01-01T00:00:00Z
 const OWNER_TG_USERNAMES = ['thorantony82', 'iathor', 'iathor82'];
 export const DEFAULT_ADMIN_IDS = [OWNER_BOUND_FISHER_ID, OWNER_SECONDARY_FISHER_ID];
@@ -1079,32 +997,6 @@ export function getCanonicalDmChannelId(myFidRaw, peerFidRaw, allMsgs = []) {
   return canonical;
 }
 /**
- * Быстрый детерминированный 32-битный FNV-1a хэш
- */
-export function fnv1a32(str = '') {
-  let h = 0x811c9dc5;
-  const s = String(str || '');
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-/**
- * Вычисляет необратимый многораундовый крипто-токен авторизации (вместо хранения открытого пароля в localStorage)
- */
-export function deriveSecureAuthToken(loginNorm = '', passClean = '') {
-  const cleanL = String(loginNorm || '').trim().toLowerCase().replace(/^@/, '');
-  const cleanP = String(passClean || '').trim();
-  let h1 = fnv1a32(`klev_auth_v2::${cleanL}::${cleanP}::${CIPHER_SALT}`);
-  let h2 = fnv1a32(`salt2::${cleanP}::${cleanL}::${h1}`);
-  for (let i = 0; i < 64; i++) {
-    h1 = fnv1a32(`${h1}:${h2}:${i}:${cleanL}`);
-    h2 = fnv1a32(`${h2}:${h1}:${i}:${CIPHER_SALT}`);
-  }
-  return `KTOK_${h1.toString(16).toUpperCase().padStart(8, '0')}_${h2.toString(16).toUpperCase().padStart(8, '0')}`;
-}
-/**
  * Определяет 2-значный код региона РФ (01..99, включая новые регионы России 80, 81, 84, 85, 82, 92)
  * по названию субъекта/города или координатам рыбака
  */
@@ -1133,7 +1025,7 @@ export function resolveRussianRegionCode(stateOrText = null, lat = null, lon = n
     const up = stateObj.userProfile || {};
     const fidUp = String(up.fisherId || '').trim().toUpperCase();
     const loginLow = String(up.login || '').trim().toLowerCase();
-    if (up.ownerUnlocked || fidUp === 'FP_89VIP089' || fidUp === 'FP_FMP089' || loginLow === 'iathor') {
+    if (up.ownerUnlocked || isOwnerFisherId(fidUp) || isLoginOwnerMatch(loginLow)) {
       return '89';
     }
   }
@@ -2791,54 +2683,6 @@ export function bindSettingsZoneTabs(bodyEl) {
       }
     });
   });
-}
-export function encryptChatPayload(plainObj, channelKey = 'default') {
-  const jsonStr = JSON.stringify(plainObj || {});
-  const utf8 = new TextEncoder().encode(jsonStr);
-  const keyBytes = new TextEncoder().encode(`${CIPHER_SALT}::${String(channelKey).toUpperCase()}`);
-  const out = new Uint8Array(utf8.length);
-  let rolling = fnv1a32(channelKey) & 0xff;
-  for (let i = 0; i < utf8.length; i++) {
-    const k = keyBytes[i % keyBytes.length] ^ ((i * 53 + rolling) & 0xff);
-    out[i] = utf8[i] ^ k;
-    rolling = (rolling + out[i] + 17) & 0xff;
-  }
-  let bin = '';
-  for (let i = 0; i < out.length; i++) bin += String.fromCharCode(out[i]);
-  const b64 = (typeof btoa === 'function' ? btoa(bin) : Buffer.from(out).toString('base64'))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-  return `${E2E_PREFIX}${b64}`;
-}
-export function decryptChatPayload(cipherStr, channelKey = 'default') {
-  if (!cipherStr || typeof cipherStr !== 'string') return null;
-  const clean = cipherStr.trim();
-  const rawB64 = clean.startsWith(E2E_PREFIX) ? clean.slice(E2E_PREFIX.length) : clean;
-  try {
-    let b64 = rawB64.replace(/-/g, '+').replace(/_/g, '/');
-    while (b64.length % 4 !== 0) b64 += '=';
-    let bytes;
-    if (typeof atob === 'function') {
-      const bin = atob(b64);
-      bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    } else {
-      bytes = new Uint8Array(Buffer.from(b64, 'base64'));
-    }
-    const keyBytes = new TextEncoder().encode(`${CIPHER_SALT}::${String(channelKey).toUpperCase()}`);
-    const plain = new Uint8Array(bytes.length);
-    let rolling = fnv1a32(channelKey) & 0xff;
-    for (let i = 0; i < bytes.length; i++) {
-      const k = keyBytes[i % keyBytes.length] ^ ((i * 53 + rolling) & 0xff);
-      plain[i] = bytes[i] ^ k;
-      rolling = (rolling + bytes[i] + 17) & 0xff;
-    }
-    const text = new TextDecoder().decode(plain);
-    return JSON.parse(text);
-  } catch (e) {
-    return null;
-  }
 }
 let _cachedSonarAudioEl = null;
 export function playNotificationPing(kind = 'normal', forceModeOverride = '') {
