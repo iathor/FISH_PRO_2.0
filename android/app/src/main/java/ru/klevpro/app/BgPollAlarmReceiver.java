@@ -15,8 +15,8 @@ import java.util.concurrent.Executors;
 public class BgPollAlarmReceiver extends BroadcastReceiver {
     public static final String ACTION_BG_POLL_ALARM = "ru.klevpro.app.ACTION_BG_POLL_ALARM";
     private static final int ALARM_REQ_CODE = 4202;
-    private static final long ACTIVE_MONITOR_INTERVAL_MS = 60000L;
-    private static final long ECO_MODE_INTERVAL_MS = 180000L;
+    private static final long ACTIVE_MONITOR_INTERVAL_MS = 30000L;
+    private static final long ECO_MODE_INTERVAL_MS = 90000L;
     private static final ExecutorService ALARM_EXECUTOR = Executors.newSingleThreadExecutor();
 
     public static void scheduleNextAlarm(Context context) {
@@ -43,8 +43,20 @@ public class BgPollAlarmReceiver extends BroadcastReceiver {
             PendingIntent pi = PendingIntent.getBroadcast(appCtx, ALARM_REQ_CODE, intent, flags);
             long triggerAt = SystemClock.elapsedRealtime() + delayMs;
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
+            if (Build.VERSION.SDK_INT >= 31) {
+                boolean canExact = false;
+                try { canExact = am.canScheduleExactAlarms(); } catch (Exception ignored) {}
+                if (bgMonitor && canExact) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
+                } else {
+                    am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                if (bgMonitor) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
+                } else {
+                    am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
+                }
             } else {
                 am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
             }

@@ -52,7 +52,8 @@ public class NavService extends Service {
     private static final String BG_CHAT_PREFS = "klev_bg_chat_prefs";
     private static final String DEFAULT_PRIMARY_API = "https://klevpro.ru";
     private static final String DEFAULT_FALLBACK_API = "https://klevprohbot.thorantony82.workers.dev";
-    private static final long POLL_INTERVAL_MS = 45000L;
+    private static final long POLL_INTERVAL_MS = 20000L;
+    private static volatile long lastPollCompletedTs = 0L;
     private static final AtomicBoolean POLLER_STARTED = new AtomicBoolean(false);
     private static final AtomicBoolean POLL_IN_FLIGHT = new AtomicBoolean(false);
     private static final AtomicInteger BG_NOTIF_SEQ = new AtomicInteger(7000);
@@ -192,8 +193,8 @@ public class NavService extends Service {
             URL url = new URL(requestUrl);
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
-            conn.setConnectTimeout(isDirect ? 4500 : 7000);
-            conn.setReadTimeout(isDirect ? 4500 : 7500);
+            conn.setConnectTimeout(isDirect ? 3200 : 3800);
+            conn.setReadTimeout(isDirect ? 3200 : 4000);
             conn.setRequestProperty("Accept", "application/json, text/plain, */*");
             conn.setRequestProperty("Cache-Control", "no-cache");
             if (isDirect) {
@@ -355,8 +356,10 @@ public class NavService extends Service {
         return true;
     }
 
-    public static boolean pollServerForNewChatMessages(Context ctx) {
+    public static synchronized boolean pollServerForNewChatMessages(Context ctx) {
         if (ctx == null) return false;
+        long nowCheck = System.currentTimeMillis();
+        if (nowCheck - lastPollCompletedTs < 4000L) return true;
         SharedPreferences prefs = ctx.getSharedPreferences(BG_CHAT_PREFS, Context.MODE_PRIVATE);
         String fisherId = prefs.getString("fisherId", "");
         if (fisherId == null) fisherId = "";
@@ -498,6 +501,7 @@ public class NavService extends Service {
                 }
                 ed.apply();
             }
+            lastPollCompletedTs = System.currentTimeMillis();
             savePollDiagnostics(prefs, true, res.gateway, totalPackets, notifiedCount, "");
             return true;
         } catch (Exception e) {
@@ -581,7 +585,14 @@ public class NavService extends Service {
                     nm.createNotificationChannel(ch);
                 }
             }
-            int notifId = BG_NOTIF_SEQ.incrementAndGet();
+            int notifId = 18000;
+            try {
+                if (actionJson != null && !actionJson.isEmpty()) {
+                    JSONObject aj = new JSONObject(actionJson);
+                    String sid = aj.optString("senderId", "");
+                    if (!sid.isEmpty()) notifId = 18000 + Math.abs(sid.hashCode() % 1000);
+                }
+            } catch (Exception ignored) {}
             Intent tapIntent = new Intent(ctx, MainActivity.class);
             tapIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
             if (actionJson != null && !actionJson.isEmpty()) {
@@ -633,7 +644,16 @@ public class NavService extends Service {
                     nm.createNotificationChannel(ch);
                 }
             }
-            int notifId = BG_NOTIF_SEQ.incrementAndGet();
+            int notifId = 7000;
+            try {
+                if (actionJson != null && !actionJson.isEmpty()) {
+                    JSONObject aj = new JSONObject(actionJson);
+                    String cid = aj.optString("channelId", "");
+                    if (!cid.isEmpty()) notifId = 7000 + Math.abs(cid.hashCode() % 10000);
+                } else if (title != null && !title.isEmpty()) {
+                    notifId = 7000 + Math.abs(title.hashCode() % 10000);
+                }
+            } catch (Exception ignored) {}
             Intent tapIntent = new Intent(ctx, MainActivity.class);
             tapIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
             if (actionJson != null && !actionJson.isEmpty()) {
