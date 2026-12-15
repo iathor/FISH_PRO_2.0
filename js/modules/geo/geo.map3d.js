@@ -724,6 +724,84 @@ export function createMap3dController(adapter = {}) {
   let _lastRouteRoadSignature = '';
   let _routeSlipwayPoint = null;
   let _routeProgressCoords = [];
+  let _liveNavBestSegIdx = 0;
+  let _liveNavRoadBestSegIdx = 0;
+  let _liveNavLastTrimTs = 0;
+
+  function _sliceRemainingRouteFromGps(coords, userLon, userLat, minIdx = 0, maxSnapMeters = 260) {
+    if (!Array.isArray(coords) || coords.length < 2) return null;
+    if (!Number.isFinite(userLon) || !Number.isFinite(userLat)) return null;
+    const cosLat = Math.max(0.15, Math.cos((userLat * Math.PI) / 180));
+    const startIdx = Math.max(0, Math.min(coords.length - 2, Number(minIdx) || 0));
+    let bestIdx = startIdx;
+    let bestDistSq = Infinity;
+    let bestProjLon = userLon;
+    let bestProjLat = userLat;
+    // Search forward from startIdx (plus up to 3 segments back for minor GPS jitter)
+    const searchFrom = Math.max(0, startIdx - 3);
+    for (let i = searchFrom; i < coords.length - 1; i++) {
+      const a = coords[i];
+      const b = coords[i + 1];
+      if (!a || !b) continue;
+      const ax = (a[0] - userLon) * cosLat * 111320;
+      const ay = (a[1] - userLat) * 111320;
+      const bx = (b[0] - userLon) * cosLat * 111320;
+      const by = (b[1] - userLat) * 111320;
+      const dx = bx - ax;
+      const dy = by - ay;
+      const lenSq = dx * dx + dy * dy;
+      let t = lenSq > 1e-6 ? (-(ax * dx + ay * dy) / lenSq) : 0;
+      if (t < 0) t = 0;
+      else if (t > 1) t = 1;
+      const px = ax + dx * t;
+      const py = ay + dy * t;
+      const dSq = px * px + py * py;
+      if (dSq < bestDistSq) {
+        bestDistSq = dSq;
+        bestIdx = i;
+        bestProjLon = a[0] + (b[0] - a[0]) * t;
+        bestProjLat = a[1] + (b[1] - a[1]) * t;
+      }
+    }
+    if (Math.sqrt(bestDistSq) > maxSnapMeters) return null;
+    const nextIdx = Math.max(startIdx, bestIdx);
+    const tail = coords.slice(nextIdx + 1);
+    if (tail.length === 0) {
+      return { bestSeg: nextIdx, remainingCoords: [[bestProjLon, bestProjLat], coords[coords.length - 1]] };
+    }
+    return { bestSeg: nextIdx, remainingCoords: [[bestProjLon, bestProjLat], ...tail] };
+  }
+
+  function _trimLiveRouteBehindGps(userLon, userLat) {
+    if (!_map || !_styleLoaded || _flyoverActive) return;
+    const now = Date.now();
+    if (now - _liveNavLastTrimTs < 280) return;
+    _liveNavLastTrimTs = now;
+    if (_routeCanvasCoords.length >= 2 && _map.getSource('klev-route-src')) {
+      const sliced = _sliceRemainingRouteFromGps(_routeCanvasCoords, userLon, userLat, _liveNavBestSegIdx);
+      if (sliced && sliced.remainingCoords.length >= 2) {
+        _liveNavBestSegIdx = sliced.bestSeg;
+        try {
+          _map.getSource('klev-route-src').setData({
+            type: 'FeatureCollection',
+            features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: sliced.remainingCoords } }]
+          });
+        } catch (_e) {}
+      }
+    }
+    if (_routeRoadCanvasCoords.length >= 2 && _map.getSource('klev-route-road-src')) {
+      const slicedRoad = _sliceRemainingRouteFromGps(_routeRoadCanvasCoords, userLon, userLat, _liveNavRoadBestSegIdx);
+      if (slicedRoad && slicedRoad.remainingCoords.length >= 2) {
+        _liveNavRoadBestSegIdx = slicedRoad.bestSeg;
+        try {
+          _map.getSource('klev-route-road-src').setData({
+            type: 'FeatureCollection',
+            features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: slicedRoad.remainingCoords } }]
+          });
+        } catch (_e) {}
+      }
+    }
+  }
   let _routeCanvasPalette = { line: '#ff5a1f', glow: '#ff8a4c', casing: '#0f172a' };
   let _lastRouteSignature = '';
   let _lastRouteColorKey = '';
@@ -2852,6 +2930,8 @@ export function createMap3dController(adapter = {}) {
         if (coords.length === 0) {
           _lastRouteSignature = '';
           _lastRouteRoadSignature = '';
+          _liveNavBestSegIdx = 0;
+          _liveNavRoadBestSegIdx = 0;
           _routeCanvasCoords = [];
           _routeRoadCanvasCoords = [];
           _routeSlipwayPoint = null;
@@ -2862,6 +2942,7 @@ export function createMap3dController(adapter = {}) {
         } else {
           if (routeChanged) {
             _lastRouteSignature = routeSig;
+            _liveNavBestSegIdx = 0;
             _routeCanvasCoords = coords;
             const routeFeatures = coords.length >= 2
               ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }]
@@ -2870,6 +2951,7 @@ export function createMap3dController(adapter = {}) {
           }
           if (roadChanged && _map.getSource('klev-route-road-src')) {
             _lastRouteRoadSignature = roadSig;
+            _liveNavRoadBestSegIdx = 0;
             const roadFeatures = roadCoords.length >= 2
               ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: roadCoords } }]
               : [];
@@ -3707,6 +3789,9 @@ export function createMap3dController(adapter = {}) {
     if (!gps || !_isValidCoord(gps.lat, gps.lon)) return;
     syncData({ userGps: gps });
     if (!_active || !_map || _flyoverActive) return;
+    if (_liveNavActive || gps.navActive) {
+      _trimLiveRouteBehindGps(Number(gps.lon), Number(gps.lat));
+    }
 
     const now = Date.now();
     if (now - _liveLastCameraTs < 420) return;

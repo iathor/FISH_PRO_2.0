@@ -862,8 +862,18 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
           const diagDetailHtml = boatDiagLine
             ? `<div id="arcBoatDiagBannerRow" style="margin-top:6px;padding:4px 8px;border-radius:8px;background:rgba(15,23,42,0.84);border:1px solid rgba(56,189,248,0.4);color:#93c5fd;font-family:monospace;font-size:12px;font-weight:700;line-height:1.3;word-break:break-word;">${escapeHtml(boatDiagLine)}</div>`
             : '';
+          const recordToggleHtml = `
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:12px;background:rgba(15,23,42,0.45);border:1px solid rgba(148,163,184,0.26);cursor:pointer;margin-bottom:8px;min-height:44px;">
+              <span style="font-size:12.5px;font-weight:800;color:var(--text);">Записать трек в «Мои маршруты»</span>
+              <span class="klev-switch">
+                <input type="checkbox" id="arcRouteRecordTrackToggle" ${_host._arcBuiltRoute.recordTrackAlong ? 'checked' : ''} />
+                <span class="klev-switch-slider"></span>
+              </span>
+            </label>
+          `;
           return `
             <div id="arcRouteSettingsPanel" style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.25);">
+              ${recordToggleHtml}
               ${slipPickerHtml}
               ${slipActionBtns}
               ${patchActionBtn}
@@ -2451,23 +2461,74 @@ function bindArcMobileMapEvents(container) {
     });
   });
 
+  // Тумблер «Записать трек в «Мои маршруты»» в настройках построенного маршрута
+  container.querySelector('#arcRouteRecordTrackToggle')?.addEventListener('change', (e) => {
+    e.stopPropagation();
+    if (!_host._arcBuiltRoute) return;
+    const isRec = Boolean(e.target.checked);
+    _host._arcBuiltRoute.recordTrackAlong = isRec;
+    _host._arcBuiltRoute.recordChoiceAsked = true;
+    const actTrk = getPhase3ActiveTrack();
+    if (actTrk) {
+      actTrk.recordTrackAlong = isRec;
+    }
+    showToast(isRec ? 'Запись маршрута включена' : 'Запись маршрута отключена', 'info');
+  });
+
   // Ведение по построенному маршруту: кнопка Старт/Пауза и кнопка Стоп с удержанием 1.5 сек и круговым заполнением
-  // Ведение запускается ТОЛЬКО по явному нажатию на иконку старта; запись трека строго по тумблеру recordTrackAlong!
+  // Ведение запускается ТОЛЬКО по явному нажатию на иконку старта; запись трека строго по тумблеру recordTrackAlong или запросу перед стартом!
+  const _launchBuiltRouteNavigationNow = () => {
+    if (!_host._arcBuiltRoute) return;
+    _host._arcBuiltRoute.started = true;
+    _host._arcBuiltRoute.paused = false;
+    _activatePhase3GuidanceFromBuiltRoute(_host._arcBuiltRoute, Boolean(_host._arcBuiltRoute.recordTrackAlong));
+    _host.updateLiveUserGpsMarkerOnMap();
+    const startHaz = (typeof window !== 'undefined' && typeof window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__ === 'function')
+      ? window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__(_host._arcBuiltRoute.transport || _host._arcTransportMode)
+      : (_host._arcBuiltRoute.hazards || null);
+    const hazVoice = (startHaz && startHaz.hasHazards && startHaz.summaryText)
+      ? ` Внимание: на маршруте ${startHaz.summaryText}.`
+      : '';
+    speakRouteGuidanceRu(`Маршрут построен. Дистанция ${formatSpokenRouteDistanceRu(_host._arcBuiltRoute.distKm)}.${hazVoice} Начинаем движение.`, true);
+    _host.render(container);
+  };
+
   container.querySelector('#arcNavStartPauseBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!_host._arcBuiltRoute) return;
     if (!_host._arcBuiltRoute.started) {
-      _host._arcBuiltRoute.started = true;
-      _host._arcBuiltRoute.paused = false;
-      _activatePhase3GuidanceFromBuiltRoute(_host._arcBuiltRoute, Boolean(_host._arcBuiltRoute.recordTrackAlong));
-      _host.updateLiveUserGpsMarkerOnMap();
-      const startHaz = (typeof window !== 'undefined' && typeof window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__ === 'function')
-        ? window.__KLEV_GET_ROUTE_WEATHER_HAZARDS__(_host._arcBuiltRoute.transport || _host._arcTransportMode)
-        : (_host._arcBuiltRoute.hazards || null);
-      const hazVoice = (startHaz && startHaz.hasHazards && startHaz.summaryText)
-        ? ` Внимание: на маршруте ${startHaz.summaryText}.`
-        : '';
-      speakRouteGuidanceRu(`Маршрут построен. Дистанция ${formatSpokenRouteDistanceRu(_host._arcBuiltRoute.distKm)}.${hazVoice} Начинаем движение.`, true);
+      if (!_host._arcBuiltRoute.recordChoiceAsked) {
+        const mBody = openModal({
+          title: 'Записать маршрут?',
+          bodyHtml: '<div style="font-size:13.5px;line-height:1.45;color:var(--text);">Сохранить пройденный трек в раздел «Мои маршруты» после завершения ведения?</div>',
+          footerHtml: `
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;">
+              <button type="button" class="btn" id="arcAskRecordNoBtn" style="min-height:46px;font-weight:800;justify-content:center;">Только ведение</button>
+              <button type="button" class="btn btn-good" id="arcAskRecordYesBtn" style="min-height:46px;font-weight:900;justify-content:center;">Да, записать</button>
+            </div>
+          `
+        });
+        const modalRoot = mBody?.closest?.('.modal-card, .modal, [role="dialog"]') || document;
+        modalRoot.querySelector('#arcAskRecordYesBtn')?.addEventListener('click', () => {
+          if (_host._arcBuiltRoute) {
+            _host._arcBuiltRoute.recordTrackAlong = true;
+            _host._arcBuiltRoute.recordChoiceAsked = true;
+          }
+          closeModal();
+          _launchBuiltRouteNavigationNow();
+        });
+        modalRoot.querySelector('#arcAskRecordNoBtn')?.addEventListener('click', () => {
+          if (_host._arcBuiltRoute) {
+            _host._arcBuiltRoute.recordTrackAlong = false;
+            _host._arcBuiltRoute.recordChoiceAsked = true;
+          }
+          closeModal();
+          _launchBuiltRouteNavigationNow();
+        });
+        return;
+      }
+      _launchBuiltRouteNavigationNow();
+      return;
     } else {
       _host._arcBuiltRoute.paused = !_host._arcBuiltRoute.paused;
       if (getPhase3ActiveTrack()) getPhase3ActiveTrack().paused = _host._arcBuiltRoute.paused;

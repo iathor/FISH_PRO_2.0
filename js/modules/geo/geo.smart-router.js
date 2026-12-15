@@ -660,6 +660,35 @@ export function renderArcRouteDraftAndActiveOnMap() {
     });
   }
 
+  const _slice2dRemainingPts = (rawPts, liveCoord, minIdx = 0) => {
+    if (!Array.isArray(rawPts) || rawPts.length < 2 || !Array.isArray(liveCoord)) return { pts: rawPts, seg: minIdx };
+    const uLat = Number(liveCoord[0]), uLon = Number(liveCoord[1]);
+    if (!Number.isFinite(uLat) || !Number.isFinite(uLon)) return { pts: rawPts, seg: minIdx };
+    const cosLat = Math.max(0.15, Math.cos((uLat * Math.PI) / 180));
+    const startI = Math.max(0, Math.min(rawPts.length - 2, Number(minIdx) || 0));
+    let bestI = startI, bestDSq = Infinity, bestLat = uLat, bestLon = uLon;
+    for (let i = Math.max(0, startI - 3); i < rawPts.length - 1; i++) {
+      const a = rawPts[i], b = rawPts[i + 1];
+      if (!a || !b) continue;
+      const ax = (a[1] - uLon) * cosLat * 111320, ay = (a[0] - uLat) * 111320;
+      const bx = (b[1] - uLon) * cosLat * 111320, by = (b[0] - uLat) * 111320;
+      const dx = bx - ax, dy = by - ay, lenSq = dx * dx + dy * dy;
+      let t = lenSq > 1e-6 ? (-(ax * dx + ay * dy) / lenSq) : 0;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      const px = ax + dx * t, py = ay + dy * t;
+      const dSq = px * px + py * py;
+      if (dSq < bestDSq) {
+        bestDSq = dSq; bestI = i;
+        bestLat = a[0] + (b[0] - a[0]) * t;
+        bestLon = a[1] + (b[1] - a[1]) * t;
+      }
+    }
+    if (Math.sqrt(bestDSq) > 260) return { pts: rawPts, seg: startI };
+    const nextI = Math.max(startI, bestI);
+    const tail = rawPts.slice(nextI + 1);
+    return { seg: nextI, pts: tail.length ? [[bestLat, bestLon], ...tail] : [[bestLat, bestLon], rawPts[rawPts.length - 1]] };
+  };
+
   // 3. Построенный маршрут (с мгновенным обновлением при смене способа передвижения!)
   if (_host._arcBuiltRoute && Array.isArray(_host._arcBuiltRoute.points) && _host._arcBuiltRoute.points.length >= 2) {
     // 3a. Мультимодальный участок на авто (синий) + маркер слипа (бирюзовый)
@@ -722,7 +751,12 @@ export function renderArcRouteDraftAndActiveOnMap() {
       lineCap: 'round'
     };
     if (dashByTransport) lineOpts.dashArray = dashByTransport;
-    const pts = _host._arcBuiltRoute.points;
+    let pts = _host._arcBuiltRoute.points;
+    if (_host._arcBuiltRoute.started && Array.isArray(_host._arcBuiltRoute.liveProgressCoord)) {
+      const sl = _slice2dRemainingPts(pts, _host._arcBuiltRoute.liveProgressCoord, _host._arcBuiltRoute._live2dSegIdx || 0);
+      _host._arcBuiltRoute._live2dSegIdx = sl.seg;
+      pts = sl.pts;
+    }
     const boatGaps = (tr === 'boat' && Array.isArray(_host._arcBuiltRoute.boatGaps)) ? _host._arcBuiltRoute.boatGaps : [];
     if (boatGaps.length > 0) {
       const gapSegSet = new Set();

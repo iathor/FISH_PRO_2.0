@@ -109,7 +109,7 @@
     "applicationCategory": "SportsApplication",
     "operatingSystem": "Android, iOS, Windows, Web",
     "inLanguage": "ru-RU",
-    "softwareVersion": "2.9.3-r338",
+    "softwareVersion": "2.9.3-r339",
     "contentRating": "12+",
     "image": "https://klevpro.ru/icon-admin-512.png",
     "downloadUrl": "https://klevpro.ru/apk/klev-pro.apk",
@@ -121,9 +121,9 @@
   }
   </script>
   <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__KLEV_ON_TG_SDK_LOAD__&&window.__KLEV_ON_TG_SDK_LOAD__()"></script>
-  <link rel="manifest" href="manifest.json?v=2.9.3-r338">
-  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-admin-192.png?v=2.9.3-r338">
-  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.3-r338">
+  <link rel="manifest" href="manifest.json?v=2.9.3-r339">
+  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-admin-192.png?v=2.9.3-r339">
+  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.3-r339">
   <script>
     window.__KLEV_ADMIN_CONTOUR__ = true;
     document.documentElement.setAttribute('data-admin-contour', '1');
@@ -220,7 +220,7 @@
             regs.forEach(function(r) { r.unregister(); });
           }).catch(function() {});
         }
-        var MIGRATION_KEY = 'klev_pro_migrated_v293_r338_clean';
+        var MIGRATION_KEY = 'klev_pro_migrated_v293_r339_clean';
         var needCleanMigration = localStorage.getItem(MIGRATION_KEY) !== '1';
         if (localStorage.getItem(MIGRATION_KEY) !== '1') {
           try { var prevRel = localStorage.getItem('klev_pro_release_v2.0'); if (prevRel) localStorage.setItem('klev_pro_pre_migration_release_v2', prevRel); } catch (e) {}
@@ -248,7 +248,7 @@
         if ((inApkNow || localStorage.getItem(MIGRATION_KEY) !== '1') && 'caches' in window) {
           caches.keys().then(function(keys) {
             return Promise.all(
-              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.3-r338-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
+              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.3-r339-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
             );
           }).then(function() {
             localStorage.setItem(MIGRATION_KEY, '1');
@@ -257,12 +257,12 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css?v=2.9.3-r338">
-  <link rel="stylesheet" href="css/base.css?v=2.9.3-r338">
-  <link rel="stylesheet" href="css/components.css?v=2.9.3-r338">
-  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r338">
-  <link rel="stylesheet" href="css/layout.css?v=2.9.3-r338">
-  <link rel="stylesheet" href="css/app-core.css?v=2.9.3-r338" id="klevCoreBundledCssLink">
+  <link rel="stylesheet" href="css/tokens.css?v=2.9.3-r339">
+  <link rel="stylesheet" href="css/base.css?v=2.9.3-r339">
+  <link rel="stylesheet" href="css/components.css?v=2.9.3-r339">
+  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r339">
+  <link rel="stylesheet" href="css/layout.css?v=2.9.3-r339">
+  <link rel="stylesheet" href="css/app-core.css?v=2.9.3-r339" id="klevCoreBundledCssLink">
   <script>
     (function() {
       var LEAFLET_CACHE_KEY = 'klev_cached_leaflet_194_js';
@@ -393,8 +393,34 @@
           if (map && typeof map.addLayer === 'function') map.addLayer(this);
           return this;
         };
+        BaseTileLayer.prototype._pruneOldZoomTiles = function(curZ) {
+          if (!this._tiles) return;
+          var keys = Object.keys(this._tiles);
+          for (var i = 0; i < keys.length; i++) {
+            var entry = this._tiles[keys[i]];
+            if (entry && entry.z !== curZ) {
+              if (entry.el && entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+              delete this._tiles[keys[i]];
+            }
+          }
+        };
+        BaseTileLayer.prototype.redraw = function() {
+          if (this._tiles) {
+            Object.keys(this._tiles).forEach(function(k) {
+              var e = this._tiles[k];
+              if (e && e.el && e.el.parentNode) e.el.parentNode.removeChild(e.el);
+            }, this);
+          }
+          this._tiles = {};
+          this._lastZoom = null;
+          if (this._zoomPruneTimer) { clearTimeout(this._zoomPruneTimer); this._zoomPruneTimer = null; }
+          if (this._container) this._container.innerHTML = '';
+          this._renderTiles();
+          return this;
+        };
         BaseTileLayer.prototype._renderTiles = function() {
           if (!this._map || !this._container) return;
+          var self = this;
           var map = this._map;
           var z = Math.round(map._zoom);
           var size = map.getSize();
@@ -404,18 +430,102 @@
           var minPxY = centerPt.y - halfH, maxPxY = centerPt.y + halfH;
           var xMin = Math.floor(minPxX / 256), xMax = Math.floor(maxPxX / 256);
           var yMin = Math.floor(minPxY / 256), yMax = Math.floor(maxPxY / 256);
-          this._container.innerHTML = '';
+          if (!this._tiles) this._tiles = {};
+          var zoomChanged = (this._lastZoom !== null && this._lastZoom !== undefined && this._lastZoom !== z);
+          this._lastZoom = z;
+
+          // Reposition existing tiles (including scaled underlay tiles from previous zoom so map never flashes blank!)
+          var existingKeys = Object.keys(this._tiles);
+          for (var ei = 0; ei < existingKeys.length; ei++) {
+            var k = existingKeys[ei];
+            var entry = this._tiles[k];
+            if (!entry || !entry.el) continue;
+            if (entry.z === z) {
+              if (entry.x < xMin - 1 || entry.x > xMax + 1 || entry.y < yMin - 1 || entry.y > yMax + 1) {
+                if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+                delete this._tiles[k];
+              } else {
+                entry.el.style.left = Math.round(entry.x * 256 - minPxX) + 'px';
+                entry.el.style.top = Math.round(entry.y * 256 - minPxY) + 'px';
+                entry.el.style.width = '256px';
+                entry.el.style.height = '256px';
+                entry.el.style.zIndex = '2';
+              }
+            } else {
+              // Keep loaded underlay tile scaled to current zoom until new zoom tiles load
+              if (!entry.el.classList.contains('leaflet-tile-loaded') || Math.abs(z - entry.z) > 3) {
+                if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+                delete this._tiles[k];
+              } else {
+                var scale = Math.pow(2, z - entry.z);
+                var scaledSize = Math.ceil(256 * scale) + 1;
+                var sx = Math.floor(entry.x * 256 * scale - minPxX);
+                var sy = Math.floor(entry.y * 256 * scale - minPxY);
+                if (sx > size.x + 256 || sy > size.y + 256 || sx + scaledSize < -256 || sy + scaledSize < -256) {
+                  if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+                  delete this._tiles[k];
+                } else {
+                  entry.el.style.left = sx + 'px';
+                  entry.el.style.top = sy + 'px';
+                  entry.el.style.width = scaledSize + 'px';
+                  entry.el.style.height = scaledSize + 'px';
+                  entry.el.style.zIndex = '1';
+                }
+              }
+            }
+          }
+
+          var pendingNew = 0;
           for (var tx = xMin; tx <= xMax; tx++) {
             for (var ty = yMin; ty <= yMax; ty++) {
-              var coords = { x: tx, y: ty, z: z };
-              var tile = this.createTile(coords, function(err, t) {
-                if (t) t.classList.add('leaflet-tile-loaded');
-              });
-              tile.classList.add('leaflet-tile');
-              tile.style.left = Math.round(tx * 256 - minPxX) + 'px';
-              tile.style.top = Math.round(ty * 256 - minPxY) + 'px';
-              this._container.appendChild(tile);
+              var key = z + ':' + tx + ':' + ty;
+              var curEntry = this._tiles[key];
+              if (curEntry && curEntry.el) {
+                curEntry.el.style.left = Math.round(tx * 256 - minPxX) + 'px';
+                curEntry.el.style.top = Math.round(ty * 256 - minPxY) + 'px';
+                curEntry.el.style.width = '256px';
+                curEntry.el.style.height = '256px';
+                curEntry.el.style.zIndex = '2';
+                continue;
+              }
+              pendingNew++;
+              (function(cx, cy, cz, ckey) {
+                var coords = { x: cx, y: cy, z: cz };
+                var tile = self.createTile(coords, function(err, t) {
+                  if (t) t.classList.add('leaflet-tile-loaded');
+                  if (self._lastZoom === cz) {
+                    var allLoaded = true;
+                    var ks = Object.keys(self._tiles || {});
+                    for (var ii = 0; ii < ks.length; ii++) {
+                      var en = self._tiles[ks[ii]];
+                      if (en && en.z === cz && en.el && !en.el.classList.contains('leaflet-tile-loaded')) {
+                        allLoaded = false;
+                        break;
+                      }
+                    }
+                    if (allLoaded) self._pruneOldZoomTiles(cz);
+                  }
+                });
+                tile.classList.add('leaflet-tile');
+                tile.style.left = Math.round(cx * 256 - minPxX) + 'px';
+                tile.style.top = Math.round(cy * 256 - minPxY) + 'px';
+                tile.style.width = '256px';
+                tile.style.height = '256px';
+                tile.style.zIndex = '2';
+                self._tiles[ckey] = { el: tile, x: cx, y: cy, z: cz };
+                self._container.appendChild(tile);
+              })(tx, ty, z, key);
             }
+          }
+
+          if (zoomChanged) {
+            if (this._zoomPruneTimer) clearTimeout(this._zoomPruneTimer);
+            this._zoomPruneTimer = setTimeout(function() {
+              self._zoomPruneTimer = null;
+              self._pruneOldZoomTiles(self._lastZoom);
+            }, 900);
+          } else if (pendingNew === 0) {
+            this._pruneOldZoomTiles(z);
           }
         };
         BaseTileLayer.extend = function(proto) {
@@ -713,6 +823,8 @@
             return this;
           }
           if (lyr instanceof BaseTileLayer) {
+            if (lyr._zoomPruneTimer) { clearTimeout(lyr._zoomPruneTimer); lyr._zoomPruneTimer = null; }
+            lyr._tiles = {}; lyr._lastZoom = null;
             if (lyr._container && lyr._container.parentNode) lyr._container.parentNode.removeChild(lyr._container);
             this._tileLayers = this._tileLayers.filter(function(x) { return x !== lyr; });
             return this;
@@ -949,7 +1061,7 @@
       }, { passive: true });
     })();
   </script>
-  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r338" id="klevDesktopLiquidGlassStylesheet">
+  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r339" id="klevDesktopLiquidGlassStylesheet">
 </head>
   <svg id="klevRedesignSvgSprite" xmlns="http://www.w3.org/2000/svg" style="display:none;" aria-hidden="true">
   <!-- === 9 ИКОНОК ГЛАВНОГО МЕНЮ И ДОКА === -->
@@ -1738,7 +1850,7 @@
         if (pct < 50) return 'Синхронизация метеорадара, давления и ледовой обстановки...';
         if (pct < 76) return 'Загрузка ихтиобазы (115 видов рыб и 491 водоём РФ)...';
         if (pct < 96) return 'Проверка спутников GPS/ГЛОНАСС и офлайн-кэша...';
-        return 'Система Клёв ПРО 2.0 (v2.9.3 r338) готова к выходу на водоём';
+        return 'Система Клёв ПРО 2.0 (v2.9.3 r339) готова к выходу на водоём';
       }
 
       function renderFrame(now) {
@@ -2142,6 +2254,6 @@
       </div>
     </div>
   </div>
-  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.3-r338"></script>
+  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.3-r339"></script>
 </body>
 </html>

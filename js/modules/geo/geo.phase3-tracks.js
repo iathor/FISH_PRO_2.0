@@ -1347,7 +1347,17 @@ function _updateLiveGpsTelemetryFromPositionInner(pos) {
         setTimeout(() => { _host._isProgrammaticAutoZoom = false; }, 450);
       }
     }
-    if (_host._map3dCtrl && _host._map3dCtrl.isActive() && _liveGpsFix && _liveGpsFix.hasRealFix) {
+    if (_phase3ActiveTrack?.active && !_phase3ActiveTrack?.paused && _host._arcBuiltRoute && _liveGpsFix?.hasRealFix) {
+    _host._arcBuiltRoute.liveProgressCoord = [_liveGpsFix.lat, _liveGpsFix.lon];
+    if (!(_host._map3dCtrl && _host._map3dCtrl.isActive())) {
+      const now2d = Date.now();
+      if (!(_host._arcBuiltRoute._last2dTrimTs) || (now2d - _host._arcBuiltRoute._last2dTrimTs) >= 900) {
+        _host._arcBuiltRoute._last2dTrimTs = now2d;
+        try { _host.renderArcRouteDraftAndActiveOnMap(); } catch (_e2d) {}
+      }
+    }
+  }
+  if (_host._map3dCtrl && _host._map3dCtrl.isActive() && _liveGpsFix && _liveGpsFix.hasRealFix) {
       const eff3dHeading = (_host._isUserMoving && Number.isFinite(_liveGpsFix.headingDeg) && _liveGpsFix.headingDeg >= 0)
         ? Number(_liveGpsFix.headingDeg)
         : Number(_host._arcCompassHeadingDeg || 0);
@@ -1358,7 +1368,8 @@ function _updateLiveGpsTelemetryFromPositionInner(pos) {
         heading: eff3dHeading,
         isMoving: Boolean(_host._isUserMoving),
         followCamera: Boolean(_host._isMapCenteredOnUser && !_host._isMapGestureActive),
-        compassMode: _host._arcGpsCompassState === 'compass'
+        compassMode: _host._arcGpsCompassState === 'compass',
+      navActive: Boolean(_phase3ActiveTrack?.active && !_phase3ActiveTrack?.paused)
       });
     }
   } catch (_e) {}

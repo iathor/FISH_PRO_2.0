@@ -170,3 +170,25 @@ test('P2: geo.mobile-ui.js extracted cleanly (>2900 lines), bound via bindMobile
   assert.ok(geoSrc.includes('openBathymetryMapsModal'), 'geo.module.js must re-export openBathymetryMapsModal');
   assert.ok(geoSrc.includes('exportBathymetryPointsToCsv'), 'geo.module.js must re-export exportBathymetryPointsToCsv');
 });
+
+test('r339: 2D map tile pool prevents blank flashes on pan/zoom, live nav trims passed route in 3D/2D, and record-track toggle + pre-start prompt exist', () => {
+  const indexHtml = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+  const map3dSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
+  const uiSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8');
+  const srSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8');
+
+  // 1. OfflineMap _renderTiles uses persistent _tiles pool and scaled underlay (no innerHTML wipe on pan/zoom)
+  const rtStart = indexHtml.indexOf('BaseTileLayer.prototype._renderTiles = function()');
+  const rtEnd = indexHtml.indexOf('BaseTileLayer.extend = function', rtStart);
+  assert.ok(rtStart > 0 && rtEnd > rtStart);
+  const rtBody = indexHtml.slice(rtStart, rtEnd);
+  assert.ok(!rtBody.includes("this._container.innerHTML = ''"), '_renderTiles must NOT wipe _container.innerHTML on pan/zoom');
+  assert.ok(rtBody.includes('this._tiles') && rtBody.includes('_pruneOldZoomTiles'), '_renderTiles must reuse tile pool and keep scaled zoom underlay');
+
+  // 2. Passed route trimming in 3D and 2D
+  assert.ok(map3dSrc.includes('_sliceRemainingRouteFromGps') && map3dSrc.includes('_trimLiveRouteBehindGps'), 'geo.map3d.js must trim passed route behind live GPS');
+  assert.ok(srSrc.includes('_slice2dRemainingPts'), 'geo.smart-router.js must trim passed route on 2D map');
+
+  // 3. Record track toggle + pre-start prompt
+  assert.ok(uiSrc.includes('id="arcRouteRecordTrackToggle"') && uiSrc.includes("title: 'Записать маршрут?'"), 'geo.mobile-ui.js must include record toggle and pre-start prompt');
+});
