@@ -808,10 +808,13 @@ function _getOrCreateMap3dController() {
         if (_arcInspectedSpot) {
           _closeUnifiedSpotMiniCard(true);
         }
-        if (_arcPickedSpot) {
+        if (_arcPickedSpot && (Date.now() - _lastLongPressAt) > 450) {
           clearTemporaryMapSpot();
         }
       } catch (_e) {}
+    },
+    onViewportChange: () => {
+      _scheduleViewportPointsCountRefresh();
     },
     onUserPan: () => {
       if (_arcInspectedSpot) {
@@ -830,6 +833,7 @@ function _getOrCreateMap3dController() {
     onLongPress: (lat, lon) => {
       try {
         if (Number.isFinite(lat) && Number.isFinite(lon)) {
+          _lastLongPressAt = Date.now();
           selectTemporaryMapSpot(lat, lon);
         }
       } catch (_e) {}
@@ -935,6 +939,64 @@ let _lastMapStoreCoordKey = '';
 export function computeDeduplicatedMapCounts(stateObj = null) {
   // Делегирует в geo.overlays.js (учитывает item.t === 'spot' в circleBlurItems и allPlaqueItems)
   return _overlaysComputeDeduplicatedMapCounts(stateObj);
+}
+
+let _vpPointsRefreshTimer = null;
+let _lastLongPressAt = 0;
+let _lastMultiTouchEndAt = 0;
+let _arcPlaque83SelectedFilter = null;
+
+export function _getActiveMapViewportBounds() {
+  try {
+    if (_isMap3dActive() && _map3dCtrl && typeof _map3dCtrl.getBounds === 'function') {
+      const b3 = _map3dCtrl.getBounds();
+      if (b3 && Number.isFinite(b3.south) && Number.isFinite(b3.north) && Number.isFinite(b3.west) && Number.isFinite(b3.east)) return b3;
+    }
+    if (mapInstance && typeof mapInstance.getBounds === 'function') {
+      const b2 = mapInstance.getBounds();
+      if (b2 && typeof b2.getSouth === 'function') {
+        const south = Number(b2.getSouth()), north = Number(b2.getNorth()), west = Number(b2.getWest()), east = Number(b2.getEast());
+        if (Number.isFinite(south) && Number.isFinite(north) && Number.isFinite(west) && Number.isFinite(east) && north > south && east > west) {
+          return { south, north, west, east };
+        }
+      }
+    }
+  } catch (_e) {}
+  return null;
+}
+export function computeViewportMapCounts(stateObj = null, customBounds = null) {
+  const base = computeDeduplicatedMapCounts(stateObj);
+  const b = customBounds || _getActiveMapViewportBounds();
+  if (!b || !Number.isFinite(b.south) || !Number.isFinite(b.north) || !Number.isFinite(b.west) || !Number.isFinite(b.east)) return base;
+  const inB = (it) => Boolean(it && Number.isFinite(Number(it.lat)) && Number.isFinite(Number(it.lon)) && Number(it.lat) >= b.south && Number(it.lat) <= b.north && Number(it.lon) >= b.west && Number(it.lon) <= b.east);
+  const uniqueSpots = (base.uniqueSpots || []).filter(inB);
+  const circleBlurItems = (base.circleBlurItems || []).filter(inB);
+  const crewExactItems = (base.crewExactItems || []).filter(inB);
+  const allPlaqueItems = [...uniqueSpots, ...circleBlurItems, ...crewExactItems];
+  const mineMapCount = allPlaqueItems.filter(x => x.mine).length;
+  const foreignMapCount = allPlaqueItems.filter(x => !x.mine).length;
+  return { uniqueSpots, circleBlurItems, crewExactItems, allPlaqueItems, thematicCount: uniqueSpots.length, circleBlurCount: circleBlurItems.length, crewExactCount: crewExactItems.length, mineMapCount, foreignMapCount, totalMapCount: mineMapCount + foreignMapCount };
+}
+
+function _scheduleViewportPointsCountRefresh() {
+  if (typeof document === 'undefined') return;
+  if (_vpPointsRefreshTimer) clearTimeout(_vpPointsRefreshTimer);
+  _vpPointsRefreshTimer = setTimeout(() => {
+    _vpPointsRefreshTimer = null;
+    try {
+      const st = store.getState();
+      if (!st || st.route !== 'geo') return;
+      const vp = computeViewportMapCounts(st);
+      const pillBtn = document.getElementById('arcPillSpotsBtn');
+      if (pillBtn) {
+        pillBtn.textContent = `Точки (${vp.totalMapCount})`;
+      }
+      if (_arcExpandedPlaqueId === '8.3') {
+        const secGeo = document.getElementById('secGeo');
+        if (secGeo) render(secGeo);
+      }
+    } catch (_e) {}
+  }, 180);
 }
 function ensureDynamicYmapFilterStyles() {
   if (typeof document === 'undefined') return;
@@ -3159,6 +3221,7 @@ export function renderMap(mapBoxEl) {
           _isMapGestureActive = false;
         }
         if (_p2Active && (!ev.touches || ev.touches.length < 2)) {
+          _lastMultiTouchEndAt = Date.now();
           _p2Active = false;
           _p2RotateLocked = false;
           if (ev.touches && ev.touches.length === 1 && mapInstance && mapInstance.dragging && mapInstance.dragging._draggable) {
@@ -3198,6 +3261,7 @@ export function renderMap(mapBoxEl) {
 
     const applyDeliberateMapPointSelect = (lat, lng) => {
       if (_arcRouteBuilderMode) return;
+      _lastLongPressAt = Date.now();
       if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
         try { navigator.vibrate(18); } catch (_e) {}
       }
@@ -3250,6 +3314,9 @@ export function renderMap(mapBoxEl) {
       if (_arcRouteBuilderMode === 'freehand') return;
       if (_arcInspectedSpot) {
         _closeUnifiedSpotMiniCard(true);
+      }
+      if (_arcPickedSpot && (Date.now() - _lastLongPressAt) > 450 && (Date.now() - _lastMultiTouchEndAt) > 350) {
+        clearTemporaryMapSpot();
       }
     });
 
@@ -3356,7 +3423,11 @@ export function renderMap(mapBoxEl) {
     mapBoxEl.addEventListener('wheel', () => { noteUserMapTouchInteraction(); cancelMapHold(); }, { passive: true });
 
     if (typeof mapInstance.on === 'function') {
+      mapInstance.on('moveend', () => {
+        _scheduleViewportPointsCountRefresh();
+      });
       mapInstance.on('zoomend', () => {
+        _scheduleViewportPointsCountRefresh();
         renderMapOverlays();
         updateLiveUserGpsMarkerOnMap();
         const z = mapInstance.getZoom ? (mapInstance.getZoom() || 10) : 10;
@@ -6105,6 +6176,8 @@ bindMobileUiHost({
   set _arcPickedSpotMarker(v) { _arcPickedSpotMarker = v; },
   get _arcPickedSpotSheetOpen() { return _arcPickedSpotSheetOpen; },
   set _arcPickedSpotSheetOpen(v) { _arcPickedSpotSheetOpen = v; },
+  get _arcPlaque83SelectedFilter() { return _arcPlaque83SelectedFilter; },
+  set _arcPlaque83SelectedFilter(v) { _arcPlaque83SelectedFilter = v; },
   get _arcRiverFlowEnabled() { return _arcRiverFlowEnabled; },
   set _arcRiverFlowEnabled(v) { _arcRiverFlowEnabled = v; },
   get _arcRouteBuildSeq() { return _arcRouteBuildSeq; },
@@ -6165,6 +6238,8 @@ bindMobileUiHost({
   _buildMap3dSnapshotData,
   _clearGeoPermissionDenied,
   _closeUnifiedSpotMiniCard,
+  _openUnifiedSpotMiniCard,
+  _getActiveMapViewportBounds,
   _ensureArcCompassSensorStarted,
   _ensureMap3dThemeAutoSync,
   _ensureSquareMapCanvasSize,
@@ -6186,6 +6261,7 @@ bindMobileUiHost({
   clamp,
   clearTemporaryMapSpot,
   computeDeduplicatedMapCounts,
+  computeViewportMapCounts,
   deleteSpot,
   ensureGlobalMapPopupActionsBound,
   ensureNetworkTileRecoveryBound,

@@ -626,7 +626,9 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
     : avgScore;
 
   const nearestBase = findNearestBaseOrCampPoint(s);
-  const mapCounts = _host.computeDeduplicatedMapCounts(s);
+  const mapCounts = typeof _host.computeViewportMapCounts === 'function'
+    ? _host.computeViewportMapCounts(s)
+    : _host.computeDeduplicatedMapCounts(s);
   const totalMapPoints = mapCounts.thematicCount + mapCounts.circleBlurCount + mapCounts.crewExactCount;
   const hasOfflineHere = hasLoadedOfflineMapAtPoint(s.lat, s.lon);
   const hasBathyHere = hasLoadedBathymetryAtPoint(s);
@@ -635,9 +637,6 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
   const gpsIconSvg = _host._arcGpsCompassState === 'compass'
     ? `<svg class="k-svg" data-compass-needle="1" style="width:22px;height:22px;opacity:1;color:var(--accent, var(--accent-strong));transform:rotate(${-_host._arcCompassHeadingDeg}deg);transition:transform 0.14s linear;" viewBox="0 0 24 24" fill="none"><use href="#map-compass"/></svg>`
     : `<svg class="k-svg" style="width:22px;height:22px;opacity:1;color:${(_host._arcGpsCompassState === 'centered' || _host._isMapCenteredOnUser) ? 'var(--accent, var(--accent-strong))' : 'var(--text)'};" viewBox="0 0 24 24" fill="none"><use href="#map-gps"/></svg>`;
-
-  // Монохромный векторный значок «Точки» из референса 1000138411-413.jpg (без круглого ободка)
-  const multicolorSpotSvg = `<svg class="k-svg" style="width:22px;height:22px;" viewBox="0 0 24 24" fill="none"><use href="#map-pins"/></svg>`;
 
   // Задача 1: Если activePlaque === '8.6', сбрасываем его в null, чтобы плашка 8.6 никогда не открывалась на карте
   if (_host._arcExpandedPlaqueId === '8.6') {
@@ -677,34 +676,100 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
     } else if (_host._arcExpandedPlaqueId === '8.3') {
       pTitle = `Точки на карте (${totalMapPoints})`;
       const allPlaqueItems = Array.isArray(mapCounts.allPlaqueItems) ? mapCounts.allPlaqueItems : (mapCounts.uniqueSpots || []);
-      // Подсчёт catCounts[u.catKey]++ и фильтрация точек выполняются через prepareOverlayMarkerLists(mapCounts, visibleMapLayers)
-      const { allCatsList, selCats, catCounts } = prepareOverlayMarkerLists(
-        { ...mapCounts, allPlaqueItems },
-        _host.visibleMapLayers
-      );
+      const allCatsList = Object.values(SPOT_CATEGORIES);
+      const catCounts = {};
+      allCatsList.forEach(c => { catCounts[c.id] = 0; });
+      allPlaqueItems.forEach(u => {
+        if (catCounts[u.catKey] !== undefined) catCounts[u.catKey]++;
+      });
+      const selF = _host._arcPlaque83SelectedFilter || null;
+      const isSel = (kind, val) => Boolean(selF && selF.kind === kind && selF.value === val);
       const offStyle = 'opacity:0.42;border-style:dashed;';
+      const activeRing = 'box-shadow:0 0 0 2px rgba(255,255,255,0.85);';
+
+      let listItems = [];
+      let listTitle = '';
+      if (selF) {
+        if (selF.kind === 'src') {
+          listItems = allPlaqueItems.filter(u => u.layerKey === selF.value);
+          listTitle = selF.value === 'mySpots' ? 'Ориентиры' : (selF.value === 'circleBlur' ? 'Круг' : 'Экипаж');
+        } else if (selF.kind === 'own') {
+          listItems = allPlaqueItems.filter(u => selF.value === 'mine' ? u.mine : !u.mine);
+          listTitle = selF.value === 'mine' ? 'Мои точки' : 'Чужие точки';
+        } else if (selF.kind === 'cat') {
+          listItems = allPlaqueItems.filter(u => u.catKey === selF.value);
+          listTitle = SPOT_CATEGORIES[selF.value]?.label || 'Точки';
+        }
+      }
+      const refCenter = _host._getActiveMapCenter ? _host._getActiveMapCenter(s) : { lat: s.lat, lng: s.lon };
+      const sortedListItems = listItems.map(item => {
+        const distKm = (Number.isFinite(refCenter?.lat) && Number.isFinite(refCenter?.lng))
+          ? calcHaversineKm(refCenter.lat, refCenter.lng, item.lat, item.lon)
+          : null;
+        return { item, distKm };
+      }).sort((a, b) => (a.distKm ?? 99999) - (b.distKm ?? 99999));
+
+      const spotsListHtml = selF ? `
+        <div id="arcPlaque83SpotsList" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.24);max-height:240px;overflow-y:auto;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="font-size:12px;font-weight:900;color:var(--accent);">${escapeHtml(listTitle)} (${sortedListItems.length})</span>
+            <button type="button" class="btn btn-sm" id="arcPlaque83ClearListBtn" style="min-height:36px;padding:2px 8px;font-size:12px;font-weight:800;">Свернуть список</button>
+          </div>
+          ${sortedListItems.length === 0
+            ? `<div style="font-size:12px;color:var(--muted);padding:6px 2px;">В видимой области карты точек этой категории нет.</div>`
+            : sortedListItems.map(({ item, distKm }, idx) => {
+                const raw = item.raw || {};
+                const catObj = SPOT_CATEGORIES[item.catKey] || SPOT_CATEGORIES.bite;
+                const spTitle = raw.name || raw.title || raw.label || catObj.label || 'Точка на карте';
+                const descParts = [catObj.short];
+                if (Number(raw.depth) > 0) descParts.push(`Глубина ${Number(raw.depth)} м`);
+                if (distKm !== null && Number.isFinite(distKm)) {
+                  descParts.push(distKm < 1 ? `${Math.round(distKm * 1000)} м` : `${distKm.toFixed(1).replace('.', ',')} км`);
+                }
+                const extraDesc = String(raw.note || raw.desc || raw.metaSummary || raw.comment || '').trim();
+                const canDelete = Boolean(item.mine && (item.source === 'saved' || item.source === 'circle' || item.source === 'circleBlur' || item.source === 'crewExact'));
+                return `
+                  <div class="klev-arc-p83-card" style="padding:8px 10px;border-radius:14px;background:rgba(15,23,42,0.52);border:1px solid rgba(148,163,184,0.22);display:flex;flex-direction:column;gap:6px;">
+                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;">
+                      <div style="min-width:0;flex:1;">
+                        <div style="font-size:13px;font-weight:900;color:var(--text);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(spTitle)}</div>
+                        <div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3;">${escapeHtml(descParts.filter(Boolean).join(' • '))}</div>
+                        ${extraDesc ? `<div style="font-size:12px;color:var(--text);opacity:0.88;margin-top:3px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(extraDesc)}</div>` : ''}
+                      </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:${canDelete ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))'};gap:6px;">
+                      <button type="button" class="btn btn-sm btn-accent" data-arc-p83-focus="${idx}" style="min-height:36px;font-size:12px;font-weight:800;justify-content:center;">Показать</button>
+                      <button type="button" class="btn btn-sm btn-good" data-arc-p83-route="${idx}" style="min-height:36px;font-size:12px;font-weight:800;justify-content:center;">Маршрут</button>
+                      ${canDelete ? `<button type="button" class="btn btn-sm" data-arc-p83-delete="${idx}" style="min-height:36px;font-size:12px;font-weight:800;justify-content:center;border-color:var(--bad);background:rgba(239,68,68,0.16);color:var(--pill-bad-text);">Удалить</button>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+        </div>
+      ` : '';
+
       pBody = `
         <div style="display:flex;flex-direction:column;gap:8px;">
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
-            <button type="button" class="btn btn-sm ${_host.visibleMapLayers.mySpots ? 'btn-accent' : ''}" data-arc-filter-src="mySpots" style="min-height:44px;font-size:12px;font-weight:800;${_host.visibleMapLayers.mySpots ? '' : offStyle}">Ориентиры (${mapCounts.thematicCount})</button>
-            <button type="button" class="btn btn-sm ${_host.visibleMapLayers.circleBlur ? 'btn-accent' : ''}" data-arc-filter-src="circleBlur" style="min-height:44px;font-size:12px;font-weight:800;${_host.visibleMapLayers.circleBlur ? '' : offStyle}">Круг (${mapCounts.circleBlurCount})</button>
-            <button type="button" class="btn btn-sm ${_host.visibleMapLayers.crewExact ? 'btn-accent' : ''}" data-arc-filter-src="crewExact" style="min-height:44px;font-size:12px;font-weight:800;${_host.visibleMapLayers.crewExact ? '' : offStyle}">Экипаж (${mapCounts.crewExactCount})</button>
+            <button type="button" class="btn btn-sm ${mapCounts.thematicCount > 0 ? 'btn-accent' : ''}" data-arc-filter-src="mySpots" ${mapCounts.thematicCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.thematicCount > 0 ? (isSel('src', 'mySpots') ? activeRing : '') : offStyle}">Ориентиры (${mapCounts.thematicCount})</button>
+            <button type="button" class="btn btn-sm ${mapCounts.circleBlurCount > 0 ? 'btn-accent' : ''}" data-arc-filter-src="circleBlur" ${mapCounts.circleBlurCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.circleBlurCount > 0 ? (isSel('src', 'circleBlur') ? activeRing : '') : offStyle}">Круг (${mapCounts.circleBlurCount})</button>
+            <button type="button" class="btn btn-sm ${mapCounts.crewExactCount > 0 ? 'btn-accent' : ''}" data-arc-filter-src="crewExact" ${mapCounts.crewExactCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.crewExactCount > 0 ? (isSel('src', 'crewExact') ? activeRing : '') : offStyle}">Экипаж (${mapCounts.crewExactCount})</button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;">
-            <button type="button" class="btn btn-sm ${_host.visibleMapLayers.showMine ? 'btn-good' : ''}" data-arc-filter-own="mine" style="min-height:44px;font-size:12px;font-weight:800;${_host.visibleMapLayers.showMine ? '' : offStyle}">Мои (${mapCounts.mineMapCount})</button>
-            <button type="button" class="btn btn-sm ${_host.visibleMapLayers.showForeign ? 'btn-accent' : ''}" data-arc-filter-own="foreign" style="min-height:44px;font-size:12px;font-weight:800;${_host.visibleMapLayers.showForeign ? '' : offStyle}">Чужие (${mapCounts.foreignMapCount})</button>
+            <button type="button" class="btn btn-sm ${mapCounts.mineMapCount > 0 ? 'btn-good' : ''}" data-arc-filter-own="mine" ${mapCounts.mineMapCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.mineMapCount > 0 ? (isSel('own', 'mine') ? activeRing : '') : offStyle}">Мои (${mapCounts.mineMapCount})</button>
+            <button type="button" class="btn btn-sm ${mapCounts.foreignMapCount > 0 ? 'btn-accent' : ''}" data-arc-filter-own="foreign" ${mapCounts.foreignMapCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.foreignMapCount > 0 ? (isSel('own', 'foreign') ? activeRing : '') : offStyle}">Чужие (${mapCounts.foreignMapCount})</button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
             ${allCatsList.map(cat => {
-              const isCatOn = selCats.has(cat.id);
               const cnt = catCounts[cat.id] || 0;
               return `
-                <button type="button" class="btn btn-sm ${isCatOn ? 'btn-accent' : ''}" data-arc-filter-cat="${cat.id}" style="min-height:44px;font-size:12px;font-weight:800;gap:4px;${isCatOn ? '' : offStyle}">
+                <button type="button" class="btn btn-sm ${cnt > 0 ? 'btn-accent' : ''}" data-arc-filter-cat="${cat.id}" ${cnt === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;gap:4px;${cnt > 0 ? (isSel('cat', cat.id) ? activeRing : '') : offStyle}">
                   ${cat.icon} <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(cat.short)}${cnt > 0 ? ` (${cnt})` : ''}</span>
                 </button>
               `;
             }).join('')}
           </div>
+          ${spotsListHtml}
         </div>
       `;
     } else if (_host._arcExpandedPlaqueId === '8.4') {
@@ -958,12 +1023,7 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
 
 
 
-      <!-- Левая кнопка сброса выбранной точки напротив GPS -->
-      <button type="button" class="klev-arc-glass klev-arc-icon-btn" id="arcBtnClearPickedSpot" aria-label="Сбросить выбранную точку" title="Сбросить выбранную точку" style="display:${(_host._arcPickedSpot && !_host._arcRouteBuilderMode && !_host._arcExpandedPlaqueId) ? 'flex' : 'none'};position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:920;color:var(--bad);">
-        <svg class="k-svg" style="width:20px;height:20px;" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-      </button>
-
-      <!-- Правые кнопки на карте: Кнопка Компаса (при повороте), GPS, Точки -->
+      <!-- Правые кнопки на карте: Кнопка Компаса (при повороте) и GPS -->
       <div id="arcRightSideButtons" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:920;display:${(_host._arcRouteBuilderMode || _host._arcExpandedPlaqueId || _host._arcActivePopover) ? 'none' : 'flex'};flex-direction:column;gap:10px;">
         <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_host._arcGpsCompassState === 'compass' ? 'active' : ''}" id="arcBtnCompassResetNorth" aria-label="Компас и ориентация карты" title="Сбросить ориентацию карты на Север" style="display:${(_host._arcGpsCompassState === 'compass' || _host._userManualRotatedMap || isMapTiltedDeg(_host._mapRotCur, 1.5)) ? 'flex' : 'none'};">
           <svg class="k-svg" style="width:22px;height:22px;color:${(_host._arcGpsCompassState === 'compass' || _host._userManualRotatedMap || isMapTiltedDeg(_host._mapRotCur, 1.5)) ? 'var(--bad)' : 'currentColor'};transform:rotate(${Math.round(_host._mapRotCur)}deg);transition:transform 0.14s linear;" viewBox="0 0 24 24" fill="none"><use href="#map-compass"/></svg>
@@ -971,12 +1031,9 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
         <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_host._isMapCenteredOnUser ? 'active' : ''}" id="arcBtnGpsCompass" style="width:44px;height:44px;border-radius:50%;" aria-label="Центрировать на GPS и включить компас" title="GPS / Компас">
           ${gpsIconSvg}
         </button>
-        <button type="button" class="klev-arc-glass klev-arc-icon-btn ${_host._arcActivePopover === 'spotGrid' ? 'active' : ''}" id="arcBtnAddSpot" style="width:44px;height:44px;border-radius:50%;" aria-label="Точки на карте">
-          ${multicolorSpotSvg}
-        </button>
       </div>
 
-      <!-- Всплывающая карточка выбранной долгим нажатием точки -->
+      <!-- Всплывающая карточка выбранной долгим нажатием точки (закрывается коротким тапом по карте) -->
       ${(_host._arcPickedSpot && _host._arcPickedSpotSheetOpen && !_host._arcRouteBuilderMode) ? `
         <div class="klev-arc-glass klev-arc-picked-spot-sheet" id="arcPickedSpotSheet">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
@@ -988,7 +1045,6 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
                 <span style="font-family:inherit;font-weight:800;">Копировать</span>
               </div>
             </div>
-            <button type="button" class="klev-close-circle-btn" id="arcPickedSpotCloseBtn" aria-label="Закрыть" title="Закрыть"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">
             <button type="button" class="btn btn-sm btn-accent" id="arcPickedSpotForecastBtn" style="min-height:36px;font-weight:800;font-size:12px;">Прогноз здесь</button>
@@ -1057,16 +1113,6 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
           <button type="button" class="btn btn-sm ${_host._arcTransportMode === tm.id ? 'btn-accent' : ''}" data-arc-transport="${tm.id}" style="justify-content:flex-start;gap:10px;min-height:40px;font-size:12px;font-weight:800;padding:6px 10px;">
             ${tm.svg}
             <span>${tm.label}</span>
-          </button>
-        `).join('')}
-      </div>
-
-      <!-- Всплывающее меню 2.7: Плитка 2x3 выбора типа точки (при выборе — переход в окно «Добавить точку на карту» с выбранным типом) -->
-      <div class="klev-arc-glass" id="arcPopoverSpotGrid" style="display:${_host._arcActivePopover === 'spotGrid' ? 'grid' : 'none'};position:absolute;right:62px;top:50%;transform:translateY(-50%);width:248px;z-index:940;border-radius:22px;padding:10px;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;">
-        ${Object.values(SPOT_CATEGORIES).map(cat => `
-          <button type="button" class="btn btn-sm" data-arc-quick-spot-cat="${cat.id}" style="min-height:46px;flex-direction:column;gap:3px;font-size:12px;font-weight:800;padding:6px 4px;">
-            ${cat.icon}
-            <span>${escapeHtml(cat.short)}</span>
           </button>
         `).join('')}
       </div>
@@ -1184,7 +1230,7 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
             <button type="button" class="map-single-pill" data-arc-open-plaque="8.2">
               ${nearestBase ? `База ${nearestBase.distKm.toFixed(1).replace('.', ',')} км` : 'Маршрут'}
             </button>
-            <button type="button" class="map-single-pill" data-arc-open-plaque="8.3">
+            <button type="button" class="map-single-pill" id="arcPillSpotsBtn" data-arc-open-plaque="8.3">
               Точки (${totalMapPoints})
             </button>
             <button type="button" class="map-single-pill" data-arc-open-plaque="8.4" data-arc-plaque="8.4" style="border-radius:999px;">
@@ -1635,14 +1681,8 @@ function bindArcMobileMapEvents(container) {
     showToast(_host._arcAutoCenterEnabled ? 'Автоцентрация в движении включена' : 'Автоцентрация в движении выключена', 'info');
   });
 
-  container.querySelector('#arcBtnClearPickedSpot')?.addEventListener('click', (e) => {
+  container.querySelector('#arcPickedSpotSheet')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    _host.clearTemporaryMapSpot();
-  });
-
-  container.querySelector('#arcPickedSpotCloseBtn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    _host.clearTemporaryMapSpot();
   });
 
   container.querySelector('#arcUnifiedSpotCloseBtn')?.addEventListener('click', (e) => {
@@ -1916,23 +1956,6 @@ function bindArcMobileMapEvents(container) {
     _host._applyLiveMapCanvasCompassRotation(null, false);
   });
 
-  // П. 2.7: Кнопка Точка (плитка 2x3 -> переход в окно «Добавить точку на карту» с выбранным типом точки)
-  container.querySelector('#arcBtnAddSpot')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    _host._arcActivePopover = _host._arcActivePopover === 'spotGrid' ? null : 'spotGrid';
-    _host.render(container);
-  });
-
-  container.querySelectorAll('[data-arc-quick-spot-cat]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const catId = btn.getAttribute('data-arc-quick-spot-cat') || 'bite';
-      _host._arcActivePopover = null;
-      _host.render(container);
-      _host.openSaveSpotModal(catId);
-    });
-  });
-
   // П. 7: Свайп между 3 экранами нижних плашек (по 2 плашки на экран)
   const duoViewport = container.querySelector('#arcDuoSwipeViewport');
   if (duoViewport) {
@@ -1991,6 +2014,7 @@ function bindArcMobileMapEvents(container) {
       _host._arcExpandedPlaqueId = null;
       _host._arcExpandedPlaqueTall = false;
       _host._arcOfflinePromptRadiusKm = null;
+      _host._arcPlaque83SelectedFilter = null;
       _host.render(container);
     });
   }
@@ -2769,51 +2793,170 @@ function bindArcMobileMapEvents(container) {
     });
   });
 
-  // П. 8.3: Фильтр точек на карте
+  // П. 8.3: Выбор группы/типа точек в видимой области карты выводит список точек с описанием и кнопками управления (не скрывает точки на карте)
+  const togglePlaque83Filter = (kind, value) => {
+    const cur = _host._arcPlaque83SelectedFilter;
+    if (cur && cur.kind === kind && cur.value === value) {
+      _host._arcPlaque83SelectedFilter = null;
+    } else {
+      _host._arcPlaque83SelectedFilter = { kind, value };
+    }
+    _host.render(container);
+  };
+
   container.querySelectorAll('[data-arc-filter-src]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (btn.disabled) return;
       const k = btn.getAttribute('data-arc-filter-src');
-      if (k in _host.visibleMapLayers) {
-        _host.visibleMapLayers[k] = !_host.visibleMapLayers[k];
-        _host.renderMapOverlays();
-        _host.render(container);
-      }
+      if (k) togglePlaque83Filter('src', k);
     });
   });
 
   container.querySelectorAll('[data-arc-filter-own]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (btn.disabled) return;
       const ow = btn.getAttribute('data-arc-filter-own');
-      if (ow === 'mine') _host.visibleMapLayers.showMine = !_host.visibleMapLayers.showMine;
-      if (ow === 'foreign') _host.visibleMapLayers.showForeign = !_host.visibleMapLayers.showForeign;
-      _host.renderMapOverlays();
-      _host.render(container);
+      if (ow) togglePlaque83Filter('own', ow);
     });
   });
 
   container.querySelectorAll('[data-arc-filter-cat]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (btn.disabled) return;
       const cid = btn.getAttribute('data-arc-filter-cat');
-      const allCatKeys = Object.keys(SPOT_CATEGORIES);
-      if (!(_host.visibleMapLayers.selectedCategories instanceof Set)) {
-        _host.visibleMapLayers.selectedCategories = new Set(allCatKeys);
+      if (cid) togglePlaque83Filter('cat', cid);
+    });
+  });
+
+  container.querySelector('#arcPlaque83ClearListBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    _host._arcPlaque83SelectedFilter = null;
+    _host.render(container);
+  });
+
+  const _getPlaque83CurrentListItems = () => {
+    const selF = _host._arcPlaque83SelectedFilter;
+    if (!selF) return [];
+    const vp = typeof _host.computeViewportMapCounts === 'function'
+      ? _host.computeViewportMapCounts(s)
+      : _host.computeDeduplicatedMapCounts(s);
+    const pool = Array.isArray(vp.allPlaqueItems) ? vp.allPlaqueItems : [];
+    let filtered = [];
+    if (selF.kind === 'src') filtered = pool.filter(u => u.layerKey === selF.value);
+    else if (selF.kind === 'own') filtered = pool.filter(u => selF.value === 'mine' ? u.mine : !u.mine);
+    else if (selF.kind === 'cat') filtered = pool.filter(u => u.catKey === selF.value);
+    const refC = _host._getActiveMapCenter ? _host._getActiveMapCenter(s) : { lat: s.lat, lng: s.lon };
+    return filtered.slice().sort((a, b) => {
+      const da = Number.isFinite(refC?.lat) ? calcHaversineKm(refC.lat, refC.lng, a.lat, a.lon) : 99999;
+      const db = Number.isFinite(refC?.lat) ? calcHaversineKm(refC.lat, refC.lng, b.lat, b.lon) : 99999;
+      return da - db;
+    });
+  };
+
+  container.querySelectorAll('[data-arc-p83-focus]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = parseInt(btn.getAttribute('data-arc-p83-focus'), 10);
+      const items = _getPlaque83CurrentListItems();
+      const item = items[idx];
+      if (!item || !Number.isFinite(item.lat) || !Number.isFinite(item.lon)) return;
+      _host._arcExpandedPlaqueId = null;
+      _host._arcPlaque83SelectedFilter = null;
+      _host._isMapCenteredOnUser = false;
+      if (_host._isMap3dActive() && _host._map3dCtrl) {
+        _host._map3dCtrl.focusPoint(item.lat, item.lon, 15);
+      } else if (_host.mapInstance) {
+        try { _host.mapInstance.setView([item.lat, item.lon], Math.max(15, _host.mapInstance.getZoom() || 15), { animate: true }); } catch (_ef) {}
       }
-      const sel = _host.visibleMapLayers.selectedCategories;
-      if (sel.size === allCatKeys.length) {
-        _host.visibleMapLayers.selectedCategories = new Set([cid]);
-      } else if (sel.size === 1 && sel.has(cid)) {
-        _host.visibleMapLayers.selectedCategories = new Set(allCatKeys);
-      } else if (sel.has(cid)) {
-        sel.delete(cid);
-        if (sel.size === 0) _host.visibleMapLayers.selectedCategories = new Set(allCatKeys);
-      } else {
-        sel.add(cid);
+      const raw = item.raw || {};
+      const catObj = SPOT_CATEGORIES[item.catKey] || SPOT_CATEGORIES.bite;
+      if (typeof _host._openUnifiedSpotMiniCard === 'function') {
+        _host._openUnifiedSpotMiniCard({
+          id: item.id,
+          rawId: raw.id || item.id,
+          sourceType: item.source === 'saved' ? 'savedSpot' : 'circleItem',
+          title: raw.name || raw.title || catObj.label || 'Точка на карте',
+          catLabel: catObj.label || catObj.short || '',
+          depth: Number(raw.depth || 0),
+          desc: String(raw.note || raw.desc || raw.metaSummary || raw.comment || '').trim(),
+          photo: raw.photo || '',
+          color: catObj.color || '#38bdf8',
+          lat: item.lat,
+          lon: item.lon,
+          canDelete: Boolean(item.mine && (item.source === 'saved' || item.source === 'circle' || item.source === 'circleBlur' || item.source === 'crewExact'))
+        });
       }
-      _host.renderMapOverlays();
       _host.render(container);
+    });
+  });
+
+  container.querySelectorAll('[data-arc-p83-route]').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const idx = parseInt(btn.getAttribute('data-arc-p83-route'), 10);
+      const items = _getPlaque83CurrentListItems();
+      const item = items[idx];
+      if (!item || !Number.isFinite(item.lat) || !Number.isFinite(item.lon)) return;
+      const raw = item.raw || {};
+      const catObj = SPOT_CATEGORIES[item.catKey] || SPOT_CATEGORIES.bite;
+      const destTitle = raw.name || raw.title || catObj.label || 'Точка на карте';
+      _host._arcExpandedPlaqueId = null;
+      _host._arcPlaque83SelectedFilter = null;
+      _host._arcPickSlipwayOnMapMode = false;
+      const rt = await computeSmartTransportRoute([{ lat: item.lat, lon: item.lon }], _host._arcTransportMode || 'car', 'waypoints', 'user_gps');
+      if (rt) {
+        rt.started = false;
+        rt.paused = false;
+        rt.destTitle = destTitle;
+        _host._arcBuiltRoute = rt;
+        renderArcRouteDraftAndActiveOnMap();
+        if (_host._map3dCtrl) { try { _host._map3dCtrl.syncData(_host._buildMap3dSnapshotData()); } catch (_e3) {} }
+        _notifyRouteBuiltResult(rt);
+      }
+      _host.render(container);
+    });
+  });
+
+  container.querySelectorAll('[data-arc-p83-delete]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = parseInt(btn.getAttribute('data-arc-p83-delete'), 10);
+      const items = _getPlaque83CurrentListItems();
+      const item = items[idx];
+      if (!item || !item.mine) return;
+      const raw = item.raw || {};
+      const rawId = raw.id || item.id;
+      if (item.source === 'saved' && rawId) {
+        const stNow = store.getState();
+        const targetSp = (stNow.savedSpots || []).find(x => x && x.id === rawId);
+        _host.deleteSpot(rawId);
+        if (targetSp && Number.isFinite(Number(targetSp.lat)) && Number.isFinite(Number(targetSp.lon))) {
+          const dupCircle = (stNow.circleItems || []).filter(c => c && c.t === 'spot' && Math.abs(Number(c.lat) - Number(targetSp.lat)) < 0.0002 && Math.abs(Number(c.lon) - Number(targetSp.lon)) < 0.0002);
+          if (dupCircle.length > 0) {
+            dupCircle.forEach(dc => events.emit('circle:deleteSharedCatchItem', { circleItemId: dc.id }));
+            const remCircle = (stNow.circleItems || []).filter(c => !dupCircle.some(dc => dc.id === c.id));
+            storage.saveCircleItems(remCircle);
+            store.dispatch({ type: 'SET_CIRCLE_ITEMS', payload: remCircle });
+          }
+        }
+        _host.renderMapOverlays();
+        _host._syncMap3dIfActive();
+        showToast('Точка удалена с карты', 'info');
+        _host.render(container);
+      } else if (rawId) {
+        events.emit('circle:deleteSharedCatchItem', { circleItemId: rawId });
+        const stNow = store.getState();
+        const remCircle = (stNow.circleItems || []).filter(c => c && c.id !== rawId);
+        storage.saveCircleItems(remCircle);
+        store.dispatch({ type: 'SET_CIRCLE_ITEMS', payload: remCircle });
+        _host.renderMapOverlays();
+        _host._syncMap3dIfActive();
+        showToast('Точка удалена с карты', 'info');
+        _host.render(container);
+      }
     });
   });
 

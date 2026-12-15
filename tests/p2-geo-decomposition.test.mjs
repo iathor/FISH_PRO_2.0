@@ -192,3 +192,37 @@ test('r339: 2D map tile pool prevents blank flashes on pan/zoom, live nav trims 
   // 3. Record track toggle + pre-start prompt
   assert.ok(uiSrc.includes('id="arcRouteRecordTrackToggle"') && uiSrc.includes("title: 'Записать маршрут?'"), 'geo.mobile-ui.js must include record toggle and pre-start prompt');
 });
+
+
+test('P2-geo r340: 2D zoom underlay retention, removed add/close buttons, short-tap dismiss, viewport-scoped Plaque 8.3 list mode', () => {
+  const indexHtml = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+  const kpHtml = fs.readFileSync(path.join(REPO_ROOT, 'kp-control-89.html'), 'utf8');
+  const omSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.offline-manager.js'), 'utf8');
+  const gmSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
+  const uiSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8');
+  const m3dSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
+
+  // 1. OfflineMap & Leaflet retain loaded previous-zoom tiles until new Z* tiles paint
+  for (const [name, html] of [['index.html', indexHtml], ['kp-control-89.html', kpHtml]]) {
+    assert.ok(html.includes('_areCurrentZoomTilesLoaded'), `${name} must verify all current-zoom tiles loaded before pruning underlay`);
+    assert.ok(!html.includes('else if (pendingNew === 0)'), `${name} must not prematurely prune underlay on pinch touchmove`);
+  }
+  assert.ok(omSrc.includes('_pruneTiles: function ()') && omSrc.includes('t2.retain = true'), 'CustomOfflineLayer must override _pruneTiles to retain loaded underlay tiles on zoom');
+  assert.ok(omSrc.includes('updateWhenZooming: true'), 'CustomOfflineLayer must fetch tiles during zoom');
+
+  // 2. Removed #arcBtnAddSpot, #arcPopoverSpotGrid, #arcBtnClearPickedSpot, #arcPickedSpotCloseBtn
+  assert.ok(!uiSrc.includes('id="arcBtnAddSpot"'), '#arcBtnAddSpot must be removed');
+  assert.ok(!uiSrc.includes('id="arcPopoverSpotGrid"'), '#arcPopoverSpotGrid must be removed');
+  assert.ok(!uiSrc.includes('id="arcBtnClearPickedSpot"'), '#arcBtnClearPickedSpot must be removed');
+  assert.ok(!uiSrc.includes('id="arcPickedSpotCloseBtn"'), '#arcPickedSpotCloseBtn must be removed');
+
+  // 3. Short-tap on 2D & 3D map dismisses picked spot without dismissing on drag/zoom
+  assert.ok(gmSrc.includes('_lastLongPressAt') && gmSrc.includes('_lastMultiTouchEndAt'), 'geo.module.js must guard short-tap dismiss against long-press and pinch-zoom');
+  assert.ok(gmSrc.includes('if (_arcPickedSpot && (Date.now() - _lastLongPressAt) > 450 && (Date.now() - _lastMultiTouchEndAt) > 350)'), '2D map click must dismiss picked spot on clean short tap');
+
+  // 4. Viewport-scoped Точки (N) pill & Plaque 8.3 list mode without hiding markers
+  assert.ok(m3dSrc.includes('function getBounds()') && m3dSrc.includes('adapter.onViewportChange'), 'geo.map3d.js must expose getBounds() and fire onViewportChange');
+  assert.ok(gmSrc.includes('export function computeViewportMapCounts') && gmSrc.includes('_scheduleViewportPointsCountRefresh'), 'geo.module.js must compute viewport-scoped point counts');
+  assert.ok(uiSrc.includes('id="arcPillSpotsBtn"') && uiSrc.includes('id="arcPlaque83SpotsList"'), 'geo.mobile-ui.js must render viewport-scoped pill and Plaque 8.3 list');
+  assert.ok(uiSrc.includes('data-arc-p83-focus=') && uiSrc.includes('data-arc-p83-route=') && uiSrc.includes('data-arc-p83-delete='), 'Plaque 8.3 list items must have focus, route, and delete management buttons');
+});

@@ -971,6 +971,23 @@ export function createOfflineAwareLeafletLayer(layerId, urlTemplate, fallbacks =
         if (isDoneCalled) return;
         isDoneCalled = true;
         self._tileOnLoad(done, tile);
+        if (self._tiles && self._tileZoom !== undefined && typeof self._pruneTiles === 'function') {
+          let allCurLoaded = true;
+          for (const tk in self._tiles) {
+            const te = self._tiles[tk];
+            if (te && te.coords && te.coords.z === self._tileZoom && te.current && !te.loaded) {
+              allCurLoaded = false;
+              break;
+            }
+          }
+          if (allCurLoaded) {
+            if (self._klevPruneAfterLoadTimer) clearTimeout(self._klevPruneAfterLoadTimer);
+            self._klevPruneAfterLoadTimer = setTimeout(() => {
+              self._klevPruneAfterLoadTimer = null;
+              try { self._pruneTiles(); } catch (_ep) {}
+            }, 60);
+          }
+        }
       };
 
       const isCurrentlyOffline = (typeof navigator !== 'undefined' && navigator.onLine === false) || _forceOfflineTestMode;
@@ -1222,6 +1239,35 @@ export function createOfflineAwareLeafletLayer(layerId, urlTemplate, fallbacks =
       });
 
       return tile;
+    },
+    _pruneTiles: function () {
+      if (!this._map) return;
+      const curZ = this._tileZoom;
+      let hasUnloadedCurrent = false;
+      if (this._tiles && curZ !== undefined && curZ !== null) {
+        for (const k in this._tiles) {
+          const t = this._tiles[k];
+          if (t && t.coords && t.coords.z === curZ && t.current && !t.loaded) {
+            hasUnloadedCurrent = true;
+            break;
+          }
+        }
+      }
+      if (hasUnloadedCurrent && this._tiles) {
+        for (const k2 in this._tiles) {
+          const t2 = this._tiles[k2];
+          if (t2 && t2.coords && t2.coords.z !== curZ && t2.loaded && Math.abs(t2.coords.z - curZ) <= 4) {
+            t2.retain = true;
+            if (t2.el) {
+              t2.el.style.visibility = 'visible';
+              t2.el.style.opacity = '1';
+            }
+          }
+        }
+      }
+      if (typeof L !== 'undefined' && L.TileLayer && L.TileLayer.prototype && typeof L.TileLayer.prototype._pruneTiles === 'function') {
+        L.TileLayer.prototype._pruneTiles.call(this);
+      }
     }
   });
 
@@ -1231,8 +1277,8 @@ export function createOfflineAwareLeafletLayer(layerId, urlTemplate, fallbacks =
     attribution: attr,
     className: tileClassName,
     updateWhenIdle: false,
-    updateWhenZooming: false,
-    keepBuffer: 4
+    updateWhenZooming: true,
+    keepBuffer: 6
   });
 }
 

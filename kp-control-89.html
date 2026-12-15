@@ -109,7 +109,7 @@
     "applicationCategory": "SportsApplication",
     "operatingSystem": "Android, iOS, Windows, Web",
     "inLanguage": "ru-RU",
-    "softwareVersion": "2.9.3-r339",
+    "softwareVersion": "2.9.3-r340",
     "contentRating": "12+",
     "image": "https://klevpro.ru/icon-admin-512.png",
     "downloadUrl": "https://klevpro.ru/apk/klev-pro.apk",
@@ -121,9 +121,9 @@
   }
   </script>
   <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__KLEV_ON_TG_SDK_LOAD__&&window.__KLEV_ON_TG_SDK_LOAD__()"></script>
-  <link rel="manifest" href="manifest.json?v=2.9.3-r339">
-  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-admin-192.png?v=2.9.3-r339">
-  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.3-r339">
+  <link rel="manifest" href="manifest.json?v=2.9.3-r340">
+  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-admin-192.png?v=2.9.3-r340">
+  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.3-r340">
   <script>
     window.__KLEV_ADMIN_CONTOUR__ = true;
     document.documentElement.setAttribute('data-admin-contour', '1');
@@ -220,7 +220,7 @@
             regs.forEach(function(r) { r.unregister(); });
           }).catch(function() {});
         }
-        var MIGRATION_KEY = 'klev_pro_migrated_v293_r339_clean';
+        var MIGRATION_KEY = 'klev_pro_migrated_v293_r340_clean';
         var needCleanMigration = localStorage.getItem(MIGRATION_KEY) !== '1';
         if (localStorage.getItem(MIGRATION_KEY) !== '1') {
           try { var prevRel = localStorage.getItem('klev_pro_release_v2.0'); if (prevRel) localStorage.setItem('klev_pro_pre_migration_release_v2', prevRel); } catch (e) {}
@@ -248,7 +248,7 @@
         if ((inApkNow || localStorage.getItem(MIGRATION_KEY) !== '1') && 'caches' in window) {
           caches.keys().then(function(keys) {
             return Promise.all(
-              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.3-r339-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
+              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.3-r340-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
             );
           }).then(function() {
             localStorage.setItem(MIGRATION_KEY, '1');
@@ -257,12 +257,12 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css?v=2.9.3-r339">
-  <link rel="stylesheet" href="css/base.css?v=2.9.3-r339">
-  <link rel="stylesheet" href="css/components.css?v=2.9.3-r339">
-  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r339">
-  <link rel="stylesheet" href="css/layout.css?v=2.9.3-r339">
-  <link rel="stylesheet" href="css/app-core.css?v=2.9.3-r339" id="klevCoreBundledCssLink">
+  <link rel="stylesheet" href="css/tokens.css?v=2.9.3-r340">
+  <link rel="stylesheet" href="css/base.css?v=2.9.3-r340">
+  <link rel="stylesheet" href="css/components.css?v=2.9.3-r340">
+  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r340">
+  <link rel="stylesheet" href="css/layout.css?v=2.9.3-r340">
+  <link rel="stylesheet" href="css/app-core.css?v=2.9.3-r340" id="klevCoreBundledCssLink">
   <script>
     (function() {
       var LEAFLET_CACHE_KEY = 'klev_cached_leaflet_194_js';
@@ -418,6 +418,22 @@
           this._renderTiles();
           return this;
         };
+        BaseTileLayer.prototype._isTilePainted = function(el) {
+          return Boolean(el && (el.classList.contains('leaflet-tile-loaded') || (el.complete && el.naturalWidth > 0)));
+        };
+        BaseTileLayer.prototype._areCurrentZoomTilesLoaded = function(cz) {
+          if (!this._tiles) return false;
+          var total = 0, loaded = 0;
+          var ks = Object.keys(this._tiles);
+          for (var i = 0; i < ks.length; i++) {
+            var en = this._tiles[ks[i]];
+            if (en && en.z === cz && en.el) {
+              total++;
+              if (this._isTilePainted(en.el)) loaded++;
+            }
+          }
+          return total > 0 && loaded === total;
+        };
         BaseTileLayer.prototype._renderTiles = function() {
           if (!this._map || !this._container) return;
           var self = this;
@@ -452,8 +468,8 @@
                 entry.el.style.zIndex = '2';
               }
             } else {
-              // Keep loaded underlay tile scaled to current zoom until new zoom tiles load
-              if (!entry.el.classList.contains('leaflet-tile-loaded') || Math.abs(z - entry.z) > 3) {
+              // Keep loaded underlay tile scaled to current zoom until new Z* tiles finish painting
+              if (!this._isTilePainted(entry.el) || Math.abs(z - entry.z) > 4) {
                 if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
                 delete this._tiles[k];
               } else {
@@ -470,12 +486,13 @@
                   entry.el.style.width = scaledSize + 'px';
                   entry.el.style.height = scaledSize + 'px';
                   entry.el.style.zIndex = '1';
+                  entry.el.style.visibility = 'visible';
+                  entry.el.style.opacity = '1';
                 }
               }
             }
           }
 
-          var pendingNew = 0;
           for (var tx = xMin; tx <= xMax; tx++) {
             for (var ty = yMin; ty <= yMax; ty++) {
               var key = z + ':' + tx + ':' + ty;
@@ -488,22 +505,12 @@
                 curEntry.el.style.zIndex = '2';
                 continue;
               }
-              pendingNew++;
               (function(cx, cy, cz, ckey) {
                 var coords = { x: cx, y: cy, z: cz };
                 var tile = self.createTile(coords, function(err, t) {
                   if (t) t.classList.add('leaflet-tile-loaded');
-                  if (self._lastZoom === cz) {
-                    var allLoaded = true;
-                    var ks = Object.keys(self._tiles || {});
-                    for (var ii = 0; ii < ks.length; ii++) {
-                      var en = self._tiles[ks[ii]];
-                      if (en && en.z === cz && en.el && !en.el.classList.contains('leaflet-tile-loaded')) {
-                        allLoaded = false;
-                        break;
-                      }
-                    }
-                    if (allLoaded) self._pruneOldZoomTiles(cz);
+                  if (self._lastZoom === cz && self._areCurrentZoomTilesLoaded(cz)) {
+                    self._pruneOldZoomTiles(cz);
                   }
                 });
                 tile.classList.add('leaflet-tile');
@@ -522,9 +529,22 @@
             if (this._zoomPruneTimer) clearTimeout(this._zoomPruneTimer);
             this._zoomPruneTimer = setTimeout(function() {
               self._zoomPruneTimer = null;
-              self._pruneOldZoomTiles(self._lastZoom);
-            }, 900);
-          } else if (pendingNew === 0) {
+              var cz = self._lastZoom;
+              if (!self._tiles) return;
+              var total = 0, loaded = 0;
+              var ks = Object.keys(self._tiles);
+              for (var ii = 0; ii < ks.length; ii++) {
+                var en = self._tiles[ks[ii]];
+                if (en && en.z === cz && en.el) {
+                  total++;
+                  if (self._isTilePainted(en.el)) loaded++;
+                }
+              }
+              if (total > 0 && loaded >= Math.ceil(total * 0.5)) {
+                self._pruneOldZoomTiles(cz);
+              }
+            }, 4500);
+          } else if (this._areCurrentZoomTilesLoaded(z)) {
             this._pruneOldZoomTiles(z);
           }
         };
@@ -1061,7 +1081,7 @@
       }, { passive: true });
     })();
   </script>
-  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r339" id="klevDesktopLiquidGlassStylesheet">
+  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r340" id="klevDesktopLiquidGlassStylesheet">
 </head>
   <svg id="klevRedesignSvgSprite" xmlns="http://www.w3.org/2000/svg" style="display:none;" aria-hidden="true">
   <!-- === 9 ИКОНОК ГЛАВНОГО МЕНЮ И ДОКА === -->
@@ -1850,7 +1870,7 @@
         if (pct < 50) return 'Синхронизация метеорадара, давления и ледовой обстановки...';
         if (pct < 76) return 'Загрузка ихтиобазы (115 видов рыб и 491 водоём РФ)...';
         if (pct < 96) return 'Проверка спутников GPS/ГЛОНАСС и офлайн-кэша...';
-        return 'Система Клёв ПРО 2.0 (v2.9.3 r339) готова к выходу на водоём';
+        return 'Система Клёв ПРО 2.0 (v2.9.3 r340) готова к выходу на водоём';
       }
 
       function renderFrame(now) {
@@ -2254,6 +2274,6 @@
       </div>
     </div>
   </div>
-  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.3-r339"></script>
+  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.3-r340"></script>
 </body>
 </html>

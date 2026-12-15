@@ -3318,6 +3318,11 @@ export function createMap3dController(adapter = {}) {
         try { adapter.onUserPan(); } catch (_e) {}
       }
     });
+    _map.on('moveend', () => {
+      if (typeof adapter.onViewportChange === 'function') {
+        try { adapter.onViewportChange(); } catch (_e) {}
+      }
+    });
     _map.on('rotatestart', (ev) => {
       if (ev && ev.originalEvent) _stopBearingDamper();
     });
@@ -3992,6 +3997,22 @@ export function createMap3dController(adapter = {}) {
     return { lat: 66.0833, lon: 76.6800, zoom: 12, pitch: 0, bearing: 0 };
   }
 
+  function getBounds() {
+    if (!_map || !_active) return null;
+    try {
+      const b = _map.getBounds();
+      if (!b) return null;
+      const south = Number(b.getSouth());
+      const north = Number(b.getNorth());
+      const west = Number(b.getWest());
+      const east = Number(b.getEast());
+      if (Number.isFinite(south) && Number.isFinite(north) && Number.isFinite(west) && Number.isFinite(east)) {
+        return { south, north, west, east };
+      }
+    } catch (_e) {}
+    return null;
+  }
+
   function setCenterZoom(lat, lon, zoom, animate = true, extraOpts = {}) {
     if (!_map || !_active) return;
     if (!_isValidCoord(lat, lon)) return;
@@ -4184,6 +4205,7 @@ export function createMap3dController(adapter = {}) {
     extractVisibleWaterElements,
     extractVisibleTerrainElements,
     getView,
+    getBounds,
     setCenterZoom,
     focusPoint,
     restoreView,
