@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const circleSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
+const circleSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.relay-chat-ui.js'), 'utf8');
 const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
 
 test('circle.module.js: DM peer resolution handles owner/alias and missing peerId for delete/edit', () => {

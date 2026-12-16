@@ -256,12 +256,8 @@ public class NavService extends Service {
                 .append("&boxes=").append(URLEncoder.encode(boxes, "UTF-8"))
                 .append("&since=").append(lastTs)
                 .append("&_t=").append(System.currentTimeMillis());
-            if (authTokenHash != null && !authTokenHash.isEmpty()) {
-                innerSb.append("&authTokenHash=").append(URLEncoder.encode(authTokenHash, "UTF-8"));
-            }
-            if (deviceId != null && !deviceId.isEmpty()) {
-                innerSb.append("&deviceId=").append(URLEncoder.encode(deviceId, "UTF-8"));
-            }
+            // [r343 Security] Никогда не передаём authTokenHash и deviceId в открытом query URL
+            // (через сторонние публичные релеи); токены отправляются только в заголовках direct HTTPS.
             String innerWorkerUrl = innerSb.toString();
 
             String lastGood = prefs != null ? prefs.getString("lastWorkingGateway", "") : "";

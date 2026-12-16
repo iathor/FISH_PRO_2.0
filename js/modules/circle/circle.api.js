@@ -295,7 +295,7 @@ function _formatGatewayErrorRu(err) {
   return msg.slice(0, 64) || 'Канал недоступен';
 }
 
-const WORKER_ENVELOPE_PUBLIC_JWK = {"key_ops":["encrypt"],"ext":true,"kty":"RSA","n":"tLqIvyZO8p_qT0zDChD0QfWFXQ2BPhJX8k1-JKnafxxTUoK_SMYS3ggSGP-e84EW4JpNIHUqFliTfs49PrisvwzqXOGFQ1OflUf1j98MjO3ETnEnA1LYmjUuomR9HFoslj7nGgkeVRtV9oWxGvRDdDko4nHybIOZ8BvvyhWvtS58qG1JO-wVjrT8IGx8TLMr4hOUxLzqyKqXvX5jtb0ct_wgLZsE8FL1Vl6jZBzMn2pC3hD6F-peHkzWm3ON_ooiyFghelGoQewT8ZC5Np3eD6_Ci5eHkVsbyfsA95k9lf6_Wx2i37cLRn5bhziASGTc898NRpb_OS5QpYP9kNk1YQ","e":"AQAB","alg":"RSA-OAEP-256"};
+const WORKER_ENVELOPE_PUBLIC_JWK = {"key_ops":["encrypt"],"ext":true,"kty":"RSA","n":"uUKdVSoSUA9nkx2CN0M56samAgYJI4LmM09ToPoDv20IHKO-PjY-I9kmqT6a7Dqzg4UeYKmA66Bw8qH6NKYdaO_oohiAE_F3q3h5U7xnuTxGpeJvOvniCoEbjMsfQwZ2NhKA8HWI1LEUURLRdOpu1iuLjkgFVgfz9-jmAtzDyxmi0L2Dew8cBkZNSL47hJeVWCzcJhgBPWKl4r-LOBZedge-Ve3L37fmPDykxMNDCk_JSgFtw05R31_5it3rnH_paqMPOliSd5APNkHCEdktKR9KujMXB76BFhQ2cRy5XNe7647Xdj0IY39sxKbAHtFjZmdAptXHrpNRP6aeUka0Gw","e":"AQAB","alg":"RSA-OAEP-256"};
 let _cachedWorkerPubCryptoKey = null;
 
 function _bytesToB64Url(bytes) {
@@ -315,12 +315,11 @@ function _b64UrlToBytes(b64url = '') {
 }
 
 function _randomHex(byteLen = 16) {
-  const b = new Uint8Array(byteLen);
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    crypto.getRandomValues(b);
-  } else {
-    for (let i = 0; i < byteLen; i++) b[i] = Math.floor(Math.random() * 256);
+  if (typeof crypto === 'undefined' || typeof crypto.getRandomValues !== 'function') {
+    throw new Error('CSPRNG unavailable: crypto.getRandomValues required');
   }
+  const b = new Uint8Array(byteLen);
+  crypto.getRandomValues(b);
   return Array.from(b, x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 

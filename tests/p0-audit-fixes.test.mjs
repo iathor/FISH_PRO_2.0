@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const circleSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
+const circleSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.relay-chat-ui.js'), 'utf8');
 const navSrc = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/ru/klevpro/app/NavService.java'), 'utf8');
 
 test('P0: circle.module.js has no duplicate addEventListener registrations for chat header actions', () => {
