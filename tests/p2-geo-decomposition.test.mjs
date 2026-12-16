@@ -190,7 +190,7 @@ test('r339: 2D map tile pool prevents blank flashes on pan/zoom, live nav trims 
   assert.ok(srSrc.includes('_slice2dRemainingPts'), 'geo.smart-router.js must trim passed route on 2D map');
 
   // 3. Record track toggle + pre-start prompt
-  assert.ok(uiSrc.includes('id="arcRouteRecordTrackToggle"') && uiSrc.includes("title: 'Записать маршрут?'"), 'geo.mobile-ui.js must include record toggle and pre-start prompt');
+  assert.ok(uiSrc.includes('id="arcRouteRecordTrackToggle"') && uiSrc.includes("'Записать маршрут?'"), 'geo.mobile-ui.js must include record toggle and pre-start prompt');
 });
 
 
@@ -207,7 +207,7 @@ test('P2-geo r340: 2D zoom underlay retention, removed add/close buttons, short-
     assert.ok(html.includes('_areCurrentZoomTilesLoaded'), `${name} must verify all current-zoom tiles loaded before pruning underlay`);
     assert.ok(!html.includes('else if (pendingNew === 0)'), `${name} must not prematurely prune underlay on pinch touchmove`);
   }
-  assert.ok(omSrc.includes('_pruneTiles: function ()') && omSrc.includes('if (hasUnloadedCurrent && totalCurrent > 0 && this._tiles)'), 'CustomOfflineLayer must override _pruneTiles to retain loaded underlay tiles on zoom');
+  assert.ok(omSrc.includes('_pruneTiles: function ()') && omSrc.includes('if (hasUnloadedCurrent && totalCurrent > 0)'), 'CustomOfflineLayer must override _pruneTiles to retain loaded underlay tiles on zoom');
   assert.ok(omSrc.includes('updateWhenZooming: true'), 'CustomOfflineLayer must fetch tiles during zoom');
 
   // 2. Removed #arcBtnAddSpot, #arcPopoverSpotGrid, #arcBtnClearPickedSpot, #arcPickedSpotCloseBtn
@@ -234,7 +234,7 @@ test('P2-geo r341: Leaflet _pruneTiles skips base wipe while loading, instant in
   const rtSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/core/router.js'), 'utf8');
   const cssSrc = fs.readFileSync(path.join(REPO_ROOT, 'css/app-core.css'), 'utf8');
 
-  assert.ok(omSrc.includes('if (hasUnloadedCurrent && totalCurrent > 0 && this._tiles)') && omSrc.includes('return;'), 'CustomOfflineLayer._pruneTiles must return early before L.TileLayer.prototype._pruneTiles while current zoom tiles are still loading');
+  assert.ok(omSrc.includes('if (hasUnloadedCurrent && totalCurrent > 0)') && omSrc.includes('return;'), 'CustomOfflineLayer._pruneTiles must return early before L.TileLayer.prototype._pruneTiles while current zoom tiles are still loading');
   assert.ok(uiSrc.includes('function buildPlaque83Parts(') && uiSrc.includes('const _refreshPlaque83InPlace ='), 'Plaque 8.3 must use surgical in-place DOM swap without full map UI re-render');
   assert.ok(uiSrc.includes('id="arcPlaque83BackToButtonsBtn"') && uiSrc.includes('window.__KLEV_GEO_HANDLE_BACK__'), 'Plaque 8.3 list must collapse back to category buttons via Back button, swipe down, and Android Back gesture');
   assert.ok(rtSrc.includes('window.__KLEV_GEO_HANDLE_BACK__'), 'router.js must invoke __KLEV_GEO_HANDLE_BACK__ on Back gesture');

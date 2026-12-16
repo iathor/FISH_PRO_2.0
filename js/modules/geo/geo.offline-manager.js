@@ -1243,6 +1243,7 @@ export function createOfflineAwareLeafletLayer(layerId, urlTemplate, fallbacks =
     _pruneTiles: function () {
       if (!this._map) return;
       const curZ = this._tileZoom;
+      const maxZ = (this.options && Number.isFinite(this.options.maxZoom)) ? this.options.maxZoom : 18;
       let hasUnloadedCurrent = false;
       let totalCurrent = 0;
       if (this._tiles && curZ !== undefined && curZ !== null) {
@@ -1257,27 +1258,62 @@ export function createOfflineAwareLeafletLayer(layerId, urlTemplate, fallbacks =
           }
         }
       }
-      if (hasUnloadedCurrent && totalCurrent > 0 && this._tiles) {
-        // Leaflet L.GridLayer._pruneTiles первой же строкой сбрасывает tile.retain = tile.current (false для старого зума)
-        // и мгновенно удаляет подложку. Поэтому пока новые тайлы Z* грузятся, НЕ вызываем базовый _pruneTiles,
-        // оставляя загруженные тайлы соседних зумов видимыми под новым слоем (чистим только далёкие |dz| > 4).
-        for (const k2 in this._tiles) {
-          const t2 = this._tiles[k2];
-          if (!t2 || !t2.coords) continue;
-          const dz = Math.abs(t2.coords.z - curZ);
-          if (t2.coords.z !== curZ && (!t2.loaded || dz > 4)) {
-            if (typeof this._removeTile === 'function') {
-              try { this._removeTile(k2); } catch (_er) {}
+      if (this._tiles && curZ !== undefined && curZ !== null) {
+        if (hasUnloadedCurrent && totalCurrent > 0) {
+          // Пока новые тайлы Z* грузятся (включая скачок GPS z10 -> z16, dz=6), сохраняем все загруженные тайлы
+          // подложки (|dz| <= 10) видимыми под текущим слоем, чтобы карта никогда не моргала тёмным фоном.
+          for (const k2 in this._tiles) {
+            const t2 = this._tiles[k2];
+            if (!t2 || !t2.coords) continue;
+            const dz = Math.abs(t2.coords.z - curZ);
+            if (t2.coords.z !== curZ && (!t2.loaded || dz > 10)) {
+              if (typeof this._removeTile === 'function') {
+                try { this._removeTile(k2); } catch (_er) {}
+              }
+            } else if (t2.coords.z !== curZ && t2.loaded && t2.el) {
+              t2.el.style.visibility = 'visible';
+              t2.el.style.opacity = '1';
             }
-          } else if (t2.coords.z !== curZ && t2.loaded && t2.el) {
-            t2.el.style.visibility = 'visible';
-            t2.el.style.opacity = '1';
+          }
+        } else {
+          // После полной загрузки curZ сохраняем «тёплую» подложку на 1-2 зума ниже (curZ-1, curZ-2, до 24 тайлов),
+          // чтобы при отдалении (pinch zoom-out) область вокруг экрана уже была отрисована без чёрных краёв.
+          let keptUnderlay = 0;
+          for (const k3 in this._tiles) {
+            const t3 = this._tiles[k3];
+            if (!t3 || !t3.coords) continue;
+            const tz = t3.coords.z;
+            if (tz === curZ) {
+              if (!t3.current) {
+                if (typeof this._removeTile === 'function') {
+                  try { this._removeTile(k3); } catch (_er) {}
+                }
+              }
+              continue;
+            }
+            const isWarmUnderlay = t3.loaded && tz < curZ && (curZ - tz) <= 2 && keptUnderlay < 24;
+            if (isWarmUnderlay) {
+              keptUnderlay++;
+              if (t3.el) {
+                t3.el.style.visibility = 'visible';
+                t3.el.style.opacity = '1';
+              }
+            } else if (typeof this._removeTile === 'function') {
+              try { this._removeTile(k3); } catch (_er) {}
+            }
           }
         }
         if (this._levels) {
           for (const lz in this._levels) {
             const lvl = this._levels[lz];
-            if (lvl && lvl.el && Number(lz) !== curZ && Math.abs(Number(lz) - curZ) <= 4) {
+            const nLz = Number(lz);
+            if (!lvl || !lvl.el) continue;
+            if (nLz === curZ) {
+              lvl.el.style.zIndex = String(maxZ + 2);
+              lvl.el.style.visibility = 'visible';
+              lvl.el.style.opacity = '1';
+            } else if (lvl.el.children && lvl.el.children.length > 0) {
+              lvl.el.style.zIndex = String(Math.max(1, maxZ - Math.abs(curZ - nLz)));
               lvl.el.style.visibility = 'visible';
               lvl.el.style.opacity = '1';
             }

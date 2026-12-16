@@ -459,10 +459,11 @@ function deduplicateActiveUgcReports(rawList = []) {
 }
 
 export async function fetchAdminUgcReports(forceToast = false) {
+  const tok = getActiveAdminToken();
+  if (!tok) return _adminUgcReportsCache;
   if (_adminUgcReportsLoading && !forceToast) return _adminUgcReportsCache;
   _adminUgcReportsLoading = true;
   _lastAdminUgcReportsFetchTs = Date.now();
-  const tok = getActiveAdminToken();
   try {
     const res = await workerFetch('/api/admin/ugc-reports', {
       method: 'POST',

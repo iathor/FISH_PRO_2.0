@@ -2959,7 +2959,7 @@ export function renderMap(mapBoxEl) {
       _ensureSquareMapCanvasSize(document.getElementById('klevArcMapStage'), mapBoxEl);
     }
     const yandexCrs = getYandexEPSG3395CRS();
-    mapInstance = L.map(mapBoxEl, { ...(yandexCrs ? { crs: yandexCrs } : {}), minZoom: 4, maxZoom: 18, zoomSnap: 0, zoomDelta: 0.5 }).setView([targetLat, targetLon], targetZoom);
+    mapInstance = L.map(mapBoxEl, { ...(yandexCrs ? { crs: yandexCrs } : {}), minZoom: 4, maxZoom: 18, zoomSnap: 0, zoomDelta: 0.5, fadeAnimation: false }).setView([targetLat, targetLon], targetZoom);
     _lastMapBoxW = mapBoxEl.clientWidth || boxW;
     _lastMapBoxH = mapBoxEl.clientHeight || boxH;
     mapInstance.attributionControl.setPrefix(false);

@@ -2415,6 +2415,7 @@ export async function authenticateAndSyncAccount(rawLogin, rawPassword, mode = '
       };
     }
     if (data && data.ok && data.profile) {
+      _cloudSyncAuthPausedForToken = '';
       const serverVerifiedOwner = Boolean(data.isOwner && (data.adminSessionToken || data.sessionToken || isOwnerFisherId(data.fisherId)));
       if (serverVerifiedOwner) {
         finalFisherId = data.fisherId === OWNER_SECONDARY_FISHER_ID ? OWNER_SECONDARY_FISHER_ID : OWNER_BOUND_FISHER_ID;
@@ -2536,6 +2537,7 @@ export function logoutCurrentFisherAccount() {
   }
   return tempFid;
 }
+let _cloudSyncAuthPausedForToken = '';
 export async function syncCurrentProfileToCloudIfLoggedIn() {
   const s = store.getState();
   const up = s?.userProfile || {};
@@ -2543,6 +2545,9 @@ export async function syncCurrentProfileToCloudIfLoggedIn() {
   const login = up.login || up.callsign || '';
   if (!tokenHash || !login || login === 'Рыболов') {
     syncToTelegramCloud('klev_auth_v2', buildProfileCloudSnapshot(s));
+    return false;
+  }
+  if (_cloudSyncAuthPausedForToken && _cloudSyncAuthPausedForToken === tokenHash) {
     return false;
   }
   const snapshot = buildProfileCloudSnapshot(s);
@@ -2561,9 +2566,14 @@ export async function syncCurrentProfileToCloudIfLoggedIn() {
         profileSnapshot: snapshot
       })
     });
+    if (res.status === 401 || res.status === 400) {
+      _cloudSyncAuthPausedForToken = tokenHash;
+      return false;
+    }
     if (res.ok) {
       const data = await res.json();
       if (data && data.ok && data.profile) {
+        _cloudSyncAuthPausedForToken = '';
         if (data.sessionToken && (String(data.sessionToken).startsWith('STOK_') || String(data.sessionToken).startsWith('KTOK_'))) {
           data.profile.authTokenHash = data.sessionToken;
           data.profile.sessionToken = data.sessionToken;

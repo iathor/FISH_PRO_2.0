@@ -2555,33 +2555,37 @@ function bindArcMobileMapEvents(container) {
     if (!_host._arcBuiltRoute) return;
     if (!_host._arcBuiltRoute.started) {
       if (!_host._arcBuiltRoute.recordChoiceAsked) {
-        const mBody = openModal({
-          title: 'Записать маршрут?',
-          bodyHtml: '<div style="font-size:13.5px;line-height:1.45;color:var(--text);">Сохранить пройденный трек в раздел «Мои маршруты» после завершения ведения?</div>',
-          footerHtml: `
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;">
-              <button type="button" class="btn" id="arcAskRecordNoBtn" style="min-height:46px;font-weight:800;justify-content:center;">Только ведение</button>
-              <button type="button" class="btn btn-good" id="arcAskRecordYesBtn" style="min-height:46px;font-weight:900;justify-content:center;">Да, записать</button>
-            </div>
-          `
-        });
-        const modalRoot = mBody?.closest?.('.modal-card, .modal, [role="dialog"]') || document;
-        modalRoot.querySelector('#arcAskRecordYesBtn')?.addEventListener('click', () => {
-          if (_host._arcBuiltRoute) {
-            _host._arcBuiltRoute.recordTrackAlong = true;
-            _host._arcBuiltRoute.recordChoiceAsked = true;
+        openModal(
+          'Записать маршрут?',
+          '<div style="font-size:13.5px;line-height:1.45;color:var(--text);padding:2px 0 6px;">Сохранить пройденный трек в раздел «Мои маршруты» после завершения ведения?</div>',
+          (_mBody, mFooter) => {
+            const modalRoot = mFooter || document;
+            modalRoot.querySelector('#arcAskRecordYesBtn')?.addEventListener('click', () => {
+              if (_host._arcBuiltRoute) {
+                _host._arcBuiltRoute.recordTrackAlong = true;
+                _host._arcBuiltRoute.recordChoiceAsked = true;
+              }
+              closeModal();
+              _launchBuiltRouteNavigationNow();
+            });
+            modalRoot.querySelector('#arcAskRecordNoBtn')?.addEventListener('click', () => {
+              if (_host._arcBuiltRoute) {
+                _host._arcBuiltRoute.recordTrackAlong = false;
+                _host._arcBuiltRoute.recordChoiceAsked = true;
+              }
+              closeModal();
+              _launchBuiltRouteNavigationNow();
+            });
+          },
+          true,
+          {
+            centered: true,
+            footerHtml: `
+              <button type="button" class="btn" id="arcAskRecordNoBtn" data-modal-close style="min-height:46px;font-weight:800;justify-content:center;width:100%;">Только ведение</button>
+              <button type="button" class="btn btn-good" id="arcAskRecordYesBtn" data-modal-close style="min-height:46px;font-weight:900;justify-content:center;width:100%;">Да, записать</button>
+            `
           }
-          closeModal();
-          _launchBuiltRouteNavigationNow();
-        });
-        modalRoot.querySelector('#arcAskRecordNoBtn')?.addEventListener('click', () => {
-          if (_host._arcBuiltRoute) {
-            _host._arcBuiltRoute.recordTrackAlong = false;
-            _host._arcBuiltRoute.recordChoiceAsked = true;
-          }
-          closeModal();
-          _launchBuiltRouteNavigationNow();
-        });
+        );
         return;
       }
       _launchBuiltRouteNavigationNow();
