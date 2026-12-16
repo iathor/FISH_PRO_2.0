@@ -26,6 +26,7 @@ import {
   getTransportRouteSurfaceHint
 } from './geo.geometry.js?v=2.9.3-r334';
 import { isOfflineMapTestModeActive } from './geo.offline-manager.js?v=2.9.3-r335';
+import { getCachedWaterElementsForBbox } from './geo.dem-sampler.js?v=2.9.3-r335';
 import {
   getLiveGpsFix,
   getTrueUserGpsCoords,

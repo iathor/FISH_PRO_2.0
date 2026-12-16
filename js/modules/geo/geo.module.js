@@ -423,7 +423,7 @@ export function focusMapOn10KmSquare(explicitLat = null, explicitLon = null) {
   setTimeout(() => {
     const mapBox = document.getElementById('mapBox');
     if (!mapInstance && mapBox) {
-      initLeafletMap(mapBox);
+      renderMap(mapBox);
     }
     if (mapInstance) {
       if (typeof mapInstance.invalidateSize === 'function') mapInstance.invalidateSize();
@@ -2240,12 +2240,14 @@ export function openSaveSpotModal(defaultCat = 'bite', explicitCoords = null) {
         <span style="font-size:12px;font-weight:800;color:var(--text);">Показывать точку на основной карте</span>
         <label class="klev-switch"><input type="checkbox" id="spotShowOnMainMapInp" checked><span class="klev-switch-slider"></span></label>
       </div>
-      <button type="button" class="btn btn-good" id="saveSpotConfirmModalBtn" style="width:100%;min-height:44px;font-weight:900;">
-        <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> Сохранить точку на карте
-      </button>
     </div>
   `;
-  openModal('<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> Сохранить точку в закладки', html, (bodyEl) => {
+  const footerHtml = `
+    <button type="button" class="btn btn-good" id="saveSpotConfirmModalBtn" style="min-height:44px;font-weight:900;">
+      <svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> Сохранить точку
+    </button>
+  `;
+  openModal('<svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg> Сохранить точку в закладки', html, (bodyEl, footerEl) => {
     bodyEl.querySelectorAll('[data-pick-spot-cat]').forEach(btn => {
       btn.addEventListener('click', () => {
         chosenCat = btn.getAttribute('data-pick-spot-cat') || 'bite';
@@ -2254,13 +2256,13 @@ export function openSaveSpotModal(defaultCat = 'bite', explicitCoords = null) {
         });
       });
     });
-    bodyEl.querySelector('#saveSpotConfirmModalBtn')?.addEventListener('click', async () => {
+    (footerEl?.querySelector('#saveSpotConfirmModalBtn') || bodyEl.querySelector('#saveSpotConfirmModalBtn'))?.addEventListener('click', async () => {
       const customTitle = bodyEl.querySelector('#saveSpotCustomNameInp')?.value || defName;
       const showOnMain = bodyEl.querySelector('#spotShowOnMainMapInp') ? Boolean(bodyEl.querySelector('#spotShowOnMainMapInp').checked) : true;
       await saveSpot(customTitle, chosenCat, showOnMain);
       closeModal();
     });
-  });
+  }, true, { footerHtml });
 }
 export async function deleteSpot(id) {
   await storage.deleteFromStore('spots', id);
@@ -3708,7 +3710,7 @@ async function _applyManualSlipwayPoint(lat, lon, customLabel = '') {
     }
     if (wasStarted) {
       _arcBuiltRoute.started = true;
-      _startNavigationFromBuiltRoute(_arcBuiltRoute, _arcBuiltRoute.destTitle || 'Маршрут');
+      _activatePhase3GuidanceFromBuiltRoute(_arcBuiltRoute, Boolean(_arcBuiltRoute.recordTrackAlong), _arcBuiltRoute.destTitle || 'Маршрут');
     }
     _notifyRouteBuiltResult(rebuilt);
     const secGeo = typeof document !== 'undefined' ? document.getElementById('secGeo') : null;

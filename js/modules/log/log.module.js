@@ -892,13 +892,15 @@ export function openCatchWizard(prefill = {}) {
         <div id="cwAiPhotoBadge" style="margin-top:6px;display:none;padding:10px 12px;border-radius:var(--r-sm);font-size:12px;line-height:1.45;"></div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:8px;margin-top:6px;">
-        <button type="button" class="btn btn-good" id="cwSubmitBtn">Записать в журнал</button>
-        <button type="button" class="btn btn-accent" id="cwSubmitAndChatBtn">Записать и отправить в чат</button>
+      <div style="margin-top:6px;">
+        <button type="button" class="btn btn-accent" id="cwSubmitAndChatBtn" style="width:100%;min-height:44px;">Записать и отправить в чат</button>
       </div>
     </div>
   `;
-  openModal('Запись улова «Я поймал» (календарь + 5-дневный кэш)', html, (bodyEl) => {
+  const footerHtml = `
+    <button type="button" class="btn btn-good" id="cwSubmitBtn" style="min-height:44px;font-weight:900;">Записать в журнал</button>
+  `;
+  openModal('Запись улова «Я поймал» (календарь + 5-дневный кэш)', html, (bodyEl, footerEl) => {
     const dateInput = bodyEl.querySelector('#cwDateInput');
     const summaryBox = bodyEl.querySelector('#cwWeatherSummaryBox');
     const hourSel = bodyEl.querySelector('#cwHour');
@@ -1199,7 +1201,7 @@ export function openCatchWizard(prefill = {}) {
         photoHash: (typeof document !== 'undefined' && (document.documentElement.getAttribute('data-tg-miniapp') === '1' || document.documentElement.getAttribute('data-tg-webapp') === '1')) ? '' : photoHash
       });
     };
-    const submitBtn = bodyEl.querySelector('#cwSubmitBtn');
+    const submitBtn = footerEl?.querySelector('#cwSubmitBtn') || bodyEl.querySelector('#cwSubmitBtn');
     if (submitBtn) {
       submitBtn.addEventListener('click', async () => {
         await saveWizardCatch();
@@ -1216,7 +1218,7 @@ export function openCatchWizard(prefill = {}) {
         }
       });
     }
-  });
+  }, true, { footerHtml });
 }
 if (typeof window !== 'undefined') {
   window.__KLEV_OPEN_CATCH_WIZARD__ = openCatchWizard;

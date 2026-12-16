@@ -741,12 +741,14 @@ export function ensureRoutePermissionsBeforeAction(actionLabel, onProceed) {
           </div>
         ` : ''}
       </div>
-      <button type="button" class="btn btn-good" id="ftPermContinueBtn" style="min-height:42px;font-weight:900;width:100%;justify-content:center;">
-        Продолжить: ${escapeHtml(actionLabel)}
-      </button>
     </div>
   `;
-  openModal('Разрешения для навигации и записи маршрута', html, (bEl) => {
+  const footerHtml = `
+    <button type="button" class="btn btn-good" id="ftPermContinueBtn" style="min-height:44px;font-weight:900;justify-content:center;">
+      Продолжить: ${escapeHtml(actionLabel)}
+    </button>
+  `;
+  openModal('Разрешения для навигации и записи маршрута', html, (bEl, footerEl) => {
     bEl.querySelector('#ftPermGpsBtn')?.addEventListener('click', () => {
       if (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.openLocationSourceSettings === 'function') {
         window.AndroidBridge.openLocationSourceSettings();
@@ -773,11 +775,11 @@ export function ensureRoutePermissionsBeforeAction(actionLabel, onProceed) {
       try { localStorage.setItem('klev_pro_bg_battery_ack_v1', '1'); } catch (e) {}
       showToast('Запрошено отключение экономии батареи', 'good');
     });
-    bEl.querySelector('#ftPermContinueBtn')?.addEventListener('click', () => {
+    (footerEl?.querySelector('#ftPermContinueBtn') || bEl.querySelector('#ftPermContinueBtn'))?.addEventListener('click', () => {
       closeModal();
       if (typeof onProceed === 'function') onProceed();
     });
-  });
+  }, true, { footerHtml });
 }
 
 export function _isInsideTelegramMiniAppEnv() {
@@ -2013,7 +2015,7 @@ function _processIncomingPhase3GpsFixInner(rawPos) {
 
     // Авто-включение 3D-ведения при начале движения (>= 5 км/ч в течение 5 сек)
     if (_host._arcBuiltRoute?.started && !_host._arcBuiltRoute.paused && !_host._arc3dLiveNavUserDisabled && _host._map3dCtrl && !_host._map3dCtrl.isLiveNavActive()) {
-      const spdMs = Number(f?.speed ?? rawFix?.speed ?? 0);
+      const spdMs = Number(f?.speed ?? rawPos?.coords?.speed ?? 0);
       if (Number.isFinite(spdMs) && spdMs >= 1.4) {
         if (!_host._arcAuto3dMotionSinceTs) _host._arcAuto3dMotionSinceTs = now;
         if ((now - _host._arcAuto3dMotionSinceTs) >= 5000) {

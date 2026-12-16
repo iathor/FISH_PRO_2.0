@@ -1437,12 +1437,14 @@ export function openAddThematicMapPointModal(initialCat = 'slip', explicitCoords
           </button>
         </div>
       </div>
-      <button type="button" class="btn btn-good" id="thematicSpotSaveConfirmBtn" style="width:100%;min-height:44px;font-weight:900;">
-        Добавить точку на карту
-      </button>
     </div>
   `;
-  openModal('Добавить точку на карту', html, (bodyEl) => {
+  const footerHtml = `
+    <button type="button" class="btn btn-good" id="thematicSpotSaveConfirmBtn" style="min-height:44px;font-weight:900;">
+      Добавить точку
+    </button>
+  `;
+  openModal('Добавить точку на карту', html, (bodyEl, footerEl) => {
     const spotPhotoInp = bodyEl.querySelector('#thematicSpotPhotoInp');
     const spotPhotoWrap = bodyEl.querySelector('#thematicSpotPhotoPreviewWrap');
     const spotPhotoThumb = bodyEl.querySelector('#thematicSpotPhotoThumb');
@@ -1520,7 +1522,7 @@ export function openAddThematicMapPointModal(initialCat = 'slip', explicitCoords
         });
       });
     });
-    bodyEl.querySelector('#thematicSpotSaveConfirmBtn')?.addEventListener('click', async () => {
+    (footerEl?.querySelector('#thematicSpotSaveConfirmBtn') || bodyEl.querySelector('#thematicSpotSaveConfirmBtn'))?.addEventListener('click', async () => {
       const catObj = SPOT_CATEGORIES[chosenCat] || SPOT_CATEGORIES.slip;
       const cfg = getCategoryFieldsConfig(chosenCat);
       const customName = (bodyEl.querySelector('#thematicSpotTitleInp')?.value || '').trim() || `${catObj.short}: ${s.locLabel}`;
@@ -1637,7 +1639,7 @@ export function openAddThematicMapPointModal(initialCat = 'slip', explicitCoords
       }
       closeModal();
     });
-  });
+  }, true, { footerHtml });
 }
 export function openShareModalForCurrentContext(initialMode = 'circle', overrideCatch = null) {
   if (initialMode === 'sos' && typeof window !== 'undefined' && typeof window.__KLEV_IS_MOBILE_MAP_MODE__ === 'function' && !window.__KLEV_IS_MOBILE_MAP_MODE__()) {
@@ -1884,12 +1886,12 @@ export function openImportPackModal() {
         </label>
         <textarea id="importPackTextarea" class="input" rows="3" placeholder="Вставьте короткую ссылку https://klevpro.ru/#p=KP1_... или код..." style="min-height:80px;font-family:var(--font-mono);font-size:12px;"></textarea>
       </div>
-      <div style="display:flex;gap:8px;">
-        <button type="button" class="btn btn-good" id="importPackConfirmBtn" style="width:100%;">Расшифровать и добавить в навигатор</button>
-      </div>
     </div>
   `;
-  openModal('Ключ Экипажа и приём пакета KP1', html, (bodyEl) => {
+  const footerHtml = `
+    <button type="button" class="btn btn-good" id="importPackConfirmBtn" style="min-height:44px;font-weight:900;">Расшифровать и добавить</button>
+  `;
+  openModal('Ключ Экипажа и приём пакета KP1', html, (bodyEl, footerEl) => {
     const keyInput = bodyEl.querySelector('#unlockCrewKeyInput');
     const keyBtn = bodyEl.querySelector('#unlockCrewKeyConfirmBtn');
     if (keyBtn && keyInput) {
@@ -1907,7 +1909,7 @@ export function openImportPackModal() {
       });
     }
     const ta = bodyEl.querySelector('#importPackTextarea');
-    const btn = bodyEl.querySelector('#importPackConfirmBtn');
+    const btn = footerEl?.querySelector('#importPackConfirmBtn') || bodyEl.querySelector('#importPackConfirmBtn');
     if (btn && ta) {
       btn.addEventListener('click', async () => {
         const res = await importSharePackToken(ta.value, false, true);
@@ -1916,5 +1918,5 @@ export function openImportPackModal() {
         }
       });
     }
-  });
+  }, true, { footerHtml });
 }

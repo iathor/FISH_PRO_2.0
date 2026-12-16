@@ -1728,7 +1728,7 @@ function bindArcMobileMapEvents(container) {
   container.querySelector('#arcUnifiedSpotDeleteBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!_host._arcInspectedSpot) return;
-    const target = { ..._arcInspectedSpot };
+    const target = { ..._host._arcInspectedSpot };
     _host._closeUnifiedSpotMiniCard(false);
     if (target.sourceType === 'savedSpot' && target.rawId) {
       const stNow = store.getState();
@@ -2150,7 +2150,7 @@ function bindArcMobileMapEvents(container) {
       const c = _host._getActiveMapCenter(s);
       _host._arcWaypointsDraft.push({ lat: c.lat, lon: c.lng });
     }
-    const draftCopy = [..._arcWaypointsDraft];
+    const draftCopy = [..._host._arcWaypointsDraft];
     if (draftCopy.length === 1) {
       const built = await computeSmartTransportRoute(draftCopy, _host._arcTransportMode, 'waypoints', 'user_gps');
       _host._arcRouteBuilderMode = null;
@@ -2459,7 +2459,7 @@ function bindArcMobileMapEvents(container) {
         if (patchedPts.length >= 2) {
           const ev = evaluateRouteSegments(patchedPts, _host._arcBuiltRoute.transport || 'boat', []);
           _host._arcBuiltRoute.points = patchedPts;
-          _host._arcBuiltRoute.turns = computeRouteTurnInstructions(patchedPts);
+          _host._arcBuiltRoute.turns = ev.turns;
           _host._arcBuiltRoute.hasBoatGaps = false;
           _host._arcBuiltRoute.boatGaps = [];
           const newLast = patchedPts[patchedPts.length - 1];
@@ -2476,7 +2476,7 @@ function bindArcMobileMapEvents(container) {
             _host._arcBuiltRoute.etaMin = Math.max(1, ev.etaMin);
           }
           if (_host._arcBuiltRoute.started) {
-            _startNavigationFromBuiltRoute(_host._arcBuiltRoute, _host._arcBuiltRoute.destTitle || 'Маршрут');
+            _activatePhase3GuidanceFromBuiltRoute(_host._arcBuiltRoute, Boolean(_host._arcBuiltRoute.recordTrackAlong), _host._arcBuiltRoute.destTitle || 'Маршрут');
           }
           showToast(`Маршрут обновлён: ${formatExactRouteDistanceRu(_host._arcBuiltRoute.distKm, 10)}`, 'good');
         }
@@ -2769,7 +2769,7 @@ function bindArcMobileMapEvents(container) {
     if (!_host._arcBuiltRoute.started) {
       _host._arcBuiltRoute.started = true;
       _host._arcBuiltRoute.paused = false;
-      _startNavigationFromBuiltRoute(_host._arcBuiltRoute, _host._arcBuiltRoute.destTitle || 'Маршрут');
+      _activatePhase3GuidanceFromBuiltRoute(_host._arcBuiltRoute, Boolean(_host._arcBuiltRoute.recordTrackAlong), _host._arcBuiltRoute.destTitle || 'Маршрут');
     }
     _host._arcActivePopover = null;
     _host._arcExpandedPlaqueId = null;
@@ -2822,7 +2822,7 @@ function bindArcMobileMapEvents(container) {
         }
         if (wasStarted) {
           _host._arcBuiltRoute.started = true;
-          _startNavigationFromBuiltRoute(_host._arcBuiltRoute, _host._arcBuiltRoute.destTitle || 'Маршрут');
+          _activatePhase3GuidanceFromBuiltRoute(_host._arcBuiltRoute, Boolean(_host._arcBuiltRoute.recordTrackAlong), _host._arcBuiltRoute.destTitle || 'Маршрут');
         }
         _notifyRouteBuiltResult(rebuilt);
         _host.render(container);
