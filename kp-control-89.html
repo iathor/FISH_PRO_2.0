@@ -109,7 +109,7 @@
     "applicationCategory": "SportsApplication",
     "operatingSystem": "Android, iOS, Windows, Web",
     "inLanguage": "ru-RU",
-    "softwareVersion": "2.9.3-r348",
+    "softwareVersion": "2.9.3-r349",
     "contentRating": "12+",
     "image": "https://klevpro.ru/icon-admin-512.png",
     "downloadUrl": "https://klevpro.ru/apk/klev-pro.apk",
@@ -121,9 +121,9 @@
   }
   </script>
   <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__KLEV_ON_TG_SDK_LOAD__&&window.__KLEV_ON_TG_SDK_LOAD__()"></script>
-  <link rel="manifest" href="manifest.json?v=2.9.3-r348">
-  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-admin-192.png?v=2.9.3-r348">
-  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.3-r348">
+  <link rel="manifest" href="manifest.json?v=2.9.3-r349">
+  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-admin-192.png?v=2.9.3-r349">
+  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.3-r349">
   <script>
     window.__KLEV_ADMIN_CONTOUR__ = true;
     document.documentElement.setAttribute('data-admin-contour', '1');
@@ -220,7 +220,7 @@
             regs.forEach(function(r) { r.unregister(); });
           }).catch(function() {});
         }
-        var MIGRATION_KEY = 'klev_pro_migrated_v293_r348_clean';
+        var MIGRATION_KEY = 'klev_pro_migrated_v293_r349_clean';
         var needCleanMigration = localStorage.getItem(MIGRATION_KEY) !== '1';
         if (localStorage.getItem(MIGRATION_KEY) !== '1') {
           try { var prevRel = localStorage.getItem('klev_pro_release_v2.0'); if (prevRel) localStorage.setItem('klev_pro_pre_migration_release_v2', prevRel); } catch (e) {}
@@ -248,7 +248,7 @@
         if ((inApkNow || localStorage.getItem(MIGRATION_KEY) !== '1') && 'caches' in window) {
           caches.keys().then(function(keys) {
             return Promise.all(
-              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.3-r348-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
+              keys.map(function(k) { return (!needCleanMigration && k === 'klev-pro-v2.9.3-r349-static' && !inApkNow) ? Promise.resolve() : caches.delete(k); })
             );
           }).then(function() {
             localStorage.setItem(MIGRATION_KEY, '1');
@@ -257,12 +257,12 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css?v=2.9.3-r348">
-  <link rel="stylesheet" href="css/base.css?v=2.9.3-r348">
-  <link rel="stylesheet" href="css/components.css?v=2.9.3-r348">
-  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r348">
-  <link rel="stylesheet" href="css/layout.css?v=2.9.3-r348">
-  <link rel="stylesheet" href="css/app-core.css?v=2.9.3-r348" id="klevCoreBundledCssLink">
+  <link rel="stylesheet" href="css/tokens.css?v=2.9.3-r349">
+  <link rel="stylesheet" href="css/base.css?v=2.9.3-r349">
+  <link rel="stylesheet" href="css/components.css?v=2.9.3-r349">
+  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r349">
+  <link rel="stylesheet" href="css/layout.css?v=2.9.3-r349">
+  <link rel="stylesheet" href="css/app-core.css?v=2.9.3-r349" id="klevCoreBundledCssLink">
   <script>
     (function() {
       var LEAFLET_CACHE_KEY = 'klev_cached_leaflet_194_js';
@@ -1081,7 +1081,7 @@
       }, { passive: true });
     })();
   </script>
-  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r348" id="klevDesktopLiquidGlassStylesheet">
+  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r349" id="klevDesktopLiquidGlassStylesheet">
 </head>
   <svg id="klevRedesignSvgSprite" xmlns="http://www.w3.org/2000/svg" style="display:none;" aria-hidden="true">
   <!-- === 9 ИКОНОК ГЛАВНОГО МЕНЮ И ДОКА === -->
@@ -1870,7 +1870,7 @@
         if (pct < 50) return 'Синхронизация метеорадара, давления и ледовой обстановки...';
         if (pct < 76) return 'Загрузка ихтиобазы (115 видов рыб и 491 водоём РФ)...';
         if (pct < 96) return 'Проверка спутников GPS/ГЛОНАСС и офлайн-кэша...';
-        return 'Система Клёв ПРО 2.0 (v2.9.3 r348) готова к выходу на водоём';
+        return 'Система Клёв ПРО 2.0 (v2.9.3 r349) готова к выходу на водоём';
       }
 
       function renderFrame(now) {
@@ -2274,6 +2274,6 @@
       </div>
     </div>
   </div>
-  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.3-r348"></script>
+  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.3-r349"></script>
 </body>
 </html>

@@ -81,8 +81,8 @@ test('3.3 Регулярка шлюз тайлов блокирует чужие
 
 test('3.4 & 4.8 Единый источник версии VERSION (2.9.0 r240) синхронизирован во всех файлах и ссылка на APK валидна', () => {
   assert.equal(verData.version, '2.9.3');
-  assert.equal(verData.revision, 'r348');
-  assert.equal(verData.versionCode, 293348);
+  assert.equal(verData.revision, 'r349');
+  assert.equal(verData.versionCode, 293349);
 
   const vJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const apkVJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apk/apk-version.json'), 'utf8'));
@@ -381,7 +381,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
 
-  assert.equal(verJson.fullVersion, '2.9.3-r348', 'В VERSION должен быть fullVersion 2.9.2-r261');
+  assert.equal(verJson.fullVersion, '2.9.3-r349', 'В VERSION должен быть fullVersion 2.9.2-r261');
   assert.equal(rtSrc, bundleSrc, 'app-runtime.js и js/app.bundle.js должны быть идентичны');
   for (const sym of ['transform-origin:14px 27px;', 'fcWeatherRoadStormCard', 'fcWeatherHourlyWaveCard', '_klevTouchStart', '__KLEV_STARTUP_GPS_SYNCED__']) {
     assert.ok(rtSrc.includes(sym), `В скомпилированном app-runtime.js отсутствует ${sym}`);
@@ -390,7 +390,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   assert.ok(layoutCss.includes('img.leaflet-marker-icon') && idxHtml.includes('img.leaflet-marker-icon'), 'Синий дефолтный img.leaflet-marker-icon должен скрываться на мобильных через CSS');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(idxHtml), 'В index.html не должно быть transform: none для #mapBox');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(kpHtml), 'В kp-control-89.html не должно быть transform: none для #mapBox');
-  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.3-r348"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
+  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.3-r349"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
   assert.ok(stringsXml.includes('Клёв ПРО 2.0'), 'В strings.xml должно быть имя Клёв ПРО 2.0');
   assert.ok(mainJava.includes('compassWanted = true') && mainJava.includes('TYPE_MAGNETIC_FIELD'), 'В MainActivity.java должен быть включён компас с резервом TYPE_MAGNETIC_FIELD');
   assert.ok(wf.includes('/tmp/klev-android-user') && wf.includes('/tmp/klev-android-admin'), 'Workflow должен собирать User и Admin APK в изолированных директориях');
@@ -575,7 +575,7 @@ test('r253: модульная архитектура (events.js, 4 entry points
 
 test('r255: закрытие всех 9 пунктов глубокой инспекции модульной архитектуры v2.9.2 r255', () => {
   const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8'));
-  const adminJs = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
+  const adminJs = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   const configJs = fs.readFileSync(path.join(ROOT, 'js/core/config.js'), 'utf8');
   const appJs = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   const eventsJs = fs.readFileSync(path.join(ROOT, 'js/core/events.js'), 'utf8');
@@ -593,10 +593,10 @@ test('r255: закрытие всех 9 пунктов глубокой инсп
   assert.ok(adminJs.includes('setChatUiState') && adminJs.includes('setChatUiState({ isFullScreenChatOpen: false })'), 'В admin.module.js должен вызываться сеттер setChatUiState');
 
   // 3. Синхронизация buildNumber === 255 и getAppBuildNumber() -> 255
-  assert.equal(verJson.buildNumber, 345, 'buildNumber в version.json должен быть 342');
-  assert.equal(apkVerJson.buildNumber, 345, 'buildNumber в apk/apk-version.json должен быть 342');
-  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 345;') && configJs.includes('"buildNumber": 345'), 'В config.js должен быть APP_BUILD_NUMBER = 342');
-  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+345;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 307');
+  assert.equal(verJson.buildNumber, 346, 'buildNumber в version.json должен быть 342');
+  assert.equal(apkVerJson.buildNumber, 346, 'buildNumber в apk/apk-version.json должен быть 342');
+  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 346;') && configJs.includes('"buildNumber": 346'), 'В config.js должен быть APP_BUILD_NUMBER = 342');
+  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+346;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 307');
   assert.ok(gatewayJava.includes('KlevPro/2.9.2'), 'В LocalGatewayClient.java должен быть User-Agent KlevPro/2.9.2');
 
   // 4. prevUserPos и remMeters <= 25 в geo.module.js
@@ -761,11 +761,11 @@ test('r259: защита ключей GEMINI_CONFIG_V2 / GEMINI_KEYS_VAULT_V2 в
 
   // Побайтовая идентичность корневого воркера и bot/cloudflare-worker-bot.js + синхронизация Android assets/www
   assert.equal(workerJs, botWorkerJs, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
-  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r348";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r345');
-  assert.ok(wwwIdx.includes('2.9.3-r348'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.fullVersion, '2.9.3-r348', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.buildNumber, 345, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 342');
-  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 345;') && wwwCfg.includes('2.9.3-r348'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.3-r345 (292)');
+  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r349";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r346');
+  assert.ok(wwwIdx.includes('2.9.3-r349'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.fullVersion, '2.9.3-r349', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.buildNumber, 346, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 342');
+  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 346;') && wwwCfg.includes('2.9.3-r349'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.3-r346 (292)');
 
   // 1. Защита и восстановление всех 3 слотов apiKeys в applyParsedGeminiConfigToStore, syncFreshGeminiConfigFromD1 и persistSystemMeta
   assert.ok(
@@ -895,8 +895,8 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
   const basinsJs = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
 
   assert.ok(mainJava.includes('webView.clearCache(true);'), 'В MainActivity.java должен вызываться webView.clearCache(true) для сброса HTTP/JS-байткод кэша WebView');
-  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r348_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r348_clean');
-  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r348_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r348_clean');
+  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r349_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r349_clean');
+  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r349_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r349_clean');
   assert.ok(wfYml.includes('find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip"'), 'В build-android-apk.yml должна работать динамическая распаковка любых архивов FISH_PRO_2.0*.zip');
   assert.ok(storeJs.includes('const validSavedFish = FISH_DB.some(') && storeJs.includes('const initPinnedDays ='), 'В store.js должны быть защитные проверки сохраненного состояния');
   assert.ok(basinsJs.includes("filter(item => item && typeof item === 'object'"), 'В basins.js должна быть фильтрация некорректных элементов в rankSpeciesWithUserPriority');
@@ -1191,7 +1191,7 @@ test('r261: Фаза 1 модернизации — вычислительное
   assert.equal(authSession.isAuthenticatedUserProfile({
     fisherId: 'FP_89AAA001',
     login: 'antony_thor',
-    sessionToken: 'tok_12345678'
+    sessionToken: 'tok_12346678'
   }), true);
   assert.equal(authSession.isOwnerOrAdminProfile({
     fisherId: 'FP_89VIP089',
@@ -1367,11 +1367,11 @@ test('r262: Фаза 2 модернизации — реактивный пла�
 test('r263: Фаза 3 модернизации — LRU-кэш офлайн-тайлов, идемпотентная очередь синхронизации sync-queue, пакетный загрузчик полной базы РФ в Cloudflare D1 в один прогон и валидация KLEV_PRO_D1_DATABASE_FULL.json', async () => {
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const verRoot = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
-  assert.equal(verJson.fullVersion, '2.9.3-r348');
-  assert.equal(verJson.versionCode, 293348);
-  assert.equal(verJson.buildNumber, 345);
-  assert.equal(verRoot.fullVersion, '2.9.3-r348');
-  assert.equal(verRoot.versionCode, 293348);
+  assert.equal(verJson.fullVersion, '2.9.3-r349');
+  assert.equal(verJson.versionCode, 293349);
+  assert.equal(verJson.buildNumber, 346);
+  assert.equal(verRoot.fullVersion, '2.9.3-r349');
+  assert.equal(verRoot.versionCode, 293349);
 
   function loadEsmModule(relPath, cache = new Map()) {
     const absPath = path.resolve(ROOT, relPath);
@@ -1638,7 +1638,7 @@ test('r263: Фаза 3 модернизации — LRU-кэш офлайн-та
   assert.equal(exportJson.species.length, 115);
 
   // Проверяем наличие UI-элементов и функций в js/modules/admin/admin.module.js и js/modules/circle/circle.api.js
-  const adminSrc = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
+  const adminSrc = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   const circleApiSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.api.js'), 'utf8');
   assert.ok(
     adminSrc.includes('adm_blk_d1_database') &&
@@ -1922,12 +1922,12 @@ test('r267: Пункт 1 (Система контроля версий/реви�
   assert.ok(diff263.releases.every(r => r.buildNumber > 263), 'Для r263 должны выдаваться только релизы новее r263');
   assert.ok(diff263.releases.some(r => r.buildNumber === 267) && diff263.releases.some(r => r.buildNumber === 266), 'Для r263 должны присутствовать r266 и r267');
 
-  const diff267 = relNotesMod.getDifferentialReleaseNotes('2.9.2', 'r348');
+  const diff267 = relNotesMod.getDifferentialReleaseNotes('2.9.2', 'r349');
   assert.strictEqual(diff267.isOutdated, false, 'Для актуальной версии 2.9.2 r267 обновление не требуется');
   assert.ok(diff267.releases.length <= 1, 'Для актуальной версии возвращается не более текущего релиза');
 
   // Проверка админского модуля и серверных эндпоинтов рассылки
-  const adminSrc = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
+  const adminSrc = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   assert.ok(adminSrc.includes('Рассылка информации по обновлению'), 'В админке должна быть кнопка Рассылка информации по обновлению');
   assert.ok(adminSrc.includes('admBroadcastMessageTextarea') && adminSrc.includes('/api/admin/broadcast-update'), 'В админке должны быть поле текста рассылки и вызов /api/admin/broadcast-update');
 
@@ -1984,9 +1984,9 @@ test('r268 (Subtest 36): Полная готовность к модерации
   assert.ok(
     gradleSrc.includes('buildConfigField "boolean", "IS_RUSTORE_BUILD"') &&
     gradleSrc.includes('project.hasProperty("rustoreBuild")') &&
-    gradleSrc.includes('293348') &&
-    gradleSrc.includes('versionName "2.9.3-r348"'),
-    'В android/app/build.gradle должны быть IS_RUSTORE_BUILD, 293348 и 2.9.3-r348'
+    gradleSrc.includes('293349') &&
+    gradleSrc.includes('versionName "2.9.3-r349"'),
+    'В android/app/build.gradle должны быть IS_RUSTORE_BUILD, 293349 и 2.9.3-r349'
   );
   assert.ok(
     mainJava.includes('public boolean isRuStoreBuild()') &&
@@ -2164,7 +2164,7 @@ test('r268 (Subtest 36): Полная готовность к модерации
   assert.equal(admRepJson.ok, true);
   assert.ok(Array.isArray(admRepJson.reports) && admRepJson.reports.some(r => r.target_id === 'cir_test_bad_spot_1'));
 
-  // [r345 Security] Тестовый аккаунт модератора RuStore удалён из production-кода и должен отклоняться
+  // [r346 Security] Тестовый аккаунт модератора RuStore удалён из production-кода и должен отклоняться
   const modLoginRes = await worker.fetch(new Request('https://klevpro.ru/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -2209,7 +2209,7 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
   const chatJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.chat.js'), 'utf8');
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.auth-sync.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.relay-chat-ui.js'), 'utf8');
   const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
-  const adminJs = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
+  const adminJs = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8'));
   const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
   const layoutCss = fs.readFileSync(path.join(ROOT, 'css/layout.css'), 'utf8');
@@ -2218,14 +2218,14 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
   const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const botWorkerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
 
-  // 0. Проверка синхронизации версий r269 (293345) и побайтовой идентичности воркеров
-  assert.equal(verJson.revision, 'r348');
-  assert.equal(verJson.buildNumber, 345);
-  assert.equal(verJson.versionCode, 293348);
-  assert.equal(verFileJson.revision, 'r348');
-  assert.equal(apkVerJson.revision, 'r348');
-  assert.ok(cfgJs.includes("APP_REVISION = 'r348'") && cfgJs.includes('APP_VERSION_CODE = 293348'));
-  assert.ok(relNotesJs.includes("revision: 'r348'") || relNotesJs.includes('2.9.3'));
+  // 0. Проверка синхронизации версий r269 (293346) и побайтовой идентичности воркеров
+  assert.equal(verJson.revision, 'r349');
+  assert.equal(verJson.buildNumber, 346);
+  assert.equal(verJson.versionCode, 293349);
+  assert.equal(verFileJson.revision, 'r349');
+  assert.equal(apkVerJson.revision, 'r349');
+  assert.ok(cfgJs.includes("APP_REVISION = 'r349'") && cfgJs.includes('APP_VERSION_CODE = 293349'));
+  assert.ok(relNotesJs.includes("revision: 'r349'") || relNotesJs.includes('2.9.3'));
   assert.equal(workerSrc, botWorkerSrc, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
 
   // 1. Пункт 1: Модерация чатов, удержание сообщения, двусторонняя блокировка, Экипаж из ЛС и панель санкций в Админке
@@ -2316,7 +2316,7 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
   assert.equal(blkJson.ok, true);
   assert.equal(blkJson.action, 'block');
 
-  // POST /api/circle/crew-kick (исключение участника из Экипажа, в r345 требует авторизацию)
+  // POST /api/circle/crew-kick (исключение участника из Экипажа, в r346 требует авторизацию)
   const kickRes = await worker.fetch(new Request('https://klevpro.ru/api/circle/crew-kick', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Admin-Token': 'TEST_ADM_TOKEN_269' },
@@ -2400,9 +2400,9 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
 });
 
 
-test('r272: проверка всех 12 пунктов релиза v2.9.2 r287 (293345)', () => {
+test('r272: проверка всех 12 пунктов релиза v2.9.2 r287 (293346)', () => {
   const cf = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
-  const adm = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
+  const adm = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   const appJs = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   const chatJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.chat.js'), 'utf8');
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
@@ -2452,7 +2452,7 @@ test('r272: проверка всех 12 пунктов релиза v2.9.2 r287
 });
 
 
-test('r273 (Subtest 39): проверка всех 16 пунктов релиза v2.9.2 r287 (293345)', () => {
+test('r273 (Subtest 39): проверка всех 16 пунктов релиза v2.9.2 r287 (293346)', () => {
   const chatJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.chat.js'), 'utf8');
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.share-points.js'), 'utf8');
   const forecastJs = ['forecast.math.js','forecast.tackle.js','forecast.sonar.js','forecast.desktop-ui.js','forecast.mobile-ui.js','forecast.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/forecast/' + fn), 'utf8')).join('\n');
@@ -2588,7 +2588,7 @@ test('r287 (Subtest 40): полная отрисовка графика 00:00-24
 test('r287 (Subtest 42): Вариант Б на радаре (Средний пик / Час ЧЧ:00), защита цикла холста _heroSonarBoundCanvas, устранение автоскролла в Админке (data-adm-scroll-box / data-wc-scroll-box) и десктопная вёрстка рыб', () => {
   const fcJs = ['forecast.math.js','forecast.tackle.js','forecast.sonar.js','forecast.desktop-ui.js','forecast.mobile-ui.js','forecast.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/forecast/' + fn), 'utf8')).join('\n');
   const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
-  const admJs = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
+  const admJs = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   const cirJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.vip-admin-bridge.js'), 'utf8');
   const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
 
@@ -2798,7 +2798,7 @@ test('r292 (Subtest 46): Комплексные исправления VIP/D1, �
   const botWorkerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const circleSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.auth-sync.js'), 'utf8');
   const scannerSrc = fs.readFileSync(path.join(ROOT, 'js/modules/fish/scanner.js'), 'utf8');
-  const adminSrc = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
+  const adminSrc = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   const configSrc = fs.readFileSync(path.join(ROOT, 'js/core/config.js'), 'utf8');
   const updaterSrc = fs.readFileSync(path.join(ROOT, 'js/core/updater.js'), 'utf8');
   const geoSrc = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8'));
@@ -2828,13 +2828,13 @@ test('r292 (Subtest 46): Комплексные исправления VIP/D1, �
 
   // Block 4: Versioning, Updater, APK Guardrails & GPS in TMA
   assert.ok(configSrc.includes("APP_VERSION = '2.9.3'"), 'APP_VERSION в config.js должен быть 2.9.3');
-  assert.ok(configSrc.includes("APP_DISPLAY_VERSION = 'v2.9.3 r348'"), 'APP_DISPLAY_VERSION в config.js должен быть v2.9.3 r345');
+  assert.ok(configSrc.includes("APP_DISPLAY_VERSION = 'v2.9.3 r349'"), 'APP_DISPLAY_VERSION в config.js должен быть v2.9.3 r346');
   assert.ok(updaterSrc.includes('isNewerOrEqualKey'), 'updater.js должен защищать klev_pro_dismissed_rev от отката');
   assert.ok(geoSrc.includes('GEO_DENIED_LS_KEY') && geoSrc.includes('_hasSavedUserLocation'), 'geo.module.js должен защищать TMA от повторного запроса GPS');
   assert.equal(vJson.apkUrl, 'https://klevpro.ru/apk/klev-pro.apk', 'apkUrl в version.json должен оставаться klev-pro.apk');
   assert.equal(vJson.apkFileName, 'klev-pro.apk', 'apkFileName должен совпадать с файлом из GitHub Actions');
   assert.equal(vJson.adminApkFileName, 'klev-pro-admin.apk', 'adminApkFileName должен совпадать с файлом из GitHub Actions');
-  assert.equal(apkVJson.versionCode, 293348, 'apk/apk-version.json должен иметь versionCode 293345');
+  assert.equal(apkVJson.versionCode, 293349, 'apk/apk-version.json должен иметь versionCode 293346');
   assert.ok(applySrc.includes("'klev-pro-rustore.apk'"), 'apply-fixes.mjs expectedSet должен защищать klev-pro-rustore.apk');
 
   // Offline Taiga Mode: re-anchor cached 10-day forecast to real calendar today
@@ -3129,7 +3129,7 @@ test('r301: антимерцание 3D-маршрута (2D Canvas + signature 
   assert.ok(!/api\.codetabs\.com|corsproxy\.io|thingproxy\.freeboard\.io|cors-anywhere\.com/.test(workerSrc), 'В cloudflare-worker-bot.js не должно остаться 4 публичных прокси');
   assert.ok(workerSrc.includes('api.proxyapi.ru'), 'api.proxyapi.ru должен быть сохранён');
   assert.strictEqual(workerSrc, botWorkerSrc, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть идентичны');
-  assert.strictEqual(policyVer.appRevision, 'r348', 'policy-version.json должен быть синхронизирован с r301');
+  assert.strictEqual(policyVer.appRevision, 'r349', 'policy-version.json должен быть синхронизирован с r301');
   assert.strictEqual(policyVer.buildNumber, 307, 'policy-version.json buildNumber должен быть 307');
   assert.ok(privacyHtml.includes('v2.9.3 r301'), 'privacy.html должен быть обновлён до v2.9.3 r301');
   assert.ok(scannerSrc.includes('без лиц и документов'), 'scanner.js должен содержать подсказку без лиц и документов');
@@ -3155,7 +3155,7 @@ test('r302: спутниковый фарватер JRC, рисование ло
   const gridSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/grid-router.js'), 'utf8');
   const demSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.dem-sampler.js'), 'utf8');
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
-  const admSrc = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
+  const admSrc = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   const cirModSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.auth-sync.js'), 'utf8');
   const cirApiSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.api.js'), 'utf8');
 
@@ -3447,8 +3447,8 @@ test('r314: 3D-точки 1:1 с 2D (включая уловы), fitBounds кл�
   const map3d = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
 
-  assert.equal(verJson.revision, 'r348');
-  assert.equal(verJson.versionCode, 293348);
+  assert.equal(verJson.revision, 'r349');
+  assert.equal(verJson.versionCode, 293349);
 
   // 1. 3D-точки строятся строго из prepareOverlayMarkerLists (включая s.catches и дедупликацию)
   assert.ok(
@@ -3625,7 +3625,7 @@ test('r317: обход отмелей JRC, плавный 3D-пролёт без
 test('r318: яркие 3D-дороги, нативная WebGL-драпировка маршрута и прогресса без параллакса + актуальная рассылка с предупреждением о переустановке APK < r268', async () => {
   const map3dSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
   const rnSrc = fs.readFileSync(path.join(ROOT, 'js/data/release-notes.js'), 'utf8');
-  const admSrc = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
+  const admSrc = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
 
   assert.ok(map3dSrc.includes("isDark ? '#fb923c' : '#ea580c'") && map3dSrc.includes("isDark ? '#fde047' : '#eab308'"), 'Яркие дороги в ночной 3D-теме должны быть восстановлены');
@@ -3651,7 +3651,7 @@ test('r318: яркие 3D-дороги, нативная WebGL-драпиров�
 test('r319: постоянный счётчик уникальных установок RuStore (D1 unique_installs, ANDROID_APK_RUSTORE, карточка в админке и CSV)', () => {
   const apiSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.api.js'), 'utf8');
   const circSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.vip-admin-bridge.js'), 'utf8');
-  const admSrc = fs.readFileSync(path.join(ROOT, 'js/modules/admin/admin.module.js'), 'utf8');
+  const admSrc = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const botWorkerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const rnSrc = fs.readFileSync(path.join(ROOT, 'js/data/release-notes.js'), 'utf8');
@@ -3677,7 +3677,7 @@ test('r320: векторный граф малых рек без срезани�
   assert.ok(gridSrc.includes('const rad = G.cellM >= 35') && gridSrc.includes('maxCells = 220000'), 'На грубой сетке узкие реки должны штамповаться строго в 1 клетку с повышенным maxCells');
   assert.ok(ovSrc.includes('const coordSpotIndex = new Map();') && ovSrc.includes('const isRealCoord ='), 'geo.overlays.js должен строго валидировать координаты уловов и схлопывать дубли по координатам без потери точек');
   assert.ok(workerSrc.includes('if (merged.size === 0 && usersRegistryStore.size > 0)'), 'Воркер должен автоматически переносить существующих пользователей в пустую unique_installs');
-  assert.ok(rnSrc.includes("revision: 'r348'") && rnSrc.includes('v2.9.3 r348'), 'release-notes.js должен быть обновлён до v2.9.3 r345');
+  assert.ok(rnSrc.includes("revision: 'r349'") && rnSrc.includes('v2.9.3 r349'), 'release-notes.js должен быть обновлён до v2.9.3 r346');
 });
 
 test('r341: единая дедупликация уведомлений (foreground suppression + seenPacketIds), имена отправителей в фоне, монохромная иконка ic_stat_klev и бейдж чатов unreadChats', () => {
@@ -3715,7 +3715,7 @@ test('r341: synchronized pollServerForNewChatMessages, стабильный noti
 test('r343: воркер /auth/sync не блокирует при истёкшем токене, клиент ставит синк на паузу, админка не спамит без токена, модалка записи маршрута и 2D-карта без моргания', () => {
   const workerSrc = fs.readFileSync('cloudflare-worker-bot.js', 'utf8');
   const circleSrc = fs.readFileSync('js/modules/circle/circle.module.js', 'utf8') + '\n' + fs.readFileSync('js/modules/circle/circle.auth-sync.js', 'utf8');
-  const adminSrc = fs.readFileSync('js/modules/admin/admin.module.js', 'utf8');
+  const adminSrc = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   const geoMobSrc = fs.readFileSync('js/modules/geo/geo.mobile-ui.js', 'utf8');
   const geoModSrc = fs.readFileSync('js/modules/geo/geo.module.js', 'utf8');
   const offlineSrc = fs.readFileSync('js/modules/geo/geo.offline-manager.js', 'utf8');
@@ -3736,7 +3736,7 @@ test('r343: воркер /auth/sync не блокирует при истёкш�
 });
 
 
-test('r348 P3: 5 key modals use sticky Thumb Zone footerHtml and bind actions on footerEl', () => {
+test('r349 P3: 5 key modals use sticky Thumb Zone footerHtml and bind actions on footerEl', () => {
   const geoSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
   const shareSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.share-points.js'), 'utf8');
   const tracksSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8');
@@ -3749,7 +3749,7 @@ test('r348 P3: 5 key modals use sticky Thumb Zone footerHtml and bind actions on
   assert.ok(logSrc.includes("footerEl?.querySelector('#cwSubmitBtn')"), 'log.module.js must bind #cwSubmitBtn via footerEl');
 });
 
-test('r348 P3: all remaining action modals use sticky Thumb Zone footerHtml and bind actions on footerEl', () => {
+test('r349 P3: all remaining action modals use sticky Thumb Zone footerHtml and bind actions on footerEl', () => {
   const circleSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
   const shareSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.share-points.js'), 'utf8');
   const authSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.auth-sync.js'), 'utf8');
@@ -3770,7 +3770,7 @@ test('r348 P3: all remaining action modals use sticky Thumb Zone footerHtml and 
   assert.ok(routerSrc.includes("footerEl?.querySelector('#confirmStartDeferredRouteBtn')"), 'geo.smart-router.js must bind #confirmStartDeferredRouteBtn via footerEl');
 });
 
-test('r348 P2: forecast.module.js decomposed into 5 submodules (< 1200 lines) with host bindings and re-exports', () => {
+test('r349 P2: forecast.module.js decomposed into 5 submodules (< 1200 lines) with host bindings and re-exports', () => {
   const dir = path.join(ROOT, 'js/modules/forecast');
   const modSrc = fs.readFileSync(path.join(dir, 'forecast.module.js'), 'utf8');
   const modLines = modSrc.split('\n').length;
@@ -3794,5 +3794,31 @@ test('r348 P2: forecast.module.js decomposed into 5 submodules (< 1200 lines) wi
   }
   for (const reExp of ['calcHourly', 'calcDayBest', 'calcDynamicRig', 'forecastModule']) {
     assert.ok(modSrc.includes(reExp), `forecast.module.js must export ${reExp}`);
+  }
+});
+
+test('r349 P2: admin.module.js decomposed into 4 submodules (< 150 lines) with host bindings and re-exports', () => {
+  const dir = path.join(ROOT, 'js/modules/admin');
+  const modSrc = fs.readFileSync(path.join(dir, 'admin.module.js'), 'utf8');
+  const modLines = modSrc.split('\n').length;
+  assert.ok(modLines < 150, `admin.module.js must be < 150 lines (got ${modLines})`);
+
+  const subfiles = [
+    ['admin.security-d1.js', 500],
+    ['admin.ugc.js', 200],
+    ['admin.ui.js', 1200],
+    ['admin.events.js', 1400],
+  ];
+  for (const [fn, minLines] of subfiles) {
+    const src = fs.readFileSync(path.join(dir, fn), 'utf8');
+    const cnt = src.split('\n').length;
+    assert.ok(cnt >= minLines, `${fn} must have >= ${minLines} lines (got ${cnt})`);
+  }
+
+  for (const bindCall of ['bindSecurityD1Host(', 'bindAdminUgcHost(', 'bindAdminUiHost(', 'bindAdminEventsHost(']) {
+    assert.ok(modSrc.includes(bindCall), `admin.module.js must wire ${bindCall}`);
+  }
+  for (const reExp of ['renderAdminSection', 'runLocalSevenFactorsSelfTest', 'fetchAdminUgcReports', 'runOnePassD1DatabaseImport', 'adminModule']) {
+    assert.ok(modSrc.includes(reExp), `admin.module.js must export ${reExp}`);
   }
 });
