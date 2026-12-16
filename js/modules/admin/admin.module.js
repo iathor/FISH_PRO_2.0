@@ -3876,4 +3876,17 @@ if (typeof window !== 'undefined') {
   window.__KLEV_GET_SECURITY_AUDIT__ = getMergedSecurityAuditReport;
   window.__KLEV_RUN_SECURITY_SELFTEST__ = runLocalSevenFactorsSelfTest;
   window.__KLEV_IMPORT_D1_DB__ = runOnePassD1DatabaseImport;
+  if (isAdminContourActive() && typeof document !== 'undefined') {
+    const _triggerInitialAdminRender = () => {
+      const sec = document.getElementById('secAdmin');
+      if (sec && (!sec.innerHTML || sec.innerHTML.trim().length === 0)) {
+        adminModule.render(sec);
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', _triggerInitialAdminRender, { once: true });
+    } else {
+      _triggerInitialAdminRender();
+    }
+  }
 }

@@ -6,7 +6,7 @@ import { safeModuleRun } from './events.js?v=2.9.2-r286';
 import { sanitizePersistedSessionProfile } from './auth.session.js?v=2.9.2-r286';
 
 const VALID_APP_MODES = new Set(['novice', 'angler', 'pro']);
-const VALID_THEMES = new Set(['auto', 'dark', 'light']);
+const VALID_THEMES = new Set(['auto', 'dark', 'light', 'contrast']);
 const VALID_SPOT_CATEGORIES = new Set(['slip', 'snag', 'camp', 'danger', 'bite', 'shop']);
 const VALID_TRACK_STATUSES = new Set(['recording', 'returning', 'navigating_to_spot', 'completed', 'paused']);
 

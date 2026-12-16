@@ -22,12 +22,24 @@ import {
   DEFAULT_POLICY_SECTIONS
 } from '../../ui/components.js?v=2.9.2-r286';
 import {
+  OWNER_BOUND_FISHER_ID,
+  OWNER_SECONDARY_FISHER_ID,
+  getSavedAdminCredentials,
+  saveAdminCredentialsToStorage,
+  isAdminContourActive,
   getActiveAdminToken,
   isOwnerFisherId,
   isOwnerAdmin,
   getServerAdminSessionToken,
+  setServerAdminSessionToken,
   setAdminAuthRequired
 } from '../admin/admin.auth.js?v=2.9.2-r286';
+import {
+  buildAuthHeadersForProfile,
+  isTemporaryGuestFisherId
+} from '../../core/auth.session.js?v=2.9.2-r286';
+import { RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r286';
+import { decryptChatPayload } from './circle.crypto.js?v=2.9.2-r286';
 
 let _host = {};
 export function bindVipAdminBridgeHost(host = {}) {
@@ -1313,8 +1325,8 @@ export async function syncUserVipStatusOnBoot(showAlerts = true) {
       const healedLocal = _migrateLocalDataBetweenFisherIds(vipBaseId, effectiveActiveId);
       if (healedLocal.chatsChanged || healedLocal.pointsChanged) {
         _host.lastRelayPullTs = 0;
-        pollRelayBoxes(false).catch(() => {});
-        syncNearbyCirclePointsFromServer(false).catch(() => {});
+        _host.pollRelayBoxes(false).catch(() => {});
+        _host.syncNearbyCirclePointsFromServer(false).catch(() => {});
       }
     }
     // Атомарная миграция ID на клиенте при переназначении сервером (base -> VIP или VIP -> base)
@@ -1331,8 +1343,8 @@ export async function syncUserVipStatusOnBoot(showAlerts = true) {
       });
       _migrateLocalDataBetweenFisherIds(oldId, newId);
       _host.lastRelayPullTs = 0;
-      pollRelayBoxes(false).catch(() => {});
-      syncNearbyCirclePointsFromServer(false).catch(() => {});
+      _host.pollRelayBoxes(false).catch(() => {});
+      _host.syncNearbyCirclePointsFromServer(false).catch(() => {});
       _host.syncCurrentProfileToCloudIfLoggedIn().catch(() => {});
       const updatedState = store.getState();
       if (updatedState && updatedState.settings && typeof updatedState.settings === 'object') {

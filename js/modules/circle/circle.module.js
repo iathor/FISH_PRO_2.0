@@ -3294,6 +3294,8 @@ bindVipAdminBridgeHost({
   isCurrentUserBetaTester,
   normalizeFisherId,
   pollEncryptedRelayPackets,
+  pollRelayBoxes: pollEncryptedRelayPackets,
+  syncNearbyCirclePointsFromServer,
   render,
   renderChatsSection,
   resolveRussianRegionCode,

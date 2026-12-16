@@ -387,19 +387,24 @@ export function applyCloudProfileToDevice(cloudProf, whitelist = null) {
       tgUsername: String(cloudProf.tgUsername || prevUp.tgUsername || ''),
       pinHash: cloudProf.pinHash || prevUp.pinHash,
       geminiApiKey: cloudProf.geminiApiKey || prevUp.geminiApiKey || '',
-      authTokenHash: cloudProf.authTokenHash || prevUp.authTokenHash,
+      authTokenHash: cloudProf.authTokenHash || cloudProf.sessionToken || prevUp.authTokenHash,
+      sessionToken: cloudProf.sessionToken || cloudProf.authTokenHash || prevUp.sessionToken || '',
       adminSessionToken: isCloudOwner ? (cloudProf.adminSessionToken || getServerAdminSessionToken() || prevUp.adminSessionToken || '') : '',
       isBetaTester: (() => {
-        const normResFid = String(resolvedFid || '').trim().toUpperCase();
-        const remSet = getRemovedBetaTestersSet();
-        if (isCloudOwner) return true;
-        if (remSet.has(normResFid)) return false;
-        const effBetaIds = new Set(getEffectiveBetaTestersList({ whitelist }).map(x => String(x?.id || '').toUpperCase()));
-        const granted = Boolean(cloudProf.isBetaTester || effBetaIds.has(normResFid) || (Array.isArray(whitelist) && whitelist.some(w => String(w?.id || '').toUpperCase() === normResFid)));
-        if (granted && typeof localStorage !== 'undefined') {
-          try { localStorage.setItem('klev_pro_beta_tester_granted_v1', '1'); } catch (_e) {}
+        try {
+          const normResFid = String(resolvedFid || '').trim().toUpperCase();
+          const remSet = getRemovedBetaTestersSet();
+          if (isCloudOwner) return true;
+          if (remSet.has(normResFid)) return false;
+          const effBetaIds = new Set(getEffectiveBetaTestersList({ whitelist }).map(x => String(x?.id || '').toUpperCase()));
+          const granted = Boolean(cloudProf.isBetaTester || effBetaIds.has(normResFid) || (Array.isArray(whitelist) && whitelist.some(w => String(w?.id || '').toUpperCase() === normResFid)));
+          if (granted && typeof localStorage !== 'undefined') {
+            try { localStorage.setItem('klev_pro_beta_tester_granted_v1', '1'); } catch (_e) {}
+          }
+          return Boolean(granted || prevUp.isBetaTester);
+        } catch (_betaErr) {
+          return Boolean(cloudProf.isBetaTester || prevUp.isBetaTester);
         }
-        return Boolean(granted || prevUp.isBetaTester);
       })(),
       ownerUnlocked: isCloudOwner,
       adminShowAllCrews: (() => {
@@ -735,6 +740,11 @@ export async function authenticateAndSyncAccount(rawLogin, rawPassword, mode = '
         saveLocalBetaGateConfig(data.betaGateConfig);
       }
       applyCloudProfileToDevice(data.profile, data.whitelist);
+      if (typeof storage.saveState === 'function') {
+        storage.saveState(store.getState());
+      } else if (typeof storage.saveSettings === 'function') {
+        storage.saveSettings(store.getState());
+      }
       verifyBetaTesterStatusFromCloud(finalFisherId).catch(() => {});
       if ((endpoint === '/auth/login' || endpoint === '/auth/register') && !data.found) {
         setTimeout(() => { syncCurrentProfileToCloudIfLoggedIn().catch(() => {}); }, 600);
@@ -751,9 +761,11 @@ export async function authenticateAndSyncAccount(rawLogin, rawPassword, mode = '
       };
     }
   } catch (e) {
+    console.error('[KlevAuth] authenticateAndSyncAccount error:', e);
     if (creds.isOwnerCandidate) {
       return { ok: false, error: 'Сервер авторизации недоступен для проверки пароля администратора' };
     }
+    return { ok: false, error: 'Ошибка применения профиля при входе. Повторите попытку.' };
   }
   if (creds.isOwnerCandidate) {
     return { ok: false, error: 'Неверный пароль администратора' };
