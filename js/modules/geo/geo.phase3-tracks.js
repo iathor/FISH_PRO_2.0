@@ -973,9 +973,6 @@ export function openNavigateToSpotChoiceModal({ lat, lon, title = 'Точка л
               <span class="klev-switch-slider"></span>
             </label>
           </div>
-          <button type="button" class="btn btn-good" id="navToSpotStartInAppBtn" style="min-height:42px;font-weight:900;width:100%;justify-content:center;">
-            Построить маршрут на карте
-          </button>
         </div>
       ` : ''}
 
@@ -994,7 +991,8 @@ export function openNavigateToSpotChoiceModal({ lat, lon, title = 'Точка л
     </div>
   `;
 
-  openModal('Маршрут и навигация до точки', html, (bEl) => {
+  const navFooterHtml = !isTma ? `<button type="button" class="btn btn-good" id="navToSpotStartInAppBtn" style="min-height:44px;font-weight:900;justify-content:center;">Построить маршрут</button>` : '';
+  openModal('Маршрут и навигация до точки', html, (bEl, footerEl) => {
     // При открытии окна дополнительно запрашиваем точный GPS, чтобы обновить стартовую точку для внешних ссылок и расчёта расстояния
     acquireFreshHighAccuracyGpsFix(3000).then((fix) => {
       if (!fix || !fix.hasRealFix || !document.body.contains(bEl)) return;
@@ -1021,7 +1019,7 @@ export function openNavigateToSpotChoiceModal({ lat, lon, title = 'Точка л
       });
     });
 
-    bEl.querySelector('#navToSpotStartInAppBtn')?.addEventListener('click', () => {
+    (footerEl?.querySelector('#navToSpotStartInAppBtn') || bEl.querySelector('#navToSpotStartInAppBtn'))?.addEventListener('click', () => {
       const recordAlong = Boolean(bEl.querySelector('#navToSpotRecordTrackChk')?.checked);
       closeModal();
       ensureRoutePermissionsBeforeAction('Построить маршрут до точки на карте', async () => {
@@ -1033,7 +1031,7 @@ export function openNavigateToSpotChoiceModal({ lat, lon, title = 'Точка л
         });
       });
     });
-  });
+  }, true, navFooterHtml ? { footerHtml: navFooterHtml } : {});
 }
 
 export function _activatePhase3GuidanceFromBuiltRoute(builtRoute, recordTrackAlong = true, customTitle = '') {
@@ -2456,15 +2454,13 @@ export function openPhase3RoutesModal(container = null) {
             Ваш рыболовный ID для подключения к бета-тесту: <b style="color:var(--accent);font-family:monospace;">${escapeHtml(fid)}</b>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button type="button" class="btn btn-accent" id="phase3CheckBetaStatusBtn" style="min-height:40px;font-weight:800;">Проверить доступ</button>
-          <button type="button" class="btn" id="phase3BetaCloseBtn" style="min-height:40px;font-weight:800;">Закрыть</button>
-        </div>
       </div>
     `;
-    openModal('Фаза 3: Маршруты и «Я потерялся» (Бета-тест)', betaHtml, (bEl) => {
-      bEl.querySelector('#phase3BetaCloseBtn')?.addEventListener('click', () => closeModal());
-      bEl.querySelector('#phase3CheckBetaStatusBtn')?.addEventListener('click', async (ev) => {
+    const betaFooterHtml = `
+      <button type="button" class="btn btn-accent" id="phase3CheckBetaStatusBtn" style="min-height:44px;font-weight:800;">Проверить доступ</button>
+    `;
+    openModal('Фаза 3: Маршруты и «Я потерялся» (Бета-тест)', betaHtml, (bEl, footerEl) => {
+      (footerEl?.querySelector('#phase3CheckBetaStatusBtn') || bEl.querySelector('#phase3CheckBetaStatusBtn'))?.addEventListener('click', async (ev) => {
         const btn = ev.currentTarget;
         if (btn) {
           btn.disabled = true;
@@ -2487,7 +2483,7 @@ export function openPhase3RoutesModal(container = null) {
         }
         showToast('Ваш ID пока не включён в список Бета-тестеров. Передайте ваш ID администратору.', 'warn');
       });
-    });
+    }, true, { footerHtml: betaFooterHtml });
     return;
   }
 

@@ -538,15 +538,15 @@ function _open3dSpotDetailModal(spotObj) {
         ${author ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;">${escapeHtml(author)}</div>` : ''}
         <div style="font-size:12px;color:var(--muted);font-family:monospace;margin-top:4px;">${lat.toFixed(6)}°N, ${lon.toFixed(6)}°E</div>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        <button type="button" class="btn btn-good" id="klev3dSpotNavBtn" style="flex:1;min-height:42px;font-weight:900;justify-content:center;">Маршрут до точки</button>
-        ${(canDeleteSpot || canDeleteCircle) ? `<button type="button" class="btn" id="klev3dSpotDelBtn" style="min-height:42px;font-weight:800;border-color:var(--bad);background:rgba(239,68,68,0.16);color:var(--pill-bad-text);">Удалить точку</button>` : ''}
-      </div>
+      ${(canDeleteSpot || canDeleteCircle) ? `<button type="button" class="btn" id="klev3dSpotDelBtn" style="width:100%;min-height:44px;font-weight:800;border-color:var(--bad);background:rgba(239,68,68,0.16);color:var(--pill-bad-text);justify-content:center;">Удалить точку</button>` : ''}
     </div>
   `;
+  const footerHtml = `
+    <button type="button" class="btn btn-good" id="klev3dSpotNavBtn" style="min-height:44px;font-weight:900;justify-content:center;">Маршрут до точки</button>
+  `;
 
-  openModal(title, html, (bEl) => {
-    bEl.querySelector('#klev3dSpotNavBtn')?.addEventListener('click', () => {
+  openModal(title, html, (bEl, footerEl) => {
+    (footerEl?.querySelector('#klev3dSpotNavBtn') || bEl.querySelector('#klev3dSpotNavBtn'))?.addEventListener('click', () => {
       closeModal();
       openNavigateToSpotChoiceModal({ lat, lon, title, categoryLabel: catObj.short || catObj.label || 'Точка' });
     });
@@ -577,7 +577,7 @@ function _open3dSpotDetailModal(spotObj) {
         showToast('Точка удалена с карты', 'info');
       }
     });
-  });
+  }, true, { footerHtml });
 }
 
 function _buildMap3dSnapshotData(stateObj = null) {

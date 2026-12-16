@@ -1930,18 +1930,14 @@ export function openAuthAndBackupModal(onBackToHub = null) {
                   Текущая точка на карте: <b>${escapeHtml(curSpotName)}</b>. Вы не выбрали регион вручную из списка при регистрации — на основе группы <b>[${autoRegCode}]</b> вам будет присвоен постоянный ID формата <code>FP_${autoRegCode}AAA001</code> и сохранена запись в базе данных.
                 </div>
               </div>
-              <div style="display:flex;flex-direction:column;gap:8px;">
-                <button type="button" class="btn btn-good" id="regConfirmStayBtn" style="width:100%;font-weight:900;min-height:42px;">
-                  Да, остаться в группе [${autoRegCode} — ${escapeHtml(autoRegName)}]
-                </button>
-                <button type="button" class="btn" id="regConfirmChangeBtn" style="width:100%;font-weight:800;min-height:40px;border-color:var(--accent);color:var(--accent);">
-                  Нет, выбрать другой регион из списка или точку на карте
-                </button>
-              </div>
             </div>
           `;
-          openModal('Подтверждение региональной группы', confirmHtml, (cBody) => {
-            cBody.querySelector('#regConfirmStayBtn')?.addEventListener('click', () => {
+          const regFooterHtml = `
+            <button type="button" class="btn" id="regConfirmChangeBtn" data-modal-close style="min-height:44px;font-weight:800;border-color:var(--accent);color:var(--accent);">Выбрать другой</button>
+            <button type="button" class="btn btn-good" id="regConfirmStayBtn" data-modal-close style="min-height:44px;font-weight:900;">Остаться [${autoRegCode}]</button>
+          `;
+          openModal('Подтверждение региональной группы', confirmHtml, (cBody, cFooter) => {
+            (cFooter?.querySelector('#regConfirmStayBtn') || cBody.querySelector('#regConfirmStayBtn'))?.addEventListener('click', () => {
               openModal('Регистрация, Вход и Постоянный ID', '<div id="authModalMount"></div>', (bEl) => {
                 renderAuthBody(bEl);
                 const lInp = bEl.querySelector('#authCallsignInput');
@@ -1951,7 +1947,7 @@ export function openAuthAndBackupModal(onBackToHub = null) {
                 proceedWithAgreementAndAuth(rawLogin, rawPin, autoRegCode);
               }, true, { onBack: backFn });
             });
-            cBody.querySelector('#regConfirmChangeBtn')?.addEventListener('click', () => {
+            (cFooter?.querySelector('#regConfirmChangeBtn') || cBody.querySelector('#regConfirmChangeBtn'))?.addEventListener('click', () => {
               openModal('Регистрация, Вход и Постоянный ID', '<div id="authModalMount"></div>', (bEl) => {
                 renderAuthBody(bEl);
                 const lInp = bEl.querySelector('#authCallsignInput');
@@ -1966,7 +1962,7 @@ export function openAuthAndBackupModal(onBackToHub = null) {
                 showToast(' Выберите ваш регион в выпадающем списке или нажмите « Точка на карте»', 'info');
               }, true, { onBack: backFn });
             });
-          });
+          }, true, { footerHtml: regFooterHtml });
           return;
         }
       }

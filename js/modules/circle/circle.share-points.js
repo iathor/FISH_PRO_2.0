@@ -939,13 +939,15 @@ export function openShareCatchToChatModal(preselectedCatch = null) {
         <label style="display:block;font-weight:800;font-size:var(--fs-xs);color:var(--muted);margin-bottom:4px;">3. КОММЕНТАРИЙ К УЛОВУ (ПО ЖЕЛАНИЮ):</label>
         <input type="text" id="scCommentInput" class="input" maxlength="80" placeholder="Например: Взяла на бровке 3.5 м с утра на паузе!">
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-top:4px;">
-        <button type="button" class="btn btn-good" id="scConfirmSendChatBtn">В чат</button>
-        <button type="button" class="btn btn-accent" id="scSendTelegramDirectBtn">В Telegram</button>
+      <div style="margin-top:4px;">
+        <button type="button" class="btn btn-accent" id="scSendTelegramDirectBtn" style="width:100%;min-height:44px;">В Telegram</button>
       </div>
     </div>
   `;
-  openModal('Поделиться уловом в чате', html, (bodyEl) => {
+  const footerHtml = `
+    <button type="button" class="btn btn-good" id="scConfirmSendChatBtn" style="min-height:44px;font-weight:900;">В чат</button>
+  `;
+  openModal('Поделиться уловом в чате', html, (bodyEl, footerEl) => {
     const chanSel = bodyEl.querySelector('#scChannelSelect');
     const peerInp = bodyEl.querySelector('#scCustomPeerIdInput');
     if (chanSel && peerInp) {
@@ -990,7 +992,7 @@ export function openShareCatchToChatModal(preselectedCatch = null) {
         }
       };
     };
-    bodyEl.querySelector('#scConfirmSendChatBtn')?.addEventListener('click', async () => {
+    (footerEl?.querySelector('#scConfirmSendChatBtn') || bodyEl.querySelector('#scConfirmSendChatBtn'))?.addEventListener('click', async () => {
       const { chatText, sharePack, catchMeta } = buildCatchChatPayload();
       let targetChannelId = chanSel?.value || defaultChanId;
       let crewKey = '';
@@ -1029,7 +1031,7 @@ export function openShareCatchToChatModal(preselectedCatch = null) {
       closeModal();
       shareToTelegramChat(sharePack.webUrl, sharePack.summaryText);
     });
-  });
+  }, true, { footerHtml });
 }
 export async function importSharePackToken(rawInput, silent = false, unlockCrewOnImport = true) {
   const str = String(rawInput || '').trim();

@@ -569,10 +569,11 @@ export function applyServerModerationSanctionState(sanction = null) {
             <b>Предупреждение за нарушение правил общения:</b><br>
             ${escapeHtml(next.moderationWarning)}
           </div>
-          <button type="button" class="btn btn-accent" id="ackModerationWarnBtn" style="width:100%;min-height:40px;font-weight:800;justify-content:center;">Понятно</button>
         </div>
-      `, (bEl) => {
-        bEl.querySelector('#ackModerationWarnBtn')?.addEventListener('click', () => closeModal());
+      `, (bEl, footerEl) => {
+        (footerEl?.querySelector('#ackModerationWarnBtn') || bEl.querySelector('#ackModerationWarnBtn'))?.addEventListener('click', () => closeModal());
+      }, false, {
+        footerHtml: `<button type="button" class="btn btn-accent" id="ackModerationWarnBtn" data-modal-close style="width:100%;min-height:44px;font-weight:800;justify-content:center;">Понятно</button>`
       });
     }
     const s = store.getState();

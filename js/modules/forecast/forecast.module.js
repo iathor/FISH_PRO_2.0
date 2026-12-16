@@ -1406,17 +1406,13 @@ export function openChecklistCompleteMapPromptModal() {
           Снасти и экипировка проверены. Перейти на карту для выбора ближайшей точки ловли в квадрате 10 км?
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;">
-        <button type="button" class="btn btn-good" id="checklistGoMap10KmConfirmBtn" style="min-height:44px;font-weight:900;width:100%;">На карту (10 км)</button>
-        <button type="button" class="btn" id="checklistGoMapLaterCancelBtn" style="min-height:44px;font-weight:800;width:100%;">Позже</button>
-      </div>
     </div>
   `;
-  openModal('Готовность к выезду', promptHtml, (bodyEl) => {
-    bodyEl.querySelector('#checklistGoMapLaterCancelBtn')?.addEventListener('click', () => {
-      closeModal();
-    });
-    bodyEl.querySelector('#checklistGoMap10KmConfirmBtn')?.addEventListener('click', () => {
+  const footerHtml = `
+    <button type="button" class="btn btn-good" id="checklistGoMap10KmConfirmBtn" style="min-height:44px;font-weight:900;">На карту (10 км)</button>
+  `;
+  openModal('Готовность к выезду', promptHtml, (bodyEl, footerEl) => {
+    (footerEl?.querySelector('#checklistGoMap10KmConfirmBtn') || bodyEl.querySelector('#checklistGoMap10KmConfirmBtn'))?.addEventListener('click', () => {
       closeModal();
       if (typeof window !== 'undefined' && typeof window.__KLEV_OPEN_MAP_10KM_SQUARE__ === 'function') {
         window.__KLEV_OPEN_MAP_10KM_SQUARE__();
@@ -1424,7 +1420,7 @@ export function openChecklistCompleteMapPromptModal() {
         if (typeof window.__KLEV_NAVIGATE_SECTION__ === 'function') window.__KLEV_NAVIGATE_SECTION__('geo');
       }
     });
-  });
+  }, true, { footerHtml });
 }
 
 export function bindChecklistCompletionToMap10km(scopeEl) {
@@ -3502,9 +3498,6 @@ export function openShareForecastAndTackleModal() {
       </div>
 
       <div style="display:flex;flex-direction:column;gap:8px;">
-        <button type="button" class="btn btn-good" id="fcSharePublishCircleBtn" style="width:100%;min-height:44px;font-weight:900;">
-          Опубликовать в Круге (±5/10 км)
-        </button>
         <button type="button" class="btn btn-accent" id="fcSharePublishCrewBtn" style="width:100%;min-height:44px;font-weight:900;">
           Отправить в Экипаж (72 ч)
         </button>
@@ -3519,8 +3512,11 @@ export function openShareForecastAndTackleModal() {
       </div>
     </div>
   `;
+  const footerHtml = `
+    <button type="button" class="btn btn-good" id="fcSharePublishCircleBtn" style="min-height:44px;font-weight:900;">В Круг (±5/10 км)</button>
+  `;
 
-  openModal('Поделиться прогнозом и снастью', html, (bodyEl) => {
+  openModal('Поделиться прогнозом и снастью', html, (bodyEl, footerEl) => {
     const publishToFeed = (mode) => {
       const stNow = store.getState();
       const up = stNow.userProfile || {};
@@ -3551,7 +3547,7 @@ export function openShareForecastAndTackleModal() {
       showToast(mode === 'crew' ? 'Сводка прогноза и снасти отправлена в Экипаж (72 ч)' : 'Сводка прогноза и снасти опубликована в Круге', 'good');
     };
 
-    bodyEl.querySelector('#fcSharePublishCircleBtn')?.addEventListener('click', () => publishToFeed('circle'));
+    (footerEl?.querySelector('#fcSharePublishCircleBtn') || bodyEl.querySelector('#fcSharePublishCircleBtn'))?.addEventListener('click', () => publishToFeed('circle'));
     bodyEl.querySelector('#fcSharePublishCrewBtn')?.addEventListener('click', () => publishToFeed('crew'));
     bodyEl.querySelector('#fcShareCopyTextBtn')?.addEventListener('click', async () => {
       try {
@@ -3566,7 +3562,7 @@ export function openShareForecastAndTackleModal() {
       closeModal();
       shareToTelegramChat(botStartUrl, summaryText);
     });
-  });
+  }, true, { footerHtml });
 }
 
 function buildMobileSelectedHourDetailCardInnerHtml(fish, s, activeDayForTackle, selH, selHrObj, selBreakdown, guides, shortMethodName, rigTop, activeBaitTop) {

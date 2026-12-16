@@ -1974,25 +1974,23 @@ export function promptRouteStartOriginChoice(targetPoints, routeMode, onChosen) 
         Выберите, откуда построить маршрут (${routeMode === 'freehand' ? 'нарисованный пальцем' : 'по точкам'}).
         До первой точки на карте сейчас: <b>${distScreenLbl}</b>.
       </div>
-      <button type="button" class="btn btn-accent" id="routeOriginFromMyGpsBtn" style="min-height:44px;font-weight:900;width:100%;justify-content:center;">
-        От моего местоположения
-      </button>
-      <button type="button" class="btn btn-good" id="routeOriginFromFirstPtBtn" style="min-height:44px;font-weight:900;width:100%;justify-content:center;">
-        От первой точки на карте (начало линии)
-      </button>
     </div>
   `;
+  const originFooterHtml = `
+    <button type="button" class="btn btn-accent" id="routeOriginFromMyGpsBtn" data-modal-close style="min-height:44px;font-weight:900;justify-content:center;">От моего GPS</button>
+    <button type="button" class="btn btn-good" id="routeOriginFromFirstPtBtn" data-modal-close style="min-height:44px;font-weight:900;justify-content:center;">От 1-й точки</button>
+  `;
 
-  openModal('Откуда построить маршрут?', html, (bEl) => {
-    bEl.querySelector('#routeOriginFromMyGpsBtn')?.addEventListener('click', () => {
+  openModal('Откуда построить маршрут?', html, (bEl, footerEl) => {
+    (footerEl?.querySelector('#routeOriginFromMyGpsBtn') || bEl.querySelector('#routeOriginFromMyGpsBtn'))?.addEventListener('click', () => {
       closeModal();
       if (typeof onChosen === 'function') onChosen('user_gps');
     });
-    bEl.querySelector('#routeOriginFromFirstPtBtn')?.addEventListener('click', () => {
+    (footerEl?.querySelector('#routeOriginFromFirstPtBtn') || bEl.querySelector('#routeOriginFromFirstPtBtn'))?.addEventListener('click', () => {
       closeModal();
       if (typeof onChosen === 'function') onChosen('first_point');
     });
-  });
+  }, true, { footerHtml: originFooterHtml });
 }
 
 export function _checkProximityToDeferredRouteStart(userLat, userLon) {
@@ -2013,14 +2011,14 @@ export function _checkProximityToDeferredRouteStart(userLat, userLon) {
         <div style="padding:10px 12px;background:var(--panel);border:1.5px solid var(--good);border-radius:var(--r-sm);color:var(--text);font-weight:800;">
           Вы находитесь в ${Math.round(distMeters)} м от точки старта. Начинаем построенный маршрут?
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button type="button" class="btn btn-good" id="confirmStartDeferredRouteBtn" style="min-height:42px;font-weight:900;justify-content:center;">Начать маршрут</button>
-          <button type="button" class="btn" id="cancelStartDeferredRouteBtn" style="min-height:42px;font-weight:800;justify-content:center;">Позже</button>
-        </div>
       </div>
     `;
-    openModal('Точка старта достигнута', html, (bEl) => {
-      bEl.querySelector('#confirmStartDeferredRouteBtn')?.addEventListener('click', () => {
+    const deferredFooterHtml = `
+      <button type="button" class="btn" id="cancelStartDeferredRouteBtn" data-modal-close style="min-height:44px;font-weight:800;justify-content:center;">Позже</button>
+      <button type="button" class="btn btn-good" id="confirmStartDeferredRouteBtn" data-modal-close style="min-height:44px;font-weight:900;justify-content:center;">Начать маршрут</button>
+    `;
+    openModal('Точка старта достигнута', html, (bEl, footerEl) => {
+      (footerEl?.querySelector('#confirmStartDeferredRouteBtn') || bEl.querySelector('#confirmStartDeferredRouteBtn'))?.addEventListener('click', () => {
         _host._arcStartZonePromptOpen = false;
         closeModal();
         if (_host._arcBuiltRoute) {
@@ -2033,11 +2031,11 @@ export function _checkProximityToDeferredRouteStart(userLat, userLon) {
           if (secGeo) _host.render(secGeo);
         }
       });
-      bEl.querySelector('#cancelStartDeferredRouteBtn')?.addEventListener('click', () => {
+      (footerEl?.querySelector('#cancelStartDeferredRouteBtn') || bEl.querySelector('#cancelStartDeferredRouteBtn'))?.addEventListener('click', () => {
         _host._arcStartZonePromptOpen = false;
         closeModal();
       });
-    });
+    }, true, { footerHtml: deferredFooterHtml });
   }
 }
 
