@@ -3276,7 +3276,9 @@ bindAuthSyncHost({
   renderSettingsZoneTabsHtml,
   resolveAccountCredentials,
   resolveRussianRegionCode,
-  syncCircleNavBadge
+  syncCircleNavBadge,
+  syncBackgroundChatStateWithWorkers,
+  pollEncryptedRelayPackets
 });
 bindVipAdminBridgeHost({
   DEVICE_RESERVE_ID_STORAGE_KEY,

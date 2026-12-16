@@ -287,3 +287,29 @@ test('r344 Bug 1: applyCloudProfileToDevice persists sessionToken and flushes st
   assert.match(src, /storage\.saveState\(store\.getState\(\)\)/, 'authenticateAndSyncAccount must flush storage.saveState immediately after login');
   assert.match(src, /return\s*\{\s*ok:\s*false,\s*error:\s*'Ошибка применения профиля при входе/, 'catch block must not return ok:true on local exception');
 });
+
+test('r345: storage implements saveSpots and saveCatches and zero non-existent storage.* calls remain', () => {
+  const storageCode = fs.readFileSync('js/core/storage.js', 'utf8');
+  assert.match(storageCode, /\bsaveSpots\s*\(/, 'storage.saveSpots must exist');
+  assert.match(storageCode, /\bsaveCatches\s*\(/, 'storage.saveCatches must exist');
+  const idx = storageCode.indexOf('export const storage');
+  const methods = new Set([...storageCode.slice(idx).matchAll(/^\s+(?:async\s+)?([A-Za-z0-9_$]+)\s*\(/gm)].map(m => m[1]));
+  const browserStorageApi = new Set(['persist', 'persisted', 'estimate']);
+  const checkFiles = [
+    'js/modules/circle/circle.auth-sync.js',
+    'js/modules/circle/circle.vip-admin-bridge.js',
+    'js/modules/circle/circle.module.js',
+    'js/modules/circle/circle.share-points.js',
+    'js/modules/admin/admin.module.js'
+  ];
+  const missing = [];
+  for (const f of checkFiles) {
+    const code = fs.readFileSync(f, 'utf8');
+    for (const m of code.matchAll(/\bstorage\.([A-Za-z0-9_$]+)\s*\(/g)) {
+      if (!methods.has(m[1]) && !browserStorageApi.has(m[1])) {
+        missing.push(f + ':storage.' + m[1]);
+      }
+    }
+  }
+  assert.deepEqual(missing, [], 'Missing storage methods: ' + missing.join(', '));
+});

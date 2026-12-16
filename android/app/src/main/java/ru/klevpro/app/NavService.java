@@ -31,7 +31,19 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
+import android.util.Base64;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyFactory;
+import java.security.PublicKey;
+import java.security.SecureRandom;
+import java.security.spec.MGF1ParameterSpec;
+import java.security.spec.RSAPublicKeySpec;
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.OAEPParameterSpec;
+import javax.crypto.spec.PSource;
+import javax.crypto.spec.SecretKeySpec;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -52,6 +64,9 @@ public class NavService extends Service {
     private static final String BG_CHAT_PREFS = "klev_bg_chat_prefs";
     private static final String DEFAULT_PRIMARY_API = "https://klevpro.ru";
     private static final String DEFAULT_FALLBACK_API = "https://klevprohbot.thorantony82.workers.dev";
+    private static final String WORKER_E2E1_RSA_N_B64U = "uUKdVSoSUA9nkx2CN0M56samAgYJI4LmM09ToPoDv20IHKO-PjY-I9kmqT6a7Dqzg4UeYKmA66Bw8qH6NKYdaO_oohiAE_F3q3h5U7xnuTxGpeJvOvniCoEbjMsfQwZ2NhKA8HWI1LEUURLRdOpu1iuLjkgFVgfz9-jmAtzDyxmi0L2Dew8cBkZNSL47hJeVWCzcJhgBPWKl4r-LOBZedge-Ve3L37fmPDykxMNDCk_JSgFtw05R31_5it3rnH_paqMPOliSd5APNkHCEdktKR9KujMXB76BFhQ2cRy5XNe7647Xdj0IY39sxKbAHtFjZmdAptXHrpNRP6aeUka0Gw";
+    private static final String WORKER_E2E1_RSA_E_B64U = "AQAB";
+    private static volatile PublicKey cachedWorkerRsaPubKey = null;
     private static final long POLL_INTERVAL_MS = 20000L;
     private static volatile long lastPollCompletedTs = 0L;
     private static final AtomicBoolean POLLER_STARTED = new AtomicBoolean(false);
@@ -164,37 +179,136 @@ public class NavService extends Service {
         });
     }
 
+    private static PublicKey getWorkerRsaPublicKey() throws Exception {
+        if (cachedWorkerRsaPubKey != null) return cachedWorkerRsaPubKey;
+        byte[] nBytes = Base64.decode(WORKER_E2E1_RSA_N_B64U, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+        byte[] eBytes = Base64.decode(WORKER_E2E1_RSA_E_B64U, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+        RSAPublicKeySpec spec = new RSAPublicKeySpec(new BigInteger(1, nBytes), new BigInteger(1, eBytes));
+        cachedWorkerRsaPubKey = KeyFactory.getInstance("RSA").generatePublic(spec);
+        return cachedWorkerRsaPubKey;
+    }
+
+    private static String bytesToHexUpper(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) {
+            sb.append(String.format(Locale.ROOT, "%02X", b & 0xFF));
+        }
+        return sb.toString();
+    }
+
+    private static String b64UrlNoPad(byte[] bytes) {
+        return Base64.encodeToString(bytes, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+    }
+
+    private static final class E2E1Session {
+        final String e2eParam;
+        final byte[] respKeyBytes;
+        E2E1Session(String e2eParam, byte[] respKeyBytes) {
+            this.e2eParam = e2eParam;
+            this.respKeyBytes = respKeyBytes;
+        }
+    }
+
+    private static E2E1Session buildE2E1Envelope(String origQueryWithQ, String authTokenHash, String deviceId) throws Exception {
+        SecureRandom rng = new SecureRandom();
+        byte[] respKeyBytes = new byte[32];
+        byte[] nonceBytes = new byte[12];
+        byte[] aesRaw = new byte[32];
+        byte[] iv = new byte[12];
+        rng.nextBytes(respKeyBytes);
+        rng.nextBytes(nonceBytes);
+        rng.nextBytes(aesRaw);
+        rng.nextBytes(iv);
+
+        JSONObject hdrs = new JSONObject();
+        if (authTokenHash != null && !authTokenHash.isEmpty()) {
+            hdrs.put("X-Auth-Token", authTokenHash);
+        }
+        if (deviceId != null && !deviceId.isEmpty()) {
+            hdrs.put("X-Device-Id", deviceId);
+        }
+        JSONObject envPayload = new JSONObject();
+        envPayload.put("v", 1);
+        envPayload.put("m", "GET");
+        envPayload.put("q", origQueryWithQ != null ? origQueryWithQ : "");
+        envPayload.put("b", "");
+        envPayload.put("h", hdrs);
+        envPayload.put("rk", bytesToHexUpper(respKeyBytes));
+        envPayload.put("ts", System.currentTimeMillis());
+        envPayload.put("n", bytesToHexUpper(nonceBytes));
+
+        byte[] plainBytes = envPayload.toString().getBytes(StandardCharsets.UTF_8);
+        Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
+        aes.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(aesRaw, "AES"), new GCMParameterSpec(128, iv));
+        byte[] cipherBytes = aes.doFinal(plainBytes);
+
+        OAEPParameterSpec oaepSpec = new OAEPParameterSpec(
+            "SHA-256",
+            "MGF1",
+            MGF1ParameterSpec.SHA256,
+            PSource.PSpecified.DEFAULT
+        );
+        Cipher rsa = Cipher.getInstance("RSA/ECB/OAEPPadding");
+        rsa.init(Cipher.ENCRYPT_MODE, getWorkerRsaPublicKey(), oaepSpec);
+        byte[] wrappedKey = rsa.doFinal(aesRaw);
+
+        String e2eParam = "E2E1." + b64UrlNoPad(wrappedKey) + "." + b64UrlNoPad(iv) + "." + b64UrlNoPad(cipherBytes);
+        return new E2E1Session(e2eParam, respKeyBytes);
+    }
+
+    private static String decryptE2E1ResponseBody(String e2eRespStr, byte[] respKeyBytes) throws Exception {
+        if (e2eRespStr == null || !e2eRespStr.startsWith("E2E1.")) return null;
+        String[] parts = e2eRespStr.split("\\.");
+        if (parts.length != 3) return null;
+        byte[] iv = Base64.decode(parts[1], Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+        byte[] cipherBytes = Base64.decode(parts[2], Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+        Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
+        aes.init(Cipher.DECRYPT_MODE, new SecretKeySpec(respKeyBytes, "AES"), new GCMParameterSpec(128, iv));
+        byte[] plain = aes.doFinal(cipherBytes);
+        JSONObject decoded = new JSONObject(new String(plain, StandardCharsets.UTF_8));
+        return decoded.optString("body", "").trim();
+    }
+
     private static String fetchSingleGatewayBody(String gatewayKind, String innerWorkerUrl, String authTokenHash, String deviceId) {
         HttpURLConnection conn = null;
         try {
             String requestUrl;
             boolean unwrapContentsJson = false;
-            boolean isDirect = false;
-            String encodedInner = URLEncoder.encode(innerWorkerUrl, "UTF-8");
+            boolean isDirect = "direct_primary".equals(gatewayKind) || "direct_worker".equals(gatewayKind);
+            E2E1Session e2eSession = null;
 
-            if ("relay_hexlet_raw".equals(gatewayKind)) {
-                requestUrl = "https://allorigins.hexlet.app/raw?disableCache=true&url=" + encodedInner;
-            } else if ("relay_hexlet_json".equals(gatewayKind)) {
-                requestUrl = "https://allorigins.hexlet.app/get?disableCache=true&url=" + encodedInner;
-                unwrapContentsJson = true;
-            } else if ("relay_vercel_seven".equals(gatewayKind)) {
-                requestUrl = "https://corsproxy-seven.vercel.app/api?url=" + encodedInner;
-            } else if ("relay_everyorigin".equals(gatewayKind)) {
-                requestUrl = "https://every-origin.vercel.app/api/get?url=" + encodedInner + "&_t=" + System.currentTimeMillis();
-                unwrapContentsJson = true;
-            } else if ("direct_primary".equals(gatewayKind)) {
-                requestUrl = innerWorkerUrl.replace(DEFAULT_FALLBACK_API, DEFAULT_PRIMARY_API);
-                isDirect = true;
+            if (isDirect) {
+                if ("direct_primary".equals(gatewayKind)) {
+                    requestUrl = innerWorkerUrl.replace(DEFAULT_FALLBACK_API, DEFAULT_PRIMARY_API);
+                } else {
+                    requestUrl = innerWorkerUrl;
+                }
             } else {
-                requestUrl = innerWorkerUrl;
-                isDirect = true;
+                // [r345 Security] Для публичных релеев оборачиваем запрос и X-Auth-Token в E2E1 (RSA-OAEP-2048 + AES-256-GCM)
+                int qIdx = innerWorkerUrl.indexOf('?');
+                String baseEndpoint = qIdx >= 0 ? innerWorkerUrl.substring(0, qIdx) : innerWorkerUrl;
+                String origQuery = qIdx >= 0 ? innerWorkerUrl.substring(qIdx) : "";
+                e2eSession = buildE2E1Envelope(origQuery, authTokenHash, deviceId);
+                String e2eInnerUrl = baseEndpoint + "?e2e=" + URLEncoder.encode(e2eSession.e2eParam, "UTF-8") + "&_t=" + System.currentTimeMillis();
+                String encodedInner = URLEncoder.encode(e2eInnerUrl, "UTF-8");
+                if ("relay_hexlet_raw".equals(gatewayKind)) {
+                    requestUrl = "https://allorigins.hexlet.app/raw?disableCache=true&url=" + encodedInner;
+                } else if ("relay_hexlet_json".equals(gatewayKind)) {
+                    requestUrl = "https://allorigins.hexlet.app/get?disableCache=true&url=" + encodedInner;
+                    unwrapContentsJson = true;
+                } else if ("relay_vercel_seven".equals(gatewayKind)) {
+                    requestUrl = "https://corsproxy-seven.vercel.app/api?url=" + encodedInner;
+                } else {
+                    requestUrl = "https://every-origin.vercel.app/api/get?url=" + encodedInner + "&_t=" + System.currentTimeMillis();
+                    unwrapContentsJson = true;
+                }
             }
 
             URL url = new URL(requestUrl);
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
-            conn.setConnectTimeout(isDirect ? 3200 : 3800);
-            conn.setReadTimeout(isDirect ? 3200 : 4000);
+            conn.setConnectTimeout(isDirect ? 3200 : 4200);
+            conn.setReadTimeout(isDirect ? 3200 : 4500);
             conn.setRequestProperty("Accept", "application/json, text/plain, */*");
             conn.setRequestProperty("Cache-Control", "no-cache");
             if (isDirect) {
@@ -224,6 +338,14 @@ public class NavService extends Service {
                 String contents = wrapper.optString("contents", "").trim();
                 if (contents.isEmpty() || !contents.startsWith("{")) return null;
                 raw = contents;
+            }
+
+            if (e2eSession != null) {
+                JSONObject outer = new JSONObject(raw);
+                String e2eResp = outer.optString("e2eResp", "").trim();
+                if (e2eResp.isEmpty()) return null;
+                raw = decryptE2E1ResponseBody(e2eResp, e2eSession.respKeyBytes);
+                if (raw == null || raw.isEmpty() || !raw.startsWith("{")) return null;
             }
 
             JSONObject check = new JSONObject(raw);

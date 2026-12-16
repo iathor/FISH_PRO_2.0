@@ -629,6 +629,38 @@ export const storage = {
       } catch (e) {}
     }).catch(() => {});
   },
+  saveSpots(list) {
+    if (!Array.isArray(list)) return;
+    const trimmed = list.slice(0, 1000);
+    writeLocalBackup('spots', trimmed);
+    openDB().then(db => {
+      if (!db || !db.objectStoreNames.contains('spots')) return;
+      try {
+        const tx = db.transaction('spots', 'readwrite');
+        const st = tx.objectStore('spots');
+        st.clear();
+        trimmed.forEach(sp => {
+          if (sp && sp.id) st.put(sp);
+        });
+      } catch (e) {}
+    }).catch(() => {});
+  },
+  saveCatches(list) {
+    if (!Array.isArray(list)) return;
+    const trimmed = list.slice(0, 1000);
+    writeLocalBackup('catches', trimmed);
+    openDB().then(db => {
+      if (!db || !db.objectStoreNames.contains('catches')) return;
+      try {
+        const tx = db.transaction('catches', 'readwrite');
+        const st = tx.objectStore('catches');
+        st.clear();
+        trimmed.forEach(c => {
+          if (c && c.id) st.put(c);
+        });
+      } catch (e) {}
+    }).catch(() => {});
+  },
   loadNotifications() {
     try {
       const raw = localStorage.getItem(CIRCLE_NOTIFS_CACHE_KEY);

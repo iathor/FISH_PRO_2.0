@@ -745,6 +745,8 @@ export async function authenticateAndSyncAccount(rawLogin, rawPassword, mode = '
       } else if (typeof storage.saveSettings === 'function') {
         storage.saveSettings(store.getState());
       }
+      try { if (typeof _host.syncBackgroundChatStateWithWorkers === 'function') _host.syncBackgroundChatStateWithWorkers(); } catch (_bgSyncErr) {}
+      try { if (typeof _host.pollEncryptedRelayPackets === 'function') _host.pollEncryptedRelayPackets(false).catch(() => {}); } catch (_pollErr) {}
       verifyBetaTesterStatusFromCloud(finalFisherId).catch(() => {});
       if ((endpoint === '/auth/login' || endpoint === '/auth/register') && !data.found) {
         setTimeout(() => { syncCurrentProfileToCloudIfLoggedIn().catch(() => {}); }, 600);
