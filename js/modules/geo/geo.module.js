@@ -978,6 +978,7 @@ export function computeViewportMapCounts(stateObj = null, customBounds = null) {
   return { uniqueSpots, circleBlurItems, crewExactItems, allPlaqueItems, thematicCount: uniqueSpots.length, circleBlurCount: circleBlurItems.length, crewExactCount: crewExactItems.length, mineMapCount, foreignMapCount, totalMapCount: mineMapCount + foreignMapCount };
 }
 
+let _lastVpCountSig = '';
 function _scheduleViewportPointsCountRefresh() {
   if (typeof document === 'undefined') return;
   if (_vpPointsRefreshTimer) clearTimeout(_vpPointsRefreshTimer);
@@ -987,16 +988,21 @@ function _scheduleViewportPointsCountRefresh() {
       const st = store.getState();
       if (!st || st.route !== 'geo') return;
       const vp = computeViewportMapCounts(st);
+      const sig = `${vp.totalMapCount}:${(vp.allPlaqueItems || []).map(x => x.id).join(',')}`;
       const pillBtn = document.getElementById('arcPillSpotsBtn');
-      if (pillBtn) {
-        pillBtn.textContent = `Точки (${vp.totalMapCount})`;
-      }
+      if (pillBtn) pillBtn.textContent = `Точки (${vp.totalMapCount})`;
+      if (sig === _lastVpCountSig) return;
+      _lastVpCountSig = sig;
       if (_arcExpandedPlaqueId === '8.3') {
-        const secGeo = document.getElementById('secGeo');
-        if (secGeo) render(secGeo);
+        if (typeof window !== 'undefined' && typeof window.__KLEV_REFRESH_PLAQUE83_INPLACE__ === 'function') {
+          window.__KLEV_REFRESH_PLAQUE83_INPLACE__(false);
+        } else {
+          const secGeo = document.getElementById('secGeo');
+          if (secGeo) render(secGeo);
+        }
       }
     } catch (_e) {}
-  }, 180);
+  }, 220);
 }
 function ensureDynamicYmapFilterStyles() {
   if (typeof document === 'undefined') return;

@@ -1244,26 +1244,46 @@ export function createOfflineAwareLeafletLayer(layerId, urlTemplate, fallbacks =
       if (!this._map) return;
       const curZ = this._tileZoom;
       let hasUnloadedCurrent = false;
+      let totalCurrent = 0;
       if (this._tiles && curZ !== undefined && curZ !== null) {
         for (const k in this._tiles) {
           const t = this._tiles[k];
-          if (t && t.coords && t.coords.z === curZ && t.current && !t.loaded) {
-            hasUnloadedCurrent = true;
-            break;
-          }
-        }
-      }
-      if (hasUnloadedCurrent && this._tiles) {
-        for (const k2 in this._tiles) {
-          const t2 = this._tiles[k2];
-          if (t2 && t2.coords && t2.coords.z !== curZ && t2.loaded && Math.abs(t2.coords.z - curZ) <= 4) {
-            t2.retain = true;
-            if (t2.el) {
-              t2.el.style.visibility = 'visible';
-              t2.el.style.opacity = '1';
+          if (t && t.coords && t.coords.z === curZ && t.current) {
+            totalCurrent++;
+            if (!t.loaded) {
+              hasUnloadedCurrent = true;
+              break;
             }
           }
         }
+      }
+      if (hasUnloadedCurrent && totalCurrent > 0 && this._tiles) {
+        // Leaflet L.GridLayer._pruneTiles первой же строкой сбрасывает tile.retain = tile.current (false для старого зума)
+        // и мгновенно удаляет подложку. Поэтому пока новые тайлы Z* грузятся, НЕ вызываем базовый _pruneTiles,
+        // оставляя загруженные тайлы соседних зумов видимыми под новым слоем (чистим только далёкие |dz| > 4).
+        for (const k2 in this._tiles) {
+          const t2 = this._tiles[k2];
+          if (!t2 || !t2.coords) continue;
+          const dz = Math.abs(t2.coords.z - curZ);
+          if (t2.coords.z !== curZ && (!t2.loaded || dz > 4)) {
+            if (typeof this._removeTile === 'function') {
+              try { this._removeTile(k2); } catch (_er) {}
+            }
+          } else if (t2.coords.z !== curZ && t2.loaded && t2.el) {
+            t2.el.style.visibility = 'visible';
+            t2.el.style.opacity = '1';
+          }
+        }
+        if (this._levels) {
+          for (const lz in this._levels) {
+            const lvl = this._levels[lz];
+            if (lvl && lvl.el && Number(lz) !== curZ && Math.abs(Number(lz) - curZ) <= 4) {
+              lvl.el.style.visibility = 'visible';
+              lvl.el.style.opacity = '1';
+            }
+          }
+        }
+        return;
       }
       if (typeof L !== 'undefined' && L.TileLayer && L.TileLayer.prototype && typeof L.TileLayer.prototype._pruneTiles === 'function') {
         L.TileLayer.prototype._pruneTiles.call(this);

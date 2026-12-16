@@ -2676,3 +2676,21 @@ html.debug-grid::after {
     linear-gradient(180deg, transparent calc(75% - 1px), rgba(245, 158, 11, 0.45) 75%, transparent calc(75% + 1px));
 }
 
+
+/* r341: мгновенное проявление новых 2D-тайлов поверх подложки и плавная смена списка в плашке 8.3 */
+.leaflet-fade-anim .leaflet-tile.klev-base-tile-layer {
+  transition: opacity 0.06s linear !important;
+}
+.leaflet-tile-container {
+  will-change: transform;
+}
+@keyframes klevPlaqueSwapIn {
+  from { opacity: 0.35; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.klev-plaque-swap-in {
+  animation: klevPlaqueSwapIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.klev-arc-expanded-plaque.p83-list-open {
+  max-height: 62dvh;
+}

@@ -207,7 +207,7 @@ test('P2-geo r340: 2D zoom underlay retention, removed add/close buttons, short-
     assert.ok(html.includes('_areCurrentZoomTilesLoaded'), `${name} must verify all current-zoom tiles loaded before pruning underlay`);
     assert.ok(!html.includes('else if (pendingNew === 0)'), `${name} must not prematurely prune underlay on pinch touchmove`);
   }
-  assert.ok(omSrc.includes('_pruneTiles: function ()') && omSrc.includes('t2.retain = true'), 'CustomOfflineLayer must override _pruneTiles to retain loaded underlay tiles on zoom');
+  assert.ok(omSrc.includes('_pruneTiles: function ()') && omSrc.includes('if (hasUnloadedCurrent && totalCurrent > 0 && this._tiles)'), 'CustomOfflineLayer must override _pruneTiles to retain loaded underlay tiles on zoom');
   assert.ok(omSrc.includes('updateWhenZooming: true'), 'CustomOfflineLayer must fetch tiles during zoom');
 
   // 2. Removed #arcBtnAddSpot, #arcPopoverSpotGrid, #arcBtnClearPickedSpot, #arcPickedSpotCloseBtn
@@ -225,4 +225,18 @@ test('P2-geo r340: 2D zoom underlay retention, removed add/close buttons, short-
   assert.ok(gmSrc.includes('export function computeViewportMapCounts') && gmSrc.includes('_scheduleViewportPointsCountRefresh'), 'geo.module.js must compute viewport-scoped point counts');
   assert.ok(uiSrc.includes('id="arcPillSpotsBtn"') && uiSrc.includes('id="arcPlaque83SpotsList"'), 'geo.mobile-ui.js must render viewport-scoped pill and Plaque 8.3 list');
   assert.ok(uiSrc.includes('data-arc-p83-focus=') && uiSrc.includes('data-arc-p83-route=') && uiSrc.includes('data-arc-p83-delete='), 'Plaque 8.3 list items must have focus, route, and delete management buttons');
+});
+
+
+test('P2-geo r341: Leaflet _pruneTiles skips base wipe while loading, instant in-place Plaque 8.3 list swap, and Back/swipe return to buttons', () => {
+  const omSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.offline-manager.js'), 'utf8');
+  const uiSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8');
+  const rtSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/core/router.js'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(REPO_ROOT, 'css/app-core.css'), 'utf8');
+
+  assert.ok(omSrc.includes('if (hasUnloadedCurrent && totalCurrent > 0 && this._tiles)') && omSrc.includes('return;'), 'CustomOfflineLayer._pruneTiles must return early before L.TileLayer.prototype._pruneTiles while current zoom tiles are still loading');
+  assert.ok(uiSrc.includes('function buildPlaque83Parts(') && uiSrc.includes('const _refreshPlaque83InPlace ='), 'Plaque 8.3 must use surgical in-place DOM swap without full map UI re-render');
+  assert.ok(uiSrc.includes('id="arcPlaque83BackToButtonsBtn"') && uiSrc.includes('window.__KLEV_GEO_HANDLE_BACK__'), 'Plaque 8.3 list must collapse back to category buttons via Back button, swipe down, and Android Back gesture');
+  assert.ok(rtSrc.includes('window.__KLEV_GEO_HANDLE_BACK__'), 'router.js must invoke __KLEV_GEO_HANDLE_BACK__ on Back gesture');
+  assert.ok(cssSrc.includes('klevPlaqueSwapIn') && cssSrc.includes('.klev-arc-expanded-plaque.p83-list-open'), 'CSS must provide smooth swap animation and expanded list height');
 });

@@ -603,6 +603,116 @@ export function openBathymetryMapsModal() {
   });
 }
 
+
+function buildPlaque83Parts(s, mapCounts) {
+  const totalMapPoints = mapCounts.thematicCount + mapCounts.circleBlurCount + mapCounts.crewExactCount;
+  const allPlaqueItems = Array.isArray(mapCounts.allPlaqueItems) ? mapCounts.allPlaqueItems : (mapCounts.uniqueSpots || []);
+  const allCatsList = Object.values(SPOT_CATEGORIES);
+  const catCounts = {};
+  allCatsList.forEach(c => { catCounts[c.id] = 0; });
+  allPlaqueItems.forEach(u => {
+    if (catCounts[u.catKey] !== undefined) catCounts[u.catKey]++;
+  });
+  const selF = _host._arcPlaque83SelectedFilter || null;
+  const offStyle = 'opacity:0.42;border-style:dashed;';
+
+  if (selF) {
+    let listItems = [];
+    let listTitle = '';
+    if (selF.kind === 'src') {
+      listItems = allPlaqueItems.filter(u => u.layerKey === selF.value);
+      listTitle = selF.value === 'mySpots' ? 'Ориентиры' : (selF.value === 'circleBlur' ? 'Круг' : 'Экипаж');
+    } else if (selF.kind === 'own') {
+      listItems = allPlaqueItems.filter(u => selF.value === 'mine' ? u.mine : !u.mine);
+      listTitle = selF.value === 'mine' ? 'Мои точки' : 'Чужие точки';
+    } else if (selF.kind === 'cat') {
+      listItems = allPlaqueItems.filter(u => u.catKey === selF.value);
+      listTitle = SPOT_CATEGORIES[selF.value]?.label || 'Точки';
+    }
+    const refCenter = _host._getActiveMapCenter ? _host._getActiveMapCenter(s) : { lat: s.lat, lng: s.lon };
+    const sortedListItems = listItems.map(item => {
+      const distKm = (Number.isFinite(refCenter?.lat) && Number.isFinite(refCenter?.lng))
+        ? calcHaversineKm(refCenter.lat, refCenter.lng, item.lat, item.lon)
+        : null;
+      return { item, distKm };
+    }).sort((a, b) => (a.distKm ?? 99999) - (b.distKm ?? 99999));
+
+    const bodyHtml = `
+      <div id="arcPlaque83SpotsList" class="klev-plaque-swap-in" style="display:flex;flex-direction:column;gap:8px;max-height:46dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">
+          <button type="button" class="btn btn-sm" id="arcPlaque83BackToButtonsBtn" style="min-height:36px;padding:2px 10px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:5px;">
+            <svg class="k-ico" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none"><polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>К категориям</span>
+          </button>
+          <span style="font-size:12px;font-weight:800;color:var(--muted);">В области карты: ${sortedListItems.length}</span>
+        </div>
+        ${sortedListItems.length === 0
+          ? `<div style="font-size:12px;color:var(--muted);padding:10px 4px;">В видимой области карты точек этой категории нет.</div>`
+          : sortedListItems.map(({ item, distKm }, idx) => {
+              const raw = item.raw || {};
+              const catObj = SPOT_CATEGORIES[item.catKey] || SPOT_CATEGORIES.bite;
+              const spTitle = raw.name || raw.title || raw.label || catObj.label || 'Точка на карте';
+              const descParts = [catObj.short];
+              if (Number(raw.depth) > 0) descParts.push(`Глубина ${Number(raw.depth)} м`);
+              if (distKm !== null && Number.isFinite(distKm)) {
+                descParts.push(distKm < 1 ? `${Math.round(distKm * 1000)} м` : `${distKm.toFixed(1).replace('.', ',')} км`);
+              }
+              const extraDesc = String(raw.note || raw.desc || raw.metaSummary || raw.comment || '').trim();
+              const canDelete = Boolean(item.mine && (item.source === 'saved' || item.source === 'circle' || item.source === 'circleBlur' || item.source === 'crewExact'));
+              return `
+                <div class="klev-arc-p83-card" style="padding:10px;border-radius:14px;background:rgba(15,23,42,0.56);border:1px solid rgba(148,163,184,0.24);display:flex;flex-direction:column;gap:8px;flex-shrink:0;">
+                  <div style="min-width:0;">
+                    <div style="font-size:13.5px;font-weight:900;color:var(--text);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(spTitle)}</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3;">${escapeHtml(descParts.filter(Boolean).join(' • '))}</div>
+                    ${extraDesc ? `<div style="font-size:12px;color:var(--text);opacity:0.9;margin-top:4px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(extraDesc)}</div>` : ''}
+                  </div>
+                  <div style="display:grid;grid-template-columns:${canDelete ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))'};gap:6px;">
+                    <button type="button" class="btn btn-sm btn-accent" data-arc-p83-focus="${idx}" style="min-height:38px;font-size:12px;font-weight:800;justify-content:center;">Показать</button>
+                    <button type="button" class="btn btn-sm btn-good" data-arc-p83-route="${idx}" style="min-height:38px;font-size:12px;font-weight:800;justify-content:center;">Маршрут</button>
+                    ${canDelete ? `<button type="button" class="btn btn-sm" data-arc-p83-delete="${idx}" style="min-height:38px;font-size:12px;font-weight:800;justify-content:center;border-color:var(--bad);background:rgba(239,68,68,0.16);color:var(--pill-bad-text);">Удалить</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+      </div>
+    `;
+    return {
+      title: `${escapeHtml(listTitle)} (${sortedListItems.length})`,
+      bodyHtml,
+      isListMode: true
+    };
+  }
+
+  const bodyHtml = `
+    <div id="arcPlaque83ButtonsGrid" class="klev-plaque-swap-in" style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
+        <button type="button" class="btn btn-sm ${mapCounts.thematicCount > 0 ? 'btn-accent' : ''}" data-arc-filter-src="mySpots" ${mapCounts.thematicCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.thematicCount > 0 ? '' : offStyle}">Ориентиры (${mapCounts.thematicCount})</button>
+        <button type="button" class="btn btn-sm ${mapCounts.circleBlurCount > 0 ? 'btn-accent' : ''}" data-arc-filter-src="circleBlur" ${mapCounts.circleBlurCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.circleBlurCount > 0 ? '' : offStyle}">Круг (${mapCounts.circleBlurCount})</button>
+        <button type="button" class="btn btn-sm ${mapCounts.crewExactCount > 0 ? 'btn-accent' : ''}" data-arc-filter-src="crewExact" ${mapCounts.crewExactCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.crewExactCount > 0 ? '' : offStyle}">Экипаж (${mapCounts.crewExactCount})</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;">
+        <button type="button" class="btn btn-sm ${mapCounts.mineMapCount > 0 ? 'btn-good' : ''}" data-arc-filter-own="mine" ${mapCounts.mineMapCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.mineMapCount > 0 ? '' : offStyle}">Мои (${mapCounts.mineMapCount})</button>
+        <button type="button" class="btn btn-sm ${mapCounts.foreignMapCount > 0 ? 'btn-accent' : ''}" data-arc-filter-own="foreign" ${mapCounts.foreignMapCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.foreignMapCount > 0 ? '' : offStyle}">Чужие (${mapCounts.foreignMapCount})</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
+        ${allCatsList.map(cat => {
+          const cnt = catCounts[cat.id] || 0;
+          return `
+            <button type="button" class="btn btn-sm ${cnt > 0 ? 'btn-accent' : ''}" data-arc-filter-cat="${cat.id}" ${cnt === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;gap:4px;${cnt > 0 ? '' : offStyle}">
+              ${cat.icon} <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(cat.short)}${cnt > 0 ? ` (${cnt})` : ''}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+  return {
+    title: `Точки на карте (${totalMapPoints})`,
+    bodyHtml,
+    isListMode: false
+  };
+}
+
 // Отрисовка полноэкранного мобильного/планшетного интерфейса «Вариант 1 — Арка» (v2.9.0)
 export function renderArcMobileMap(container, s, prevLiveMapBox) {
   const rootEl = typeof document !== 'undefined' ? document.documentElement : null;
@@ -674,104 +784,9 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
       pTitle = nearestBase ? `До ближайшей базы: ${nearestBase.distKm.toFixed(1).replace('.', ',')} км (${escapeHtml(nearestBase.name)})` : 'Маршруты и навигация';
       pBody = renderPlaque82Html(s, nearestBase);
     } else if (_host._arcExpandedPlaqueId === '8.3') {
-      pTitle = `Точки на карте (${totalMapPoints})`;
-      const allPlaqueItems = Array.isArray(mapCounts.allPlaqueItems) ? mapCounts.allPlaqueItems : (mapCounts.uniqueSpots || []);
-      const allCatsList = Object.values(SPOT_CATEGORIES);
-      const catCounts = {};
-      allCatsList.forEach(c => { catCounts[c.id] = 0; });
-      allPlaqueItems.forEach(u => {
-        if (catCounts[u.catKey] !== undefined) catCounts[u.catKey]++;
-      });
-      const selF = _host._arcPlaque83SelectedFilter || null;
-      const isSel = (kind, val) => Boolean(selF && selF.kind === kind && selF.value === val);
-      const offStyle = 'opacity:0.42;border-style:dashed;';
-      const activeRing = 'box-shadow:0 0 0 2px rgba(255,255,255,0.85);';
-
-      let listItems = [];
-      let listTitle = '';
-      if (selF) {
-        if (selF.kind === 'src') {
-          listItems = allPlaqueItems.filter(u => u.layerKey === selF.value);
-          listTitle = selF.value === 'mySpots' ? 'Ориентиры' : (selF.value === 'circleBlur' ? 'Круг' : 'Экипаж');
-        } else if (selF.kind === 'own') {
-          listItems = allPlaqueItems.filter(u => selF.value === 'mine' ? u.mine : !u.mine);
-          listTitle = selF.value === 'mine' ? 'Мои точки' : 'Чужие точки';
-        } else if (selF.kind === 'cat') {
-          listItems = allPlaqueItems.filter(u => u.catKey === selF.value);
-          listTitle = SPOT_CATEGORIES[selF.value]?.label || 'Точки';
-        }
-      }
-      const refCenter = _host._getActiveMapCenter ? _host._getActiveMapCenter(s) : { lat: s.lat, lng: s.lon };
-      const sortedListItems = listItems.map(item => {
-        const distKm = (Number.isFinite(refCenter?.lat) && Number.isFinite(refCenter?.lng))
-          ? calcHaversineKm(refCenter.lat, refCenter.lng, item.lat, item.lon)
-          : null;
-        return { item, distKm };
-      }).sort((a, b) => (a.distKm ?? 99999) - (b.distKm ?? 99999));
-
-      const spotsListHtml = selF ? `
-        <div id="arcPlaque83SpotsList" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.24);max-height:240px;overflow-y:auto;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span style="font-size:12px;font-weight:900;color:var(--accent);">${escapeHtml(listTitle)} (${sortedListItems.length})</span>
-            <button type="button" class="btn btn-sm" id="arcPlaque83ClearListBtn" style="min-height:36px;padding:2px 8px;font-size:12px;font-weight:800;">Свернуть список</button>
-          </div>
-          ${sortedListItems.length === 0
-            ? `<div style="font-size:12px;color:var(--muted);padding:6px 2px;">В видимой области карты точек этой категории нет.</div>`
-            : sortedListItems.map(({ item, distKm }, idx) => {
-                const raw = item.raw || {};
-                const catObj = SPOT_CATEGORIES[item.catKey] || SPOT_CATEGORIES.bite;
-                const spTitle = raw.name || raw.title || raw.label || catObj.label || 'Точка на карте';
-                const descParts = [catObj.short];
-                if (Number(raw.depth) > 0) descParts.push(`Глубина ${Number(raw.depth)} м`);
-                if (distKm !== null && Number.isFinite(distKm)) {
-                  descParts.push(distKm < 1 ? `${Math.round(distKm * 1000)} м` : `${distKm.toFixed(1).replace('.', ',')} км`);
-                }
-                const extraDesc = String(raw.note || raw.desc || raw.metaSummary || raw.comment || '').trim();
-                const canDelete = Boolean(item.mine && (item.source === 'saved' || item.source === 'circle' || item.source === 'circleBlur' || item.source === 'crewExact'));
-                return `
-                  <div class="klev-arc-p83-card" style="padding:8px 10px;border-radius:14px;background:rgba(15,23,42,0.52);border:1px solid rgba(148,163,184,0.22);display:flex;flex-direction:column;gap:6px;">
-                    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;">
-                      <div style="min-width:0;flex:1;">
-                        <div style="font-size:13px;font-weight:900;color:var(--text);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(spTitle)}</div>
-                        <div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3;">${escapeHtml(descParts.filter(Boolean).join(' • '))}</div>
-                        ${extraDesc ? `<div style="font-size:12px;color:var(--text);opacity:0.88;margin-top:3px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(extraDesc)}</div>` : ''}
-                      </div>
-                    </div>
-                    <div style="display:grid;grid-template-columns:${canDelete ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))'};gap:6px;">
-                      <button type="button" class="btn btn-sm btn-accent" data-arc-p83-focus="${idx}" style="min-height:36px;font-size:12px;font-weight:800;justify-content:center;">Показать</button>
-                      <button type="button" class="btn btn-sm btn-good" data-arc-p83-route="${idx}" style="min-height:36px;font-size:12px;font-weight:800;justify-content:center;">Маршрут</button>
-                      ${canDelete ? `<button type="button" class="btn btn-sm" data-arc-p83-delete="${idx}" style="min-height:36px;font-size:12px;font-weight:800;justify-content:center;border-color:var(--bad);background:rgba(239,68,68,0.16);color:var(--pill-bad-text);">Удалить</button>` : ''}
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-        </div>
-      ` : '';
-
-      pBody = `
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
-            <button type="button" class="btn btn-sm ${mapCounts.thematicCount > 0 ? 'btn-accent' : ''}" data-arc-filter-src="mySpots" ${mapCounts.thematicCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.thematicCount > 0 ? (isSel('src', 'mySpots') ? activeRing : '') : offStyle}">Ориентиры (${mapCounts.thematicCount})</button>
-            <button type="button" class="btn btn-sm ${mapCounts.circleBlurCount > 0 ? 'btn-accent' : ''}" data-arc-filter-src="circleBlur" ${mapCounts.circleBlurCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.circleBlurCount > 0 ? (isSel('src', 'circleBlur') ? activeRing : '') : offStyle}">Круг (${mapCounts.circleBlurCount})</button>
-            <button type="button" class="btn btn-sm ${mapCounts.crewExactCount > 0 ? 'btn-accent' : ''}" data-arc-filter-src="crewExact" ${mapCounts.crewExactCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.crewExactCount > 0 ? (isSel('src', 'crewExact') ? activeRing : '') : offStyle}">Экипаж (${mapCounts.crewExactCount})</button>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;">
-            <button type="button" class="btn btn-sm ${mapCounts.mineMapCount > 0 ? 'btn-good' : ''}" data-arc-filter-own="mine" ${mapCounts.mineMapCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.mineMapCount > 0 ? (isSel('own', 'mine') ? activeRing : '') : offStyle}">Мои (${mapCounts.mineMapCount})</button>
-            <button type="button" class="btn btn-sm ${mapCounts.foreignMapCount > 0 ? 'btn-accent' : ''}" data-arc-filter-own="foreign" ${mapCounts.foreignMapCount === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;${mapCounts.foreignMapCount > 0 ? (isSel('own', 'foreign') ? activeRing : '') : offStyle}">Чужие (${mapCounts.foreignMapCount})</button>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;">
-            ${allCatsList.map(cat => {
-              const cnt = catCounts[cat.id] || 0;
-              return `
-                <button type="button" class="btn btn-sm ${cnt > 0 ? 'btn-accent' : ''}" data-arc-filter-cat="${cat.id}" ${cnt === 0 ? 'disabled' : ''} style="min-height:44px;font-size:12px;font-weight:800;gap:4px;${cnt > 0 ? (isSel('cat', cat.id) ? activeRing : '') : offStyle}">
-                  ${cat.icon} <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(cat.short)}${cnt > 0 ? ` (${cnt})` : ''}</span>
-                </button>
-              `;
-            }).join('')}
-          </div>
-          ${spotsListHtml}
-        </div>
-      `;
+      const p83 = buildPlaque83Parts(s, mapCounts);
+      pTitle = p83.title;
+      pBody = p83.bodyHtml;
     } else if (_host._arcExpandedPlaqueId === '8.4') {
       const savedPacksCount = (getCachedOfflineMapPacksSync() || []).length;
       pTitle = `Офлайн карты (${savedPacksCount})`;
@@ -811,13 +826,14 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
       pBody = renderPlaque85Html(s);
     }
 
+    const isP83ListOpen = _host._arcExpandedPlaqueId === '8.3' && Boolean(_host._arcPlaque83SelectedFilter);
     expandedPlaqueHtml = `
-      <div class="klev-arc-glass klev-arc-expanded-plaque ${_host._arcExpandedPlaqueTall ? 'swiped-tall' : ''}" id="arcExpandedPlaqueSheet" style="padding:14px 14px 12px;border-radius:20px;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);">
+      <div class="klev-arc-glass klev-arc-expanded-plaque ${_host._arcExpandedPlaqueTall ? 'swiped-tall' : ''} ${isP83ListOpen ? 'p83-list-open' : ''}" id="arcExpandedPlaqueSheet" style="padding:14px 14px 12px;border-radius:20px;background:rgba(15, 25, 42, 0.68);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(125, 211, 252, 0.28);">
         <div class="klev-arc-expanded-head" id="arcExpandedPlaqueHeader" title="Нажмите на заголовок для сворачивания" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding-top:2px;margin-bottom:8px;">
-          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(13px,3.6vw,15px);font-weight:900;">${pTitle}</span>
+          <span id="arcExpandedPlaqueTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(13px,3.6vw,15px);font-weight:900;">${pTitle}</span>
           <span style="width:32px;height:4px;border-radius:999px;background:rgba(148,163,184,0.45);flex-shrink:0;"></span>
         </div>
-        <div>${pBody}</div>
+        <div id="arcExpandedPlaqueBody">${pBody}</div>
       </div>
     `;
   }
@@ -2011,6 +2027,13 @@ function bindArcMobileMapEvents(container) {
   if (expHeader) {
     expHeader.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (_host._arcExpandedPlaqueId === '8.3' && _host._arcPlaque83SelectedFilter) {
+        _host._arcPlaque83SelectedFilter = null;
+        if (typeof window !== 'undefined' && typeof window.__KLEV_REFRESH_PLAQUE83_INPLACE__ === 'function') {
+          window.__KLEV_REFRESH_PLAQUE83_INPLACE__(true);
+          return;
+        }
+      }
       _host._arcExpandedPlaqueId = null;
       _host._arcExpandedPlaqueTall = false;
       _host._arcOfflinePromptRadiusKm = null;
@@ -2026,15 +2049,25 @@ function bindArcMobileMapEvents(container) {
     expSheet.addEventListener('touchend', (e) => {
       if (!e.changedTouches || !e.changedTouches.length) return;
       const dy = e.changedTouches[0].clientY - sheetStartY;
+      const listEl = expSheet.querySelector('#arcPlaque83SpotsList');
+      const atTop = expSheet.scrollTop <= 4 && (!listEl || listEl.scrollTop <= 4);
       if (dy < -42) {
         _host._arcExpandedPlaqueTall = true;
         expSheet.classList.add('swiped-tall');
-      } else if (dy > 48 && expSheet.scrollTop <= 4) {
+      } else if (dy > 48 && atTop) {
+        if (_host._arcExpandedPlaqueId === '8.3' && _host._arcPlaque83SelectedFilter) {
+          _host._arcPlaque83SelectedFilter = null;
+          if (typeof window !== 'undefined' && typeof window.__KLEV_REFRESH_PLAQUE83_INPLACE__ === 'function') {
+            window.__KLEV_REFRESH_PLAQUE83_INPLACE__(true);
+            return;
+          }
+        }
         if (_host._arcExpandedPlaqueTall) {
           _host._arcExpandedPlaqueTall = false;
           expSheet.classList.remove('swiped-tall');
         } else {
           _host._arcExpandedPlaqueId = null;
+          _host._arcPlaque83SelectedFilter = null;
           _host.render(container);
         }
       }
@@ -2793,62 +2826,20 @@ function bindArcMobileMapEvents(container) {
     });
   });
 
-  // П. 8.3: Выбор группы/типа точек в видимой области карты выводит список точек с описанием и кнопками управления (не скрывает точки на карте)
-  const togglePlaque83Filter = (kind, value) => {
-    const cur = _host._arcPlaque83SelectedFilter;
-    if (cur && cur.kind === kind && cur.value === value) {
-      _host._arcPlaque83SelectedFilter = null;
-    } else {
-      _host._arcPlaque83SelectedFilter = { kind, value };
-    }
-    _host.render(container);
-  };
-
-  container.querySelectorAll('[data-arc-filter-src]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (btn.disabled) return;
-      const k = btn.getAttribute('data-arc-filter-src');
-      if (k) togglePlaque83Filter('src', k);
-    });
-  });
-
-  container.querySelectorAll('[data-arc-filter-own]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (btn.disabled) return;
-      const ow = btn.getAttribute('data-arc-filter-own');
-      if (ow) togglePlaque83Filter('own', ow);
-    });
-  });
-
-  container.querySelectorAll('[data-arc-filter-cat]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (btn.disabled) return;
-      const cid = btn.getAttribute('data-arc-filter-cat');
-      if (cid) togglePlaque83Filter('cat', cid);
-    });
-  });
-
-  container.querySelector('#arcPlaque83ClearListBtn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    _host._arcPlaque83SelectedFilter = null;
-    _host.render(container);
-  });
-
+  // П. 8.3: Мгновенная и плавная смена между кнопками категорий и списком точек без полного перерендера UI карты
   const _getPlaque83CurrentListItems = () => {
     const selF = _host._arcPlaque83SelectedFilter;
     if (!selF) return [];
+    const stNow = store.getState();
     const vp = typeof _host.computeViewportMapCounts === 'function'
-      ? _host.computeViewportMapCounts(s)
-      : _host.computeDeduplicatedMapCounts(s);
+      ? _host.computeViewportMapCounts(stNow)
+      : _host.computeDeduplicatedMapCounts(stNow);
     const pool = Array.isArray(vp.allPlaqueItems) ? vp.allPlaqueItems : [];
     let filtered = [];
     if (selF.kind === 'src') filtered = pool.filter(u => u.layerKey === selF.value);
     else if (selF.kind === 'own') filtered = pool.filter(u => selF.value === 'mine' ? u.mine : !u.mine);
     else if (selF.kind === 'cat') filtered = pool.filter(u => u.catKey === selF.value);
-    const refC = _host._getActiveMapCenter ? _host._getActiveMapCenter(s) : { lat: s.lat, lng: s.lon };
+    const refC = _host._getActiveMapCenter ? _host._getActiveMapCenter(stNow) : { lat: stNow.lat, lng: stNow.lon };
     return filtered.slice().sort((a, b) => {
       const da = Number.isFinite(refC?.lat) ? calcHaversineKm(refC.lat, refC.lng, a.lat, a.lon) : 99999;
       const db = Number.isFinite(refC?.lat) ? calcHaversineKm(refC.lat, refC.lng, b.lat, b.lon) : 99999;
@@ -2856,109 +2847,201 @@ function bindArcMobileMapEvents(container) {
     });
   };
 
-  container.querySelectorAll('[data-arc-p83-focus]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const idx = parseInt(btn.getAttribute('data-arc-p83-focus'), 10);
-      const items = _getPlaque83CurrentListItems();
-      const item = items[idx];
-      if (!item || !Number.isFinite(item.lat) || !Number.isFinite(item.lon)) return;
-      _host._arcExpandedPlaqueId = null;
-      _host._arcPlaque83SelectedFilter = null;
-      _host._isMapCenteredOnUser = false;
-      if (_host._isMap3dActive() && _host._map3dCtrl) {
-        _host._map3dCtrl.focusPoint(item.lat, item.lon, 15);
-      } else if (_host.mapInstance) {
-        try { _host.mapInstance.setView([item.lat, item.lon], Math.max(15, _host.mapInstance.getZoom() || 15), { animate: true }); } catch (_ef) {}
-      }
-      const raw = item.raw || {};
-      const catObj = SPOT_CATEGORIES[item.catKey] || SPOT_CATEGORIES.bite;
-      if (typeof _host._openUnifiedSpotMiniCard === 'function') {
-        _host._openUnifiedSpotMiniCard({
-          id: item.id,
-          rawId: raw.id || item.id,
-          sourceType: item.source === 'saved' ? 'savedSpot' : 'circleItem',
-          title: raw.name || raw.title || catObj.label || 'Точка на карте',
-          catLabel: catObj.label || catObj.short || '',
-          depth: Number(raw.depth || 0),
-          desc: String(raw.note || raw.desc || raw.metaSummary || raw.comment || '').trim(),
-          photo: raw.photo || '',
-          color: catObj.color || '#38bdf8',
-          lat: item.lat,
-          lon: item.lon,
-          canDelete: Boolean(item.mine && (item.source === 'saved' || item.source === 'circle' || item.source === 'circleBlur' || item.source === 'crewExact'))
-        });
-      }
-      _host.render(container);
-    });
-  });
+  const _bindPlaque83InnerEvents = (rootEl) => {
+    if (!rootEl) return;
+    const openFilterInPlace = (kind, value) => {
+      _host._arcPlaque83SelectedFilter = { kind, value };
+      _refreshPlaque83InPlace(true);
+    };
 
-  container.querySelectorAll('[data-arc-p83-route]').forEach(btn => {
-    btn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      const idx = parseInt(btn.getAttribute('data-arc-p83-route'), 10);
-      const items = _getPlaque83CurrentListItems();
-      const item = items[idx];
-      if (!item || !Number.isFinite(item.lat) || !Number.isFinite(item.lon)) return;
-      const raw = item.raw || {};
-      const catObj = SPOT_CATEGORIES[item.catKey] || SPOT_CATEGORIES.bite;
-      const destTitle = raw.name || raw.title || catObj.label || 'Точка на карте';
-      _host._arcExpandedPlaqueId = null;
-      _host._arcPlaque83SelectedFilter = null;
-      _host._arcPickSlipwayOnMapMode = false;
-      const rt = await computeSmartTransportRoute([{ lat: item.lat, lon: item.lon }], _host._arcTransportMode || 'car', 'waypoints', 'user_gps');
-      if (rt) {
-        rt.started = false;
-        rt.paused = false;
-        rt.destTitle = destTitle;
-        _host._arcBuiltRoute = rt;
-        renderArcRouteDraftAndActiveOnMap();
-        if (_host._map3dCtrl) { try { _host._map3dCtrl.syncData(_host._buildMap3dSnapshotData()); } catch (_e3) {} }
-        _notifyRouteBuiltResult(rt);
-      }
-      _host.render(container);
+    rootEl.querySelectorAll('[data-arc-filter-src]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (btn.disabled) return;
+        const k = btn.getAttribute('data-arc-filter-src');
+        if (k) openFilterInPlace('src', k);
+      });
     });
-  });
 
-  container.querySelectorAll('[data-arc-p83-delete]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
+    rootEl.querySelectorAll('[data-arc-filter-own]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (btn.disabled) return;
+        const ow = btn.getAttribute('data-arc-filter-own');
+        if (ow) openFilterInPlace('own', ow);
+      });
+    });
+
+    rootEl.querySelectorAll('[data-arc-filter-cat]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (btn.disabled) return;
+        const cid = btn.getAttribute('data-arc-filter-cat');
+        if (cid) openFilterInPlace('cat', cid);
+      });
+    });
+
+    rootEl.querySelector('#arcPlaque83BackToButtonsBtn')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      const idx = parseInt(btn.getAttribute('data-arc-p83-delete'), 10);
-      const items = _getPlaque83CurrentListItems();
-      const item = items[idx];
-      if (!item || !item.mine) return;
-      const raw = item.raw || {};
-      const rawId = raw.id || item.id;
-      if (item.source === 'saved' && rawId) {
-        const stNow = store.getState();
-        const targetSp = (stNow.savedSpots || []).find(x => x && x.id === rawId);
-        _host.deleteSpot(rawId);
-        if (targetSp && Number.isFinite(Number(targetSp.lat)) && Number.isFinite(Number(targetSp.lon))) {
-          const dupCircle = (stNow.circleItems || []).filter(c => c && c.t === 'spot' && Math.abs(Number(c.lat) - Number(targetSp.lat)) < 0.0002 && Math.abs(Number(c.lon) - Number(targetSp.lon)) < 0.0002);
-          if (dupCircle.length > 0) {
-            dupCircle.forEach(dc => events.emit('circle:deleteSharedCatchItem', { circleItemId: dc.id }));
-            const remCircle = (stNow.circleItems || []).filter(c => !dupCircle.some(dc => dc.id === c.id));
-            storage.saveCircleItems(remCircle);
-            store.dispatch({ type: 'SET_CIRCLE_ITEMS', payload: remCircle });
-          }
+      _host._arcPlaque83SelectedFilter = null;
+      _refreshPlaque83InPlace(true);
+    });
+
+    rootEl.querySelectorAll('[data-arc-p83-focus]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const idx = parseInt(btn.getAttribute('data-arc-p83-focus'), 10);
+        const items = _getPlaque83CurrentListItems();
+        const item = items[idx];
+        if (!item || !Number.isFinite(item.lat) || !Number.isFinite(item.lon)) return;
+        _host._arcExpandedPlaqueId = null;
+        _host._arcPlaque83SelectedFilter = null;
+        _host._isMapCenteredOnUser = false;
+        if (_host._isMap3dActive() && _host._map3dCtrl) {
+          _host._map3dCtrl.focusPoint(item.lat, item.lon, 15);
+        } else if (_host.mapInstance) {
+          try { _host.mapInstance.setView([item.lat, item.lon], Math.max(15, _host.mapInstance.getZoom() || 15), { animate: true }); } catch (_ef) {}
         }
-        _host.renderMapOverlays();
-        _host._syncMap3dIfActive();
-        showToast('Точка удалена с карты', 'info');
+        const raw = item.raw || {};
+        const catObj = SPOT_CATEGORIES[item.catKey] || SPOT_CATEGORIES.bite;
+        if (typeof _host._openUnifiedSpotMiniCard === 'function') {
+          _host._openUnifiedSpotMiniCard({
+            id: item.id,
+            rawId: raw.id || item.id,
+            sourceType: item.source === 'saved' ? 'savedSpot' : 'circleItem',
+            title: raw.name || raw.title || catObj.label || 'Точка на карте',
+            catLabel: catObj.label || catObj.short || '',
+            depth: Number(raw.depth || 0),
+            desc: String(raw.note || raw.desc || raw.metaSummary || raw.comment || '').trim(),
+            photo: raw.photo || '',
+            color: catObj.color || '#38bdf8',
+            lat: item.lat,
+            lon: item.lon,
+            canDelete: Boolean(item.mine && (item.source === 'saved' || item.source === 'circle' || item.source === 'circleBlur' || item.source === 'crewExact'))
+          });
+        }
         _host.render(container);
-      } else if (rawId) {
-        events.emit('circle:deleteSharedCatchItem', { circleItemId: rawId });
-        const stNow = store.getState();
-        const remCircle = (stNow.circleItems || []).filter(c => c && c.id !== rawId);
-        storage.saveCircleItems(remCircle);
-        store.dispatch({ type: 'SET_CIRCLE_ITEMS', payload: remCircle });
-        _host.renderMapOverlays();
-        _host._syncMap3dIfActive();
-        showToast('Точка удалена с карты', 'info');
-        _host.render(container);
-      }
+      });
     });
-  });
+
+    rootEl.querySelectorAll('[data-arc-p83-route]').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const idx = parseInt(btn.getAttribute('data-arc-p83-route'), 10);
+        const items = _getPlaque83CurrentListItems();
+        const item = items[idx];
+        if (!item || !Number.isFinite(item.lat) || !Number.isFinite(item.lon)) return;
+        const raw = item.raw || {};
+        const catObj = SPOT_CATEGORIES[item.catKey] || SPOT_CATEGORIES.bite;
+        const destTitle = raw.name || raw.title || catObj.label || 'Точка на карте';
+        _host._arcExpandedPlaqueId = null;
+        _host._arcPlaque83SelectedFilter = null;
+        _host._arcPickSlipwayOnMapMode = false;
+        const rt = await computeSmartTransportRoute([{ lat: item.lat, lon: item.lon }], _host._arcTransportMode || 'car', 'waypoints', 'user_gps');
+        if (rt) {
+          rt.started = false;
+          rt.paused = false;
+          rt.destTitle = destTitle;
+          _host._arcBuiltRoute = rt;
+          renderArcRouteDraftAndActiveOnMap();
+          if (_host._map3dCtrl) { try { _host._map3dCtrl.syncData(_host._buildMap3dSnapshotData()); } catch (_e3) {} }
+          _notifyRouteBuiltResult(rt);
+        }
+        _host.render(container);
+      });
+    });
+
+    rootEl.querySelectorAll('[data-arc-p83-delete]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const idx = parseInt(btn.getAttribute('data-arc-p83-delete'), 10);
+        const items = _getPlaque83CurrentListItems();
+        const item = items[idx];
+        if (!item || !item.mine) return;
+        const raw = item.raw || {};
+        const rawId = raw.id || item.id;
+        if (item.source === 'saved' && rawId) {
+          const stNow = store.getState();
+          const targetSp = (stNow.savedSpots || []).find(x => x && x.id === rawId);
+          _host.deleteSpot(rawId);
+          if (targetSp && Number.isFinite(Number(targetSp.lat)) && Number.isFinite(Number(targetSp.lon))) {
+            const dupCircle = (stNow.circleItems || []).filter(c => c && c.t === 'spot' && Math.abs(Number(c.lat) - Number(targetSp.lat)) < 0.0002 && Math.abs(Number(c.lon) - Number(targetSp.lon)) < 0.0002);
+            if (dupCircle.length > 0) {
+              dupCircle.forEach(dc => events.emit('circle:deleteSharedCatchItem', { circleItemId: dc.id }));
+              const remCircle = (stNow.circleItems || []).filter(c => !dupCircle.some(dc => dc.id === c.id));
+              storage.saveCircleItems(remCircle);
+              store.dispatch({ type: 'SET_CIRCLE_ITEMS', payload: remCircle });
+            }
+          }
+          _host.renderMapOverlays();
+          _host._syncMap3dIfActive();
+          showToast('Точка удалена с карты', 'info');
+          _refreshPlaque83InPlace(false);
+        } else if (rawId) {
+          events.emit('circle:deleteSharedCatchItem', { circleItemId: rawId });
+          const stNow = store.getState();
+          const remCircle = (stNow.circleItems || []).filter(c => c && c.id !== rawId);
+          storage.saveCircleItems(remCircle);
+          store.dispatch({ type: 'SET_CIRCLE_ITEMS', payload: remCircle });
+          _host.renderMapOverlays();
+          _host._syncMap3dIfActive();
+          showToast('Точка удалена с карты', 'info');
+          _refreshPlaque83InPlace(false);
+        }
+      });
+    });
+  };
+
+  const _refreshPlaque83InPlace = (animate = true) => {
+    if (_host._arcExpandedPlaqueId !== '8.3') return false;
+    const sheetEl = container.querySelector('#arcExpandedPlaqueSheet');
+    const titleEl = container.querySelector('#arcExpandedPlaqueTitle');
+    const bodyEl = container.querySelector('#arcExpandedPlaqueBody');
+    if (!sheetEl || !titleEl || !bodyEl) return false;
+    const stNow = store.getState();
+    const vp = typeof _host.computeViewportMapCounts === 'function'
+      ? _host.computeViewportMapCounts(stNow)
+      : _host.computeDeduplicatedMapCounts(stNow);
+    const p83 = buildPlaque83Parts(stNow, vp);
+    titleEl.innerHTML = p83.title;
+    bodyEl.innerHTML = animate ? p83.bodyHtml : p83.bodyHtml.replace('klev-plaque-swap-in', '');
+    sheetEl.classList.toggle('p83-list-open', Boolean(p83.isListMode));
+    sheetEl.scrollTop = 0;
+    _bindPlaque83InnerEvents(bodyEl);
+    return true;
+  };
+
+  if (typeof window !== 'undefined') {
+    window.__KLEV_REFRESH_PLAQUE83_INPLACE__ = _refreshPlaque83InPlace;
+    window.__KLEV_GEO_HANDLE_BACK__ = () => {
+      const stNow = store.getState();
+      if (!stNow || stNow.route !== 'geo') return false;
+      if (_host._arcExpandedPlaqueId === '8.3' && _host._arcPlaque83SelectedFilter) {
+        _host._arcPlaque83SelectedFilter = null;
+        if (!_refreshPlaque83InPlace(true)) {
+          _host.render(container);
+        }
+        return true;
+      }
+      if (_host._arcExpandedPlaqueId) {
+        _host._arcExpandedPlaqueId = null;
+        _host._arcExpandedPlaqueTall = false;
+        _host._arcOfflinePromptRadiusKm = null;
+        _host._arcPlaque83SelectedFilter = null;
+        _host.render(container);
+        return true;
+      }
+      if (_host._arcPickedSpot) {
+        _host.clearTemporaryMapSpot();
+        return true;
+      }
+      return false;
+    };
+  }
+
+  if (_host._arcExpandedPlaqueId === '8.3') {
+    _bindPlaque83InnerEvents(container.querySelector('#arcExpandedPlaqueBody') || container);
+  }
 
   container.querySelectorAll('[data-load-spot]').forEach(btn => {
     btn.addEventListener('click', async (e) => {

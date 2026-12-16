@@ -107,6 +107,9 @@ export function handleAppBackAction(source = 'popstate') {
     scoutCloseBtn.click();
     return true;
   }
+  if (typeof window !== 'undefined' && typeof window.__KLEV_GEO_HANDLE_BACK__ === 'function') {
+    if (window.__KLEV_GEO_HANDLE_BACK__()) return true;
+  }
   const curRoute = store.getState().route || DEFAULT_ROUTE;
   if (curRoute !== DEFAULT_ROUTE) {
     while (routeHistoryStack.length > 0 && routeHistoryStack[routeHistoryStack.length - 1] === curRoute) {
