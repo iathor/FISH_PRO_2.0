@@ -2,6 +2,19 @@
 /**
  * Полноэкранный модальный просмотр фотографии улова с возможностью зума и скачивания на устройство
  */
+function resolveCatchPhotoSrc(c) {
+  if (!c) return '';
+  const candidates = [c.photoDataUrl, c.photoUrl, c.photo];
+  for (const raw of candidates) {
+    const src = String(raw || '').trim();
+    if (!src) continue;
+    if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(src) || /^https?:\/\//i.test(src) || /^assets\//i.test(src)) {
+      return src;
+    }
+  }
+  return '';
+}
+
 export function openCatchPhotoViewerModal({ photoUrl, fishName = 'Улов', dateLabel = '', weightKg = 0, lengthCm = 0 }) {
   if (!photoUrl || typeof document === 'undefined') return;
   const sizeInfo = [weightKg ? `${weightKg} кг` : '', lengthCm ? `${lengthCm} см` : ''].filter(Boolean).join(', ');
@@ -1439,25 +1452,25 @@ export function renderLog(container) {
 
       <!-- Панель вкладок Активные / Корзина и единой кнопки меню «Резервная копия и перенос ▾» -->
       <div class="glass-panel" style="padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;position:relative;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="pill-btn ${activeLogTab === 'active' ? 'active' : ''}" style="padding:5px 11px;font-size:12px;" id="logTabActiveBtn">
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
+            <button type="button" class="pill-btn ${activeLogTab === 'active' ? 'active' : ''}" style="padding:6px 6px;font-size:12px;justify-content:center;width:100%;" id="logTabActiveBtn">
               Активные (${activeRecords.length})
             </button>
-            <button type="button" class="pill-btn ${activeLogTab === 'trash' ? 'active' : ''}" style="padding:5px 11px;font-size:12px;" id="logTabTrashBtn">
+            <button type="button" class="pill-btn ${activeLogTab === 'trash' ? 'active' : ''}" style="padding:6px 6px;font-size:12px;justify-content:center;width:100%;" id="logTabTrashBtn">
               Корзина (${trashRecords.length})
             </button>
-            <button type="button" class="pill-btn" id="logBlankTripBtn" style="padding:5px 10px;font-size:12px;" title="Зафиксировать выезд без поклёвок">
+            <button type="button" class="pill-btn" id="logBlankTripBtn" style="padding:6px 6px;font-size:12px;justify-content:center;width:100%;" title="Зафиксировать выезд без поклёвок">
               0 поклёвок
             </button>
+          </div>
+          <div style="display:grid;grid-template-columns:${activeLogTab === 'trash' && trashRecords.length > 0 ? 'repeat(2,minmax(0,1fr))' : '1fr'};gap:6px;position:relative;">
             ${activeLogTab === 'trash' && trashRecords.length > 0 ? `
-              <button type="button" class="pill-btn" id="logPurgeAllTrashBtn" style="padding:5px 11px;font-size:12px;color:var(--bad);border-color:var(--bad);">
+              <button type="button" class="pill-btn" id="logPurgeAllTrashBtn" style="padding:6px 10px;font-size:12px;color:var(--bad);border-color:var(--bad);justify-content:center;width:100%;">
                 Очистить корзину
               </button>
             ` : ''}
-          </div>
-          <div style="position:relative;">
-            <button type="button" class="pill-btn ${isLogBackupMenuOpen ? 'active' : ''}" style="padding:5px 11px;font-size:12px;font-weight:800;white-space:nowrap;" id="logBackupMenuBtn">
+            <button type="button" class="pill-btn ${isLogBackupMenuOpen ? 'active' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;white-space:nowrap;justify-content:center;width:100%;" id="logBackupMenuBtn">
               Резервная копия и перенос ▾
             </button>
           </div>
@@ -1555,7 +1568,8 @@ export function renderLog(container) {
               const isExpanded = expandedEntryIds.has(c.id);
               const cleanDate = cleanCatchDateLabel(c.dateLabel || c.date, c);
               const timeStr = `${String(c.hour ?? 12).padStart(2, '0')}:00`;
-              const hasPhoto = Boolean(c.photoDataUrl && /^data:image\/(jpeg|png|webp);base64,/i.test(c.photoDataUrl));
+              const catchPhotoSrc = resolveCatchPhotoSrc(c);
+              const hasPhoto = Boolean(catchPhotoSrc);
               const badgeText = c.isBlankTrip
                 ? '0 поклёвок'
                 : ([c.weightKg ? `${c.weightKg} кг` : '', c.lengthCm ? `${c.lengthCm} см` : '', c.count ? `${c.count} шт.` : ''].filter(Boolean).join(' • ') || 'Улов');
@@ -1569,7 +1583,7 @@ export function renderLog(container) {
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;" data-toggle-catch-card="${escHtml(c.id)}">
                   <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
                     ${hasPhoto ? `
-                      <img src="${c.photoDataUrl}" alt="${escHtml(c.fishName)}" data-catch-Photo-zoom="${escHtml(c.id)}" data-view-catch-photo="${escHtml(c.id)}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid var(--border);flex-shrink:0;">
+                      <img src="${escapeHtml(catchPhotoSrc)}" alt="${escHtml(c.fishName)}" data-catch-Photo-zoom="${escHtml(c.id)}" data-view-catch-photo="${escHtml(c.id)}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid var(--border);flex-shrink:0;">
                     ` : `
                       <div style="width:44px;height:44px;border-radius:10px;background:rgba(56,189,248,0.10);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--accent);overflow:hidden;padding:3px;">
                         <img src="assets/fish/${escHtml(c.fish || 'pike')}.png" alt="${escHtml(c.fishName)}" style="width:100%;height:100%;object-fit:contain;display:block;" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';">
@@ -1624,7 +1638,7 @@ export function renderLog(container) {
                   ${hasPhoto ? `
                     <div style="display:flex;flex-direction:column;gap:6px;">
                       <div style="position:relative;cursor:pointer;overflow:hidden;border-radius:10px;border:1px solid var(--border);background:#050811;" data-catch-Photo-zoom="${escHtml(c.id)}" data-view-catch-photo="${escHtml(c.id)}" title="Нажмите для полноэкранного просмотра фото">
-                        <img src="${c.photoDataUrl}" alt="Улов ${escHtml(c.fishName || c.fish)}" style="width:100%;max-height:175px;object-fit:cover;display:block;">
+                        <img src="${escapeHtml(catchPhotoSrc)}" alt="Улов ${escHtml(c.fishName || c.fish)}" style="width:100%;max-height:175px;object-fit:cover;display:block;">
                       </div>
                       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
                         <button type="button" class="pill-btn" data-catch-Photo-zoom="${escHtml(c.id)}" data-view-catch-photo="${escHtml(c.id)}" style="min-height:44px;padding:5px 10px;font-size:12px;font-weight:800;">
@@ -2027,10 +2041,11 @@ function bindLogEvents(container) {
       e.stopPropagation();
       const id = btn.getAttribute('data-download-catch-photo');
       const cObj = (store.getState().catches || []).find(x => x.id === id);
-      if (cObj && cObj.photoDataUrl) {
+      const dlSrc = resolveCatchPhotoSrc(cObj);
+      if (dlSrc) {
         const safeFish = (cObj.fishName || 'улов').replace(/[^0-9A-Za-zА-Яа-я_-]/g, '_').toLowerCase();
         const safeDate = (cObj.date || 'photo').replace(/[^0-9A-Za-zА-Яа-я_-]/g, '_');
-        downloadPhotoCrossPlatform(`klev_catch_${safeFish}_${safeDate}.jpg`, cObj.photoDataUrl);
+        downloadPhotoCrossPlatform(`klev_catch_${safeFish}_${safeDate}.jpg`, dlSrc);
       }
     });
   });
@@ -2040,9 +2055,10 @@ function bindLogEvents(container) {
       e.stopPropagation();
       const id = el.getAttribute('data-catch-Photo-zoom') || el.getAttribute('data-view-catch-photo');
       const cObj = (store.getState().catches || []).find(x => x.id === id);
-      if (cObj && cObj.photoDataUrl) {
+      const viewSrc = resolveCatchPhotoSrc(cObj);
+      if (viewSrc) {
         openCatchPhotoViewerModal({
-          photoUrl: cObj.photoDataUrl,
+          photoUrl: viewSrc,
           fishName: cObj.fishName || 'Улов',
           dateLabel: cleanCatchDateLabel(cObj.dateLabel || cObj.date || '', cObj),
           weightKg: cObj.weightKg || 0,

@@ -480,6 +480,7 @@ export function applyCloudProfileToDevice(cloudProf, whitelist = null) {
           ...c,
           photo: prev.photo || c.photo || '',
           photoUrl: prev.photoUrl || c.photoUrl || '',
+          photoDataUrl: prev.photoDataUrl || c.photoDataUrl || '',
           deletedAt: Math.max(prevDel, nextDel) || null
         });
       }
