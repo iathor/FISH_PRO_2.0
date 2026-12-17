@@ -1940,8 +1940,9 @@ export async function startReverseGuidanceWithApproach(trackObj, options = {}) {
   if (typeof window !== 'undefined' && typeof window.__KLEV_PLAY_SONAR_PING__ === 'function') {
     try { window.__KLEV_PLAY_SONAR_PING__(emergencyLost ? 'sos' : 'normal'); } catch (_e) {}
   }
-  if (container && typeof _host.render === 'function') {
-    _host.render(container);
+  const targetContainer = container || (typeof document !== 'undefined' ? document.getElementById('secGeo') : null);
+  if (targetContainer && typeof _host.render === 'function') {
+    _host.render(targetContainer);
   }
   return _phase3ActiveTrack;
 }
@@ -2725,6 +2726,9 @@ export function renderPhase3TrackOnMap(force2d = false) {
 }
 
 export function openPhase3RoutesModal(container = null) {
+  if (!container && typeof document !== 'undefined') {
+    container = document.getElementById('secGeo');
+  }
   const s = store.getState();
   if (!canAccessPhase3Routes(s)) {
     const fid = s.userProfile?.fisherId || 'FP_89RZ0001';

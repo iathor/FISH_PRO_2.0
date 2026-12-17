@@ -2142,7 +2142,7 @@ function bindArcMobileMapEvents(container) {
       e.stopPropagation();
       _host._arcExpandedPlaqueId = null;
       _host.render(container);
-      openPhase3RoutesModal();
+      openPhase3RoutesModal(container);
     });
   });
 

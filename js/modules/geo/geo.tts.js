@@ -146,6 +146,37 @@ export function _normalizeDistanceTokensForSpeechRu(rawPhrase) {
   return text;
 }
 
+export function _applyRussianTtsPronunciationFixes(rawPhrase) {
+  let text = String(rawPhrase || '');
+
+  // 1. Устраняем омограф «сорок» (птица «соро́ка» vs числительное «со́рок»):
+  // переводим словесное «сорок» (включая «сто сорок», «сорок пять», «двести сорок пять»)
+  // в цифровую форму с полным просклонённым словом единицы измерения («через 40 метров»).
+  const hundredsMap = {
+    'сто': 100, 'двести': 200, 'триста': 300, 'четыреста': 400,
+    'пятьсот': 500, 'шестьсот': 600, 'семьсот': 700, 'восемьсот': 800, 'девятьсот': 900
+  };
+  const onesMap = {
+    'один': 1, 'одна': 1, 'два': 2, 'две': 2, 'три': 3, 'четыре': 4,
+    'пять': 5, 'шесть': 6, 'семь': 7, 'восемь': 8, 'девять': 9
+  };
+  const sorokRe = /(?:^|(?<=[^а-яёА-ЯЁ]))(?:(сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|восемьсот|девятьсот)\s+)?(сорок)(?:\s+(один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять))?(?=\s+(?:метр|километр|минут|секунд|градус|тысяч))/gi;
+  text = text.replace(sorokRe, (_m, hWord, _sWord, uWord) => {
+    const h = hWord ? (hundredsMap[hWord.toLowerCase()] || 0) : 0;
+    const u = uWord ? (onesMap[uWord.toLowerCase()] || 0) : 0;
+    return String(h + 40 + u);
+  });
+
+  // 2. Устраняем омограф «ведение» («ве́дение» vs «веде́ние»):
+  // заменяем в озвучке на однозначное «сопровождение» с сохранением регистра и падежа.
+  text = text.replace(/(?:^|(?<=[^а-яёА-ЯЁ]))([Вв])едени(е|я|ю|ем|и)(?![а-яёА-ЯЁ])/g, (_m, firstChar, ending) => {
+    const prefix = firstChar === 'В' ? 'Сопровождени' : 'сопровождени';
+    return prefix + ending;
+  });
+
+  return text;
+}
+
 export const TTS_PRIORITY = Object.freeze({ LOW: 1, NORMAL: 2, HIGH: 3, CRITICAL: 4 });
 let _activeSpokenPriority = 0;
 let _activeSpokenUntilTs = 0;
@@ -162,7 +193,7 @@ export function speakRouteGuidanceRu(phrase, forceImmediate = false, explicitPri
   return safeModuleRun('geo:tts', () => {
     if (!phrase) return;
     const displayPhrase = phrase;
-    phrase = _normalizeDistanceTokensForSpeechRu(phrase);
+    phrase = _applyRussianTtsPronunciationFixes(_normalizeDistanceTokensForSpeechRu(phrase));
     const spokenPhrase = phrase;
     const now = Date.now();
     const priority = (typeof explicitPriority === 'number' && Number.isFinite(explicitPriority))
