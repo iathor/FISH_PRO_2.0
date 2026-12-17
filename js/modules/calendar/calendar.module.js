@@ -635,7 +635,12 @@ export function render(container) {
 
 let unsub = null;
 export function init(container) {
-  render(container);
+  if (store.getState().route === 'calendar') {
+    if (container) container._calNeedsRender = false;
+    render(container);
+  } else if (container) {
+    container._calNeedsRender = true;
+  }
   unsub = store.subscribe(
     s => ({
       route: s.route,

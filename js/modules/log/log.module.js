@@ -60,7 +60,12 @@ export async function init(container) {
     localCatches.sort((a, b) => b.timestamp - a.timestamp);
     store.dispatch({ type: 'SET_CATCHES', payload: localCatches });
   }
-  render(container);
+  if (store.getState().route === 'log') {
+    if (container) container._logNeedsRender = false;
+    render(container);
+  } else if (container) {
+    container._logNeedsRender = true;
+  }
   if (unsub) unsub();
   unsub = store.subscribe(
     s => ({ route: s.route, catches: s.catches, fishId: s.fishId }),

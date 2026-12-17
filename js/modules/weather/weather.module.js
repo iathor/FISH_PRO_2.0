@@ -49,7 +49,12 @@ export function init(container) {
       });
     }
   }
-  render(container);
+  if (!st.route || st.route === 'weather') {
+    if (container) container._weatherNeedsRender = false;
+    render(container);
+  } else if (container) {
+    container._weatherNeedsRender = true;
+  }
   unsub = subscribeWeather((next, prev) => {
     if (prev && next.water !== prev.water && Array.isArray(next.days) && next.days.length >= 3) {
       const recalc = recalculateIceForWaterType(next.days, next.water, next.archive5Days);

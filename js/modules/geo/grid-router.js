@@ -1383,6 +1383,21 @@ export function routeOnGrid(a, b, mode = 'boat', opts = {}) {
   return _routeOnGridAsyncInternal(a, b, actualMode, actualOpts);
 }
 
+async function _solvePreparedGridOffMainThread(G, grid, ptA, ptB, solveOpts) {
+  if (typeof Worker === 'function' && grid && grid.length >= 2500 && !solveOpts?.forceMainThread) {
+    try {
+      const bridgeMod = await import(/* webpackMode: "eager" */ '../../core/compute-bridge.js?v=2.9.2-r286').catch(() => null);
+      if (bridgeMod?.solvePreparedGridViaWorker) {
+        const res = await bridgeMod.solvePreparedGridViaWorker(G, grid, ptA, ptB, solveOpts);
+        if (res && Array.isArray(res.points)) {
+          return res;
+        }
+      }
+    } catch (_e) {}
+  }
+  return solveRouteOnPreparedGrid(G, grid, ptA, ptB, solveOpts);
+}
+
 async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
   await _wasmMathLoadPromise;
   const {
@@ -1495,7 +1510,7 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
         jrcIslandsBlocked: Number(jrcStats.islandsBlockedCells || 0)
       };
     }
-    solved = solveRouteOnPreparedGrid(G, grid, ptA, ptB, {
+    solved = await _solvePreparedGridOffMainThread(G, grid, ptA, ptB, {
       ...opts,
       mode,
       iceState,
@@ -1542,7 +1557,7 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
           jrcIslandsBlocked: Number(liveJrcStats.islandsBlockedCells || 0)
         };
       }
-      solved = solveRouteOnPreparedGrid(G, liveGrid, ptA, ptB, {
+      solved = await _solvePreparedGridOffMainThread(G, liveGrid, ptA, ptB, {
         ...opts,
         mode,
         iceState,
@@ -1559,7 +1574,7 @@ async function _routeOnGridAsyncInternal(a, b, mode = 'boat', opts = {}) {
   if (!solved && mode === 'boat' && (!Array.isArray(elements) || elements.length === 0) && demField?.hasData && demField.elevations && opts.allowDemThalwegFallback !== false) {
     const demGrid = _buildDemThalwegFallbackGrid(G, demField.elevations);
     if (demGrid) {
-      solved = solveRouteOnPreparedGrid(G, demGrid, ptA, ptB, {
+      solved = await _solvePreparedGridOffMainThread(G, demGrid, ptA, ptB, {
         ...opts,
         mode: 'boat',
         iceState,

@@ -1035,6 +1035,13 @@ function safeInit(name, fn) {
     console.error(`[Bootstrap] Module ${name} init error:`, err);
   }
 }
+function scheduleIdleInit(fn, fallbackDelayMs = 60) {
+  if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(fn, { timeout: fallbackDelayMs });
+  } else {
+    setTimeout(fn, fallbackDelayMs);
+  }
+}
 function applyIncomingDeepLinkToStore(deepLink, triggerNetworkFetch = false) {
   if (!deepLink) return;
   const hasCoords = Number.isFinite(deepLink.lat) && Number.isFinite(deepLink.lon);
@@ -1206,11 +1213,11 @@ function bootstrapApp() {
     safeInit('fish', () => fishModule.init(document.getElementById('secFish')));
     safeInit('geo', () => geoModule.init(document.getElementById('secGeo')));
   }, 0);
-  setTimeout(() => {
+  scheduleIdleInit(() => {
     safeInit('circle', () => circleModule.init(document.getElementById('secCircle'), document.getElementById('secChats'), document.getElementById('secAdmin')));
     safeInit('calendar', () => calendarModule.init(document.getElementById('secCalendar')));
     safeInit('log', () => logModule.init(document.getElementById('secLog')));
-  }, 16);
+  }, 80);
   try {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     document.documentElement.scrollTop = 0;

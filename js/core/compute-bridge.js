@@ -337,6 +337,83 @@ export async function routeOnGridViaWorker(a, b, elements = [], options = {}) {
   };
 }
 
+const _NON_CLONEABLE_OPTION_KEYS = new Set([
+  'G',
+  'grid',
+  'costGrid',
+  'queryOverpass',
+  'getElements',
+  'onProgress',
+  'signal',
+  'abortSignal'
+]);
+
+function _sanitizeCloneableValue(val, depth = 0) {
+  if (val === null || val === undefined) return val;
+  const t = typeof val;
+  if (t === 'string' || t === 'number' || t === 'boolean') return val;
+  if (t === 'function' || t === 'symbol') return undefined;
+  if (typeof AbortSignal !== 'undefined' && val instanceof AbortSignal) return undefined;
+  if (ArrayBuffer.isView(val) || val instanceof ArrayBuffer) return val;
+  if (depth >= 8) return undefined;
+  if (Array.isArray(val)) {
+    const arr = [];
+    for (let i = 0; i < val.length; i++) {
+      const cleaned = _sanitizeCloneableValue(val[i], depth + 1);
+      if (cleaned !== undefined) arr.push(cleaned);
+    }
+    return arr;
+  }
+  const proto = Object.getPrototypeOf(val);
+  if (proto === Object.prototype || proto === null) {
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      if (depth === 0 && _NON_CLONEABLE_OPTION_KEYS.has(k)) continue;
+      const cleaned = _sanitizeCloneableValue(v, depth + 1);
+      if (cleaned !== undefined) out[k] = cleaned;
+    }
+    return out;
+  }
+  return undefined;
+}
+
+/**
+ * Расчёт маршрута A* на подготовленной сетке стоимости через фоновый Web Worker.
+ */
+export async function solvePreparedGridViaWorker(G, costGrid, startLL, goalLL, options = {}) {
+  if (!G || !costGrid || !startLL || !goalLL) return null;
+
+  const gridMeta = {
+    lat0: G.lat0,
+    lon0: G.lon0,
+    minX: G.minX,
+    minY: G.minY,
+    maxX: G.maxX,
+    maxY: G.maxY,
+    cellM: G.cellM,
+    cols: G.cols,
+    rows: G.rows,
+    directKm: G.directKm,
+    bboxStr: G.bboxStr
+  };
+
+  const cleanOpts = (options && typeof options === 'object')
+    ? (_sanitizeCloneableValue(options, 0) || {})
+    : {};
+
+  const taskRes = await runComputeTask(
+    'SOLVE_PREPARED_GRID',
+    { gridMeta, costGrid, startLL, goalLL, options: cleanOpts },
+    { timeoutMs: options?.timeoutMs || 15000 }
+  );
+
+  const result = taskRes?.result;
+  if (result && typeof result === 'object' && Array.isArray(result.points)) {
+    return result;
+  }
+  return null;
+}
+
 /**
  * Трассировка и оценка водного лодочного маршрута через вычислительный мост.
  */

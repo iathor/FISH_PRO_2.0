@@ -9,7 +9,7 @@ import { store } from '../../core/store.js?v=2.9.2-r286';
 import { triggerHaptic, RELAY_WORKER_URL } from '../../core/telegram.js?v=2.9.2-r286';
 import { WATER_PROFILES } from '../../data/waters.js?v=2.9.2-r286';
 import { escapeHtml, showToast, openModal, closeModal } from '../../ui/components.js?v=2.9.2-r286';
-import { routeOnGrid } from './grid-router.js?v=2.9.2-r286';
+import { routeOnGrid, routeOnGridAsync } from './grid-router.js?v=2.9.2-r286';
 import { routeBoatRobust } from './boat-router.js?v=2.9.2-r286';
 import { calcHaversineKm, evaluateRouteSegments } from './geo.routing.js?v=2.9.2-r286';
 import { normalizeSpotCatKey } from './geo.overlays.js?v=2.9.2-r286';
@@ -1504,7 +1504,7 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
       } catch (_e) {}
     } else {
       try {
-        const gridRes = await routeOnGrid(a, b, 'boat', {
+        const gridRes = await routeOnGridAsync(a, b, 'boat', {
           iceState: effIceBoat,
           queryOverpass: _queryOverpassJson,
           offline: isOfflineMapTestModeActive()
@@ -1529,7 +1529,7 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
         Math.min(a[0], b[0]) - padLa, Math.min(a[1], b[1]) - padLo,
         Math.max(a[0], b[0]) + padLa, Math.max(a[1], b[1]) + padLo
       );
-      const gridRes = await routeOnGrid(a, b, 'snowmobile', {
+      const gridRes = await routeOnGridAsync(a, b, 'snowmobile', {
         iceState: effIceSnow,
         elements: localTerrain || undefined,
         offlineTilesOnly: Boolean(localTerrain) || isOfflineMapTestModeActive(),
@@ -1556,7 +1556,7 @@ async function _buildOsmNetworkPathBetween(a, b, transportMode = 'car', extraOpt
         Math.min(a[0], b[0]) - padLa, Math.min(a[1], b[1]) - padLo,
         Math.max(a[0], b[0]) + padLa, Math.max(a[1], b[1]) + padLo
       );
-      const gridRes = await routeOnGrid(a, b, gridMode, {
+      const gridRes = await routeOnGridAsync(a, b, gridMode, {
         iceState: effIceAtv,
         elements: localTerrain || undefined,
         offlineTilesOnly: Boolean(localTerrain) || isOfflineMapTestModeActive(),
@@ -1918,7 +1918,7 @@ async function _fetchRoutedSegmentForTransport(a, b, transportMode = 'car') {
           const pts = coords.map(c => [Number(c[1]), Number(c[0])]);
           const startGapKm = calcHaversineKm(a[0], a[1], pts[0][0], pts[0][1]);
           if (startGapKm > 0.15) {
-            const headOff = await routeOnGrid(a, pts[0], 'offroad', { queryOverpass: _queryOverpassJson, offline: isOfflineMapTestModeActive() }).catch(() => null);
+            const headOff = await routeOnGridAsync(a, pts[0], 'offroad', { queryOverpass: _queryOverpassJson, offline: isOfflineMapTestModeActive() }).catch(() => null);
             if (headOff && Array.isArray(headOff.points) && headOff.points.length >= 2) {
               pts.unshift(...headOff.points.slice(0, -1));
             } else {
@@ -1929,7 +1929,7 @@ async function _fetchRoutedSegmentForTransport(a, b, transportMode = 'car') {
           }
           const endGapKm = calcHaversineKm(b[0], b[1], pts[pts.length - 1][0], pts[pts.length - 1][1]);
           if (endGapKm > 0.15) {
-            const tailOff = await routeOnGrid(pts[pts.length - 1], b, 'offroad', { queryOverpass: _queryOverpassJson, offline: isOfflineMapTestModeActive() }).catch(() => null);
+            const tailOff = await routeOnGridAsync(pts[pts.length - 1], b, 'offroad', { queryOverpass: _queryOverpassJson, offline: isOfflineMapTestModeActive() }).catch(() => null);
             if (tailOff && Array.isArray(tailOff.points) && tailOff.points.length >= 2) {
               pts.push(...tailOff.points.slice(1));
             } else {

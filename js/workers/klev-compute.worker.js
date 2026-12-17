@@ -3,6 +3,7 @@
  * Поддерживает задачи:
  * - 'PING'
  * - 'GRID_ROUTE_A_STAR'
+ * - 'SOLVE_PREPARED_GRID'
  * - 'BOAT_ROUTE_TRACE'
  * - 'PARSE_EXTERNAL_TRACK'
  * - 'BATCH_GEO_LOOKUP'
@@ -54,7 +55,9 @@ function _fallbackFastHaversineKm(lat1, lon1, lat2, lon2) {
 let isWasmMathActive = _fallbackIsWasmMathActive;
 let fastHaversineKm = _fallbackFastHaversineKm;
 let chooseGrid = null;
+let makeProj = null;
 let buildCostGridFromElements = null;
+let solveRouteOnPreparedGrid = null;
 let routeOnGrid = null;
 let traceWaterRouteFromElements = null;
 let evaluateRouteSegments = null;
@@ -77,14 +80,16 @@ async function _loadCoreModules() {
       if (wasmMod?.isWasmMathActive) isWasmMathActive = wasmMod.isWasmMathActive;
       if (wasmMod?.fastHaversineKm) fastHaversineKm = wasmMod.fastHaversineKm;
       if (gridMod?.chooseGrid) chooseGrid = gridMod.chooseGrid;
+      if (gridMod?.makeProj) makeProj = gridMod.makeProj;
       if (gridMod?.buildCostGridFromElements) buildCostGridFromElements = gridMod.buildCostGridFromElements;
+      if (gridMod?.solveRouteOnPreparedGrid) solveRouteOnPreparedGrid = gridMod.solveRouteOnPreparedGrid;
       if (gridMod?.routeOnGrid) routeOnGrid = gridMod.routeOnGrid;
       if (boatMod?.traceWaterRouteFromElements) traceWaterRouteFromElements = boatMod.traceWaterRouteFromElements;
       if (routingMod?.evaluateRouteSegments) evaluateRouteSegments = routingMod.evaluateRouteSegments;
       if (routingMod?.parseTrackFromExternalFileText) parseTrackFromExternalFileText = routingMod.parseTrackFromExternalFileText;
     } catch (_e) {}
 
-    if ((!chooseGrid || !traceWaterRouteFromElements || !parseTrackFromExternalFileText) &&
+    if ((!chooseGrid || !makeProj || !solveRouteOnPreparedGrid || !traceWaterRouteFromElements || !parseTrackFromExternalFileText) &&
         typeof process !== 'undefined' && process.versions?.node) {
       try {
         const dynImport = Function('m', 'return import(m)');
@@ -107,7 +112,9 @@ async function _loadCoreModules() {
           gridUrl = toDataUrl(gridSrc);
           const gridMod = await dynImport(gridUrl);
           if (gridMod?.chooseGrid) chooseGrid = gridMod.chooseGrid;
+          if (gridMod?.makeProj) makeProj = gridMod.makeProj;
           if (gridMod?.buildCostGridFromElements) buildCostGridFromElements = gridMod.buildCostGridFromElements;
+          if (gridMod?.solveRouteOnPreparedGrid) solveRouteOnPreparedGrid = gridMod.solveRouteOnPreparedGrid;
           if (gridMod?.routeOnGrid) routeOnGrid = gridMod.routeOnGrid;
         }
 
@@ -216,6 +223,70 @@ export async function handleWorkerTask(type, payload = {}) {
       unclosedRings: ringDiag.unclosedRings
     });
     return route;
+  }
+
+  if (taskType === 'SOLVE_PREPARED_GRID') {
+    const { gridMeta, costGrid, startLL, goalLL, options } = payload || {};
+    if (!makeProj || !solveRouteOnPreparedGrid) {
+      throw new Error('Модуль grid-router (makeProj / solveRouteOnPreparedGrid) не инициализирован в воркере');
+    }
+    if (!gridMeta || typeof gridMeta !== 'object' || !costGrid) {
+      throw new Error('Некорректные параметры gridMeta или costGrid для SOLVE_PREPARED_GRID');
+    }
+
+    const lat0 = Number(gridMeta.lat0) || 0;
+    const lon0 = Number(gridMeta.lon0) || 0;
+    const minX = Number(gridMeta.minX) || 0;
+    const minY = Number(gridMeta.minY) || 0;
+    const maxX = Number(gridMeta.maxX) || 0;
+    const maxY = Number(gridMeta.maxY) || 0;
+    const cellM = Number(gridMeta.cellM) || 28;
+    const cols = Number(gridMeta.cols) || 0;
+    const rows = Number(gridMeta.rows) || 0;
+    const directKm = Number(gridMeta.directKm) || 0;
+    const bboxStr = String(gridMeta.bboxStr || '');
+    const proj = makeProj(lat0, lon0);
+
+    const G = {
+      proj,
+      lat0,
+      lon0,
+      minX,
+      minY,
+      maxX,
+      maxY,
+      cellM,
+      cols,
+      rows,
+      directKm,
+      bboxStr,
+      toCell(lat, lon) {
+        const [x, y] = proj.toM(lat, lon);
+        const cx = Math.max(0, Math.min(cols - 1, Math.floor((x - minX) / cellM)));
+        const cy = Math.max(0, Math.min(rows - 1, Math.floor((y - minY) / cellM)));
+        return [cx, cy];
+      },
+      toLatLon(cx, cy) {
+        const x = minX + (cx + 0.5) * cellM;
+        const y = minY + (cy + 0.5) * cellM;
+        return proj.toLL(x, y);
+      }
+    };
+
+    let floatGrid;
+    if (costGrid instanceof Float32Array) {
+      floatGrid = costGrid;
+    } else if (costGrid instanceof ArrayBuffer) {
+      floatGrid = new Float32Array(costGrid);
+    } else if (ArrayBuffer.isView(costGrid)) {
+      floatGrid = new Float32Array(costGrid);
+    } else if (Array.isArray(costGrid)) {
+      floatGrid = Float32Array.from(costGrid);
+    } else {
+      throw new Error('Неподдерживаемый формат costGrid для SOLVE_PREPARED_GRID');
+    }
+
+    return solveRouteOnPreparedGrid(G, floatGrid, startLL, goalLL, (options && typeof options === 'object') ? options : {});
   }
 
   if (taskType === 'BOAT_ROUTE_TRACE') {
