@@ -968,24 +968,32 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
           `;
         })() : '';
 
-        // Компактная верхняя строка (в движении — только манёвр + кнопки «3D» и «Настроить»)
+        // Компактная верхняя строка (в движении: живой манёвр + кнопки «3D» и «Настроить»)
         const headerRowHtml = _host._arcBuiltRoute.started ? (() => {
           const turn = _host._arcBuiltRoute.turns?.[_host._arcBuiltRoute.currentTurnIdx] || null;
-          const nextDistM = turn ? Math.max(10, Math.round(turn.distFromStartKm * 1000)) : Math.round(_host._arcBuiltRoute.distKm * 1000);
-          const nextDir = turn ? turn.dirText : 'Прямо';
-          const phaseTag = curPhase === 'car' ? 'Авто' : (curPhase === 'boat' ? 'Лодка' : '');
-          const subLine = phaseTag
-            ? `${phaseTag} • ${_host._arcBuiltRoute.distKm.toFixed(1).replace('.', ',')} км • ${_host._arcBuiltRoute.etaMin} мин${gapNote}`
-            : `${_host._arcBuiltRoute.distKm.toFixed(1).replace('.', ',')} км • ${_host._arcBuiltRoute.etaMin} мин${gapNote}`;
+          const remDistKmVal = Number.isFinite(_host._arcBuiltRoute.liveRemDistKm) ? _host._arcBuiltRoute.liveRemDistKm : _host._arcBuiltRoute.distKm;
+          const remEtaMinVal = Number.isFinite(_host._arcBuiltRoute.liveEtaMin) ? _host._arcBuiltRoute.liveEtaMin : _host._arcBuiltRoute.etaMin;
+          const nextDistM = Number.isFinite(_host._arcBuiltRoute.liveNextTurnDistM)
+            ? Math.max(10, Math.round(_host._arcBuiltRoute.liveNextTurnDistM))
+            : (turn ? Math.max(10, Math.round(turn.distFromStartKm * 1000)) : Math.round(remDistKmVal * 1000));
+          const nextDir = _host._arcBuiltRoute.liveNextTurnDir || (turn ? turn.dirText : 'Прямо');
+          const primaryLine = _host._arcBuiltRoute.livePrimaryText || `${nextDistM} м • ${nextDir}${hasHaz ? ' (!)' : ''}`;
+          const iconGlyph = _host._arcBuiltRoute.liveTurnIcon || (turn?.dirCode === 'left' ? '↰' : (turn?.dirCode === 'right' ? '↱' : '↑'));
+          const phaseTag = _host._arcBuiltRoute.isReverseReturn
+            ? 'Обратно'
+            : (curPhase === 'car' ? 'Авто' : (curPhase === 'boat' ? 'Лодка' : ''));
+          const subLine = _host._arcBuiltRoute.liveSubText || (phaseTag
+            ? `${phaseTag} • ${remDistKmVal.toFixed(1).replace('.', ',')} км • ${remEtaMinVal} мин${gapNote}`
+            : `${remDistKmVal.toFixed(1).replace('.', ',')} км • ${remEtaMinVal} мин${gapNote}`);
           return `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
               <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-                <div style="width:32px;height:32px;border-radius:10px;background:rgba(56,189,248,0.22);display:flex;align-items:center;justify-content:center;color:var(--ice);font-weight:900;flex-shrink:0;">
-                  ${turn?.dirCode === 'left' ? '↰' : (turn?.dirCode === 'right' ? '↱' : '↑')}
+                <div id="arcBannerTurnIcon" style="width:32px;height:32px;border-radius:10px;background:rgba(56,189,248,0.22);display:flex;align-items:center;justify-content:center;color:var(--ice);font-weight:900;flex-shrink:0;">
+                  ${iconGlyph}
                 </div>
                 <div style="min-width:0;">
-                  <div style="font-size:13px;font-weight:900;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${nextDistM} м • ${nextDir}${hasHaz ? ' (!)' : ''}</div>
-                  <div style="font-size:12px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${subLine}</div>
+                  <div id="arcBannerTurnPrimary" style="font-size:13px;font-weight:900;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(primaryLine)}</div>
+                  <div id="arcBannerTurnSub" style="font-size:12px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(subLine)}</div>
                 </div>
               </div>
               <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
@@ -1022,7 +1030,38 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
           ${settingsPanelHtml}
         </div>
         `;
-      })() : ''}
+      })() : (() => {
+        const p3Trk = getPhase3ActiveTrack();
+        const isP3ActiveBanner = Boolean(p3Trk && ['returning', 'navigating_to_spot', 'recording'].includes(p3Trk.status) && !_host._arcRouteBuilderMode && !_host._map3dCtrl?.isFlyoverActive?.());
+        if (!isP3ActiveBanner) return '';
+        const is3dNavOnP3 = Boolean(_host._map3dCtrl?.isLiveNavActive?.());
+        const isRetP3 = p3Trk.status === 'returning';
+        const isRecP3 = p3Trk.status === 'recording';
+        const titleP3 = p3Trk.title || (isRetP3 ? 'Обратное ведение' : (isRecP3 ? 'Запись трека' : 'Ведение по маршруту'));
+        const distValKm = Number(p3Trk.lastProgressSpokenDistKm ?? p3Trk.totalDistKm ?? 0);
+        const primaryP3 = isRecP3
+          ? `Запись • ${distValKm.toFixed(2).replace('.', ',')} км`
+          : (p3Trk.hasApproachToTrackStart && !p3Trk.trackStartReachedAnnounced ? 'Подход к старту обратного маршрута' : `Обратно к старту • ${distValKm.toFixed(1).replace('.', ',')} км`);
+        return `
+        <div class="klev-arc-glass" id="arcActiveRouteBanner" style="position:absolute;top:74px;left:10px;right:10px;z-index:922;border-radius:16px;padding:8px 11px;display:flex;flex-direction:column;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+              <div id="arcBannerTurnIcon" style="width:32px;height:32px;border-radius:10px;background:rgba(56,189,248,0.22);display:flex;align-items:center;justify-content:center;color:var(--ice);font-weight:900;flex-shrink:0;">
+                ${isRecP3 ? '●' : '↑'}
+              </div>
+              <div style="min-width:0;">
+                <div id="arcBannerTurnPrimary" style="font-size:13px;font-weight:900;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(primaryP3)}</div>
+                <div id="arcBannerTurnSub" style="font-size:12px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(titleP3)}</div>
+              </div>
+            </div>
+            ${!isRecP3 ? `
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button type="button" class="btn btn-sm ${is3dNavOnP3 ? 'btn-good' : ''}" id="arcRouteLiveNav3dBtn" style="min-height:44px;padding:2px 9px;font-size:12px;font-weight:900;">${is3dNavOnP3 ? '3D ВКЛ' : '3D'}</button>
+            </div>` : ''}
+          </div>
+        </div>
+        `;
+      })()}
 
       <!-- Плашка подтверждения точки улова для Журнала поверх мобильной карты (без отката к старому ПК-интерфейсу!) -->
       ${(typeof window !== 'undefined' && window.__KLEV_CATCH_WIZARD_PICK_SPOT__?.active) ? `
@@ -1215,16 +1254,22 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
       ` : ''}
 
       <!-- Кнопки «Вести по маршруту» и «Стоп с удержанием 1-2 сек и круговым прогрессом» (п. 8.2.3 + видео) -->
-      ${(_host._arcBuiltRoute && !_host._arcRouteBuilderMode) ? `
+      ${(() => {
+        const p3Ctrl = getPhase3ActiveTrack();
+        const isP3StandaloneNav = Boolean(!_host._arcBuiltRoute && p3Ctrl && ['returning', 'navigating_to_spot', 'recording'].includes(p3Ctrl.status));
+        if ((!_host._arcBuiltRoute && !isP3StandaloneNav) || _host._arcRouteBuilderMode) return '';
+        const isNavStarted = Boolean(_host._arcBuiltRoute?.started || isP3StandaloneNav);
+        const isNavPaused = Boolean(_host._arcBuiltRoute ? _host._arcBuiltRoute.paused : p3Ctrl?.paused);
+        return `
         <div id="arcGuidanceFloatingControls" style="position:absolute;bottom:calc(134px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);z-index:932;display:flex;align-items:center;gap:14px;">
           <button type="button" class="klev-arc-glass" id="arcNavStartPauseBtn" style="width:58px;height:58px;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid var(--accent);" aria-label="Вести по маршруту">
-            ${!_host._arcBuiltRoute.started
+            ${!isNavStarted
               ? `<span style="transform:scale(1.25);display:inline-flex;">${curTransport.svg}</span>`
-              : (_host._arcBuiltRoute.paused
+              : (isNavPaused
                   ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`
                   : `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></svg>`)}
           </button>
-          ${_host._arcBuiltRoute.started ? `
+          ${isNavStarted ? `
             <button type="button" class="klev-arc-glass" id="arcNavStopHoldBtn" style="position:relative;width:58px;height:58px;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid rgba(239,68,68,0.65);user-select:none;-webkit-user-select:none;" aria-label="Удерживайте для остановки маршрута">
               <svg width="56" height="56" viewBox="0 0 56 56" style="position:absolute;inset:0;transform:rotate(-90deg);pointer-events:none;">
                 <circle cx="28" cy="28" r="25" fill="none" stroke="rgba(239,68,68,0.22)" stroke-width="4"/>
@@ -1234,7 +1279,8 @@ export function renderArcMobileMap(container, s, prevLiveMapBox) {
             </button>
           ` : ''}
         </div>
-      ` : ''}
+        `;
+      })()}
 
       <!-- Нижний блок: 6 компактных однострочных мини-плашек над нижним доком (нажал -> посмотрел в шторке) -->
       <div id="arcBottomPlaquesMount" style="position:absolute;bottom:calc(80px + env(safe-area-inset-bottom, 0px));left:10px;right:10px;z-index:930;display:${_host._arcRouteBuilderMode ? 'none' : 'flex'};flex-direction:column;gap:6px;">
@@ -2552,7 +2598,14 @@ function bindArcMobileMapEvents(container) {
 
   container.querySelector('#arcNavStartPauseBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (!_host._arcBuiltRoute) return;
+    if (!_host._arcBuiltRoute) {
+      const p3Trk = getPhase3ActiveTrack();
+      if (!p3Trk) return;
+      p3Trk.paused = !p3Trk.paused;
+      speakRouteGuidanceRu(p3Trk.paused ? 'Ведение по маршруту на паузе' : 'Продолжаем движение по маршруту');
+      _host.render(container);
+      return;
+    }
     if (!_host._arcBuiltRoute.started) {
       if (!_host._arcBuiltRoute.recordChoiceAsked) {
         openModal(
@@ -2612,8 +2665,11 @@ function bindArcMobileMapEvents(container) {
           ring.style.strokeDashoffset = String(157 * (1 - ratio));
         }
         if (ratio >= 1) {
+          const p3Cur = getPhase3ActiveTrack();
+          const wasSavedReturn = Boolean(p3Cur && p3Cur.status === 'returning' && p3Cur.alreadySaved);
+          const shouldAllowSave = !wasSavedReturn && Boolean(p3Cur?.recordTrackAlong || p3Cur?.status === 'recording');
           _host._terminateActiveRouteCompletely({
-            allowSave: Boolean(getPhase3ActiveTrack()?.recordTrackAlong),
+            allowSave: shouldAllowSave,
             speak: true
           });
           _host.render(container);
@@ -2753,7 +2809,10 @@ function bindArcMobileMapEvents(container) {
 
   container.querySelector('#arcRouteLiveNav3dBtn')?.addEventListener('click', async (e) => {
     e.stopPropagation();
-    if (!_host._arcBuiltRoute || !Array.isArray(_host._arcBuiltRoute.points) || _host._arcBuiltRoute.points.length < 2) {
+    const p3Trk = getPhase3ActiveTrack();
+    const hasBuiltPts = Boolean(_host._arcBuiltRoute && Array.isArray(_host._arcBuiltRoute.points) && _host._arcBuiltRoute.points.length >= 2);
+    const hasP3Pts = Boolean(p3Trk && Array.isArray(p3Trk.points) && p3Trk.points.length >= 2);
+    if (!hasBuiltPts && !hasP3Pts) {
       showToast('Сначала постройте маршрут на карте.', 'warn');
       return;
     }
@@ -2766,7 +2825,7 @@ function bindArcMobileMapEvents(container) {
     }
     _host._arc3dLiveNavUserDisabled = false;
     _host._arcRouteSettingsOpen = false;
-    if (!_host._arcBuiltRoute.started) {
+    if (hasBuiltPts && !_host._arcBuiltRoute.started) {
       _host._arcBuiltRoute.started = true;
       _host._arcBuiltRoute.paused = false;
       _activatePhase3GuidanceFromBuiltRoute(_host._arcBuiltRoute, Boolean(_host._arcBuiltRoute.recordTrackAlong), _host._arcBuiltRoute.destTitle || 'Маршрут');
@@ -2776,9 +2835,13 @@ function bindArcMobileMapEvents(container) {
     const gpsPos = (getLiveGpsFix() && getLiveGpsFix().hasRealFix)
       ? { lat: getLiveGpsFix().lat, lon: getLiveGpsFix().lon, speed: getLiveGpsFix().speed || 0, heading: Number.isFinite(getLiveGpsFix().headingDeg) ? getLiveGpsFix().headingDeg : (_host._arcCompassHeadingDeg || 0) }
       : null;
-    const activePts = (getPhase3ActiveTrack()?.multimodalPhase === 'car' && _host._arcBuiltRoute?.multimodal?.roadPoints?.length >= 2)
-      ? _host._arcBuiltRoute.multimodal.roadPoints
-      : _host._arcBuiltRoute.points;
+    const activePts = hasBuiltPts
+      ? ((p3Trk?.multimodalPhase === 'car' && _host._arcBuiltRoute?.multimodal?.roadPoints?.length >= 2)
+          ? _host._arcBuiltRoute.multimodal.roadPoints
+          : _host._arcBuiltRoute.points)
+      : (p3Trk.status === 'returning'
+          ? [...p3Trk.points].reverse().map(pt => [pt.lat, pt.lon])
+          : p3Trk.points.map(pt => [pt.lat, pt.lon]));
     const ok = await ctrl.startLive3dNav(activePts, gpsPos);
     if (ok) {
       ctrl.syncData(_host._buildMap3dSnapshotData());

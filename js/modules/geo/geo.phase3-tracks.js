@@ -1336,7 +1336,7 @@ function _updateLiveGpsTelemetryFromPositionInner(pos) {
     );
     const touchCooldownElapsed = (now - _lastUserMapTouchTs) >= 10000;
     const autoZoomCooldownElapsed = (now - _lastAutoZoomAdjustTs) >= 10000;
-    if (isRouteGuidanceActive && touchCooldownElapsed && autoZoomCooldownElapsed && _host.mapInstance && _host.isMobileOrTabletMapMode()) {
+    if (isRouteGuidanceActive && touchCooldownElapsed && autoZoomCooldownElapsed && _host.mapInstance && _host.isMobileOrTabletMapMode() && !(_host._map3dCtrl && _host._map3dCtrl.isActive())) {
       const kmh = spMs * 3.6;
       _host._arcLastSpeedKmh = kmh;
       const targetZ = kmh <= 2.5 ? 16 : (kmh <= 9 ? 15 : (kmh <= 28 ? 14 : 12));
@@ -1663,6 +1663,285 @@ export function startPhase3RouteRecording(customTitle = '', emergencyLost = fals
   renderPhase3TrackOnMap();
   if (emergencyLost && typeof window !== 'undefined' && typeof window.__KLEV_PLAY_SONAR_PING__ === 'function') {
     try { window.__KLEV_PLAY_SONAR_PING__('sos'); } catch (e) {}
+  }
+  return _phase3ActiveTrack;
+}
+
+let _lastPhase32dRenderIn3dTs = 0;
+
+function _updateMobileRouteBannerLiveDom(navState, turnInfo = null, isForwardToSpot = true) {
+  if (!navState) return;
+  const trk = _phase3ActiveTrack;
+  const br = _host._arcBuiltRoute;
+  const remKm = Math.max(0, Number(navState.remainingTrailKm || 0));
+  const totalKm = Math.max(remKm, Number(br?.distKm || navState.totalTrailKm || trk?.totalDistKm || 0));
+  const walkedFromStartKm = Math.max(0, totalKm - remKm);
+  const trMode = br?.transport || trk?.transport || _host._arcTransportMode || 'car';
+  const avgKmh = trMode === 'car' ? 42 : (trMode === 'snowmobile' ? 28 : (trMode === 'boat' ? 24 : (trMode === 'bicycle' ? 14 : 4.5)));
+  const liveSpeedKmh = _liveGpsFix?.hasRealFix && Number(_liveGpsFix.speed || 0) > 1.2 ? Number(_liveGpsFix.speed) * 3.6 : 0;
+  const effKmh = liveSpeedKmh > 3 ? (liveSpeedKmh * 0.6 + avgKmh * 0.4) : avgKmh;
+  const etaMin = Math.max(1, Math.round((remKm / Math.max(2, effKmh)) * 60));
+
+  let iconGlyph = '↑';
+  let primaryText = '';
+  let subText = '';
+  const dirRu = bearingToSpokenDirectionRu(navState.bearingDeg);
+
+  // Advance _arcBuiltRoute.currentTurnIdx along passed distance
+  let nextTurnObj = null;
+  let nextTurnDistM = Math.max(10, Math.round(remKm * 1000));
+  if (br && Array.isArray(br.turns) && br.turns.length > 0) {
+    let idx = Number.isFinite(br.currentTurnIdx) ? br.currentTurnIdx : 0;
+    while (idx < br.turns.length - 1 && Number(br.turns[idx].distFromStartKm || 0) <= walkedFromStartKm + 0.015) {
+      idx++;
+    }
+    br.currentTurnIdx = idx;
+    const cand = br.turns[idx];
+    if (cand && Number(cand.distFromStartKm || 0) > walkedFromStartKm + 0.008) {
+      nextTurnObj = cand;
+      nextTurnDistM = Math.max(10, Math.round((Number(cand.distFromStartKm) - walkedFromStartKm) * 1000));
+    }
+  }
+
+  const isApproachPhase = Boolean(trk && trk.hasApproachToTrackStart && !trk.trackStartReachedAnnounced && trk.trackEntryPt);
+  if (isApproachPhase) {
+    const userLat = _phase3ReturnUserPos?.lat ?? _liveGpsFix?.lat;
+    const userLon = _phase3ReturnUserPos?.lon ?? _liveGpsFix?.lon;
+    const toEntryM = (Number.isFinite(userLat) && Number.isFinite(userLon))
+      ? Math.max(10, Math.round(calcHaversineKm(userLat, userLon, trk.trackEntryPt.lat, trk.trackEntryPt.lon) * 1000))
+      : nextTurnDistM;
+    iconGlyph = '↑';
+    primaryText = `К старту маршрута • ${toEntryM >= 1000 ? `${(toEntryM / 1000).toFixed(1).replace('.', ',')} км` : `${Math.round(toEntryM / 10) * 10} м`}`;
+  } else if (navState.offTrackMeters >= 45 && trk?.wasOffTrack) {
+    iconGlyph = '!';
+    primaryText = `Отклонение ${Math.max(10, Math.round(navState.offTrackMeters / 10) * 10)} м • На ${dirRu}`;
+  } else if (turnInfo && Number.isFinite(turnInfo.distMeters)) {
+    iconGlyph = turnInfo.dirWord === 'налево' ? '↰' : (turnInfo.dirWord === 'направо' ? '↱' : '↑');
+    const dirLabel = turnInfo.dirWord ? (turnInfo.dirWord.charAt(0).toUpperCase() + turnInfo.dirWord.slice(1)) : 'Прямо';
+    primaryText = `${Math.max(10, Math.round(turnInfo.distMeters / 10) * 10)} м • ${dirLabel}`;
+    nextTurnDistM = turnInfo.distMeters;
+  } else if (nextTurnObj) {
+    iconGlyph = nextTurnObj.dirCode === 'left' ? '↰' : (nextTurnObj.dirCode === 'right' ? '↱' : '↑');
+    const distLabel = nextTurnDistM >= 1000
+      ? `${(nextTurnDistM / 1000).toFixed(1).replace('.', ',')} км`
+      : `${Math.max(10, Math.round(nextTurnDistM / 10) * 10)} м`;
+    primaryText = `${distLabel} • ${nextTurnObj.dirText || 'Прямо'}`;
+  } else {
+    iconGlyph = '↑';
+    const remLabel = remKm >= 1
+      ? `${remKm.toFixed(1).replace('.', ',')} км`
+      : `${Math.max(10, Math.round((remKm * 1000) / 10) * 10)} м`;
+    primaryText = `${remLabel} • На ${dirRu}`;
+  }
+
+  const phaseTag = trk?.status === 'returning'
+    ? 'Обратно'
+    : (trk?.multimodalPhase === 'car' ? 'Авто' : (trk?.multimodalPhase === 'boat' ? 'Лодка' : ''));
+  const remKmLabel = remKm >= 0.1
+    ? `${remKm.toFixed(1).replace('.', ',')} км`
+    : `${Math.max(10, Math.round((remKm * 1000) / 10) * 10)} м`;
+  subText = phaseTag
+    ? `${phaseTag} • ${remKmLabel} • ${etaMin} мин`
+    : `${remKmLabel} • ${etaMin} мин`;
+
+  if (br) {
+    br.liveRemDistKm = Number(remKm.toFixed(3));
+    br.liveEtaMin = etaMin;
+    br.liveNextTurnDistM = nextTurnDistM;
+    br.liveTurnIcon = iconGlyph;
+    br.livePrimaryText = primaryText;
+    br.liveSubText = subText;
+  }
+
+  if (typeof document !== 'undefined') {
+    const iconEl = document.getElementById('arcBannerTurnIcon');
+    const primEl = document.getElementById('arcBannerTurnPrimary');
+    const subEl = document.getElementById('arcBannerTurnSub');
+    if (iconEl && iconEl.textContent !== iconGlyph) iconEl.textContent = iconGlyph;
+    if (primEl && primEl.textContent !== primaryText) primEl.textContent = primaryText;
+    if (subEl && subEl.textContent !== subText) subEl.textContent = subText;
+  }
+}
+
+export async function startReverseGuidanceWithApproach(trackObj, options = {}) {
+  const { emergencyLost = false, freshFix = null, container = null } = options;
+  const rawSourcePts = (Array.isArray(trackObj?.recordedBreadcrumbPoints) && trackObj.recordedBreadcrumbPoints.length >= 2)
+    ? trackObj.recordedBreadcrumbPoints
+    : (Array.isArray(trackObj?.points) ? trackObj.points : []);
+  if (rawSourcePts.length < 2) {
+    return startPhase3RouteRecording(emergencyLost ? 'Экстренный возврат (Я потерялся)' : 'Аварийный возврат к старту', emergencyLost, freshFix);
+  }
+
+  const denseForwardPts = _densifyPolylineToMaxStep(rawSourcePts, 0.010);
+  // Прямой трек: denseForwardPts[0] = Старт А (конечная цель возврата), denseForwardPts[last] = Финиш Б (старт обратного маршрута)
+  const startGoalA = denseForwardPts[0];
+  const reverseStartB = denseForwardPts[denseForwardPts.length - 1];
+  const reversedTrackPts = [...denseForwardPts].reverse(); // Б -> А в порядке движения
+
+  const sNow = store.getState();
+  const hasFix = Boolean((freshFix && freshFix.hasRealFix && Number.isFinite(freshFix.lat)) || (_liveGpsFix.hasRealFix && Number.isFinite(_liveGpsFix.lat)));
+  const userLat = (freshFix && freshFix.hasRealFix && Number.isFinite(freshFix.lat))
+    ? Number(freshFix.lat)
+    : (_liveGpsFix.hasRealFix && Number.isFinite(_liveGpsFix.lat) ? Number(_liveGpsFix.lat) : reverseStartB.lat);
+  const userLon = (freshFix && freshFix.hasRealFix && Number.isFinite(freshFix.lon))
+    ? Number(freshFix.lon)
+    : (_liveGpsFix.hasRealFix && Number.isFinite(_liveGpsFix.lon) ? Number(_liveGpsFix.lon) : reverseStartB.lon);
+  const userAcc = Number(freshFix?.acc || _liveGpsFix.acc || 8);
+
+  const distToReverseStartM = hasFix
+    ? Math.round(calcHaversineKm(userLat, userLon, reverseStartB.lat, reverseStartB.lon) * 1000)
+    : 0;
+
+  let forwardReturnPts = reversedTrackPts;
+  let hasApproach = false;
+  let approachDistKm = 0;
+
+  // Если пользователь находится дальше 30 м от точки старта обратного маршрута (Б),
+  // строим участок подхода от текущей геолокации до Б, чтобы не было ложного «Отклонение от маршрута».
+  if (hasFix && distToReverseStartM > 30) {
+    let approachPoly = null;
+    try {
+      if (typeof _host.computeSmartTransportRoute === 'function') {
+        const smartApp = await _host.computeSmartTransportRoute(
+          [{ lat: reverseStartB.lat, lon: reverseStartB.lon }],
+          _host._arcTransportMode || 'car',
+          'waypoints',
+          'user_gps'
+        ).catch(() => null);
+        if (smartApp && Array.isArray(smartApp.points) && smartApp.points.length >= 2) {
+          approachPoly = smartApp.points.map(pt => ({ lat: Number(pt[0]), lon: Number(pt[1]), snapped: true }));
+        }
+      }
+    } catch (_e) {}
+    if (!approachPoly) {
+      const roadApp = await buildRoadOrTrailRouteBetween(userLat, userLon, reverseStartB.lat, reverseStartB.lon).catch(() => null);
+      if (roadApp && Array.isArray(roadApp.points) && roadApp.points.length >= 2) {
+        approachPoly = roadApp.points;
+      } else {
+        approachPoly = [
+          { lat: Number(userLat.toFixed(6)), lon: Number(userLon.toFixed(6)), snapped: false },
+          { lat: Number(reverseStartB.lat.toFixed(6)), lon: Number(reverseStartB.lon.toFixed(6)), snapped: false }
+        ];
+      }
+    }
+    const denseApproach = _densifyPolylineToMaxStep(approachPoly, 0.012);
+    for (let i = 1; i < denseApproach.length; i++) {
+      approachDistKm += calcHaversineKm(denseApproach[i - 1].lat, denseApproach[i - 1].lon, denseApproach[i].lat, denseApproach[i].lon);
+    }
+    approachDistKm = Number(Math.max(0.01, approachDistKm).toFixed(3));
+    forwardReturnPts = [...denseApproach, ...reversedTrackPts.slice(1)];
+    hasApproach = true;
+  }
+
+  // В режиме status === 'returning' функция _computeReturnProgressAlongTrack ведёт от pts[len-1] к pts[0],
+  // поэтому в _phase3ActiveTrack.points сохраняем массив в порядке А -> ... -> Б -> ... -> Текущий GPS.
+  const returningStoredPts = [...forwardReturnPts].reverse();
+  const forwardPairs = forwardReturnPts.map(pt => [pt.lat, pt.lon]);
+  const evalSeg = evaluateRouteSegments(forwardPairs, _host._arcTransportMode || 'car', []);
+  let totalReturnKm = 0;
+  for (let i = 1; i < forwardReturnPts.length; i++) {
+    totalReturnKm += calcHaversineKm(forwardReturnPts[i - 1].lat, forwardReturnPts[i - 1].lon, forwardReturnPts[i].lat, forwardReturnPts[i].lon);
+  }
+  totalReturnKm = Number(Math.max(0.01, totalReturnKm).toFixed(3));
+
+  _phase3ReturnUserPos = { lat: userLat, lon: userLon, acc: Math.round(userAcc), ts: Date.now() };
+  const navSt = _computeReturnProgressAlongTrack(userLat, userLon, returningStoredPts);
+  const baseTitle = trackObj.title || trackObj.name || 'Сохранённый маршрут';
+  const returnTitle = baseTitle.includes('Обратно') ? baseTitle : `${baseTitle} (Обратно)`;
+
+  _phase3ActiveTrack = {
+    ...trackObj,
+    id: trackObj.id || `return_${Date.now()}`,
+    title: returnTitle,
+    points: returningStoredPts,
+    originStartLat: startGoalA.lat,
+    originStartLon: startGoalA.lon,
+    startLat: startGoalA.lat,
+    startLon: startGoalA.lon,
+    alreadySaved: Boolean(trackObj.alreadySaved || trackObj.savedAt),
+    explicitlyConfirmed: true,
+    status: 'returning',
+    returnMode: emergencyLost ? 'lost_emergency' : 'normal',
+    paused: false,
+    arrivedAnnounced: false,
+    nearGoalAnnounced: false,
+    wasOffTrack: false,
+    offTrackStrikeCount: 0,
+    lastTurnAnnouncedIdx: -1,
+    lastTurnAnnouncedLat: null,
+    lastTurnAnnouncedLon: null,
+    sessionMovedMeters: 0,
+    hasApproachToTrackStart: hasApproach,
+    trackStartReachedAnnounced: !hasApproach,
+    trackEntryPt: { lat: reverseStartB.lat, lon: reverseStartB.lon },
+    approachDistKm,
+    totalDistKm: totalReturnKm,
+    lastProgressSpokenDistKm: navSt.remainingTrailKm
+  };
+
+  // Синхронизируем _arcBuiltRoute, чтобы в 2D/3D отображались верхний баннер манёвров, кнопка 3D и плавающие Пауза/Стоп
+  _host._arcBuiltRoute = {
+    id: `${_phase3ActiveTrack.id}_return`,
+    title: returnTitle,
+    destTitle: returnTitle,
+    mode: 'reverse_return',
+    isReverseReturn: true,
+    alreadySaved: _phase3ActiveTrack.alreadySaved,
+    startOrigin: 'user_gps',
+    startProximityPrompted: true,
+    transport: _host._arcTransportMode || 'car',
+    targetWaypoints: [[userLat, userLon], [startGoalA.lat, startGoalA.lon]],
+    points: forwardPairs,
+    startPoint: { lat: userLat, lon: userLon },
+    finishPoint: { lat: startGoalA.lat, lon: startGoalA.lon },
+    trackEntryPt: { lat: reverseStartB.lat, lon: reverseStartB.lon },
+    hasApproachToTrackStart: hasApproach,
+    approachDistKm,
+    distKm: totalReturnKm,
+    etaMin: evalSeg.etaMin,
+    turns: evalSeg.turns,
+    started: true,
+    paused: false,
+    currentTurnIdx: 0
+  };
+
+  persistActivePhase3Track();
+  acquireBackgroundWakeLock(true);
+  bindPhase3GeolocationWatcher();
+  if (typeof _host.renderArcRouteDraftAndActiveOnMap === 'function') {
+    try { _host.renderArcRouteDraftAndActiveOnMap(); } catch (_e) {}
+  }
+  renderPhase3TrackOnMap(true);
+  _updateActiveRouteOnScreenHud();
+  _updateMobileRouteBannerLiveDom(navSt, null, false);
+
+  // Центрируем карту на текущей геопозиции пользователя (а не на дальней точке трека)
+  if (_host._map3dCtrl && _host._map3dCtrl.isActive()) {
+    try {
+      _host._map3dCtrl.syncData(_host._buildMap3dSnapshotData());
+      _host._map3dCtrl.setCenterZoom(userLat, userLon, 15.2, true);
+    } catch (_e) {}
+  } else if (_host.mapInstance && typeof _host.mapInstance.setView === 'function') {
+    try { _host.mapInstance.setView([userLat, userLon], Math.max(15, _host.mapInstance.getZoom() || 15)); } catch (_e) {}
+  }
+
+  const initDir = bearingToSpokenDirectionRu(navSt.bearingDeg);
+  if (hasApproach) {
+    speakRouteGuidanceRu(
+      `Включено обратное ведение от вашей текущей позиции. До старта обратного маршрута ${formatSpokenRouteDistanceRu(approachDistKm)}, всего до возврата ${formatSpokenRouteDistanceRu(navSt.remainingTrailKm)}. Двигайтесь на ${initDir}.`,
+      true
+    );
+  } else {
+    speakRouteGuidanceRu(
+      `Включено ведение обратно к точке старта. Осталось ${formatSpokenRouteDistanceRu(navSt.remainingTrailKm)}. Двигайтесь на ${initDir}.`,
+      true
+    );
+  }
+  if (typeof window !== 'undefined' && typeof window.__KLEV_PLAY_SONAR_PING__ === 'function') {
+    try { window.__KLEV_PLAY_SONAR_PING__(emergencyLost ? 'sos' : 'normal'); } catch (_e) {}
+  }
+  if (container && typeof _host.render === 'function') {
+    _host.render(container);
   }
   return _phase3ActiveTrack;
 }
@@ -2107,6 +2386,7 @@ function _processIncomingPhase3GpsFixInner(rawPos) {
 
     if (offConfirmed) {
       _phase3ActiveTrack.wasOffTrack = true;
+      _updateMobileRouteBannerLiveDom(navState, null, isForwardToSpot);
       if (now - _phase3LastOffTrackAlertTs > 25000) {
         _phase3LastOffTrackAlertTs = now;
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -2142,11 +2422,13 @@ function _processIncomingPhase3GpsFixInner(rawPos) {
     } else if (_phase3ActiveTrack.wasOffTrack && navState.offTrackMeters <= Math.max(30, 1.5 * acc)) {
       _phase3ActiveTrack.wasOffTrack = false;
       _phase3ActiveTrack.offTrackStrikeCount = 0;
+      _updateMobileRouteBannerLiveDom(navState, null, isForwardToSpot);
       speakRouteGuidanceRu(`Вы вернулись на маршрут, двигайтесь на ${dirRu}.`, true);
       persistActivePhase3Track();
     } else if (!(_phase3ActiveTrack.wasOffTrack)) {
       const actualIdx = isForwardToSpot ? (pts.length - 1 - navState.nearestIdx) : navState.nearestIdx;
       const turnInfo = _detectUpcomingTurnInstruction(snappedLat, snappedLon, pts, actualIdx, isForwardToSpot);
+      _updateMobileRouteBannerLiveDom(navState, turnInfo, isForwardToSpot);
       const distFromLastTurnAnnounced = (turnInfo && Number.isFinite(_phase3ActiveTrack.lastTurnAnnouncedLat))
         ? calcHaversineKm(turnInfo.turnLat, turnInfo.turnLon, _phase3ActiveTrack.lastTurnAnnouncedLat, _phase3ActiveTrack.lastTurnAnnouncedLon) * 1000
         : 999;
@@ -2295,8 +2577,13 @@ export function _updateActiveRouteOnScreenHud() {
   });
 }
 
-export function renderPhase3TrackOnMap() {
+export function renderPhase3TrackOnMap(force2d = false) {
   if (!_host.mapInstance || typeof window === 'undefined' || !window.L) return;
+  if (!force2d && _host._map3dCtrl && _host._map3dCtrl.isActive()) {
+    const nowR = Date.now();
+    if (nowR - _lastPhase32dRenderIn3dTs < 2500) return;
+    _lastPhase32dRenderIn3dTs = nowR;
+  }
   const L = window.L;
   if (!_phase3RouteLayerGroup) {
     _phase3RouteLayerGroup = L.layerGroup().addTo(_host.mapInstance);
@@ -2722,24 +3009,53 @@ export function openPhase3RoutesModal(container = null) {
       });
     });
     bodyEl.querySelector('#p3ReturnByTrackBtn')?.addEventListener('click', async () => {
-      await acquireFreshHighAccuracyGpsFix(3500);
-      switchPhase3ToReturnMode(false);
-      const pts = _phase3ActiveTrack?.points || [];
-      const uPos = _phase3ReturnUserPos || (_liveGpsFix.hasRealFix ? _liveGpsFix : pts[pts.length - 1]);
-      const navSt = uPos ? _computeReturnProgressAlongTrack(uPos.lat, uPos.lon, pts) : null;
-      const dirWord = navSt ? bearingToSpokenDirectionRu(navSt.bearingDeg) : 'север';
-      speakRouteGuidanceRu(`Навигация по обратному маршруту начата, двигайтесь на ${dirWord}.`, true);
-      renderModalContent(bodyEl);
-      if (container) _host.render(container);
+      const freshFixRet = await acquireFreshHighAccuracyGpsFix(3500);
+      if (_phase3ActiveTrack && (_phase3ActiveTrack.points?.length || 0) >= 2) {
+        await startReverseGuidanceWithApproach(_phase3ActiveTrack, { emergencyLost: false, freshFix: freshFixRet, container });
+      } else {
+        switchPhase3ToReturnMode(false);
+      }
+      closeModal();
     });
     bodyEl.querySelector('#p3LostEmergencyBtn')?.addEventListener('click', async () => {
       const freshFix = await acquireFreshHighAccuracyGpsFix(3500);
       if (_phase3ActiveTrack && (_phase3ActiveTrack.points?.length || 0) >= 2) {
-        switchPhase3ToReturnMode(true);
-      } else {
-        startPhase3RouteRecording('Экстренный возврат (Я потерялся)', true, freshFix);
+        await startReverseGuidanceWithApproach(_phase3ActiveTrack, { emergencyLost: true, freshFix, container });
+        closeModal();
+        showToast('Режим «Я потерялся»: запущено обратное ведение по текущему маршруту', 'warn');
+        return;
       }
-      showToast('Активирован режим «Я ПОТЕРЯЛСЯ»: построен обратный курс к точке старта!', 'warn');
+      const savedRoutes = getSavedPhase3Routes()
+        .filter(r => r && Array.isArray(r.points) && r.points.length >= 2)
+        .sort((a, b) => Number(b.savedAt || b.startedAt || 0) - Number(a.savedAt || a.startedAt || 0));
+      if (savedRoutes.length > 0) {
+        const latestRoute = savedRoutes[0];
+        await startReverseGuidanceWithApproach({ ...latestRoute, alreadySaved: true }, { emergencyLost: true, freshFix, container });
+        closeModal();
+        showToast(`Режим «Я потерялся»: обратное ведение по последнему маршруту «${latestRoute.title || 'Маршрут'}»`, 'warn');
+        return;
+      }
+      const sBase = store.getState();
+      const baseSpots = (sBase.spots || []).filter(sp => sp && Number.isFinite(Number(sp.lat)) && Number.isFinite(Number(sp.lon)) && (sp.cat === 'camp' || /база|дом|стоянк/i.test(String(sp.name || ''))));
+      if (baseSpots.length > 0 && freshFix && freshFix.hasRealFix) {
+        const nearestBase = baseSpots
+          .map(sp => ({ sp, d: calcHaversineKm(freshFix.lat, freshFix.lon, Number(sp.lat), Number(sp.lon)) }))
+          .sort((a, b) => a.d - b.d)[0].sp;
+        await startReverseGuidanceWithApproach({
+          id: `lost_base_${Date.now()}`,
+          title: `Возврат к базе «${nearestBase.name || 'База'}»`,
+          alreadySaved: true,
+          points: [
+            { lat: Number(nearestBase.lat), lon: Number(nearestBase.lon) },
+            { lat: Number(freshFix.lat), lon: Number(freshFix.lon) }
+          ]
+        }, { emergencyLost: true, freshFix, container });
+        closeModal();
+        showToast(`Режим «Я потерялся»: проложен маршрут к ближайшей базе «${nearestBase.name || 'База'}»`, 'warn');
+        return;
+      }
+      startPhase3RouteRecording('Экстренный возврат (Я потерялся)', true, freshFix);
+      showToast('Сохранённых маршрутов и баз не найдено: зафиксирована текущая точка старта', 'warn');
       renderModalContent(bodyEl);
       if (container) _host.render(container);
     });
@@ -2785,45 +3101,9 @@ export function openPhase3RoutesModal(container = null) {
         const found = getSavedPhase3Routes().find(r => r && r.id === rid);
         if (found) {
           const freshFix = await acquireFreshHighAccuracyGpsFix(3000);
-          const pts = Array.isArray(found.points) ? found.points : [];
-          const endPt = pts[pts.length - 1] || pts[0] || { lat: found.startLat, lon: found.startLon };
-          _phase3ReturnUserPos = freshFix && freshFix.hasRealFix
-            ? { lat: freshFix.lat, lon: freshFix.lon, acc: freshFix.acc, ts: Date.now() }
-            : { lat: endPt.lat, lon: endPt.lon, acc: 5, ts: Date.now() };
-          const denseSavedPts = Array.isArray(found.points) && found.points.length >= 2
-            ? _densifyPolylineToMaxStep(found.points, 0.010)
-            : (found.points || []);
-          const endSavedPt = denseSavedPts[denseSavedPts.length - 1] || denseSavedPts[0];
-          const initPos = _liveGpsFix.hasRealFix ? _liveGpsFix : (endSavedPt || { lat: Number(s.lat || 55.7558), lon: Number(s.lon || 37.6173) });
-          const navStSaved = _computeReturnProgressAlongTrack(initPos.lat, initPos.lon, denseSavedPts);
-          _phase3ActiveTrack = {
-            ...found,
-            points: denseSavedPts,
-            alreadySaved: true,
-            explicitlyConfirmed: true,
-            status: 'returning',
-            returnMode: 'normal',
-            paused: false,
-            arrivedAnnounced: false,
-            nearGoalAnnounced: false,
-            wasOffTrack: false,
-            offTrackStrikeCount: 0,
-            lastTurnAnnouncedIdx: -1,
-            lastTurnAnnouncedLat: null,
-            lastTurnAnnouncedLon: null,
-            sessionMovedMeters: 0,
-            lastProgressSpokenDistKm: navStSaved.remainingTrailKm
-          };
-          persistActivePhase3Track();
-          acquireBackgroundWakeLock(true);
-          bindPhase3GeolocationWatcher();
-          renderPhase3TrackOnMap();
-          if (_host.mapInstance && typeof _host.mapInstance.setView === 'function' && endPt) {
-            try { _host.mapInstance.setView([endPt.lat, endPt.lon], Math.max(14, _host.mapInstance.getZoom() || 14)); } catch (e) {}
-          }
+          await startReverseGuidanceWithApproach({ ...found, alreadySaved: true }, { emergencyLost: false, freshFix, container });
           closeModal();
-          showToast('Маршрут загружен в режиме обратного ведения к точке старта (без повторной записи)', 'good');
-          if (container) _host.render(container);
+          showToast('Обратное ведение запущено от текущей геопозиции до старта маршрута', 'good');
         }
       });
     });

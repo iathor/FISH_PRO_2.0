@@ -658,7 +658,7 @@ function _ensureFlyoverStylesInjected() {
     #klev3dLiveNavBadge {
       position: absolute;
       left: 12px;
-      bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(206px + env(safe-area-inset-bottom, 0px));
       z-index: 935;
       display: none;
       align-items: center;
@@ -1481,6 +1481,10 @@ export function createMap3dController(adapter = {}) {
 
   // Состояние живого 3D-ведения
   let _liveNavActive = false;
+  let _liveAdaptiveZoom = 15.2;
+  let _liveNavPaddingAppliedH = 0;
+  let _viewportResizeBound = false;
+  let _viewportResizeTimer = null;
   let _liveSmoothBearing = 0;
   let _liveLastCameraTs = 0;
 
@@ -3161,6 +3165,7 @@ export function createMap3dController(adapter = {}) {
 
   function _bindMapInteractions() {
     if (!_map) return;
+    _ensureViewportResizeBound();
     _bindFreehandTouchHandlers();
     _map.on('move', _redrawFreehandCanvas);
     _map.on('resize', _redrawFreehandCanvas);
@@ -3754,9 +3759,73 @@ export function createMap3dController(adapter = {}) {
     _applyFlyoverCameraAt(_flyoverCurKm, 0.016, true);
   }
 
+  function _syncLiveNavBadgeVisibility() {
+    if (!_liveNavBadgeEl) return;
+    if (!_liveNavActive) {
+      _liveNavBadgeEl.classList.remove('is-visible');
+      return;
+    }
+    // Если на экране уже показан верхний баннер маршрута с кнопкой «3D ВКЛ», нижнюю дублирующую плашку скрываем,
+    // чтобы не перекрывать кнопки Пауза и Стоп в портретном режиме.
+    const hasTop3dToggle = Boolean(
+      typeof document !== 'undefined' &&
+      document.getElementById('arcActiveRouteBanner') &&
+      document.getElementById('arcRouteLiveNav3dBtn')
+    );
+    _liveNavBadgeEl.classList.toggle('is-visible', !hasTop3dToggle);
+  }
+
+  function _computeHysteresisAdaptiveZoom(speedKmh) {
+    // Гистерезис +/- 2.5 км/ч на порогах 6 / 18 / 32 км/ч исключает рывки зума на границе скорости
+    if (_liveAdaptiveZoom >= 15.3) {
+      if (speedKmh > 8.5) _liveAdaptiveZoom = 15.0;
+    } else if (_liveAdaptiveZoom >= 14.8) {
+      if (speedKmh < 3.5) _liveAdaptiveZoom = 15.5;
+      else if (speedKmh > 20.5) _liveAdaptiveZoom = 14.5;
+    } else if (_liveAdaptiveZoom >= 14.2) {
+      if (speedKmh < 15.5) _liveAdaptiveZoom = 15.0;
+      else if (speedKmh > 34.5) _liveAdaptiveZoom = 13.8;
+    } else {
+      if (speedKmh < 29.5) _liveAdaptiveZoom = 14.5;
+    }
+    return _liveAdaptiveZoom;
+  }
+
+  function _scheduleViewportResizeSync() {
+    if (!_map || !_active) return;
+    const doSync = () => {
+      if (!_map || !_active) return;
+      try {
+        _map.resize();
+        _liveNavPaddingAppliedH = 0;
+        if (_liveNavActive) {
+          const h = _containerEl?.clientHeight || 640;
+          _liveNavPaddingAppliedH = h;
+          _markProgrammaticMove(180);
+          _map.jumpTo({ padding: { top: Math.round(h * 0.42), bottom: 40, left: 0, right: 0 } });
+        }
+        _redrawRouteCanvas();
+        _redrawFreehandCanvas();
+        _syncLiveNavBadgeVisibility();
+      } catch (_e) {}
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(doSync);
+    else doSync();
+    if (_viewportResizeTimer) clearTimeout(_viewportResizeTimer);
+    _viewportResizeTimer = setTimeout(doSync, 200);
+  }
+
+  function _ensureViewportResizeBound() {
+    if (_viewportResizeBound || typeof window === 'undefined') return;
+    _viewportResizeBound = true;
+    window.addEventListener('orientationchange', _scheduleViewportResizeSync, { passive: true });
+    window.addEventListener('resize', _scheduleViewportResizeSync, { passive: true });
+  }
+
   async function startLive3dNav(routePoints, gpsPos = null) {
     if (_isDesktopShell()) return false;
     stopFlyover();
+    _ensureViewportResizeBound();
     const coords = _normalizeRouteCoords(routePoints || []);
     const hasValidGpsStart = _isValidCoord(gpsPos?.lat, gpsPos?.lon);
     const startLat = hasValidGpsStart ? Number(gpsPos.lat) : (coords[0]?.[1] ?? 66.0833);
@@ -3764,12 +3833,28 @@ export function createMap3dController(adapter = {}) {
     const ok = await activate(_styleId, { lat: startLat, lon: startLon, zoom: 15.2, pitch: 58 });
     if (!ok) return false;
     _liveNavActive = true;
+    _liveAdaptiveZoom = 15.2;
     _liveLastCameraTs = 0;
+    _liveNavPaddingAppliedH = 0;
     if (coords.length >= 2) {
       _liveSmoothBearing = _calcBearingDeg(coords[0][1], coords[0][0], coords[1][1], coords[1][0]);
       syncData({ routePoints });
     }
-    if (_liveNavBadgeEl) _liveNavBadgeEl.classList.add('is-visible');
+    if (_map) {
+      try {
+        const h = _containerEl?.clientHeight || 640;
+        _liveNavPaddingAppliedH = h;
+        _markProgrammaticMove(260);
+        _map.jumpTo({
+          center: [startLon, startLat],
+          bearing: _liveSmoothBearing,
+          pitch: 58,
+          zoom: _liveAdaptiveZoom,
+          padding: { top: Math.round(h * 0.42), bottom: 40, left: 0, right: 0 }
+        });
+      } catch (_e) {}
+    }
+    _syncLiveNavBadgeVisibility();
     _syncUserGpsZOrder();
     if (gpsPos) updateLiveGps(gpsPos);
     return true;
@@ -3777,12 +3862,12 @@ export function createMap3dController(adapter = {}) {
 
   function stopLive3dNav() {
     _liveNavActive = false;
-    if (_liveNavBadgeEl) _liveNavBadgeEl.classList.remove('is-visible');
+    _liveNavPaddingAppliedH = 0;
+    _syncLiveNavBadgeVisibility();
     if (_map && _styleLoaded) {
       try {
-        _programmaticMove = true;
+        _markProgrammaticMove(340);
         _map.easeTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 }, pitch: 48, duration: 300 });
-        _programmaticMove = false;
       } catch (_e) {
         _programmaticMove = false;
       }
@@ -3796,34 +3881,45 @@ export function createMap3dController(adapter = {}) {
     if (!_active || !_map || _flyoverActive) return;
     if (_liveNavActive || gps.navActive) {
       _trimLiveRouteBehindGps(Number(gps.lon), Number(gps.lat));
+      _syncLiveNavBadgeVisibility();
     }
 
     const now = Date.now();
-    if (now - _liveLastCameraTs < 420) return;
+    const minIntervalMs = _liveNavActive ? 650 : 480;
+    if (now - _liveLastCameraTs < minIntervalMs) return;
 
     const speedMs = Math.max(0, Number(gps.speed || 0));
     const speedKmh = speedMs * 3.6;
     const rawHeading = Number(gps.heading);
     if (Number.isFinite(rawHeading) && rawHeading >= 0 && (speedMs >= 0.7 || gps.compassMode)) {
-      _liveSmoothBearing = _lerpAngleDeg(_liveSmoothBearing, rawHeading, 0.28);
+      const angDelta = ((rawHeading - _liveSmoothBearing + 540) % 360) - 180;
+      const deadbandDeg = speedMs < 1.5 ? 5.0 : 2.5;
+      if (Math.abs(angDelta) >= deadbandDeg) {
+        _liveSmoothBearing = _lerpAngleDeg(_liveSmoothBearing, rawHeading, 0.22);
+      }
     }
 
-    // Режим 1: Активное 3D-ведение по маршруту
+    // Режим 1: Активное 3D-ведение по маршруту (линейная интерполяция без сброса padding на каждом тике)
     if (_liveNavActive) {
       _liveLastCameraTs = now;
-      const adaptiveZoom = speedKmh > 32 ? 13.8 : (speedKmh > 18 ? 14.5 : (speedKmh > 6 ? 15.0 : 15.5));
+      const adaptiveZoom = _computeHysteresisAdaptiveZoom(speedKmh);
       const h = _containerEl?.clientHeight || 640;
+      const easeOpts = {
+        center: [Number(gps.lon), Number(gps.lat)],
+        bearing: _liveSmoothBearing,
+        pitch: 58,
+        zoom: adaptiveZoom,
+        duration: 580,
+        easing: (t) => t,
+        essential: true
+      };
+      if (Math.abs(h - _liveNavPaddingAppliedH) > 8) {
+        _liveNavPaddingAppliedH = h;
+        easeOpts.padding = { top: Math.round(h * 0.42), bottom: 40, left: 0, right: 0 };
+      }
       try {
-        _markProgrammaticMove(480);
-        _map.easeTo({
-          center: [Number(gps.lon), Number(gps.lat)],
-          bearing: _liveSmoothBearing,
-          pitch: 58,
-          zoom: adaptiveZoom,
-          padding: { top: Math.round(h * 0.42), bottom: 40, left: 0, right: 0 },
-          duration: 420,
-          essential: true
-        });
+        _markProgrammaticMove(620);
+        _map.easeTo(easeOpts);
       } catch (_e) {
         _programmaticMove = false;
       }
@@ -3838,6 +3934,7 @@ export function createMap3dController(adapter = {}) {
         const easeOpts = {
           center: [Number(gps.lon), Number(gps.lat)],
           duration: 360,
+          easing: (t) => t,
           essential: true
         };
         // Угол вращения (bearing) ведёт исключительно _stepBearingDamper (60 FPS), без конфликта с easeTo
