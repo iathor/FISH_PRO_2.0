@@ -1,4 +1,5 @@
 import { store } from '../../core/store.js?v=2.9.2-r286';
+import { openGlassLabScreen } from '../../ui/glass-lab-screen.js';
 import { BASIN_CONFIGS, detectBasinByCoords, isCoastalInBasin, getSpotEcoregion, isSpeciesInGeoRange } from '../../data/basins.js?v=2.9.2-r286';
 import { WATER_PROFILES, getAvailableWaterTypes } from '../../data/waters.js?v=2.9.2-r286';
 import { RUSSIA_CITIES, findNearestRussianSettlement, getNearestRussianWaters } from '../../data/russia-waters.js?v=2.9.2-r286';
@@ -898,6 +899,19 @@ export function openProfileHubModal() {
         </div>
         <div class="settings-hub-card-arrow">›</div>
       </button>
+      <button type="button" class="settings-hub-card" id="hubZoneGlassLabBtn" style="border-color:var(--accent);">
+        <div class="settings-hub-card-icon"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4.5" width="17" height="15" rx="4" stroke="#38bdf8" stroke-width="1.8"/><path d="M7.5 9.5L11.5 6.5M8 14.5L16.5 8" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <div class="settings-hub-card-body">
+          <div class="settings-hub-card-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span>Glass Lab • 3D Liquid Glass</span>
+            <span class="pill pill-good" style="font-size:12px;padding:1px 6px;">БЕТА-ТЕСТ</span>
+          </div>
+          <div class="settings-hub-card-sub">
+            Экспериментальная лаборатория эталонного 3D-стекла и 6 динамических сцен (изолированный стенд)
+          </div>
+        </div>
+        <div class="settings-hub-card-arrow">›</div>
+      </button>
       ` : `
       <button type="button" class="settings-hub-card" id="hubZoneOffGridDisabledBtn" disabled aria-disabled="true" style="opacity:0.62;cursor:not-allowed;border-style:dashed;">
         <div class="settings-hub-card-icon"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M19.1 4.9C23 8.8 23 15.2 19.1 19.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></div>
@@ -942,6 +956,16 @@ export function openProfileHubModal() {
         }
         openOnboardingModal(true, zone);
       });
+    });
+    bodyEl.querySelector('#hubZoneGlassLabBtn')?.addEventListener('click', () => {
+      const canOpenGlassLab = Boolean(
+        adminMode ||
+        isCurrentUserBetaTester(s) ||
+        (typeof localStorage !== 'undefined' && localStorage.getItem('klev_pro_beta_tester_granted_v1') === '1')
+      );
+      if (!canOpenGlassLab) return;
+      if (typeof closeModal === 'function') closeModal();
+      openGlassLabScreen();
     });
     bodyEl.querySelector('#hubOpenUserAgreementBtn')?.addEventListener('click', () => {
       openUserAgreementModal({ requireVerification: false });
