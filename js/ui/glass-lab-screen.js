@@ -1,593 +1,840 @@
 /* ==========================================================================
-   KlevPro 2.0: Glass Lab In-App Screen (Beta-Test Only)
+   KlevPro 2.0: Glass Lab r361 - Exact APK Forecast Clone + Real 3D Refraction
    File: js/ui/glass-lab-screen.js
-   - Fullscreen isolated SPA overlay inside index.html (zero page reload)
-   - Strictly gated for beta testers / admin
-   - 4 reference 3D Liquid Glass components + 6 dynamic KlevPro scenes
-   - Theme switcher (dark / contrast / light) & full Tactile Matte fallback
-   - Native Android WebView Back button (history.popstate) + Escape support
+   - Exact replica of the first APK screen "Прогноз" inside KlevPro SPA
+   - Real Convex Squircle SDF <feDisplacementMap> sized per glass element
+   - Cloned viewport-aligned .gl-refract-bg layers (zero nested backdrop-filter)
+   - Foreground-only fish blips on 3D glass sonar table, zero canvas captions
+   - 6 dynamic KlevPro scenes + 3 themes + full Tactile Matte toggle
+   - Strictly beta-gated in-app overlay; Android Back / Escape supported
    ========================================================================== */
 
 const SCENES = {
   summer_day: {
     id: 'summer_day',
     label: 'Ясный летний день',
-    region: 'Карелия • Ладожское озеро',
-    weather: '+22°C • Ясно • 758 мм',
+    location: 'Карелия • Пт, 18 июн',
+    meta: '09:00 • 758 мм • +21.4°C • ЮЗ 2.1 м/с',
+    sun: 'Восход 03:42 • Закат 22:18',
     photo: 'assets/backdrops/karelia_northwest_summer_day.webp',
-    fallbackPhoto: 'assets/backdrops/karelia_northwest.jpg',
-    photoFilter: 'brightness(1.04) saturate(114%) contrast(103%)',
-    atmoOverlay: 'radial-gradient(ellipse at 50% 16%, rgba(56, 189, 248, 0.14) 0%, rgba(14, 165, 233, 0.06) 44%, rgba(6, 18, 34, 0.24) 100%)'
+    fallback: 'assets/backdrops/karelia_northwest.jpg',
+    photoFilter: 'brightness(1.02) saturate(1.16) contrast(1.04)',
+    atmo: 'radial-gradient(ellipse at 50% 18%, rgba(56, 189, 248, 0.14) 0%, rgba(8, 22, 42, 0.22) 100%)'
   },
   overcast: {
     id: 'overcast',
     label: 'Пасмурная погода',
-    region: 'Верхняя Волга • Рыбинское вдхр.',
-    weather: '+11°C • Облачно • 749 мм',
+    location: 'Рыбинское • Сб, 19 сен',
+    meta: '12:00 • 749 мм • +11.2°C • С 3.4 м/с',
+    sun: 'Восход 06:18 • Закат 18:42',
     photo: 'assets/backdrops/central_golden_ring.jpg',
-    fallbackPhoto: 'assets/backdrops/central_golden_ring_summer_day.webp',
-    photoFilter: 'brightness(0.84) saturate(54%) contrast(102%)',
-    atmoOverlay: 'linear-gradient(180deg, rgba(100, 116, 139, 0.34) 0%, rgba(51, 65, 85, 0.28) 52%, rgba(15, 23, 42, 0.44) 100%)'
+    fallback: 'assets/backdrops/central_golden_ring_summer_day.webp',
+    photoFilter: 'brightness(0.84) saturate(0.56) contrast(1.02)',
+    atmo: 'linear-gradient(180deg, rgba(100, 116, 139, 0.28) 0%, rgba(15, 23, 42, 0.42) 100%)'
   },
   rainy: {
     id: 'rainy',
     label: 'Дождливая погода',
-    region: 'Урал • Река Чусовая',
-    weather: '+8°C • Дождь • 741 мм',
+    location: 'р. Чусовая • Вс, 11 окт',
+    meta: '14:00 • 741 мм • +7.8°C • З 4.2 м/с',
+    sun: 'Восход 07:34 • Закат 18:05',
     photo: 'assets/backdrops/ural_kama.jpg',
-    fallbackPhoto: 'assets/backdrops/ural_kama_dawn_dusk.webp',
-    photoFilter: 'brightness(0.68) saturate(72%) contrast(114%) hue-rotate(8deg)',
-    atmoOverlay: 'radial-gradient(ellipse at 50% 15%, rgba(56, 189, 248, 0.16) 0%, rgba(15, 23, 42, 0.42) 55%, rgba(4, 10, 22, 0.64) 100%)'
+    fallback: 'assets/backdrops/ural_kama_dawn_dusk.webp',
+    photoFilter: 'brightness(0.70) saturate(0.78) contrast(1.12)',
+    atmo: 'radial-gradient(ellipse at 50% 14%, rgba(56, 189, 248, 0.16) 0%, rgba(4, 10, 22, 0.56) 100%)'
   },
   winter_day: {
     id: 'winter_day',
     label: 'Зимний день',
-    region: 'Байкал • Чистый лёд',
-    weather: '-14°C • Солнечно • 768 мм',
+    location: 'Байкал • Пт, 18 дек',
+    meta: '11:00 • 768 мм • -14.2°C • СВ 1.0 м/с',
+    sun: 'Восход 08:52 • Закат 16:40',
     photo: 'assets/backdrops/baikal_east_siberia_summer_day.webp',
-    fallbackPhoto: 'assets/backdrops/north_arctic.jpg',
-    photoFilter: 'brightness(1.36) saturate(48%) contrast(94%) hue-rotate(-6deg)',
-    atmoOverlay: 'linear-gradient(180deg, rgba(224, 242, 254, 0.56) 0%, rgba(241, 248, 255, 0.42) 48%, rgba(186, 220, 248, 0.36) 100%)'
+    fallback: 'assets/backdrops/north_arctic.jpg',
+    photoFilter: 'brightness(1.30) saturate(0.45) contrast(0.96)',
+    atmo: 'linear-gradient(180deg, rgba(224, 242, 254, 0.48) 0%, rgba(186, 220, 248, 0.30) 100%)'
   },
   winter_night: {
     id: 'winter_night',
     label: 'Зимняя ночь',
-    region: 'ЯНАО • Седе-Яха',
-    weather: '-21°C • Сияние • 760 мм',
+    location: 'Седе-Яха • Пт, 18 дек',
+    meta: '07:00 • 757 мм • -22.7°C • СЗ 0.1 м/с',
+    sun: 'Восход 10:27 • Закат 13:11',
     photo: 'assets/backdrops/north_arctic_winter_night.webp',
-    fallbackPhoto: 'assets/backdrops/north_arctic.jpg',
-    photoFilter: 'brightness(0.88) saturate(118%) contrast(108%)',
-    atmoOverlay: 'radial-gradient(ellipse at 50% 18%, rgba(16, 185, 129, 0.14) 0%, rgba(14, 165, 233, 0.10) 45%, rgba(2, 8, 20, 0.50) 100%)'
+    fallback: 'assets/backdrops/north_arctic.jpg',
+    photoFilter: 'brightness(0.92) saturate(1.18) contrast(1.06)',
+    atmo: 'radial-gradient(ellipse at 50% 18%, rgba(16, 185, 129, 0.10) 0%, rgba(2, 8, 20, 0.42) 100%)'
   },
   autumn_sunset: {
     id: 'autumn_sunset',
     label: 'Осенний закат',
-    region: 'Нижняя Волга • Ахтуба',
-    weather: '+7°C • Закат • 755 мм',
+    location: 'Ахтуба • Пт, 24 окт',
+    meta: '17:00 • 755 мм • +8.4°C • Ю 1.8 м/с',
+    sun: 'Восход 07:12 • Закат 17:48',
     photo: 'assets/backdrops/lower_volga_caspian_dawn_dusk.webp',
-    fallbackPhoto: 'assets/backdrops/lower_volga_caspian.jpg',
-    photoFilter: 'brightness(0.95) saturate(130%) contrast(106%)',
-    atmoOverlay: 'radial-gradient(ellipse at 50% 24%, rgba(245, 158, 11, 0.24) 0%, rgba(190, 24, 93, 0.12) 48%, rgba(12, 8, 22, 0.44) 100%)'
+    fallback: 'assets/backdrops/lower_volga_caspian.jpg',
+    photoFilter: 'brightness(0.96) saturate(1.30) contrast(1.05)',
+    atmo: 'radial-gradient(ellipse at 50% 24%, rgba(245, 158, 11, 0.22) 0%, rgba(12, 8, 22, 0.42) 100%)'
   }
 };
 
-const FISH_SVG_FALLBACKS = {
+const FISH_LIST = [
+  { id: 'burbot', name: 'Налим', pct: 66, morning: 72, evening: 58, curve: [28, 34, 42, 55, 68, 74, 62, 50, 44, 58, 66, 54, 40] },
+  { id: 'pike', name: 'Щука', pct: 43, morning: 47, evening: 30, curve: [18, 18, 18, 20, 22, 58, 56, 26, 20, 18, 18, 18, 18] },
+  { id: 'perch', name: 'Окунь', pct: 52, morning: 61, evening: 39, curve: [14, 16, 22, 34, 52, 64, 58, 42, 38, 34, 24, 16, 12] },
+  { id: 'grayling', name: 'Хариус', pct: 38, morning: 44, evening: 31, curve: [12, 14, 18, 28, 42, 46, 38, 30, 28, 26, 20, 14, 12] }
+];
+
+const FISH_SVG = {
   pike: 'data:image/svg+xml;utf8,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48" fill="none">' +
-    '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#84a96c"/><stop offset="55%" stop-color="#4d6e3f"/><stop offset="100%" stop-color="#d7dfc4"/></linearGradient></defs>' +
-    '<path d="M14 24 C24 14, 58 11, 86 18 L106 11 L101 24 L108 37 L86 30 C58 37, 26 35, 14 24 Z" fill="url(#g)" stroke="#dce8c8" stroke-opacity="0.55" stroke-width="1.2"/>' +
-    '<path d="M58 14 L74 8 L78 16 Z" fill="#5e7c49" opacity="0.9"/>' +
-    '<path d="M62 33 L76 40 L79 31 Z" fill="#8ca36a" opacity="0.85"/>' +
-    '<path d="M36 31 L48 39 L52 32 Z" fill="#9fb27d" opacity="0.85"/>' +
-    '<ellipse cx="42" cy="21" rx="3" ry="1.4" fill="#e8efc8" opacity="0.55"/>' +
-    '<ellipse cx="54" cy="24" rx="3.4" ry="1.5" fill="#e8efc8" opacity="0.5"/>' +
-    '<ellipse cx="66" cy="22" rx="3" ry="1.4" fill="#e8efc8" opacity="0.48"/>' +
-    '<circle cx="24" cy="22" r="2.6" fill="#fef08a"/><circle cx="23.6" cy="22" r="1.3" fill="#0f172a"/>' +
-    '</svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#84a96c"/><stop offset="55%" stop-color="#4d6e3f"/><stop offset="100%" stop-color="#dce4c8"/></linearGradient></defs><path d="M12 24 C24 14, 58 11, 86 18 L108 10 L101 24 L108 38 L86 30 C58 37, 26 35, 12 24 Z" fill="url(#g)" stroke="#e4ecd2" stroke-opacity="0.6" stroke-width="1.2"/><circle cx="24" cy="22" r="2.6" fill="#fef08a"/><circle cx="23.5" cy="22" r="1.3" fill="#0f172a"/></svg>'
   ),
   burbot: 'data:image/svg+xml;utf8,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48" fill="none">' +
-    '<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7c6c4e"/><stop offset="55%" stop-color="#4e4332"/><stop offset="100%" stop-color="#b5a582"/></linearGradient></defs>' +
-    '<path d="M12 25 C22 14, 52 13, 84 18 C98 20, 108 21, 111 25 C108 30, 96 31, 82 32 C52 35, 24 35, 12 25 Z" fill="url(#b)" stroke="#e2d5b8" stroke-opacity="0.5" stroke-width="1.2"/>' +
-    '<path d="M44 14 C64 11, 86 14, 104 20 L84 18 Z" fill="#63553e" opacity="0.9"/>' +
-    '<path d="M48 33 C66 37, 88 35, 104 29 L82 32 Z" fill="#7d6e52" opacity="0.85"/>' +
-    '<path d="M15 28 Q12 34 16 36" stroke="#c8ba99" stroke-width="1.5" stroke-linecap="round"/>' +
-    '<circle cx="38" cy="22" r="2.5" fill="#c7b992" opacity="0.42"/><circle cx="52" cy="25" r="3" fill="#c7b992" opacity="0.38"/><circle cx="68" cy="23" r="2.6" fill="#c7b992" opacity="0.38"/>' +
-    '<circle cx="22" cy="22" r="2.4" fill="#fde68a"/><circle cx="21.7" cy="22" r="1.2" fill="#0f172a"/>' +
-    '</svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8a7654"/><stop offset="55%" stop-color="#534633"/><stop offset="100%" stop-color="#c2b28d"/></linearGradient></defs><path d="M12 25 C22 14, 52 13, 84 18 C98 20, 108 21, 111 25 C108 30, 96 31, 82 32 C52 35, 24 35, 12 25 Z" fill="url(#b)" stroke="#e2d5b8" stroke-opacity="0.55" stroke-width="1.2"/><circle cx="22" cy="22" r="2.5" fill="#fde68a"/><circle cx="21.5" cy="22" r="1.2" fill="#0f172a"/></svg>'
   ),
   perch: 'data:image/svg+xml;utf8,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48" fill="none">' +
-    '<defs><linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5d8a52"/><stop offset="55%" stop-color="#87a95c"/><stop offset="100%" stop-color="#e7dfb3"/></linearGradient></defs>' +
-    '<path d="M16 25 C28 11, 60 10, 86 20 L106 12 L100 24 L106 36 L86 28 C60 38, 28 37, 16 25 Z" fill="url(#p)" stroke="#e6ecc8" stroke-opacity="0.55" stroke-width="1.2"/>' +
-    '<path d="M36 14 L58 6 L64 15 Z" fill="#46683d"/><path d="M64 15 L78 10 L82 19 Z" fill="#63874c"/>' +
-    '<path d="M40 34 L50 42 L55 34 Z" fill="#ef4444" opacity="0.88"/><path d="M68 31 L78 39 L82 29 Z" fill="#ef4444" opacity="0.82"/>' +
-    '<path d="M44 15 L41 29 M54 14 L51 30 M64 16 L61 29 M74 18 L71 28" stroke="#1e2f1c" stroke-width="2.6" stroke-linecap="round" opacity="0.55"/>' +
-    '<circle cx="26" cy="22" r="2.7" fill="#fde047"/><circle cx="25.6" cy="22" r="1.3" fill="#0f172a"/>' +
-    '</svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48"><defs><linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5d8a52"/><stop offset="55%" stop-color="#8eb060"/><stop offset="100%" stop-color="#ece3b4"/></linearGradient></defs><path d="M16 25 C28 11, 60 10, 86 20 L106 12 L100 24 L106 36 L86 28 C60 38, 28 37, 16 25 Z" fill="url(#p)" stroke="#eef2d0" stroke-opacity="0.6" stroke-width="1.2"/><path d="M40 34 L50 42 L55 34 Z" fill="#ef4444" opacity="0.9"/><circle cx="26" cy="22" r="2.7" fill="#fde047"/><circle cx="25.5" cy="22" r="1.3" fill="#0f172a"/></svg>'
+  ),
+  grayling: 'data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48"><defs><linearGradient id="h" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#94a3b8"/><stop offset="55%" stop-color="#64748b"/><stop offset="100%" stop-color="#e2e8f0"/></linearGradient></defs><path d="M14 25 C28 14, 58 13, 86 20 L108 12 L102 24 L108 36 L86 29 C58 36, 28 35, 14 25 Z" fill="url(#h)" stroke="#f1f5f9" stroke-opacity="0.65" stroke-width="1.2"/><path d="M36 14 C48 4, 68 4, 78 16 Z" fill="#818cf8" opacity="0.72"/><circle cx="25" cy="22" r="2.5" fill="#e2e8f0"/><circle cx="24.5" cy="22" r="1.2" fill="#0f172a"/></svg>'
   )
 };
 
-let _cachedDispMapUrl = '';
-let _prevBodyOverflow = '';
-let _popstateHandler = null;
-let _keydownHandler = null;
-let _historyPushed = false;
+let _overlayEl = null;
+let _prevOverflow = '';
+let _popHandler = null;
+let _keyHandler = null;
+let _resizeHandler = null;
+let _scrollHandler = null;
+let _rafAlign = 0;
+let _currentScene = 'winter_night';
+let _currentTheme = 'dark';
+let _currentGlass = true;
+let _currentFishId = 'pike';
+let _resolvedPhotoUrl = '';
+const _sdfCache = new Map();
 
-function buildBevelDisplacementMapDataUrl() {
-  if (_cachedDispMapUrl) return _cachedDispMapUrl;
-  try {
-    const size = 128;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return '';
-    const img = ctx.createImageData(size, size);
-    const data = img.data;
-    const rimWidth = 0.16;
+/**
+ * Generates a physical Convex Squircle SDF displacement map for an element's
+ * exact width, height and border-radius (per kube.io / archisvaze/liquid-glass).
+ * y(x) = (1 - (1 - x)^4)^(1/4) gives smooth rounded optical refraction at the rim.
+ */
+function buildConvexSquircleMapUrl(w, h, radius, bezelPx) {
+  const key = `${Math.round(w)}x${Math.round(h)}_${Math.round(radius)}_${Math.round(bezelPx)}`;
+  if (_sdfCache.has(key)) return _sdfCache.get(key);
 
-    for (let y = 0; y < size; y++) {
-      const ny = (y + 0.5) / size;
-      const dyTop = ny;
-      const dyBot = 1 - ny;
-      for (let x = 0; x < size; x++) {
-        const nx = (x + 0.5) / size;
-        const dxLeft = nx;
-        const dxRight = 1 - nx;
+  const scale = 0.5;
+  const cw = Math.max(48, Math.round(w * scale));
+  const ch = Math.max(48, Math.round(h * scale));
+  const r = Math.min(cw, ch) * 0.48 * Math.min(1, radius / Math.max(1, Math.min(w, h) * 0.5));
+  const bz = Math.max(8, Math.round(bezelPx * scale));
 
-        let vx = 0;
-        let vy = 0;
+  const canvas = document.createElement('canvas');
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
 
-        if (dxLeft < rimWidth) {
-          const t = 1 - dxLeft / rimWidth;
-          vx -= Math.sin(t * Math.PI * 0.5);
-        } else if (dxRight < rimWidth) {
-          const t = 1 - dxRight / rimWidth;
-          vx += Math.sin(t * Math.PI * 0.5);
+  const img = ctx.createImageData(cw, ch);
+  const d = img.data;
+  const hw = cw * 0.5;
+  const hh = ch * 0.5;
+
+  for (let py = 0; py < ch; py++) {
+    const sy = py + 0.5 - hh;
+    const ay = Math.abs(sy) - (hh - r);
+    for (let px = 0; px < cw; px++) {
+      const sx = px + 0.5 - hw;
+      const ax = Math.abs(sx) - (hw - r);
+
+      const ox = Math.max(ax, 0);
+      const oy = Math.max(ay, 0);
+      const outDist = Math.hypot(ox, oy);
+      const inDist = Math.min(Math.max(ax, ay), 0);
+      const sdf = outDist + inDist - r; // negative inside rounded rect
+
+      let vx = 0;
+      let vy = 0;
+
+      if (sdf <= 0 && sdf > -bz) {
+        const u = Math.min(1, Math.max(0, -sdf / bz)); // 0 at edge, 1 inside
+        const oneMinus = 1 - u;
+        const slope = Math.pow(oneMinus, 3) / Math.max(0.08, Math.pow(1 - Math.pow(oneMinus, 4), 0.75));
+        const mag = Math.min(1, slope * 0.45);
+
+        let nx = 0;
+        let ny = 0;
+        if (ax > 0 || ay > 0) {
+          const len = Math.max(0.0001, outDist);
+          nx = (ox / len) * (sx < 0 ? -1 : 1);
+          ny = (oy / len) * (sy < 0 ? -1 : 1);
+        } else if (ax > ay) {
+          nx = sx < 0 ? -1 : 1;
+        } else {
+          ny = sy < 0 ? -1 : 1;
         }
-
-        if (dyTop < rimWidth) {
-          const t = 1 - dyTop / rimWidth;
-          vy -= Math.sin(t * Math.PI * 0.5);
-        } else if (dyBot < rimWidth) {
-          const t = 1 - dyBot / rimWidth;
-          vy += Math.sin(t * Math.PI * 0.5);
-        }
-
-        const idx = (y * size + x) * 4;
-        data[idx] = Math.max(0, Math.min(255, Math.round(128 + vx * 112)));
-        data[idx + 1] = Math.max(0, Math.min(255, Math.round(128 + vy * 112)));
-        data[idx + 2] = 128;
-        data[idx + 3] = 255;
+        vx = -nx * mag;
+        vy = -ny * mag;
       }
+
+      const idx = (py * cw + px) * 4;
+      d[idx] = Math.max(0, Math.min(255, Math.round(128 + vx * 118)));
+      d[idx + 1] = Math.max(0, Math.min(255, Math.round(128 + vy * 118)));
+      d[idx + 2] = 128;
+      d[idx + 3] = 255;
     }
-    ctx.putImageData(img, 0, 0);
-    _cachedDispMapUrl = canvas.toDataURL('image/png');
-    return _cachedDispMapUrl;
-  } catch (_e) {
-    return '';
   }
+  ctx.putImageData(img, 0, 0);
+  const url = canvas.toDataURL('image/png');
+  _sdfCache.set(key, url);
+  return url;
 }
 
-function applyFishFallback(imgEl) {
-  if (!imgEl || imgEl.dataset.glFallbackApplied === '1') return;
-  const key = imgEl.getAttribute('data-gl-fish-fallback') || 'pike';
-  imgEl.dataset.glFallbackApplied = '1';
-  imgEl.src = FISH_SVG_FALLBACKS[key] || FISH_SVG_FALLBACKS.pike;
-}
-
-function buildGlassLabMarkup() {
+function buildMarkup() {
   return `
-    <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;" aria-hidden="true">
+    <svg id="glSvgDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;" aria-hidden="true">
       <defs>
-        <filter id="glLensEdgeFilter" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">
-          <feImage id="glLensDisplacementImage" result="dispMap" preserveAspectRatio="none" />
-          <feDisplacementMap in="SourceGraphic" in2="dispMap" scale="16" xChannelSelector="R" yChannelSelector="G" result="refracted" />
+        <filter id="glLensHero" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feImage id="glImgHero" result="disp" preserveAspectRatio="none" />
+          <feDisplacementMap in="SourceGraphic" in2="disp" scale="28" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="glLensChart" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feImage id="glImgChart" result="disp" preserveAspectRatio="none" />
+          <feDisplacementMap in="SourceGraphic" in2="disp" scale="24" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="glLensBar" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feImage id="glImgBar" result="disp" preserveAspectRatio="none" />
+          <feDisplacementMap in="SourceGraphic" in2="disp" scale="18" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </defs>
     </svg>
 
-    <div class="gl-backdrop-stage" aria-hidden="true">
-      <div class="gl-backdrop-photo" id="glBackdropPhoto"></div>
-      <div class="gl-backdrop-atmo" id="glBackdropAtmo"></div>
-      <div class="gl-backdrop-rain"></div>
+    <div class="gl-bg-stage" aria-hidden="true">
+      <div class="gl-bg-photo" id="glBgPhoto"></div>
+      <div class="gl-bg-atmo" id="glBgAtmo"></div>
     </div>
 
-    <main class="gl-page-shell">
-      <header class="gl-header">
-        <button type="button" class="gl-btn gl-btn-icon-only" id="glBackToAppBtn" aria-label="Назад в приложение" title="Назад">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-        <div class="gl-header-title-wrap">
-          <h1 class="gl-header-title">Glass Lab • 3D Liquid Glass</h1>
-          <div class="gl-header-sub">Эталон материала • Только бета</div>
-        </div>
-        <span class="gl-pill" style="min-height:32px;padding:4px 10px;font-size:11px;cursor:default;">БЕТА</span>
-      </header>
+    <div class="gl-apk-scroll" id="glApkScroll">
+      <div class="gl-apk-col">
+        <!-- Top row: back + exact APK location pill + scene switcher button -->
+        <div class="gl-top-bar">
+          <button type="button" class="gl-glass gl-pill-btn gl-icon-btn" id="glBackBtn" aria-label="Назад">
+            <div class="gl-refract-bg" data-gl-lens="bar"></div>
+            <div class="gl-glass-sheen"></div>
+            <span class="gl-glass-inner">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </button>
 
-      <section aria-label="Компактная стеклянная капсула-индикатор">
-        <div class="gl-pill-strip" style="justify-content:center;">
-          <div class="gl-pill" role="status" aria-live="polite">
-            <span class="gl-pill-dot" aria-hidden="true"></span>
-            <span id="glLocationPillText">ЯНАО • Седе-Яха • -21°C • Сияние • 760 мм</span>
-          </div>
-        </div>
-      </section>
-
-      <section class="gl-slab gl-card-forecast" aria-label="Стеклянная карточка прогноза клёва">
-        <div class="gl-slab-refract-ring" aria-hidden="true"></div>
-        <div class="gl-slab-content">
-          <div class="gl-forecast-head">
-            <div>
-              <div class="gl-forecast-kicker">Эталонный 3D-материал • Слой 1</div>
-              <h2 class="gl-forecast-title" id="glForecastTitle">Прогноз клёва • Щука</h2>
-            </div>
-            <span class="gl-pill" style="min-height:30px;padding:4px 11px;font-size:11.5px;cursor:default;">
-              <span class="gl-pill-dot" aria-hidden="true"></span>
-              <span>Выход сейчас</span>
+          <div class="gl-glass gl-loc-pill">
+            <div class="gl-refract-bg" data-gl-lens="bar"></div>
+            <div class="gl-glass-sheen"></div>
+            <span class="gl-glass-inner" style="display:inline-flex;align-items:center;gap:8px;">
+              <span class="gl-live-dot"></span>
+              <span id="glLocText">Седе-Яха • Пт, 18 дек</span>
             </span>
           </div>
 
-          <div class="gl-forecast-hero-row">
-            <div class="gl-score-orb" aria-label="Индекс клёва 78 процентов">
-              <svg viewBox="0 0 108 108" fill="none" aria-hidden="true">
-                <circle cx="54" cy="54" r="46" stroke="rgba(255,255,255,0.16)" stroke-width="5"/>
-                <circle cx="54" cy="54" r="46" stroke="var(--gl-accent)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="226 289" transform="rotate(-90 54 54)"/>
-              </svg>
-              <div class="gl-score-num" id="glForecastScore">78%</div>
-              <div class="gl-score-lbl">Активно</div>
-            </div>
+          <button type="button" class="gl-glass gl-pill-btn gl-scenes-btn" id="glOpenDrawerBtn">
+            <div class="gl-refract-bg" data-gl-lens="bar"></div>
+            <div class="gl-glass-sheen"></div>
+            <span class="gl-glass-inner">Сцены</span>
+          </button>
+        </div>
 
-            <div class="gl-fish-meta-col">
-              <div class="gl-fish-banner">
-                <img class="gl-fish-thumb" id="glForecastFishImg" src="assets/fish/pike.png" data-gl-fish-fallback="pike" alt="Щука">
-                <div class="gl-fish-status-text">
-                  Ровный барический фон и слабый ветер поддерживают стабильный выход хищника на бровках 2.5-4.0 м.
+        <!-- Hero Card: Exact APK "Прогноз клёва • Щука" with 3D glass sonar table -->
+        <section class="gl-glass gl-hero-card" id="glHeroCard">
+          <div class="gl-refract-bg" data-gl-lens="hero"></div>
+          <div class="gl-glass-sheen"></div>
+          <div class="gl-glass-inner">
+            <h1 class="gl-hero-title" id="glHeroTitle">Прогноз клёва • Щука</h1>
+            <div class="gl-sonar-stage">
+              <canvas class="gl-sonar-canvas" id="glSonarCanvas" width="760" height="448"></canvas>
+              <div class="gl-sonar-pct" id="glSonarPct">43%</div>
+            </div>
+            <div class="gl-windows-grid">
+              <div class="gl-window-pill">
+                <svg class="gl-window-ico" viewBox="0 0 24 24" fill="none"><path d="M12 4v3M5.6 7.6l2.1 2.1M18.4 7.6l-2.1 2.1M3 16h18M7 16a5 5 0 0 1 10 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <div class="gl-window-meta">
+                  <span class="gl-window-label" id="glMorningLbl">Утро (47%)</span>
+                  <span class="gl-window-time">09:00-12:00</span>
+                </div>
+              </div>
+              <div class="gl-window-pill">
+                <svg class="gl-window-ico" viewBox="0 0 24 24" fill="none"><path d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5a6.5 6.5 0 1 0 8 8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <div class="gl-window-meta">
+                  <span class="gl-window-label" id="glEveningLbl">Вечер (30%)</span>
+                  <span class="gl-window-time">13:00-15:00</span>
                 </div>
               </div>
             </div>
           </div>
+        </section>
 
-          <div class="gl-nested-well" aria-label="Вложенная стеклянная панель">
-            <div class="gl-nested-well-head">
-              <span class="gl-nested-well-title">Окна активности • Вложенная панель (Слой 2)</span>
-              <span style="font-size:11.5px;font-weight:800;color:var(--gl-accent);">Глубина: -4px</span>
-            </div>
-            <div class="gl-nested-grid-2">
-              <div class="gl-nested-tile">
-                <span class="gl-tile-label">Утренний выход</span>
-                <span class="gl-tile-value">82% • Пик</span>
-                <span class="gl-tile-sub">06:00 - 09:30</span>
-              </div>
-              <div class="gl-nested-tile">
-                <span class="gl-tile-label">Вечерний выход</span>
-                <span class="gl-tile-value">64% • Ровно</span>
-                <span class="gl-tile-sub">17:30 - 20:00</span>
-              </div>
-            </div>
+        <!-- Horizontal fish strip -->
+        <div class="gl-fish-strip" id="glFishStrip">
+          ${FISH_LIST.map(f => `
+            <button type="button" class="gl-pill-btn gl-fish-pill ${f.id === _currentFishId ? 'is-active' : ''}" data-gl-fish="${f.id}">
+              <img src="${FISH_SVG[f.id]}" alt="${f.name}" />
+              <span>${f.name} ${f.pct}%</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- 4-tab segmented bar -->
+        <nav class="gl-glass gl-tabs-bar" aria-label="Разделы прогноза">
+          <div class="gl-refract-bg" data-gl-lens="bar"></div>
+          <div class="gl-glass-sheen"></div>
+          <div class="gl-glass-inner gl-tabs-grid">
+            <button type="button" class="gl-pill-btn gl-tab-btn is-active">Обзор</button>
+            <button type="button" class="gl-pill-btn gl-tab-btn">Снасти</button>
+            <button type="button" class="gl-pill-btn gl-tab-btn">10 дней</button>
+            <button type="button" class="gl-pill-btn gl-tab-btn">Погода</button>
           </div>
+        </nav>
 
-          <div class="gl-metrics-row-3">
-            <div class="gl-nested-tile" style="padding:8px 10px;">
-              <span class="gl-tile-label">Вода</span>
-              <span class="gl-tile-value">+4.2°C</span>
-            </div>
-            <div class="gl-nested-tile" style="padding:8px 10px;">
-              <span class="gl-tile-label">Давление</span>
-              <span class="gl-tile-value">758 мм</span>
-            </div>
-            <div class="gl-nested-tile" style="padding:8px 10px;">
-              <span class="gl-tile-label">Ветер</span>
-              <span class="gl-tile-value">ЮЗ 3 м/с</span>
-            </div>
+        <!-- Hourly wave chart card -->
+        <section class="gl-glass gl-chart-card" id="glChartCard">
+          <div class="gl-refract-bg" data-gl-lens="chart"></div>
+          <div class="gl-glass-sheen"></div>
+          <div class="gl-glass-inner">
+            <div class="gl-chart-meta-pill" id="glChartMeta">07:00 • 757 мм • -22.7°C • СЗ 0.1 м/с</div>
+            <div class="gl-sun-row" id="glSunRow">Восход 10:27 • Закат 13:11</div>
+            <canvas class="gl-chart-canvas" id="glChartCanvas" width="760" height="316"></canvas>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Bottom fixed 5-tab APK navigation bar -->
+    <nav class="gl-glass gl-bottom-nav" aria-label="Навигация">
+      <div class="gl-refract-bg" data-gl-lens="bar"></div>
+      <div class="gl-glass-sheen"></div>
+      <div class="gl-glass-inner gl-bottom-grid">
+        <button type="button" class="gl-nav-item is-active">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 20l14-14M18 6v7M14 14l4-1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Прогноз</span>
+        </button>
+        <button type="button" class="gl-nav-item">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6zM9 4v14M15 6v14" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+          <span>Карта</span>
+        </button>
+        <button type="button" class="gl-nav-item">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="4" width="14" height="16" rx="2" stroke="currentColor" stroke-width="1.9"/><path d="M9 9h6M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          <span>Журнал</span>
+        </button>
+        <button type="button" class="gl-nav-item">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 4V6z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+          <span>Чаты</span>
+        </button>
+        <button type="button" class="gl-nav-item">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5.5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18.5" r="1.5" fill="currentColor"/></svg>
+          <span>Ещё</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Compact Scene / Theme / Material drawer -->
+    <div class="gl-drawer-backdrop" id="glDrawerBackdrop">
+      <div class="gl-glass gl-drawer-sheet">
+        <div class="gl-glass-sheen"></div>
+        <div class="gl-glass-inner">
+          <div class="gl-drawer-head">
+            <span class="gl-drawer-title">Glass Lab r361 • Стенд</span>
+            <button type="button" class="gl-chip" id="glCloseDrawerBtn">Закрыть</button>
+          </div>
+          <div class="gl-drawer-section-lbl">Фоновая сцена (6 сред)</div>
+          <div class="gl-drawer-grid-2">
+            ${Object.values(SCENES).map(sc => `
+              <button type="button" class="gl-chip ${sc.id === _currentScene ? 'is-active' : ''}" data-gl-scene-btn="${sc.id}">${sc.label}</button>
+            `).join('')}
+          </div>
+          <div class="gl-drawer-section-lbl">Тема KlevPro</div>
+          <div class="gl-drawer-grid-3">
+            <button type="button" class="gl-chip ${_currentTheme === 'dark' ? 'is-active' : ''}" data-gl-theme-btn="dark">Тёмная</button>
+            <button type="button" class="gl-chip ${_currentTheme === 'contrast' ? 'is-active' : ''}" data-gl-theme-btn="contrast">Контраст</button>
+            <button type="button" class="gl-chip ${_currentTheme === 'light' ? 'is-active' : ''}" data-gl-theme-btn="light">Светлая</button>
+          </div>
+          <div class="gl-drawer-section-lbl">Режим материала</div>
+          <div class="gl-drawer-grid-2">
+            <button type="button" class="gl-chip ${_currentGlass ? 'is-active' : ''}" data-gl-glass-btn="1">3D Liquid Glass</button>
+            <button type="button" class="gl-chip ${!_currentGlass ? 'is-active' : ''}" data-gl-glass-btn="0">Tactile Matte</button>
           </div>
         </div>
-      </section>
-
-      <section aria-label="Стеклянные капсулы видов рыб">
-        <div class="gl-pill-strip" style="justify-content:center;">
-          <button type="button" class="gl-pill" data-gl-fish-pill="burbot" data-gl-fish-name="Налим" data-gl-fish-score="66">
-            <img class="gl-pill-fish-ico" src="assets/fish/burbot.png" data-gl-fish-fallback="burbot" alt="Налим">
-            <span>Налим</span>
-            <span style="opacity:0.84;">66%</span>
-          </button>
-          <button type="button" class="gl-pill is-active" data-gl-fish-pill="pike" data-gl-fish-name="Щука" data-gl-fish-score="78">
-            <img class="gl-pill-fish-ico" src="assets/fish/pike.png" data-gl-fish-fallback="pike" alt="Щука">
-            <span>Щука</span>
-            <span style="opacity:0.92;">78%</span>
-          </button>
-          <button type="button" class="gl-pill" data-gl-fish-pill="perch" data-gl-fish-name="Окунь" data-gl-fish-score="54">
-            <img class="gl-pill-fish-ico" src="assets/fish/perch.png" data-gl-fish-fallback="perch" alt="Окунь">
-            <span>Окунь</span>
-            <span style="opacity:0.84;">54%</span>
-          </button>
-        </div>
-      </section>
-
-      <section aria-label="Стеклянные кнопки">
-        <div class="gl-btn-grid">
-          <button type="button" class="gl-btn gl-btn-primary" id="glPrimaryActionBtn" data-gl-action="Маршрут на точку">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" stroke="currentColor" stroke-width="2"/>
-              <circle cx="12" cy="11" r="2.2" fill="currentColor"/>
-            </svg>
-            <span>На точку</span>
-          </button>
-          <button type="button" class="gl-btn" id="glSecondaryActionBtn" data-gl-action="Записать в журнал">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="5" y="3" width="14" height="18" rx="2.5" stroke="currentColor" stroke-width="2"/>
-              <path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-            <span>В журнал</span>
-          </button>
-        </div>
-        <div class="gl-press-status" id="glPressStatus">Нажмите и удерживайте кнопку для проверки физического отклика</div>
-      </section>
-
-      <section class="gl-slab gl-controls-card" aria-label="Переключатель сцен и режимов Glass Lab">
-        <div class="gl-slab-refract-ring" aria-hidden="true"></div>
-        <div class="gl-slab-content" style="display:flex;flex-direction:column;gap:12px;">
-          <div>
-            <div class="gl-controls-label" style="margin-bottom:8px;">Демонстрационные фоновые сцены (6 сред)</div>
-            <div class="gl-scene-grid">
-              <button type="button" class="gl-scene-btn" data-gl-pick-scene="summer_day">
-                <span>Ясный летний день</span>
-                <span class="gl-scene-swatch" data-swatch="summer_day"></span>
-              </button>
-              <button type="button" class="gl-scene-btn" data-gl-pick-scene="overcast">
-                <span>Пасмурная погода</span>
-                <span class="gl-scene-swatch" data-swatch="overcast"></span>
-              </button>
-              <button type="button" class="gl-scene-btn" data-gl-pick-scene="rainy">
-                <span>Дождливая погода</span>
-                <span class="gl-scene-swatch" data-swatch="rainy"></span>
-              </button>
-              <button type="button" class="gl-scene-btn" data-gl-pick-scene="winter_day">
-                <span>Зимний день</span>
-                <span class="gl-scene-swatch" data-swatch="winter_day"></span>
-              </button>
-              <button type="button" class="gl-scene-btn is-active" data-gl-pick-scene="winter_night">
-                <span>Зимняя ночь</span>
-                <span class="gl-scene-swatch" data-swatch="winter_night"></span>
-              </button>
-              <button type="button" class="gl-scene-btn" data-gl-pick-scene="autumn_sunset">
-                <span>Осенний закат</span>
-                <span class="gl-scene-swatch" data-swatch="autumn_sunset"></span>
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <div class="gl-controls-label" style="margin-bottom:6px;">Тема KlevPro</div>
-            <div class="gl-seg-row">
-              <button type="button" class="gl-scene-btn is-active" data-gl-pick-theme="dark" style="justify-content:center;">Тёмная</button>
-              <button type="button" class="gl-scene-btn" data-gl-pick-theme="contrast" style="justify-content:center;">Контраст</button>
-              <button type="button" class="gl-scene-btn" data-gl-pick-theme="light" style="justify-content:center;">Светлая</button>
-            </div>
-          </div>
-
-          <div>
-            <div class="gl-controls-label" style="margin-bottom:6px;">Режим материала</div>
-            <div class="gl-seg-row-2">
-              <button type="button" class="gl-scene-btn is-active" data-gl-pick-mode="1" style="justify-content:center;">3D Liquid Glass</button>
-              <button type="button" class="gl-scene-btn" data-gl-pick-mode="0" style="justify-content:center;">Tactile Matte</button>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+      </div>
+    </div>
   `;
 }
 
-export function closeGlassLabScreen(fromPopstate = false) {
-  if (typeof document === 'undefined') return;
-  const overlay = document.getElementById('klevGlassLabOverlay');
-  if (overlay) overlay.remove();
-  if (document.body) {
-    document.body.style.overflow = _prevBodyOverflow;
-  }
-  if (_popstateHandler && typeof window !== 'undefined') {
-    window.removeEventListener('popstate', _popstateHandler);
-    _popstateHandler = null;
-  }
-  if (_keydownHandler && typeof document !== 'undefined') {
-    document.removeEventListener('keydown', _keydownHandler);
-    _keydownHandler = null;
-  }
-  if (_historyPushed && !fromPopstate && typeof window !== 'undefined' && window.history) {
-    _historyPushed = false;
-    try {
-      if (window.history.state && window.history.state.klevGlassLab) {
-        window.history.back();
-      }
-    } catch (_e) {}
-  } else {
-    _historyPushed = false;
-  }
+function getCssVar(name, fallback) {
+  if (!_overlayEl) return fallback;
+  return getComputedStyle(_overlayEl).getPropertyValue(name).trim() || fallback;
 }
 
-export function openGlassLabScreen(opts = {}) {
-  if (typeof document === 'undefined' || !document.body) return null;
+function drawSonarTable() {
+  const canvas = _overlayEl?.querySelector('#glSonarCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
 
-  // Close existing instance if open
-  if (document.getElementById('klevGlassLabOverlay')) {
-    closeGlassLabScreen(true);
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const frameColor = getCssVar('--gl-sonar-frame', '#c9a25e');
+  const gridColor = getCssVar('--gl-sonar-grid', 'rgba(245, 198, 110, 0.24)');
+  const sweepColor = getCssVar('--gl-sonar-sweep', 'rgba(245, 192, 82, 0.40)');
+
+  // Outer translucent perspective slab trapezoid
+  const topY = 98;
+  const botY = 398;
+  const topHalf = 228;
+  const botHalf = 342;
+  const cx = w * 0.5;
+  const thickness = 26;
+
+  // Extruded front glass thickness edge
+  ctx.beginPath();
+  ctx.moveTo(cx - botHalf, botY);
+  ctx.lineTo(cx + botHalf, botY);
+  ctx.lineTo(cx + botHalf - 10, botY + thickness);
+  ctx.lineTo(cx - botHalf + 10, botY + thickness);
+  ctx.closePath();
+  const edgeGrad = ctx.createLinearGradient(0, botY, 0, botY + thickness);
+  edgeGrad.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+  edgeGrad.addColorStop(0.5, 'rgba(10, 22, 40, 0.72)');
+  edgeGrad.addColorStop(1, 'rgba(0, 0, 0, 0.85)');
+  ctx.fillStyle = edgeGrad;
+  ctx.fill();
+  ctx.strokeStyle = frameColor;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Translucent glass top surface
+  ctx.beginPath();
+  ctx.moveTo(cx - topHalf, topY);
+  ctx.lineTo(cx + topHalf, topY);
+  ctx.lineTo(cx + botHalf, botY);
+  ctx.lineTo(cx - botHalf, botY);
+  ctx.closePath();
+  const deckGrad = ctx.createLinearGradient(0, topY, 0, botY);
+  deckGrad.addColorStop(0, 'rgba(255, 255, 255, 0.10)');
+  deckGrad.addColorStop(0.55, 'rgba(12, 26, 44, 0.22)');
+  deckGrad.addColorStop(1, 'rgba(6, 14, 28, 0.34)');
+  ctx.fillStyle = deckGrad;
+  ctx.fill();
+  ctx.strokeStyle = frameColor;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Clip interior grid, sweep and foreground fish
+  ctx.save();
+  ctx.clip();
+
+  // Perspective grid lines
+  ctx.strokeStyle = gridColor;
+  ctx.lineWidth = 1.6;
+  for (let i = 1; i < 8; i++) {
+    const t = i / 8;
+    const xTop = cx - topHalf + (topHalf * 2) * t;
+    const xBot = cx - botHalf + (botHalf * 2) * t;
+    ctx.beginPath();
+    ctx.moveTo(xTop, topY);
+    ctx.lineTo(xBot, botY);
+    ctx.stroke();
+  }
+  for (let j = 1; j < 6; j++) {
+    const t = j / 6;
+    const y = topY + (botY - topY) * t;
+    const half = topHalf + (botHalf - topHalf) * t;
+    ctx.beginPath();
+    ctx.moveTo(cx - half, y);
+    ctx.lineTo(cx + half, y);
+    ctx.stroke();
   }
 
-  const initScene = SCENES[opts.scene] ? opts.scene : 'winter_night';
-  const currentDocTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-  const initTheme = ['dark', 'contrast', 'light'].includes(opts.theme)
-    ? opts.theme
-    : (['dark', 'contrast', 'light'].includes(currentDocTheme) ? currentDocTheme : 'dark');
-  const initGlass = opts.glass === false || opts.glass === '0' ? '0' : '1';
+  // Concentric radar ellipses
+  const rcy = 246;
+  [0.34, 0.62, 0.90].forEach(k => {
+    ctx.beginPath();
+    ctx.ellipse(cx, rcy, 250 * k, 118 * k, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = gridColor;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
 
-  const overlay = document.createElement('div');
-  overlay.id = 'klevGlassLabOverlay';
-  overlay.className = 'gl-lab-overlay';
-  overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', 'Glass Lab 3D Liquid Glass');
-  overlay.setAttribute('data-gl-scene', initScene);
-  overlay.setAttribute('data-gl-theme', initTheme);
-  overlay.setAttribute('data-gl-glass', initGlass);
-  overlay.innerHTML = buildGlassLabMarkup();
+  // Glowing sweep arc
+  ctx.beginPath();
+  ctx.ellipse(cx, rcy, 225, 106, 0, -Math.PI * 0.20, Math.PI * 0.44);
+  ctx.strokeStyle = sweepColor;
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+  ctx.stroke();
 
-  _prevBodyOverflow = document.body.style.overflow || '';
+  // Radar sector beam
+  ctx.beginPath();
+  ctx.moveTo(cx, rcy);
+  ctx.lineTo(cx - 190, rcy + 70);
+  ctx.lineTo(cx - 95, rcy + 104);
+  ctx.closePath();
+  const beam = ctx.createRadialGradient(cx, rcy, 10, cx, rcy, 220);
+  beam.addColorStop(0, sweepColor);
+  beam.addColorStop(1, 'transparent');
+  ctx.fillStyle = beam;
+  ctx.fill();
+
+  // Foreground-only fish blips (strictly in lower half, zero behind the percentage number!)
+  const fishBlips = [
+    { x: cx - 140, y: 314 },
+    { x: cx - 42, y: 342 },
+    { x: cx + 112, y: 318 },
+    { x: cx + 190, y: 298 }
+  ];
+  fishBlips.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+    ctx.strokeStyle = frameColor;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, 7, 3.6, -0.15, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff3c4';
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+function drawChart() {
+  const canvas = _overlayEl?.querySelector('#glChartCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const fish = FISH_LIST.find(f => f.id === _currentFishId) || FISH_LIST[1];
+  const pts = fish.curve;
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const accent = getCssVar('--gl-accent-strong', '#ffca55');
+  const gridCol = 'rgba(255, 255, 255, 0.16)';
+  const textCol = getCssVar('--gl-text-soft', 'rgba(226, 240, 255, 0.88)');
+
+  const padL = 22;
+  const padR = 22;
+  const padT = 20;
+  const padB = 44;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  // Vertical hour ticks
+  ctx.font = '700 21px Inter, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = textCol;
+  const labels = ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00', '24:00'];
+  labels.forEach((lbl, i) => {
+    const x = padL + (plotW * i) / (labels.length - 1);
+    ctx.strokeStyle = gridCol;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, padT);
+    ctx.lineTo(x, padT + plotH);
+    ctx.stroke();
+    ctx.fillText(lbl, x, h - 10);
+  });
+
+  // Compute curve coordinates
+  const coords = pts.map((v, i) => ({
+    x: padL + (plotW * i) / (pts.length - 1),
+    y: padT + plotH - (v / 100) * plotH
+  }));
+
+  // Gradient area fill
+  ctx.beginPath();
+  ctx.moveTo(coords[0].x, padT + plotH);
+  coords.forEach((c, i) => {
+    if (i === 0) ctx.lineTo(c.x, c.y);
+    else {
+      const prev = coords[i - 1];
+      const mx = (prev.x + c.x) * 0.5;
+      ctx.bezierCurveTo(mx, prev.y, mx, c.y, c.x, c.y);
+    }
+  });
+  ctx.lineTo(coords[coords.length - 1].x, padT + plotH);
+  ctx.closePath();
+  const area = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+  area.addColorStop(0, accent + '66');
+  area.addColorStop(1, 'transparent');
+  ctx.fillStyle = area;
+  ctx.fill();
+
+  // Smooth stroke line
+  ctx.beginPath();
+  coords.forEach((c, i) => {
+    if (i === 0) ctx.moveTo(c.x, c.y);
+    else {
+      const prev = coords[i - 1];
+      const mx = (prev.x + c.x) * 0.5;
+      ctx.bezierCurveTo(mx, prev.y, mx, c.y, c.x, c.y);
+    }
+  });
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.shadowColor = accent;
+  ctx.shadowBlur = 14;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Vertical cursor at 07:00
+  const curX = padL + plotW * (7 / 24);
+  const curY = coords[3].y;
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(curX, padT);
+  ctx.lineTo(curX, padT + plotH);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(curX, curY, 9, 0, Math.PI * 2);
+  ctx.fillStyle = '#07111f';
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+}
+
+function alignRefractLayers() {
+  if (!_overlayEl || !_currentGlass) return;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const hero = _overlayEl.querySelector('#glHeroCard');
+  const chart = _overlayEl.querySelector('#glChartCard');
+
+  const imgHero = _overlayEl.querySelector('#glImgHero');
+  const imgChart = _overlayEl.querySelector('#glImgChart');
+  const imgBar = _overlayEl.querySelector('#glImgBar');
+
+  if (hero && imgHero) {
+    const r = hero.getBoundingClientRect();
+    if (r.width > 20 && r.height > 20) {
+      imgHero.setAttribute('href', buildConvexSquircleMapUrl(r.width, r.height, 28, 28));
+    }
+  }
+  if (chart && imgChart) {
+    const r = chart.getBoundingClientRect();
+    if (r.width > 20 && r.height > 20) {
+      imgChart.setAttribute('href', buildConvexSquircleMapUrl(r.width, r.height, 26, 24));
+    }
+  }
+  if (imgBar) {
+    imgBar.setAttribute('href', buildConvexSquircleMapUrl(Math.max(120, vw - 24), 56, 24, 18));
+  }
+
+  _overlayEl.querySelectorAll('.gl-refract-bg').forEach(el => {
+    const parent = el.parentElement;
+    if (!parent) return;
+    const rect = parent.getBoundingClientRect();
+    el.style.backgroundImage = _resolvedPhotoUrl ? `url("${_resolvedPhotoUrl}")` : 'none';
+    el.style.backgroundSize = `${vw}px ${vh}px`;
+    el.style.backgroundPosition = `${-rect.left}px ${-rect.top}px`;
+
+    const lens = el.getAttribute('data-gl-lens');
+    const filterPrefix = lens === 'hero' ? 'url(#glLensHero) ' : (lens === 'chart' ? 'url(#glLensChart) ' : 'url(#glLensBar) ');
+    el.style.filter = `${filterPrefix}${getCssVar('--gl-refract-filter', 'brightness(1.06) saturate(1.65)')} blur(1.2px)`;
+  });
+}
+
+function scheduleAlign() {
+  if (_rafAlign) cancelAnimationFrame(_rafAlign);
+  _rafAlign = requestAnimationFrame(() => {
+    _rafAlign = 0;
+    alignRefractLayers();
+  });
+}
+
+function applyScene(sceneId) {
+  const sc = SCENES[sceneId] || SCENES.winter_night;
+  _currentScene = sc.id;
+  if (!_overlayEl) return;
+  _overlayEl.setAttribute('data-gl-scene', sc.id);
+
+  const bgPhoto = _overlayEl.querySelector('#glBgPhoto');
+  const bgAtmo = _overlayEl.querySelector('#glBgAtmo');
+  const locEl = _overlayEl.querySelector('#glLocText');
+  const metaEl = _overlayEl.querySelector('#glChartMeta');
+  const sunEl = _overlayEl.querySelector('#glSunRow');
+
+  if (locEl) locEl.textContent = sc.location;
+  if (metaEl) metaEl.textContent = sc.meta;
+  if (sunEl) sunEl.textContent = sc.sun;
+  if (bgAtmo) bgAtmo.style.background = sc.atmo;
+
+  const probe = new Image();
+  probe.onload = () => {
+    _resolvedPhotoUrl = sc.photo;
+    if (bgPhoto) {
+      bgPhoto.style.backgroundImage = `url("${sc.photo}")`;
+      bgPhoto.style.filter = sc.photoFilter;
+    }
+    alignRefractLayers();
+  };
+  probe.onerror = () => {
+    _resolvedPhotoUrl = sc.fallback;
+    if (bgPhoto) {
+      bgPhoto.style.backgroundImage = `url("${sc.fallback}")`;
+      bgPhoto.style.filter = sc.photoFilter;
+    }
+    alignRefractLayers();
+  };
+  probe.src = sc.photo;
+
+  _overlayEl.querySelectorAll('[data-gl-scene-btn]').forEach(b => {
+    b.classList.toggle('is-active', b.getAttribute('data-gl-scene-btn') === sc.id);
+  });
+  drawSonarTable();
+  drawChart();
+}
+
+function applyFish(fishId) {
+  const fish = FISH_LIST.find(f => f.id === fishId) || FISH_LIST[1];
+  _currentFishId = fish.id;
+  if (!_overlayEl) return;
+
+  const title = _overlayEl.querySelector('#glHeroTitle');
+  const pct = _overlayEl.querySelector('#glSonarPct');
+  const morn = _overlayEl.querySelector('#glMorningLbl');
+  const eve = _overlayEl.querySelector('#glEveningLbl');
+
+  if (title) title.textContent = `Прогноз клёва • ${fish.name}`;
+  if (pct) pct.textContent = `${fish.pct}%`;
+  if (morn) morn.textContent = `Утро (${fish.morning}%)`;
+  if (eve) eve.textContent = `Вечер (${fish.evening}%)`;
+
+  _overlayEl.querySelectorAll('[data-gl-fish]').forEach(b => {
+    b.classList.toggle('is-active', b.getAttribute('data-gl-fish') === fish.id);
+  });
+  drawChart();
+}
+
+function applyTheme(theme) {
+  _currentTheme = theme;
+  if (!_overlayEl) return;
+  _overlayEl.setAttribute('data-gl-theme', theme);
+  _overlayEl.querySelectorAll('[data-gl-theme-btn]').forEach(b => {
+    b.classList.toggle('is-active', b.getAttribute('data-gl-theme-btn') === theme);
+  });
+  drawSonarTable();
+  drawChart();
+}
+
+function applyGlassMode(enabled) {
+  _currentGlass = Boolean(enabled);
+  if (!_overlayEl) return;
+  _overlayEl.setAttribute('data-gl-glass', _currentGlass ? '1' : '0');
+  _overlayEl.querySelectorAll('[data-gl-glass-btn]').forEach(b => {
+    const val = b.getAttribute('data-gl-glass-btn') === '1';
+    b.classList.toggle('is-active', val === _currentGlass);
+  });
+  if (_currentGlass) scheduleAlign();
+}
+
+export function closeGlassLabScreen() {
+  if (_rafAlign) {
+    cancelAnimationFrame(_rafAlign);
+    _rafAlign = 0;
+  }
+  if (_popHandler) {
+    window.removeEventListener('popstate', _popHandler);
+    _popHandler = null;
+  }
+  if (_keyHandler) {
+    window.removeEventListener('keydown', _keyHandler);
+    _keyHandler = null;
+  }
+  if (_resizeHandler) {
+    window.removeEventListener('resize', _resizeHandler);
+    _resizeHandler = null;
+  }
+  if (_scrollHandler) {
+    _overlayEl?.querySelector('#glApkScroll')?.removeEventListener('scroll', _scrollHandler);
+    _scrollHandler = null;
+  }
+  if (_overlayEl) {
+    _overlayEl.remove();
+    _overlayEl = null;
+  }
+  document.body.style.overflow = _prevOverflow;
+}
+
+export function openGlassLabScreen() {
+  if (_overlayEl) return;
+  _prevOverflow = document.body.style.overflow || '';
   document.body.style.overflow = 'hidden';
-  document.body.appendChild(overlay);
 
-  // Inject SVG bevel lens displacement map
-  const feImg = overlay.querySelector('#glLensDisplacementImage');
-  const dispUrl = buildBevelDisplacementMapDataUrl();
-  if (feImg && dispUrl) {
-    feImg.setAttribute('href', dispUrl);
-    feImg.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', dispUrl);
-  }
+  const el = document.createElement('div');
+  el.id = 'klevGlassLabOverlay';
+  el.className = 'gl-lab-overlay';
+  el.setAttribute('data-gl-scene', _currentScene);
+  el.setAttribute('data-gl-theme', _currentTheme);
+  el.setAttribute('data-gl-glass', _currentGlass ? '1' : '0');
+  el.innerHTML = buildMarkup();
+  document.body.appendChild(el);
+  _overlayEl = el;
 
-  // Fish icon SVG fallbacks
-  overlay.querySelectorAll('img[data-gl-fish-fallback]').forEach((imgEl) => {
-    imgEl.addEventListener('error', () => applyFishFallback(imgEl));
-    if (imgEl.complete && imgEl.naturalWidth === 0) {
-      applyFishFallback(imgEl);
-    }
+  el.querySelector('#glBackBtn')?.addEventListener('click', () => closeGlassLabScreen());
+  el.querySelector('#glOpenDrawerBtn')?.addEventListener('click', () => {
+    el.querySelector('#glDrawerBackdrop')?.classList.add('is-open');
+  });
+  el.querySelector('#glCloseDrawerBtn')?.addEventListener('click', () => {
+    el.querySelector('#glDrawerBackdrop')?.classList.remove('is-open');
+  });
+  el.querySelector('#glDrawerBackdrop')?.addEventListener('click', (e) => {
+    if (e.target.id === 'glDrawerBackdrop') e.currentTarget.classList.remove('is-open');
   });
 
-  const applyScene = (sceneId) => {
-    const scene = SCENES[sceneId] || SCENES.winter_night;
-    overlay.setAttribute('data-gl-scene', scene.id);
-    const photoEl = overlay.querySelector('#glBackdropPhoto');
-    const atmoEl = overlay.querySelector('#glBackdropAtmo');
-    if (photoEl) {
-      photoEl.style.backgroundImage = `url("${scene.photo}"), url("${scene.fallbackPhoto}")`;
-      photoEl.style.filter = scene.photoFilter;
-    }
-    if (atmoEl) {
-      atmoEl.style.background = scene.atmoOverlay;
-    }
-    const locPill = overlay.querySelector('#glLocationPillText');
-    if (locPill) {
-      locPill.textContent = `${scene.region} • ${scene.weather}`;
-    }
-    overlay.querySelectorAll('[data-gl-pick-scene]').forEach((btn) => {
-      const active = btn.getAttribute('data-gl-pick-scene') === scene.id;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
+  el.querySelectorAll('[data-gl-scene-btn]').forEach(btn => {
+    btn.addEventListener('click', () => applyScene(btn.getAttribute('data-gl-scene-btn')));
+  });
+  el.querySelectorAll('[data-gl-theme-btn]').forEach(btn => {
+    btn.addEventListener('click', () => applyTheme(btn.getAttribute('data-gl-theme-btn')));
+  });
+  el.querySelectorAll('[data-gl-glass-btn]').forEach(btn => {
+    btn.addEventListener('click', () => applyGlassMode(btn.getAttribute('data-gl-glass-btn') === '1'));
+  });
+  el.querySelectorAll('[data-gl-fish]').forEach(btn => {
+    btn.addEventListener('click', () => applyFish(btn.getAttribute('data-gl-fish')));
+  });
+
+  _scrollHandler = () => scheduleAlign();
+  _resizeHandler = () => scheduleAlign();
+  _keyHandler = (e) => {
+    if (e.key === 'Escape') closeGlassLabScreen();
   };
+  _popHandler = () => closeGlassLabScreen();
 
-  const applyTheme = (themeId) => {
-    const theme = ['dark', 'contrast', 'light'].includes(themeId) ? themeId : 'dark';
-    overlay.setAttribute('data-gl-theme', theme);
-    overlay.querySelectorAll('[data-gl-pick-theme]').forEach((btn) => {
-      const active = btn.getAttribute('data-gl-pick-theme') === theme;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-  };
+  el.querySelector('#glApkScroll')?.addEventListener('scroll', _scrollHandler, { passive: true });
+  window.addEventListener('resize', _resizeHandler);
+  window.addEventListener('keydown', _keyHandler);
+  window.addEventListener('popstate', _popHandler);
+  try { history.pushState({ klevGlassLab: true }, ''); } catch (_e) {}
 
-  const applyGlassMode = (enabled) => {
-    const val = enabled ? '1' : '0';
-    overlay.setAttribute('data-gl-glass', val);
-    overlay.querySelectorAll('[data-gl-pick-mode]').forEach((btn) => {
-      const active = btn.getAttribute('data-gl-pick-mode') === val;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-  };
-
-  // Interactive pointer speculars
-  overlay.querySelectorAll('.gl-slab, .gl-btn').forEach((el) => {
-    el.addEventListener('pointermove', (ev) => {
-      const rect = el.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const x = Math.max(0, Math.min(100, ((ev.clientX - rect.left) / rect.width) * 100));
-      const y = Math.max(0, Math.min(100, ((ev.clientY - rect.top) / rect.height) * 100));
-      el.style.setProperty('--gl-mx', `${x.toFixed(1)}%`);
-      el.style.setProperty('--gl-my', `${y.toFixed(1)}%`);
-    }, { passive: true });
-  });
-
-  // Physical button press feedback
-  const pressStatus = overlay.querySelector('#glPressStatus');
-  overlay.querySelectorAll('.gl-btn[data-gl-action]').forEach((btn) => {
-    btn.addEventListener('pointerdown', () => btn.classList.add('is-pressed'));
-    const release = () => btn.classList.remove('is-pressed');
-    btn.addEventListener('pointerup', release);
-    btn.addEventListener('pointerleave', release);
-    btn.addEventListener('pointercancel', release);
-    btn.addEventListener('click', () => {
-      const label = btn.getAttribute('data-gl-action') || 'Действие';
-      if (pressStatus) pressStatus.textContent = `Нажатие подтверждено: ${label}`;
-    });
-  });
-
-  // Fish pills
-  overlay.querySelectorAll('.gl-pill[data-gl-fish-pill]').forEach((pill) => {
-    pill.addEventListener('click', () => {
-      overlay.querySelectorAll('.gl-pill[data-gl-fish-pill]').forEach((p) => p.classList.remove('is-active'));
-      pill.classList.add('is-active');
-      const fishName = pill.getAttribute('data-gl-fish-name') || 'Щука';
-      const score = pill.getAttribute('data-gl-fish-score') || '78';
-      const fid = pill.getAttribute('data-gl-fish-pill') || 'pike';
-      const titleEl = overlay.querySelector('#glForecastTitle');
-      const scoreEl = overlay.querySelector('#glForecastScore');
-      const imgEl = overlay.querySelector('#glForecastFishImg');
-      if (titleEl) titleEl.textContent = `Прогноз клёва • ${fishName}`;
-      if (scoreEl) scoreEl.textContent = `${score}%`;
-      if (imgEl) {
-        imgEl.dataset.glFallbackApplied = '0';
-        imgEl.setAttribute('data-gl-fish-fallback', fid);
-        imgEl.src = `assets/fish/${fid}.png`;
-      }
-    });
-  });
-
-  // Controls
-  overlay.querySelectorAll('[data-gl-pick-scene]').forEach((btn) => {
-    btn.addEventListener('click', () => applyScene(btn.getAttribute('data-gl-pick-scene')));
-  });
-  overlay.querySelectorAll('[data-gl-pick-theme]').forEach((btn) => {
-    btn.addEventListener('click', () => applyTheme(btn.getAttribute('data-gl-pick-theme')));
-  });
-  overlay.querySelectorAll('[data-gl-pick-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => applyGlassMode(btn.getAttribute('data-gl-pick-mode') === '1'));
-  });
-  overlay.querySelector('#glBackToAppBtn')?.addEventListener('click', () => closeGlassLabScreen(false));
-
-  applyScene(initScene);
-  applyTheme(initTheme);
-  applyGlassMode(initGlass === '1');
-
-  // Native Back button & Escape support
-  if (typeof window !== 'undefined' && window.history && typeof window.history.pushState === 'function') {
-    try {
-      window.history.pushState({ klevGlassLab: true }, '');
-      _historyPushed = true;
-    } catch (_e) {}
-    _popstateHandler = () => closeGlassLabScreen(true);
-    window.addEventListener('popstate', _popstateHandler);
-  }
-  _keydownHandler = (ev) => {
-    if (ev.key === 'Escape') closeGlassLabScreen(false);
-  };
-  document.addEventListener('keydown', _keydownHandler);
-
-  return {
-    overlay,
-    applyScene,
-    applyTheme,
-    applyGlassMode,
-    close: () => closeGlassLabScreen(false)
-  };
+  applyScene(_currentScene);
+  applyFish(_currentFishId);
+  requestAnimationFrame(() => alignRefractLayers());
 }
 
 if (typeof window !== 'undefined') {
   window.__KLEV_GLASS_LAB_API__ = {
     open: openGlassLabScreen,
     close: closeGlassLabScreen,
-    SCENES
+    setScene: applyScene,
+    setTheme: applyTheme,
+    setGlass: applyGlassMode,
+    setFish: applyFish
   };
 }
