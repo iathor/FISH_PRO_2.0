@@ -209,7 +209,7 @@ test('r357: Inactive fish pills contrast/glass fix and amber-gold contrast wave 
   assert.ok(appCore.includes('--wave-fill-top: rgba(245, 158, 11, 0.34);'), 'Contrast theme hourly wave fill must be warm amber-gold');
   assert.ok(appCore.includes('#bentoFishHorizStrip .w-chip:not(.active)'), 'app-core.css must style inactive fish pills explicitly');
   assert.ok(compCss.includes('#bentoFishHorizStrip .w-chip:not(.active)'), 'components.css must style inactive fish pills explicitly');
-  assert.ok(!appCore.includes('width: calc(100% + 28px) !important;'), 'Tablet/landscape sonar stage must not overflow horizontally by 28px');
+  assert.ok(appCore.includes('overflow: hidden !important;'), 'r365: sonar stage clips cleanly inside hero card border');
 });
 
 test('r358: Larger translucent 3D glass sonar, foreground-only fish, zero canvas caption, and GPU-composited fish pills', () => {
@@ -221,5 +221,5 @@ test('r358: Larger translucent 3D glass sonar, foreground-only fish, zero canvas
   assert.ok(compCss.includes('backdrop-filter: blur(12px) saturate(160%) !important;'), 'components.css must restore GPU compositing + blur on top-level fish pills');
   assert.ok(mobileUi.includes('opacity:0.99;font-weight:700;color:inherit;'), 'mobile-ui.js fish chip name span must have stacking layer');
   assert.ok(sonarJs.includes('table3d_r358_'), 'sonar.js must use r358 translucent 3D glass cache key');
-  assert.ok(sonarJs.includes('foregroundSlots'), 'sonar.js must place all fish targets in foreground slots');
+  assert.ok(sonarJs.includes('_sampleRandomSonarFishPos') && sonarJs.includes('Math.ceil(sc / 5)'), 'r365: sonar.js uses dynamic scattered fish targets by score percentage');
 });

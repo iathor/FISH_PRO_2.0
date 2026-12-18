@@ -340,7 +340,7 @@ function buildMarkup() {
         <div class="gl-glass-sheen"></div>
         <div class="gl-glass-inner">
           <div class="gl-drawer-head">
-            <span class="gl-drawer-title">Glass Lab r364 • Стенд</span>
+            <span class="gl-drawer-title">Glass Lab r365 • Стенд</span>
             <button type="button" class="gl-chip" id="glCloseDrawerBtn">Закрыть</button>
           </div>
           <div class="gl-drawer-section-lbl">Фоновая сцена (6 сред)</div>
@@ -492,13 +492,18 @@ function drawSonarTable() {
   ctx.fillStyle = beam;
   ctx.fill();
 
-  // Foreground-only fish blips (strictly in lower half, zero behind the percentage number!)
-  const fishBlips = [
-    { x: cx - 176, y: 348 },
-    { x: cx - 54, y: 382 },
-    { x: cx + 130, y: 356 },
-    { x: cx + 228, y: 332 }
-  ];
+  // Dynamic chaotic fish count by %: Math.max(1, Math.ceil(pct / 5))
+  const curFish = FISH_LIST.find(f => f.id === _currentFishId) || FISH_LIST[1];
+  const fishCount = Math.max(1, Math.min(20, Math.ceil(curFish.pct / 5)));
+  const fishBlips = [];
+  for (let i = 0; i < fishCount; i++) {
+    const a = (i * 2.39996 + curFish.pct * 0.17) % (Math.PI * 2);
+    const rr = 0.22 + ((i * 0.37) % 0.68);
+    const fx = cx + Math.cos(a) * 245 * rr;
+    const fy = rcy + Math.sin(a) * 116 * rr;
+    if (fy < rcy - 18 && Math.abs(fx - cx) < 92) continue;
+    fishBlips.push({ x: fx, y: fy });
+  }
   fishBlips.forEach(p => {
     ctx.beginPath();
     ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);

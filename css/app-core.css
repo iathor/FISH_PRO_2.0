@@ -6896,3 +6896,76 @@ html[data-liquid-glass="0"][data-theme] .w-chip {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+
+/* ==========================================================================
+   r365: Approved Two-Zone 3D Liquid Glass (Dark / Contrast / Light)
+   + Full-Bleed Clipped 3D Sonar Table matching reference 1000150245.jpg
+   Full Tactile Matte disable via html[data-liquid-glass="0"] remains intact.
+   ========================================================================== */
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarStage.bento-hero-sonar-3d-stage {
+  width: calc(100% + 28px) !important;
+  margin-left: -14px !important;
+  margin-right: -14px !important;
+  height: 222px !important;
+  overflow: hidden !important;
+}
+html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarStage.bento-hero-sonar-3d-stage #bentoHeroSonarCanvas {
+  width: 100% !important;
+  height: 222px !important;
+}
+
+/* Clip overflowing sonar edges cleanly by hero card rounded border */
+.bento-hero-card,
+.hero-forecast-card,
+#bentoHeroCard {
+  overflow: hidden !important;
+}
+
+/* Two-zone optical 3D Liquid Glass across main UI (strictly disabled in Tactile Matte) */
+html:not([data-liquid-glass="0"]) .card,
+html:not([data-liquid-glass="0"]) .bento-card,
+html:not([data-liquid-glass="0"]) .hero-forecast-card,
+html:not([data-liquid-glass="0"]) .bento-hero-card {
+  position: relative;
+  backdrop-filter: blur(12px) saturate(165%) contrast(1.04);
+  -webkit-backdrop-filter: blur(12px) saturate(165%) contrast(1.04);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.12) 0%, rgba(10, 22, 40, 0.44) 48%, rgba(4, 12, 26, 0.56) 100%) !important;
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.62),
+    inset 1px 0 0 0 rgba(186, 228, 255, 0.34),
+    inset 0 -2px 4px 0 rgba(2, 8, 18, 0.68),
+    inset 0 -1px 0 0 rgba(245, 185, 66, 0.32),
+    0 2px 0 0 rgba(4, 12, 26, 0.72),
+    0 14px 30px -10px rgba(0, 4, 14, 0.58) !important;
+}
+
+html:not([data-liquid-glass="0"])[data-theme="contrast"] .card,
+html:not([data-liquid-glass="0"])[data-theme="contrast"] .bento-card,
+html:not([data-liquid-glass="0"])[data-theme="contrast"] .hero-forecast-card,
+html:not([data-liquid-glass="0"])[data-theme="contrast"] .bento-hero-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.10) 0%, rgba(5, 12, 24, 0.60) 50%, rgba(2, 8, 18, 0.72) 100%) !important;
+}
+
+html:not([data-liquid-glass="0"])[data-theme="light"] .card,
+html:not([data-liquid-glass="0"])[data-theme="light"] .bento-card,
+html:not([data-liquid-glass="0"])[data-theme="light"] .hero-forecast-card,
+html:not([data-liquid-glass="0"])[data-theme="light"] .bento-hero-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.72) 0%, rgba(232, 242, 252, 0.66) 55%, rgba(206, 226, 246, 0.72) 100%) !important;
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.96),
+    inset 0 -2px 4px 0 rgba(15, 42, 74, 0.22),
+    0 2px 0 0 rgba(15, 42, 74, 0.18),
+    0 12px 26px -10px rgba(15, 38, 68, 0.22) !important;
+}
+
+html:not([data-liquid-glass="0"]) .bottom-nav,
+html:not([data-liquid-glass="0"]) .mobile-nav-bar,
+html:not([data-liquid-glass="0"]) .bento-tabs,
+html:not([data-liquid-glass="0"]) .seg-tabs {
+  backdrop-filter: blur(14px) saturate(170%);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 4px 0 rgba(2, 8, 18, 0.64),
+    0 10px 24px -8px rgba(0, 4, 14, 0.56);
+}

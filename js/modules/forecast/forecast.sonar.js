@@ -68,32 +68,52 @@ let _pinnedHourScore = null;
 let _heroSonarModeText = 'Средний пик';
 let _heroSonarModeTone = 'default';
 
+function _sampleRandomSonarFishPos(existingList = []) {
+  for (let tries = 0; tries < 28; tries++) {
+    const r = Math.sqrt(Math.random()) * 0.78 + 0.10;
+    const theta = Math.random() * Math.PI * 2;
+    const ux = Math.cos(theta) * r;
+    const uy = Math.sin(theta) * r * 0.94;
+    // Не ставим рыбу прямо за парящими цифрами % в верхней центральной зоне
+    if (uy < -0.10 && uy > -0.62 && Math.abs(ux) < 0.36) continue;
+    let tooClose = false;
+    for (let j = 0; j < existingList.length; j++) {
+      const o = existingList[j];
+      if (!o) continue;
+      if (Math.hypot(o.ux - ux, o.uy - uy) < 0.19) {
+        tooClose = true;
+        break;
+      }
+    }
+    if (!tooClose) {
+      return { ux, uy, ang: Math.atan2(uy, ux), dist: Math.hypot(ux, uy) };
+    }
+  }
+  const ang = Math.random() * Math.PI * 2;
+  const dist = 0.28 + Math.random() * 0.48;
+  return { ux: Math.cos(ang) * dist, uy: Math.sin(ang) * dist * 0.92, ang, dist };
+}
+
 function _rebuildHeroSonarBlips(scorePct) {
-  const sc = Math.max(0, Math.min(100, Number(scorePct) || 50));
-  // Все цели-рыбы строго в переднем полушарии и нижних флангах (uy >= 0.04, центр uy >= 0.20),
-  // чтобы ни одна рыба и ни одна вертикальная стойка не попадали за парящие 3D-цифры
-  const foregroundSlots = [
-    { ux: -0.26, uy: 0.44, dir: 1, size: 1.18 },
-    { ux: 0.28, uy: 0.40, dir: -1, size: 1.14 },
-    { ux: -0.56, uy: 0.14, dir: 1, size: 1.04 },
-    { ux: 0.56, uy: 0.12, dir: -1, size: 1.06 },
-    { ux: -0.04, uy: 0.64, dir: 1, size: 1.22 },
-    { ux: -0.46, uy: 0.36, dir: 1, size: 1.02 },
-    { ux: 0.48, uy: 0.34, dir: -1, size: 1.04 },
-    { ux: 0.14, uy: 0.56, dir: -1, size: 1.10 },
-    { ux: -0.62, uy: 0.28, dir: 1, size: 0.96 },
-    { ux: 0.62, uy: 0.26, dir: -1, size: 0.98 },
-    { ux: -0.34, uy: 0.62, dir: 1, size: 1.05 },
-    { ux: 0.36, uy: 0.60, dir: -1, size: 1.05 },
-  ];
-  const count = Math.max(4, Math.min(foregroundSlots.length, Math.round((sc / 100) * 11) + 1));
+  const sc = Math.max(0, Math.min(100, Number(scorePct) || 0));
+  // Динамическое количество: 0-5% -> 1, 35% -> 7, 60% -> 12, 90% -> 18, 100% -> 20
+  const count = Math.max(1, Math.min(20, Math.ceil(sc / 5)));
   const arr = [];
   for (let i = 0; i < count; i++) {
-    const slot = foregroundSlots[i];
-    const ang = Math.atan2(slot.uy, slot.ux);
-    const dist = Math.hypot(slot.ux, slot.uy);
-    const depthM = (2.2 + ((i * 2.1) % 7.4)).toFixed(1);
-    arr.push({ ux: slot.ux, uy: slot.uy, ang, dist, depthM, dir: slot.dir, size: slot.size });
+    const pos = _sampleRandomSonarFishPos(arr);
+    const depthM = (1.8 + Math.random() * 8.2).toFixed(1);
+    const dir = Math.random() >= 0.5 ? 1 : -1;
+    const size = 0.88 + Math.random() * 0.34;
+    arr.push({
+      ux: pos.ux,
+      uy: pos.uy,
+      ang: pos.ang,
+      dist: pos.dist,
+      depthM,
+      dir,
+      size,
+      wasLit: false
+    });
   }
   _heroSonarBlips = arr;
 }
@@ -228,12 +248,12 @@ function _createTableProjector(w, h) {
   const aspect = w / Math.max(1, h);
   const isWide = aspect > 1.35;
   const cx = w * 0.5;
-  // Крупный масштаб 3D-стола (~97% ширины карточки без обрезания угловых накладок)
-  const padX = isWide ? Math.max(8, Math.round(w * 0.012)) : Math.max(14, Math.round(w * 0.035));
-  const botHalfW = isWide ? Math.min(w * 0.485, w * 0.5 - padX) : (w * 0.44);
-  const topHalfW = isWide ? Math.round(w * 0.39) : Math.round(w * 0.31);
-  const topY = isWide ? h * 0.22 : h * 0.38;
-  const botY = isWide ? h * 0.88 : h * 0.81;
+  // Масштаб стола как на референсе: выходит краями за границы карточки и аккуратно обрезается по ним
+  const padX = 0;
+  const botHalfW = isWide ? w * 0.565 : w * 0.54;
+  const topHalfW = isWide ? Math.round(w * 0.435) : Math.round(w * 0.38);
+  const topY = isWide ? h * 0.20 : h * 0.34;
+  const botY = isWide ? h * 0.94 : h * 0.88;
   const bevelDepth = Math.max(12, Math.round(isWide ? h * 0.058 : h * 0.034));
   const cornerR = isWide ? Math.round(h * 0.046) : Math.round(h * 0.032);
   const wellScale = 0.90;
@@ -1248,8 +1268,20 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
       const pt = proj.projectWellPoint(ux, uy);
       let diff = (_heroSonarSweepAngle - b.ang) % (Math.PI * 2);
       if (diff < 0) diff += Math.PI * 2;
-      const glow = diff < 1.65 ? (1 - diff / 1.65) : 0.26;
-      const fishAlpha = Math.min(0.98, (0.42 + glow * 0.56) * appearScale);
+      if (diff < 0.85) {
+        b.wasLit = true;
+      } else if (b.wasLit && diff > 4.2) {
+        const nextPos = _sampleRandomSonarFishPos(_heroSonarBlips);
+        b.ux = nextPos.ux;
+        b.uy = nextPos.uy;
+        b.ang = nextPos.ang;
+        b.dist = nextPos.dist;
+        b.dir = Math.random() >= 0.5 ? 1 : -1;
+        b.size = 0.88 + Math.random() * 0.34;
+        b.wasLit = false;
+      }
+      const glow = diff < 2.2 ? (1 - diff / 2.2) : 0.14;
+      const fishAlpha = Math.min(0.98, (0.28 + glow * 0.70) * appearScale);
       const sz = b.size * pt.scale * (proj.isWide ? 1.16 : 0.90);
       const dir = b.dir || 1;
 
