@@ -108,7 +108,7 @@
     "applicationCategory": "SportsApplication",
     "operatingSystem": "Android, iOS, Windows, Web",
     "inLanguage": "ru-RU",
-    "softwareVersion": "2.9.3-r368",
+    "softwareVersion": "2.9.3-r369",
     "contentRating": "12+",
     "image": "https://klevpro.ru/icon-512.png",
     "downloadUrl": "https://klevpro.ru/apk/klev-pro.apk",
@@ -120,9 +120,9 @@
   }
   </script>
   <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__KLEV_ON_TG_SDK_LOAD__&&window.__KLEV_ON_TG_SDK_LOAD__()"></script>
-  <link rel="manifest" href="manifest.json?v=2.9.3-r368">
-  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.9.3-r368">
-  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.3-r368">
+  <link rel="manifest" href="manifest.json?v=2.9.3-r369">
+  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.9.3-r369">
+  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.3-r369">
   <script>
     window.__KLEV_ADMIN_CONTOUR__ = false;
     (function() {
@@ -212,7 +212,7 @@
             regs.forEach(function(r) { r.unregister(); });
           }).catch(function() {});
         }
-        var MIGRATION_KEY = 'klev_pro_migrated_v293_r368_clean';
+        var MIGRATION_KEY = 'klev_pro_migrated_v293_r369_clean';
         var needCleanMigration = localStorage.getItem(MIGRATION_KEY) !== '1';
         if (localStorage.getItem(MIGRATION_KEY) !== '1') {
           try { var prevRel = localStorage.getItem('klev_pro_release_v2.0'); if (prevRel) localStorage.setItem('klev_pro_pre_migration_release_v2', prevRel); } catch (e) {}
@@ -249,13 +249,13 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/tokens.css?v=2.9.3-r368">
-  <link rel="stylesheet" href="css/base.css?v=2.9.3-r368">
-  <link rel="stylesheet" href="css/components.css?v=2.9.3-r368">
-  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r368" id="klevDesktopLiquidGlassStylesheet">
-  <link rel="stylesheet" href="css/layout.css?v=2.9.3-r368">
-  <link rel="stylesheet" href="css/app-core.css?v=2.9.3-r368" id="klevCoreBundledCssLink">
-  <link rel="stylesheet" href="css/glass-lab.css?v=2.9.3-r368">
+  <link rel="stylesheet" href="css/tokens.css?v=2.9.3-r369">
+  <link rel="stylesheet" href="css/base.css?v=2.9.3-r369">
+  <link rel="stylesheet" href="css/components.css?v=2.9.3-r369">
+  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r369" id="klevDesktopLiquidGlassStylesheet">
+  <link rel="stylesheet" href="css/layout.css?v=2.9.3-r369">
+  <link rel="stylesheet" href="css/app-core.css?v=2.9.3-r369" id="klevCoreBundledCssLink">
+  <link rel="stylesheet" href="css/glass-lab.css?v=2.9.3-r369">
   <script>
     (function() {
       var LEAFLET_CACHE_KEY = 'klev_cached_leaflet_194_js';
@@ -1871,7 +1871,7 @@
         if (pct < 50) return 'Синхронизация метеорадара, давления и ледовой обстановки...';
         if (pct < 76) return 'Загрузка ихтиобазы (115 видов рыб и 491 водоём РФ)...';
         if (pct < 96) return 'Проверка спутников GPS/ГЛОНАСС и офлайн-кэша...';
-        return 'Система Клёв ПРО 2.0 (v2.9.3 r368) готова к выходу на водоём';
+        return 'Система Клёв ПРО 2.0 (v2.9.3 r369) готова к выходу на водоём';
       }
 
       function renderFrame(now) {
@@ -2199,11 +2199,11 @@
   <main id="app" class="app-main">
     <div id="androidApkSiteBanner" class="bento-card" style="display:none;background:rgba(16,185,129,0.12);border:1.5px solid var(--good);padding:9px 12px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
       <div style="min-width:0;flex:1;">
-        <div id="androidApkBannerTitle" style="font-weight:800;font-size:var(--fs-xs);color:var(--good);">Приложение «Клёв ПРО 2.0» для Android (v2.9.3 r368)</div>
+        <div id="androidApkBannerTitle" style="font-weight:800;font-size:var(--fs-xs);color:var(--good);">Приложение «Клёв ПРО 2.0» для Android (v2.9.3 r369)</div>
         <div style="font-size: var(--fs-2xs, 12px);color:var(--muted);">Установите автономное приложение (.APK) на ваш смартфон</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-        <button type="button" class="btn btn-sm btn-good" id="androidApkBannerDownloadBtn" style="min-height:32px;padding:4px 10px;font-size: var(--fs-2xs, 12px);font-weight:800;">Скачать APK (v2.9.3 r368)</button>
+        <button type="button" class="btn btn-sm btn-good" id="androidApkBannerDownloadBtn" style="min-height:32px;padding:4px 10px;font-size: var(--fs-2xs, 12px);font-weight:800;">Скачать APK (v2.9.3 r369)</button>
         <button type="button" class="klev-close-circle-btn" id="androidApkBannerCloseBtn" title="Скрыть плашку" aria-label="Закрыть плашку загрузки APK"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       </div>
     </div>
@@ -2235,7 +2235,7 @@
       </article>
     </noscript>
     <div id="appLegalScannerMeta" style="display:none;" aria-hidden="true">
-      © 2025–2026 «Клёв ПРО 2.0: Круг» (версия 2.9.3 r368) • Возрастная маркировка: 12+ (ст. 6 ФЗ № 436-ФЗ).
+      © 2025–2026 «Клёв ПРО 2.0: Круг» (версия 2.9.3 r369) • Возрастная маркировка: 12+ (ст. 6 ФЗ № 436-ФЗ).
       Правообладатель программы для ЭВМ, базы данных и графических иллюстраций (ст. 1259, 1260, 1261, 1334 ГК РФ): Тхор Антон Сергеевич (Тхор А. С.) • Контакт для обращений (ст. 10 и ст. 10.2-2 ФЗ № 149-ФЗ): i@athor.ru.
       Правовой статус: бесплатный некоммерческий информационно-справочный проект (возмездные услуги и торговая деятельность не осуществляются; реквизиты ИНН / ОГРН / ОГРНИП по ст. 9 ЗоЗПП РФ не применяются).
       Политика конфиденциальности (ФЗ № 152-ФЗ ст. 3, 12, 18.1, 22): архитектура Zero-PII с вымышленными рыболовными позывными без сбора ФИО, телефонов и e-mail. При фоновом прогнозе координаты обрабатываются локально на устройстве; при публикации в «Круг» размываются гексагоном ±5..10 км; передача точных координат точки осуществляется только при добровольной публикации пользователем в «Экипаж (72 ч)», «Слипы/Точки», личный диалог или при активации вспомогательного сигнала «SOS на воде».
@@ -2362,6 +2362,6 @@
       </div>
     </div>
   </div>
-  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.3-r368"></script>
+  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.3-r369"></script>
 </body>
 </html>

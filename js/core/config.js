@@ -3,28 +3,28 @@
  * @description Конфигурация приложения (Релиз 2.9.3 r301), картографические слои и адаптивные справочники снастей и сезонных наживок
  */
 export const APP_VERSION = '2.9.3';
-export const APP_BUILD_NUMBER = 365;
-export const APP_REVISION = 'r368';
-export const APP_FULL_VERSION = '2.9.3-r368';
-export const APP_DISPLAY_VERSION = 'v2.9.3 r368';
-export const APP_RELEASE_LABEL = 'v2.9.3 (r368)';
-export const APP_VERSION_CODE = 293368;
+export const APP_BUILD_NUMBER = 366;
+export const APP_REVISION = 'r369';
+export const APP_FULL_VERSION = '2.9.3-r369';
+export const APP_DISPLAY_VERSION = 'v2.9.3 r369';
+export const APP_RELEASE_LABEL = 'v2.9.3 (r369)';
+export const APP_VERSION_CODE = 293369;
 export const STATE_CACHE_KEY = 'klev_pro_state_v2.0';
 export const WEATHER_CACHE_KEY = 'klev_pro_weather_v2.0';
 export const RELEASE_CACHE_KEY = 'klev_pro_release_v2.0';
 export const WEATHER_TTL_MS = 2 * 60 * 60 * 1000;
 export const CURRENT_RELEASE_INFO = {
   "version": "2.9.3",
-  "versionCode": 293368,
-  "buildNumber": 365,
-  "revision": "r368",
-  "displayVersion": "v2.9.3 r368",
-  "releaseLabel": "v2.9.3 (r368)",
+  "versionCode": 293369,
+  "buildNumber": 366,
+  "revision": "r369",
+  "displayVersion": "v2.9.3 r369",
+  "releaseLabel": "v2.9.3 (r369)",
   "date": "14 декабря 2026",
   "releasedAt": "2026-12-14T10:00:00Z",
   "apkUrl": "https://klevpro.ru/apk/klev-pro.apk",
   "fileSize": "38.8 МБ",
-  "title": "Обновление «Клёв ПРО 2.0» (v2.9.3 r368)",
+  "title": "Обновление «Клёв ПРО 2.0» (v2.9.3 r369)",
   "subtitle": "Мобильная 3D-карта рельефа с высотами и изолиниями, 3D-пролёт и ведение по маршруту для лодки, 14-дневная карта активности клёва.",
   "summary": "Добавлена мобильная 3D-карта с рельефом, высотами, изолиниями и кэшем офлайн-тайлов (Яндекс Гибрид сохранён как справочный слой), режим 3D-пролёта и живого 3D-ведения по маршруту, а отображение зон клёва продлено до 14 дней с плавным затуханием.",
   "highlights": [

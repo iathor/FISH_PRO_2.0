@@ -288,12 +288,24 @@
   border-radius: inherit;
   z-index: 0;
   pointer-events: none;
+  filter: var(--gl-refract-filter) blur(0.9px);
+  overflow: hidden;
+  opacity: 0.96;
+}
+
+.gl-refract-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   background-repeat: no-repeat;
   background-size: cover;
   background-position: center center;
-  filter: var(--gl-refract-filter) blur(0.9px);
-  overflow: hidden;
-  opacity: 0.94;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  pointer-events: none;
 }
 
 /* Subtle glossy specular wash on top dome */

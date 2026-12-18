@@ -147,24 +147,24 @@ export const BIOTOPE_SCENES = {
 
 export const SOLAR_PHASE_ATMOS = {
   dawn: {
-    overlay: 'radial-gradient(ellipse at 50% 18%, rgba(251, 146, 60, 0.16) 0%, rgba(244, 114, 182, 0.10) 42%, rgba(6, 13, 25, 0.34) 100%)',
-    filter: 'brightness(0.97) saturate(110%) contrast(103%)'
+    overlay: 'radial-gradient(ellipse at 50% 18%, rgba(251, 146, 60, 0.14) 0%, rgba(244, 114, 182, 0.08) 42%, rgba(6, 13, 25, 0.20) 100%)',
+    filter: 'brightness(1.03) saturate(118%) contrast(103%)'
   },
   day: {
-    overlay: 'radial-gradient(ellipse at 50% 20%, rgba(56, 189, 248, 0.08) 0%, rgba(6, 13, 25, 0.28) 100%)',
-    filter: 'brightness(1.0) saturate(106%) contrast(102%)'
+    overlay: 'radial-gradient(ellipse at 50% 20%, rgba(56, 189, 248, 0.06) 0%, rgba(6, 13, 25, 0.18) 100%)',
+    filter: 'brightness(1.06) saturate(116%) contrast(102%)'
   },
   dusk: {
-    overlay: 'radial-gradient(ellipse at 50% 18%, rgba(245, 158, 11, 0.18) 0%, rgba(168, 85, 247, 0.11) 46%, rgba(5, 11, 22, 0.38) 100%)',
-    filter: 'brightness(0.94) saturate(112%) contrast(104%)'
+    overlay: 'radial-gradient(ellipse at 50% 18%, rgba(245, 158, 11, 0.14) 0%, rgba(168, 85, 247, 0.09) 46%, rgba(5, 11, 22, 0.22) 100%)',
+    filter: 'brightness(1.02) saturate(120%) contrast(104%)'
   },
   white_night: {
-    overlay: 'radial-gradient(ellipse at 50% 16%, rgba(56, 189, 248, 0.16) 0%, rgba(251, 191, 36, 0.10) 45%, rgba(6, 14, 28, 0.36) 100%)',
-    filter: 'brightness(0.92) saturate(108%) contrast(103%)'
+    overlay: 'radial-gradient(ellipse at 50% 16%, rgba(56, 189, 248, 0.12) 0%, rgba(251, 191, 36, 0.08) 45%, rgba(6, 14, 28, 0.20) 100%)',
+    filter: 'brightness(1.00) saturate(118%) contrast(103%)'
   },
   night: {
-    overlay: 'radial-gradient(ellipse at 50% 18%, rgba(16, 185, 129, 0.10) 0%, rgba(14, 165, 233, 0.08) 45%, rgba(3, 7, 18, 0.46) 100%)',
-    filter: 'brightness(0.78) saturate(104%) contrast(104%)'
+    overlay: 'radial-gradient(ellipse at 50% 18%, rgba(16, 185, 129, 0.08) 0%, rgba(14, 165, 233, 0.06) 45%, rgba(3, 7, 18, 0.24) 100%)',
+    filter: 'brightness(0.98) saturate(122%) contrast(105%)'
   }
 };
 
@@ -172,7 +172,6 @@ function isBackdropSupportedInCurrentTheme() {
   if (typeof document === 'undefined' || !document.documentElement) return false;
   const docEl = document.documentElement;
   if (docEl.getAttribute('data-liquid-glass') === '0') return false;
-  if (docEl.getAttribute('data-theme') === 'contrast') return false;
   return true;
 }
 

@@ -217,8 +217,8 @@ test('r358: Larger translucent 3D glass sonar, foreground-only fish, zero canvas
   const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
   const mobileUi = fs.readFileSync(path.join(ROOT, 'js/modules/forecast/forecast.mobile-ui.js'), 'utf8');
   const sonarJs = fs.readFileSync(path.join(ROOT, 'js/modules/forecast/forecast.sonar.js'), 'utf8');
-  assert.ok(appCore.includes('backdrop-filter: blur(12px) saturate(160%) !important;') && appCore.includes('transform: translate3d(0, 0, 0) !important;'), 'app-core.css must restore GPU compositing + blur on top-level fish pills');
-  assert.ok(compCss.includes('backdrop-filter: blur(12px) saturate(160%) !important;'), 'components.css must restore GPU compositing + blur on top-level fish pills');
+  assert.ok(appCore.includes('backdrop-filter: blur(6px) saturate(175%) brightness(1.08) !important;'), 'app-core.css must apply luminous optical blur on top-level fish pills');
+  assert.ok(compCss.includes('backdrop-filter: blur(6px) saturate(175%) brightness(1.08) !important;'), 'components.css must apply luminous optical blur on top-level fish pills');
   assert.ok(mobileUi.includes('opacity:0.99;font-weight:700;color:inherit;'), 'mobile-ui.js fish chip name span must have stacking layer');
   assert.ok(sonarJs.includes('table3d_r358_'), 'sonar.js must use r358 translucent 3D glass cache key');
   assert.ok(sonarJs.includes('_sampleRandomSonarFishPos') && sonarJs.includes('Math.ceil(sc / 5)'), 'r365: sonar.js uses dynamic scattered fish targets by score percentage');

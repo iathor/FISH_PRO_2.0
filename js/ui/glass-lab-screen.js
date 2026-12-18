@@ -105,8 +105,9 @@ let _prevOverflow = '';
 let _popHandler = null;
 let _keyHandler = null;
 let _resizeHandler = null;
-let _scrollHandler = null;
+let _onParallaxScroll = null;
 let _rafAlign = 0;
+let _rafParallax = 0;
 let _currentScene = 'winter_night';
 let _currentTheme = 'dark';
 let _currentGlass = true;
@@ -219,7 +220,7 @@ function buildMarkup() {
         <!-- Top row: back + exact APK location pill + scene switcher button -->
         <div class="gl-top-bar">
           <button type="button" class="gl-glass gl-pill-btn gl-icon-btn" id="glBackBtn" aria-label="Назад">
-            <div class="gl-refract-bg" data-gl-lens="bar"></div>
+            <div class="gl-refract-bg" data-gl-lens="bar"><div class="gl-refract-img"></div></div>
             <div class="gl-glass-sheen"></div>
             <span class="gl-glass-inner">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -227,7 +228,7 @@ function buildMarkup() {
           </button>
 
           <div class="gl-glass gl-loc-pill">
-            <div class="gl-refract-bg" data-gl-lens="bar"></div>
+            <div class="gl-refract-bg" data-gl-lens="bar"><div class="gl-refract-img"></div></div>
             <div class="gl-glass-sheen"></div>
             <span class="gl-glass-inner" style="display:inline-flex;align-items:center;gap:8px;">
               <span class="gl-live-dot"></span>
@@ -236,7 +237,7 @@ function buildMarkup() {
           </div>
 
           <button type="button" class="gl-glass gl-pill-btn gl-scenes-btn" id="glOpenDrawerBtn">
-            <div class="gl-refract-bg" data-gl-lens="bar"></div>
+            <div class="gl-refract-bg" data-gl-lens="bar"><div class="gl-refract-img"></div></div>
             <div class="gl-glass-sheen"></div>
             <span class="gl-glass-inner">Сцены</span>
           </button>
@@ -244,7 +245,7 @@ function buildMarkup() {
 
         <!-- Hero Card: Exact APK "Прогноз клёва • Щука" with 3D glass sonar table -->
         <section class="gl-glass gl-hero-card" id="glHeroCard">
-          <div class="gl-refract-bg" data-gl-lens="hero"></div>
+          <div class="gl-refract-bg" data-gl-lens="hero"><div class="gl-refract-img"></div></div>
           <div class="gl-glass-sheen"></div>
           <div class="gl-glass-inner">
             <h1 class="gl-hero-title" id="glHeroTitle">Прогноз клёва • Щука</h1>
@@ -283,7 +284,7 @@ function buildMarkup() {
 
         <!-- 4-tab segmented bar -->
         <nav class="gl-glass gl-tabs-bar" aria-label="Разделы прогноза">
-          <div class="gl-refract-bg" data-gl-lens="bar"></div>
+          <div class="gl-refract-bg" data-gl-lens="bar"><div class="gl-refract-img"></div></div>
           <div class="gl-glass-sheen"></div>
           <div class="gl-glass-inner gl-tabs-grid">
             <button type="button" class="gl-pill-btn gl-tab-btn is-active">Обзор</button>
@@ -295,7 +296,7 @@ function buildMarkup() {
 
         <!-- Hourly wave chart card -->
         <section class="gl-glass gl-chart-card" id="glChartCard">
-          <div class="gl-refract-bg" data-gl-lens="chart"></div>
+          <div class="gl-refract-bg" data-gl-lens="chart"><div class="gl-refract-img"></div></div>
           <div class="gl-glass-sheen"></div>
           <div class="gl-glass-inner">
             <div class="gl-chart-meta-pill" id="glChartMeta">07:00 • 757 мм • -22.7°C • СЗ 0.1 м/с</div>
@@ -308,7 +309,7 @@ function buildMarkup() {
 
     <!-- Bottom fixed 5-tab APK navigation bar -->
     <nav class="gl-glass gl-bottom-nav" aria-label="Навигация">
-      <div class="gl-refract-bg" data-gl-lens="bar"></div>
+      <div class="gl-refract-bg" data-gl-lens="bar"><div class="gl-refract-img"></div></div>
       <div class="gl-glass-sheen"></div>
       <div class="gl-glass-inner gl-bottom-grid">
         <button type="button" class="gl-nav-item is-active">
@@ -622,10 +623,24 @@ function drawChart() {
   ctx.stroke();
 }
 
+function syncRefractParallax() {
+  if (!_overlayEl || !_currentGlass) return;
+  const ovRect = _overlayEl.getBoundingClientRect();
+  const ox = ovRect.left;
+  const oy = ovRect.top;
+  _overlayEl.querySelectorAll('.gl-refract-bg').forEach(el => {
+    const img = el.querySelector('.gl-refract-img');
+    if (!img) return;
+    const r = el.getBoundingClientRect();
+    img.style.transform = `translate3d(${Math.round(ox - r.left)}px, ${Math.round(oy - r.top)}px, 0)`;
+  });
+}
+
 function alignRefractLayers() {
   if (!_overlayEl || !_currentGlass) return;
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const ovRect = _overlayEl.getBoundingClientRect();
+  const vw = Math.round(ovRect.width || window.innerWidth);
+  const vh = Math.round(ovRect.height || window.innerHeight);
   const hero = _overlayEl.querySelector('#glHeroCard');
   const chart = _overlayEl.querySelector('#glChartCard');
 
@@ -650,14 +665,22 @@ function alignRefractLayers() {
   }
 
   _overlayEl.querySelectorAll('.gl-refract-bg').forEach(el => {
-    el.style.backgroundImage = _resolvedPhotoUrl ? `url("${_resolvedPhotoUrl}")` : 'none';
-    el.style.backgroundSize = 'cover';
-    el.style.backgroundPosition = 'center center';
+    let img = el.querySelector('.gl-refract-img');
+    if (!img) {
+      img = document.createElement('div');
+      img.className = 'gl-refract-img';
+      el.appendChild(img);
+    }
+    img.style.backgroundImage = _resolvedPhotoUrl ? `url("${_resolvedPhotoUrl}")` : 'none';
+    img.style.width = `${vw}px`;
+    img.style.height = `${vh}px`;
 
     const lens = el.getAttribute('data-gl-lens');
     const filterPrefix = lens === 'hero' ? 'url(#glLensHero) ' : (lens === 'chart' ? 'url(#glLensChart) ' : 'url(#glLensBar) ');
     el.style.filter = `${filterPrefix}${getCssVar('--gl-refract-filter', 'brightness(1.06) saturate(1.65)')} blur(1.2px)`;
   });
+
+  syncRefractParallax();
 }
 
 function scheduleAlign() {
@@ -709,6 +732,7 @@ function applyScene(sceneId) {
   });
   drawSonarTable();
   drawChart();
+  syncRefractParallax();
 }
 
 function applyFish(fishId) {
@@ -730,6 +754,7 @@ function applyFish(fishId) {
     b.classList.toggle('is-active', b.getAttribute('data-gl-fish') === fish.id);
   });
   drawChart();
+  syncRefractParallax();
 }
 
 function applyTheme(theme) {
@@ -759,6 +784,10 @@ export function closeGlassLabScreen() {
     cancelAnimationFrame(_rafAlign);
     _rafAlign = 0;
   }
+  if (_rafParallax) {
+    cancelAnimationFrame(_rafParallax);
+    _rafParallax = 0;
+  }
   if (_popHandler) {
     window.removeEventListener('popstate', _popHandler);
     _popHandler = null;
@@ -771,9 +800,9 @@ export function closeGlassLabScreen() {
     window.removeEventListener('resize', _resizeHandler);
     _resizeHandler = null;
   }
-  if (_scrollHandler) {
-    _overlayEl?.querySelector('#glApkScroll')?.removeEventListener('scroll', _scrollHandler);
-    _scrollHandler = null;
+  if (_onParallaxScroll) {
+    _overlayEl?.querySelector('#glApkScroll')?.removeEventListener('scroll', _onParallaxScroll);
+    _onParallaxScroll = null;
   }
   if (_overlayEl) {
     _overlayEl.remove();
@@ -821,13 +850,20 @@ export function openGlassLabScreen() {
     btn.addEventListener('click', () => applyFish(btn.getAttribute('data-gl-fish')));
   });
 
-  _scrollHandler = null;
+  _onParallaxScroll = () => {
+    if (_rafParallax) return;
+    _rafParallax = requestAnimationFrame(() => {
+      _rafParallax = 0;
+      syncRefractParallax();
+    });
+  };
   _resizeHandler = () => scheduleAlign();
   _keyHandler = (e) => {
     if (e.key === 'Escape') closeGlassLabScreen();
   };
   _popHandler = () => closeGlassLabScreen();
 
+  el.querySelector('#glApkScroll')?.addEventListener('scroll', _onParallaxScroll, { passive: true });
   window.addEventListener('resize', _resizeHandler, { passive: true });
   window.addEventListener('keydown', _keyHandler);
   window.addEventListener('popstate', _popHandler);

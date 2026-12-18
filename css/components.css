@@ -3290,7 +3290,7 @@ html[data-liquid-glass="0"] textarea {
   box-shadow: none !important;
 }
 
-/* r358: Theme-aware 3D glass capsules with GPU compositing for top-level #bentoFishHorizStrip and .fish-chip pills */
+/* r369: Crystal translucent 3D glass capsules for top-level #bentoFishHorizStrip and .fish-chip pills without breaking WebView Backdrop Root */
 html[data-liquid-glass="1"][data-theme="dark"] body .w-chip:not(.active),
 html[data-liquid-glass="1"][data-theme="dark"] body .fish-chip.w-chip:not(.active),
 html[data-liquid-glass="1"][data-theme="dark"] #bentoFishHorizStrip .w-chip:not(.active),
@@ -3299,17 +3299,16 @@ html[data-liquid-glass="1"]:not([data-theme]) body .w-chip:not(.active),
 html[data-liquid-glass="1"]:not([data-theme]) body .fish-chip.w-chip:not(.active),
 html[data-liquid-glass="1"]:not([data-theme]) #bentoFishHorizStrip .w-chip:not(.active),
 html[data-liquid-glass="1"]:not([data-theme]) #bentoFishHorizStrip .fish-chip.w-chip:not(.active) {
-  background: linear-gradient(160deg, rgba(22, 46, 78, 0.72) 0%, rgba(9, 22, 42, 0.84) 100%) !important;
-  backdrop-filter: blur(12px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
+  background: linear-gradient(160deg, rgba(14, 34, 62, 0.28) 0%, rgba(6, 18, 36, 0.36) 100%) !important;
+  backdrop-filter: blur(6px) saturate(175%) brightness(1.08) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(175%) brightness(1.08) !important;
   position: relative !important;
   z-index: 1 !important;
-  transform: translate3d(0, 0, 0) !important;
-  -webkit-transform: translate3d(0, 0, 0) !important;
-  isolation: isolate !important;
-  border: 1.5px solid rgba(56, 189, 248, 0.42) !important;
-  box-shadow: inset 0 1.5px 1.5px rgba(224, 247, 255, 0.36), inset 0 -1.5px 3px rgba(56, 189, 248, 0.22), 0 6px 16px rgba(2, 8, 20, 0.44) !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.46) !important;
+  border-top-color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.74), inset 0 -1.5px 2px rgba(56, 189, 248, 0.26), 0 2px 0 rgba(4, 12, 26, 0.52), 0 8px 18px rgba(0, 4, 14, 0.36) !important;
   color: #f8fafc !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.58) !important;
 }
 html[data-liquid-glass="1"][data-theme="dark"] body .fish-chip.w-chip:not(.active) > span,
 html[data-liquid-glass="1"][data-theme="dark"] #bentoFishHorizStrip .w-chip:not(.active) > span,
@@ -3322,17 +3321,16 @@ html[data-liquid-glass="1"][data-theme="contrast"] body .w-chip:not(.active),
 html[data-liquid-glass="1"][data-theme="contrast"] body .fish-chip.w-chip:not(.active),
 html[data-liquid-glass="1"][data-theme="contrast"] #bentoFishHorizStrip .w-chip:not(.active),
 html[data-liquid-glass="1"][data-theme="contrast"] #bentoFishHorizStrip .fish-chip.w-chip:not(.active) {
-  background: linear-gradient(160deg, rgba(28, 38, 56, 0.78) 0%, rgba(12, 18, 30, 0.88) 100%) !important;
-  backdrop-filter: blur(12px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
+  background: linear-gradient(160deg, rgba(16, 24, 38, 0.30) 0%, rgba(6, 12, 22, 0.40) 100%) !important;
+  backdrop-filter: blur(6px) saturate(175%) brightness(1.08) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(175%) brightness(1.08) !important;
   position: relative !important;
   z-index: 1 !important;
-  transform: translate3d(0, 0, 0) !important;
-  -webkit-transform: translate3d(0, 0, 0) !important;
-  isolation: isolate !important;
-  border: 1.5px solid rgba(245, 158, 11, 0.44) !important;
-  box-shadow: inset 0 1.5px 1.5px rgba(255, 252, 240, 0.34), inset 0 -1.5px 3px rgba(245, 158, 11, 0.22), 0 6px 16px rgba(0, 0, 0, 0.45) !important;
+  border: 1.5px solid rgba(245, 158, 11, 0.48) !important;
+  border-top-color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.74), inset 0 -1.5px 2px rgba(245, 158, 11, 0.28), 0 2px 0 rgba(4, 12, 26, 0.52), 0 8px 18px rgba(0, 4, 14, 0.36) !important;
   color: #f8fafc !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.58) !important;
 }
 html[data-liquid-glass="1"][data-theme="contrast"] body .fish-chip.w-chip:not(.active) > span,
 html[data-liquid-glass="1"][data-theme="contrast"] #bentoFishHorizStrip .w-chip:not(.active) > span {
@@ -3343,24 +3341,23 @@ html[data-liquid-glass="1"][data-theme="light"] body .w-chip:not(.active),
 html[data-liquid-glass="1"][data-theme="light"] body .fish-chip.w-chip:not(.active),
 html[data-liquid-glass="1"][data-theme="light"] #bentoFishHorizStrip .w-chip:not(.active),
 html[data-liquid-glass="1"][data-theme="light"] #bentoFishHorizStrip .fish-chip.w-chip:not(.active) {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(228, 242, 255, 0.78) 100%) !important;
-  backdrop-filter: blur(12px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.46) 0%, rgba(226, 242, 255, 0.36) 100%) !important;
+  backdrop-filter: blur(6px) saturate(165%) brightness(1.04) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(165%) brightness(1.04) !important;
   position: relative !important;
   z-index: 1 !important;
-  transform: translate3d(0, 0, 0) !important;
-  -webkit-transform: translate3d(0, 0, 0) !important;
-  isolation: isolate !important;
   border: 1.5px solid rgba(37, 99, 235, 0.34) !important;
-  box-shadow: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.96), inset 0 -1.5px 2.5px rgba(37, 99, 235, 0.16), 0 5px 14px rgba(15, 38, 64, 0.12) !important;
+  border-top-color: rgba(255, 255, 255, 0.94) !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.92), inset 0 -1.5px 2px rgba(37, 99, 235, 0.18), 0 2px 0 rgba(24, 58, 98, 0.24), 0 8px 18px rgba(15, 38, 64, 0.14) !important;
   color: #0f172a !important;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.65) !important;
 }
 html[data-liquid-glass="1"][data-theme="light"] body .fish-chip.w-chip:not(.active) > span,
 html[data-liquid-glass="1"][data-theme="light"] #bentoFishHorizStrip .w-chip:not(.active) > span {
   color: #0f172a !important;
 }
 
-/* r358: Keep nested .w-chip inside already-blurred cards free of nested backdrop-filter for 60 FPS */
+/* r358 / r369: Keep nested .w-chip inside already-blurred cards free of nested backdrop-filter for 60 FPS */
 html[data-liquid-glass="1"][data-theme] body .card .w-chip:not(.active),
 html[data-liquid-glass="1"][data-theme] body .bento-card .w-chip:not(.active),
 html[data-liquid-glass="1"]:not([data-theme]) body .card .w-chip:not(.active),
@@ -3369,15 +3366,25 @@ html[data-liquid-glass="1"]:not([data-theme]) body .bento-card .w-chip:not(.acti
   -webkit-backdrop-filter: none !important;
 }
 
-/* r357 / r358: Crisp matte Tactile capsule reset for data-liquid-glass="0" */
+/* r357 / r358 / r369: Crisp matte Tactile reset for data-liquid-glass="0" */
 html[data-liquid-glass="0"] .btn,
 html[data-liquid-glass="0"] .w-chip,
+html[data-liquid-glass="0"] .card,
+html[data-liquid-glass="0"] .bento-card,
+html[data-liquid-glass="0"] .hero-forecast-card,
+html[data-liquid-glass="0"] .bento-hero-card,
+html[data-liquid-glass="0"] .bottom-nav,
+html[data-liquid-glass="0"] .mobile-nav-bar,
+html[data-liquid-glass="0"] .seg-bar,
+html[data-liquid-glass="0"] .klev-fc-subtabs-bar,
+html[data-liquid-glass="0"] .klev-cal-inspector-subcard,
 html[data-liquid-glass="0"][data-theme] body .w-chip:not(.active),
 html[data-liquid-glass="0"][data-theme] body .fish-chip.w-chip:not(.active),
 html[data-liquid-glass="0"] #bentoFishHorizStrip .w-chip:not(.active),
 html[data-liquid-glass="0"] #bentoFishHorizStrip .fish-chip.w-chip:not(.active) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
 }
 html[data-liquid-glass="0"][data-theme] body .w-chip:not(.active),
 html[data-liquid-glass="0"][data-theme] body .fish-chip.w-chip:not(.active),
@@ -3389,6 +3396,7 @@ html[data-liquid-glass="0"] #bentoFishHorizStrip .fish-chip.w-chip:not(.active) 
   border: 1px solid var(--border) !important;
   color: var(--text) !important;
   box-shadow: none !important;
+  text-shadow: none !important;
 }
 html[data-liquid-glass="0"][data-theme] body .fish-chip.w-chip:not(.active) > span,
 html[data-liquid-glass="0"] #bentoFishHorizStrip .w-chip:not(.active) > span {

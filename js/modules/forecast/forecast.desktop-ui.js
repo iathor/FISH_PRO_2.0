@@ -197,21 +197,34 @@ export function renderExpress(container) {
   const floorSc = 0;
   const ceilSc = Math.max(68, Math.min(100, rawMaxSc + Math.max(4, spanSc * 0.15)));
   const effRange = Math.max(10, ceilSc - floorSc);
+  const visScores = hrScores.map((sc, i) => {
+    if (i === 0 || i === hrScores.length - 1) return sc;
+    const prev = hrScores[i - 1];
+    const next = hrScores[i + 1];
+    if (sc >= prev && sc >= next) return sc;
+    if (sc <= rawMinSc) return sc;
+    const maxDelta = Math.max(Math.abs(sc - prev), Math.abs(next - sc));
+    if (maxDelta <= 10) return sc;
+    const blended = prev * 0.18 + sc * 0.64 + next * 0.18;
+    return Math.max(0, Math.min(100, blended));
+  });
   const pts = hrScores.map((sc, idx) => {
     const x = Math.round((padL + (idx / 23) * plotW) * 10) / 10;
-    const norm = Math.max(0.06, Math.min(0.96, (sc - floorSc) / effRange));
+    const vSc = visScores[idx];
+    const norm = Math.max(0.06, Math.min(0.96, (vSc - floorSc) / effRange));
     const y = Math.round((padT + (1 - norm) * plotH) * 10) / 10;
     return { x, y, sc, hr: idx };
   });
+  const nPts = pts.length;
   let wavePathD = 'M ' + pts[0].x + ' ' + pts[0].y;
-  for (let i = 0; i < pts.length - 1; i++) {
+  for (let i = 0; i < nPts - 1; i++) {
     const p0 = pts[i];
     const p1 = pts[i + 1];
-    const cx = Math.round(((p0.x + p1.x) / 2) * 10) / 10;
-    wavePathD += ' C ' + cx + ' ' + p0.y + ', ' + cx + ' ' + p1.y + ', ' + p1.x + ' ' + p1.y;
+    const mx = Math.round(((p0.x + p1.x) * 0.5) * 10) / 10;
+    wavePathD += ' C ' + mx + ' ' + p0.y + ', ' + mx + ' ' + p1.y + ', ' + p1.x + ' ' + p1.y;
   }
   const baseLineY = svgH - 6;
-  const waveAreaD = wavePathD + ' L ' + pts[pts.length - 1].x + ' ' + baseLineY + ' L ' + pts[0].x + ' ' + baseLineY + ' Z';
+  const waveAreaD = wavePathD + ' L ' + pts[nPts - 1].x + ' ' + baseLineY + ' L ' + pts[0].x + ' ' + baseLineY + ' Z';
   const hourlyBarsSvg = pts.map(p => {
     const bh = Math.max(4, Math.round((baseLineY - p.y) * 10) / 10);
     const isPin = _pinnedHourIdx !== null && p.hr === _pinnedHourIdx;
