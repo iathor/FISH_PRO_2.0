@@ -1,16 +1,11 @@
 /* ==========================================================================
-   KlevPro 2.0: Glass Lab r362 - Frosted-Center 3D Liquid Glass + Auto-Contrast
+   KlevPro 2.0: Glass Lab r361 - Exact APK Forecast Clone + 3D Liquid Glass
    File: css/glass-lab.css
-   Architecture:
-   - ZERO nested backdrop-filter on cards (no Backdrop Root refraction kill)
-   - Cloned viewport-aligned scene layer (.gl-refract-bg) warped by per-element
-     Convex Squircle SDF <feDisplacementMap> + controlled interior frost blur
-   - Dedicated .gl-glass-scrim optical layer ABOVE .gl-refract-bg and BELOW
-     .gl-glass-sheen / .gl-glass-inner: preserves live 3D rim refraction while
-     guaranteeing >= 7:1 WCAG text contrast across all 6 scenes x 3 themes
-   - Theme polarity (dark / contrast / light) always governs ink + scrim
-   - Rounded pill/capsule geometry for windows, fish chips, and chart meta pill
-   - Dense frosted drawer sheet so underlying Forecast text never bleeds through
+   Architecture (from kube.io, archisvaze/liquid-glass, dpawlikowski/liquid-glass):
+   - ZERO nested backdrop-filter (no Backdrop Root refraction kill on WebView)
+   - Cloned viewport-aligned scene layer (.gl-refract-bg) refracted directly
+     by per-element Convex Squircle SDF <feDisplacementMap> filters
+   - Crystal-clear optical body (5-14% tint) + Fresnel rim + RGB dispersion
    - Strictly scoped under .gl-lab-overlay (zero CSS bleed into KlevPro)
    - Full Tactile Matte disable via .gl-lab-overlay[data-gl-glass="0"]
    ========================================================================== */
@@ -40,242 +35,159 @@
 }
 
 /* --------------------------------------------------------------------------
-   1. SCENE OPTICAL ACCENTS (6 Dynamic KlevPro Environments)
-   Scenes set accent harmony, prism bounce, sonar tint and refraction tuning.
-   Ink & scrim polarity are governed strictly by Section 2 (Themes) below.
+   1. ADAPTIVE OPTICAL TOKENS (6 Dynamic KlevPro Scenes)
+   Glass body stays genuinely transparent (0.05-0.16); rim contrast adapts.
    -------------------------------------------------------------------------- */
 .gl-lab-overlay,
 .gl-lab-overlay[data-gl-scene="winter_night"] {
+  --gl-text: #f4f9ff;
+  --gl-text-soft: rgba(226, 240, 255, 0.88);
+  --gl-text-muted: rgba(176, 206, 232, 0.78);
   --gl-accent: #f5b942;
   --gl-accent-strong: #ffca55;
-  --gl-accent-soft: rgba(245, 185, 66, 0.24);
-  --gl-accent-glow: rgba(245, 185, 66, 0.44);
+  --gl-accent-soft: rgba(245, 185, 66, 0.22);
+  --gl-accent-glow: rgba(245, 185, 66, 0.45);
   --gl-dot-live: #10b981;
-  --gl-refract-filter: brightness(1.04) saturate(1.55) contrast(1.04);
-  --gl-bevel-bounce: rgba(245, 185, 66, 0.44);
-  --gl-prism-a: rgba(56, 189, 248, 0.38);
-  --gl-prism-b: rgba(245, 185, 66, 0.30);
-  --gl-active-pill-bg: linear-gradient(165deg, rgba(245, 185, 66, 0.82) 0%, rgba(196, 120, 18, 0.84) 100%);
-  --gl-active-pill-border: rgba(255, 236, 178, 0.92);
+
+  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.14) 0%, rgba(18, 36, 58, 0.12) 48%, rgba(6, 14, 28, 0.24) 100%);
+  --gl-refract-filter: brightness(1.06) saturate(1.65) contrast(1.06);
+  --gl-bevel-hi: rgba(255, 255, 255, 0.90);
+  --gl-bevel-mid: rgba(180, 224, 255, 0.48);
+  --gl-bevel-lo: rgba(4, 12, 26, 0.72);
+  --gl-bevel-bounce: rgba(245, 185, 66, 0.42);
+  --gl-slab-lip-1: rgba(220, 242, 255, 0.30);
+  --gl-slab-lip-2: rgba(5, 14, 28, 0.82);
+  --gl-shadow: rgba(0, 4, 12, 0.62);
+  --gl-prism-a: rgba(56, 189, 248, 0.36);
+  --gl-prism-b: rgba(245, 185, 66, 0.26);
+  --gl-well-bg: rgba(4, 12, 26, 0.24);
+  --gl-active-pill-bg: linear-gradient(165deg, rgba(245, 185, 66, 0.56) 0%, rgba(196, 120, 18, 0.48) 100%);
+  --gl-active-pill-border: rgba(255, 232, 168, 0.88);
   --gl-sonar-frame: #c9a25e;
   --gl-sonar-grid: rgba(245, 198, 110, 0.24);
   --gl-sonar-sweep: rgba(245, 192, 82, 0.42);
 }
 
 .gl-lab-overlay[data-gl-scene="summer_day"] {
+  --gl-text: #f8fbff;
+  --gl-text-soft: rgba(235, 246, 255, 0.90);
+  --gl-text-muted: rgba(210, 232, 248, 0.80);
   --gl-accent: #38bdf8;
   --gl-accent-strong: #7dd3fc;
-  --gl-accent-soft: rgba(56, 189, 248, 0.24);
-  --gl-accent-glow: rgba(56, 189, 248, 0.44);
-  --gl-refract-filter: brightness(1.04) saturate(1.58) contrast(1.04);
-  --gl-bevel-bounce: rgba(125, 211, 252, 0.52);
-  --gl-prism-a: rgba(56, 189, 248, 0.40);
-  --gl-prism-b: rgba(16, 185, 129, 0.26);
-  --gl-active-pill-bg: linear-gradient(165deg, rgba(14, 165, 233, 0.84) 0%, rgba(2, 108, 178, 0.86) 100%);
-  --gl-active-pill-border: rgba(214, 244, 255, 0.94);
+  --gl-accent-soft: rgba(56, 189, 248, 0.22);
+  --gl-accent-glow: rgba(56, 189, 248, 0.45);
+  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.20) 0%, rgba(16, 44, 72, 0.14) 50%, rgba(8, 22, 42, 0.26) 100%);
+  --gl-refract-filter: brightness(1.08) saturate(1.70) contrast(1.04);
+  --gl-bevel-bounce: rgba(125, 211, 252, 0.55);
+  --gl-active-pill-bg: linear-gradient(165deg, rgba(14, 165, 233, 0.58) 0%, rgba(2, 108, 178, 0.50) 100%);
+  --gl-active-pill-border: rgba(210, 242, 255, 0.92);
   --gl-sonar-frame: #7dd3fc;
   --gl-sonar-grid: rgba(125, 211, 252, 0.26);
   --gl-sonar-sweep: rgba(56, 189, 248, 0.44);
 }
 
 .gl-lab-overlay[data-gl-scene="overcast"] {
+  --gl-text: #f4f8fc;
+  --gl-text-soft: rgba(226, 236, 248, 0.88);
+  --gl-text-muted: rgba(196, 212, 228, 0.78);
   --gl-accent: #7dd3fc;
   --gl-accent-strong: #bae6fd;
-  --gl-accent-soft: rgba(125, 211, 252, 0.22);
+  --gl-accent-soft: rgba(125, 211, 252, 0.20);
   --gl-accent-glow: rgba(125, 211, 252, 0.36);
-  --gl-refract-filter: brightness(1.02) saturate(1.36) contrast(1.05);
+  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(30, 44, 62, 0.18) 50%, rgba(12, 20, 32, 0.30) 100%);
+  --gl-refract-filter: brightness(1.02) saturate(1.40) contrast(1.06);
   --gl-bevel-bounce: rgba(186, 214, 238, 0.44);
-  --gl-active-pill-bg: linear-gradient(165deg, rgba(56, 189, 248, 0.80) 0%, rgba(14, 116, 144, 0.84) 100%);
-  --gl-active-pill-border: rgba(224, 242, 254, 0.90);
+  --gl-active-pill-bg: linear-gradient(165deg, rgba(56, 189, 248, 0.50) 0%, rgba(14, 116, 144, 0.46) 100%);
+  --gl-active-pill-border: rgba(224, 242, 254, 0.88);
   --gl-sonar-frame: #93c5fd;
   --gl-sonar-grid: rgba(147, 197, 253, 0.24);
   --gl-sonar-sweep: rgba(125, 211, 252, 0.38);
 }
 
 .gl-lab-overlay[data-gl-scene="rainy"] {
+  --gl-text: #eff7ff;
+  --gl-text-soft: rgba(214, 232, 248, 0.88);
+  --gl-text-muted: rgba(168, 198, 224, 0.78);
   --gl-accent: #38bdf8;
   --gl-accent-strong: #7dd3fc;
-  --gl-accent-soft: rgba(56, 189, 248, 0.24);
+  --gl-accent-soft: rgba(56, 189, 248, 0.22);
   --gl-accent-glow: rgba(56, 189, 248, 0.42);
-  --gl-refract-filter: brightness(0.98) saturate(1.55) contrast(1.08);
+  --gl-body: linear-gradient(160deg, rgba(210, 236, 255, 0.12) 0%, rgba(10, 24, 42, 0.20) 50%, rgba(4, 12, 26, 0.34) 100%);
+  --gl-refract-filter: brightness(0.98) saturate(1.65) contrast(1.10);
   --gl-bevel-bounce: rgba(56, 189, 248, 0.50);
-  --gl-active-pill-bg: linear-gradient(165deg, rgba(14, 165, 233, 0.82) 0%, rgba(3, 105, 161, 0.86) 100%);
-  --gl-active-pill-border: rgba(186, 230, 253, 0.90);
+  --gl-active-pill-bg: linear-gradient(165deg, rgba(14, 165, 233, 0.54) 0%, rgba(3, 105, 161, 0.48) 100%);
+  --gl-active-pill-border: rgba(186, 230, 253, 0.86);
   --gl-sonar-frame: #38bdf8;
   --gl-sonar-grid: rgba(56, 189, 248, 0.24);
   --gl-sonar-sweep: rgba(56, 189, 248, 0.40);
 }
 
 .gl-lab-overlay[data-gl-scene="winter_day"] {
-  --gl-accent: #38bdf8;
-  --gl-accent-strong: #7dd3fc;
-  --gl-accent-soft: rgba(56, 189, 248, 0.22);
-  --gl-accent-glow: rgba(56, 189, 248, 0.40);
-  --gl-refract-filter: brightness(1.04) saturate(1.42) contrast(1.03);
-  --gl-bevel-bounce: rgba(125, 211, 252, 0.52);
-  --gl-active-pill-bg: linear-gradient(165deg, rgba(14, 165, 233, 0.86) 0%, rgba(2, 132, 199, 0.88) 100%);
+  --gl-text: #0f2238;
+  --gl-text-soft: rgba(16, 38, 62, 0.90);
+  --gl-text-muted: rgba(38, 66, 98, 0.82);
+  --gl-accent: #0284c7;
+  --gl-accent-strong: #0369a1;
+  --gl-accent-soft: rgba(2, 132, 199, 0.16);
+  --gl-accent-glow: rgba(2, 132, 199, 0.30);
+  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(226, 242, 255, 0.20) 50%, rgba(190, 220, 246, 0.28) 100%);
+  --gl-refract-filter: brightness(1.06) saturate(1.45) contrast(1.02);
+  --gl-bevel-hi: rgba(255, 255, 255, 0.98);
+  --gl-bevel-mid: rgba(96, 165, 250, 0.55);
+  --gl-bevel-lo: rgba(15, 42, 74, 0.38);
+  --gl-bevel-bounce: rgba(14, 165, 233, 0.50);
+  --gl-slab-lip-1: rgba(255, 255, 255, 0.82);
+  --gl-slab-lip-2: rgba(24, 58, 98, 0.34);
+  --gl-shadow: rgba(15, 38, 68, 0.24);
+  --gl-well-bg: rgba(255, 255, 255, 0.28);
+  --gl-active-pill-bg: linear-gradient(165deg, rgba(56, 189, 248, 0.72) 0%, rgba(2, 132, 199, 0.68) 100%);
   --gl-active-pill-border: rgba(255, 255, 255, 0.96);
-  --gl-sonar-frame: #60a5fa;
-  --gl-sonar-grid: rgba(96, 165, 250, 0.26);
-  --gl-sonar-sweep: rgba(56, 189, 248, 0.38);
+  --gl-sonar-frame: #3b82f6;
+  --gl-sonar-grid: rgba(2, 132, 199, 0.24);
+  --gl-sonar-sweep: rgba(14, 165, 233, 0.32);
 }
 
 .gl-lab-overlay[data-gl-scene="autumn_sunset"] {
+  --gl-text: #fff9f2;
+  --gl-text-soft: rgba(255, 238, 214, 0.90);
+  --gl-text-muted: rgba(242, 206, 164, 0.80);
   --gl-accent: #f59e0b;
   --gl-accent-strong: #fbbf24;
-  --gl-accent-soft: rgba(245, 158, 11, 0.24);
+  --gl-accent-soft: rgba(245, 158, 11, 0.22);
   --gl-accent-glow: rgba(245, 158, 11, 0.44);
-  --gl-refract-filter: brightness(1.04) saturate(1.62) contrast(1.05);
+  --gl-body: linear-gradient(160deg, rgba(255, 236, 204, 0.14) 0%, rgba(36, 18, 28, 0.16) 50%, rgba(16, 8, 18, 0.30) 100%);
+  --gl-refract-filter: brightness(1.06) saturate(1.75) contrast(1.06);
   --gl-bevel-bounce: rgba(251, 146, 60, 0.50);
-  --gl-prism-a: rgba(251, 191, 36, 0.36);
-  --gl-prism-b: rgba(244, 63, 94, 0.26);
-  --gl-active-pill-bg: linear-gradient(165deg, rgba(245, 158, 11, 0.84) 0%, rgba(194, 65, 12, 0.84) 100%);
-  --gl-active-pill-border: rgba(254, 235, 200, 0.92);
+  --gl-prism-a: rgba(251, 191, 36, 0.34);
+  --gl-prism-b: rgba(244, 63, 94, 0.24);
+  --gl-active-pill-bg: linear-gradient(165deg, rgba(245, 158, 11, 0.62) 0%, rgba(194, 65, 12, 0.52) 100%);
+  --gl-active-pill-border: rgba(254, 235, 200, 0.90);
   --gl-sonar-frame: #fbbf24;
   --gl-sonar-grid: rgba(251, 191, 36, 0.26);
   --gl-sonar-sweep: rgba(245, 158, 11, 0.42);
 }
 
-/* --------------------------------------------------------------------------
-   2. THEME CONTRAST LOCK (Dark / Contrast / Light)
-   Always takes precedence over scene tokens so text contrast is >= 7:1
-   regardless of whether the backdrop is bright snow or pitch-black night.
-   -------------------------------------------------------------------------- */
-.gl-lab-overlay,
-.gl-lab-overlay[data-gl-theme="dark"] {
-  --gl-text: #f5f9ff;
-  --gl-text-soft: rgba(234, 243, 255, 0.92);
-  --gl-text-muted: rgba(202, 222, 244, 0.84);
-  --gl-text-shadow: 0 1px 3px rgba(0, 0, 0, 0.48);
-  --gl-blur: 9px;
-  --gl-blur-dense: 13px;
-
-  --gl-body: rgba(8, 17, 30, 0.44);
-  --gl-scrim: radial-gradient(
-    125% 115% at 50% 46%,
-    rgba(8, 17, 30, 0.60) 0%,
-    rgba(7, 15, 28, 0.66) 72%,
-    rgba(10, 22, 40, 0.44) 100%
-  );
-  --gl-scrim-dense: linear-gradient(
-    180deg,
-    rgba(10, 20, 36, 0.70) 0%,
-    rgba(6, 13, 25, 0.78) 100%
-  );
-  --gl-well-bg: rgba(6, 14, 28, 0.56);
-  --gl-well-border: rgba(200, 228, 255, 0.24);
-  --gl-pill-bg: rgba(10, 22, 40, 0.68);
-  --gl-pill-border: rgba(210, 236, 255, 0.30);
-
-  --gl-bevel-hi: rgba(255, 255, 255, 0.92);
-  --gl-bevel-mid: rgba(180, 224, 255, 0.50);
-  --gl-bevel-lo: rgba(4, 12, 26, 0.76);
-  --gl-slab-lip-1: rgba(220, 242, 255, 0.32);
-  --gl-slab-lip-2: rgba(5, 14, 28, 0.84);
-  --gl-shadow: rgba(0, 4, 12, 0.62);
-
-  --gl-drawer-bg: rgba(10, 19, 34, 0.88);
-  --gl-chip-bg: rgba(255, 255, 255, 0.10);
-  --gl-chip-border: rgba(210, 232, 255, 0.24);
-  --gl-chart-grid: rgba(255, 255, 255, 0.18);
-  --gl-sheen-alpha: 0.26;
+/* Theme override for light mode button */
+.gl-lab-overlay[data-gl-theme="light"] {
+  --gl-text: #0f2238;
+  --gl-text-soft: rgba(16, 38, 62, 0.90);
+  --gl-text-muted: rgba(38, 66, 98, 0.82);
+  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.44) 0%, rgba(226, 240, 252, 0.26) 50%, rgba(190, 218, 242, 0.34) 100%);
+  --gl-bevel-hi: rgba(255, 255, 255, 0.98);
+  --gl-bevel-lo: rgba(15, 42, 74, 0.34);
+  --gl-shadow: rgba(15, 38, 68, 0.22);
+  --gl-well-bg: rgba(255, 255, 255, 0.30);
 }
 
 .gl-lab-overlay[data-gl-theme="contrast"] {
-  --gl-text: #ffffff;
-  --gl-text-soft: rgba(244, 248, 255, 0.95);
-  --gl-text-muted: rgba(216, 230, 248, 0.88);
-  --gl-text-shadow: 0 1px 4px rgba(0, 0, 0, 0.62);
-  --gl-blur: 10px;
-  --gl-blur-dense: 14px;
-
   --gl-accent: #fbbf24;
   --gl-accent-strong: #fde047;
-  --gl-accent-soft: rgba(251, 191, 36, 0.24);
   --gl-accent-glow: rgba(251, 191, 36, 0.52);
   --gl-sonar-frame: #d4a64a;
-  --gl-active-pill-bg: linear-gradient(165deg, rgba(245, 158, 11, 0.90) 0%, rgba(194, 102, 12, 0.92) 100%);
-  --gl-active-pill-border: rgba(255, 240, 186, 0.95);
-
-  --gl-body: rgba(5, 9, 16, 0.54);
-  --gl-scrim: radial-gradient(
-    125% 115% at 50% 46%,
-    rgba(6, 10, 18, 0.68) 0%,
-    rgba(4, 8, 15, 0.74) 72%,
-    rgba(10, 16, 28, 0.52) 100%
-  );
-  --gl-scrim-dense: linear-gradient(
-    180deg,
-    rgba(8, 12, 22, 0.78) 0%,
-    rgba(4, 7, 14, 0.86) 100%
-  );
-  --gl-well-bg: rgba(5, 10, 18, 0.66);
-  --gl-well-border: rgba(251, 191, 36, 0.30);
-  --gl-pill-bg: rgba(8, 14, 24, 0.76);
-  --gl-pill-border: rgba(251, 191, 36, 0.34);
-
-  --gl-bevel-hi: rgba(255, 248, 228, 0.92);
-  --gl-bevel-mid: rgba(251, 191, 36, 0.44);
-  --gl-bevel-lo: rgba(2, 6, 14, 0.84);
-  --gl-slab-lip-1: rgba(255, 232, 172, 0.30);
-  --gl-slab-lip-2: rgba(2, 5, 12, 0.90);
-  --gl-shadow: rgba(0, 2, 8, 0.72);
-
-  --gl-drawer-bg: rgba(7, 11, 20, 0.92);
-  --gl-chip-bg: rgba(255, 255, 255, 0.11);
-  --gl-chip-border: rgba(251, 191, 36, 0.28);
-  --gl-chart-grid: rgba(255, 255, 255, 0.20);
-  --gl-sheen-alpha: 0.22;
-}
-
-.gl-lab-overlay[data-gl-theme="light"] {
-  --gl-text: #0b1e34;
-  --gl-text-soft: #1a3654;
-  --gl-text-muted: #2e4e72;
-  --gl-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
-  --gl-blur: 10px;
-  --gl-blur-dense: 14px;
-
-  --gl-accent: #0284c7;
-  --gl-accent-strong: #0369a1;
-  --gl-accent-soft: rgba(2, 132, 199, 0.16);
-  --gl-accent-glow: rgba(2, 132, 199, 0.32);
-  --gl-active-pill-bg: linear-gradient(165deg, rgba(14, 165, 233, 0.92) 0%, rgba(2, 114, 184, 0.94) 100%);
-  --gl-active-pill-border: rgba(255, 255, 255, 0.96);
-
-  --gl-body: rgba(238, 246, 255, 0.62);
-  --gl-scrim: radial-gradient(
-    125% 115% at 50% 46%,
-    rgba(246, 250, 255, 0.76) 0%,
-    rgba(232, 242, 252, 0.82) 74%,
-    rgba(218, 234, 250, 0.58) 100%
-  );
-  --gl-scrim-dense: linear-gradient(
-    180deg,
-    rgba(248, 251, 255, 0.84) 0%,
-    rgba(232, 242, 252, 0.90) 100%
-  );
-  --gl-well-bg: rgba(255, 255, 255, 0.72);
-  --gl-well-border: rgba(15, 42, 74, 0.16);
-  --gl-pill-bg: rgba(244, 249, 255, 0.84);
-  --gl-pill-border: rgba(15, 42, 74, 0.18);
-
-  --gl-bevel-hi: rgba(255, 255, 255, 0.98);
-  --gl-bevel-mid: rgba(96, 165, 250, 0.50);
-  --gl-bevel-lo: rgba(15, 42, 74, 0.34);
-  --gl-slab-lip-1: rgba(255, 255, 255, 0.86);
-  --gl-slab-lip-2: rgba(24, 58, 98, 0.32);
-  --gl-shadow: rgba(12, 34, 62, 0.24);
-
-  --gl-drawer-bg: rgba(242, 248, 255, 0.94);
-  --gl-chip-bg: rgba(15, 42, 74, 0.08);
-  --gl-chip-border: rgba(15, 42, 74, 0.20);
-  --gl-chart-grid: rgba(15, 34, 56, 0.16);
-  --gl-sheen-alpha: 0.34;
 }
 
 /* --------------------------------------------------------------------------
-   3. FULLSCREEN DYNAMIC BACKDROP STAGE
+   2. FULLSCREEN DYNAMIC BACKDROP STAGE
    -------------------------------------------------------------------------- */
 .gl-bg-stage {
   position: fixed;
@@ -301,7 +213,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   4. SCROLLABLE EXACT APK FORECAST SCREEN SHELL
+   3. SCROLLABLE EXACT APK FORECAST SCREEN SHELL
    -------------------------------------------------------------------------- */
 .gl-apk-scroll {
   position: relative;
@@ -311,7 +223,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 92px);
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 90px);
 }
 
 .gl-apk-col {
@@ -324,13 +236,12 @@
 }
 
 /* --------------------------------------------------------------------------
-   5. CORE 3D LIQUID GLASS SLAB (FROSTED CENTER + SHARP 3D BEVEL RIM)
+   4. CORE 3D LIQUID GLASS SLAB (NO NESTED BACKDROP-FILTER!)
    Layer stack inside every .gl-glass:
-     z:0  .gl-refract-bg   (cloned viewport scene warped by SVG SDF lens + frost)
-     z:1  .gl-glass-scrim  (feathered smoked/milky scrim guaranteeing >= 7:1 ink)
-     z:2  .gl-glass-sheen  (subtle top-dome specular glass wash)
-     z:3  ::before/::after (sharp Fresnel bevel rim + RGB prism + inner meniscus)
-     z:4  .gl-glass-inner  (crisp sharp UI content)
+     z:0  .gl-refract-bg  (cloned viewport scene warped by SVG SDF lens)
+     z:1  ::before        (sharp Fresnel bevel rim + RGB chromatic prism)
+     z:2  ::after         (subtle inner secondary chamfer + specular streak)
+     z:3  .gl-glass-inner (crisp sharp UI content)
    -------------------------------------------------------------------------- */
 .gl-glass {
   position: relative;
@@ -347,7 +258,7 @@
     0 16px 34px -10px var(--gl-shadow);
 }
 
-/* Cloned scene photo aligned to viewport, refracted via SVG SDF + smooth frost */
+/* Cloned scene photo aligned to viewport, refracted directly via SVG filter */
 .gl-refract-bg {
   position: absolute;
   inset: 0;
@@ -357,27 +268,10 @@
   background-repeat: no-repeat;
   background-size: 100vw 100vh;
   background-position: 0 0;
-  filter: var(--gl-refract-filter) blur(var(--gl-blur, 9px));
+  filter: var(--gl-refract-filter) blur(1.4px);
   transform: translateZ(0);
   overflow: hidden;
-  opacity: 0.96;
-}
-
-/* Dedicated optical scrim layer ABOVE .gl-refract-bg for crisp readability */
-.gl-glass-scrim {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  z-index: 1;
-  pointer-events: none;
-  background: var(--gl-scrim);
-}
-
-/* Denser scrim on navigation bars and top pills with compact labels */
-.gl-top-bar .gl-glass-scrim,
-.gl-tabs-bar .gl-glass-scrim,
-.gl-bottom-nav .gl-glass-scrim {
-  background: var(--gl-scrim-dense);
+  opacity: 0.94;
 }
 
 /* Subtle glossy specular wash on top dome */
@@ -385,12 +279,11 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  z-index: 2;
+  z-index: 1;
   pointer-events: none;
-  opacity: var(--gl-sheen-alpha, 0.26);
   background:
-    radial-gradient(120% 52% at 50% -12%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.16) 36%, transparent 62%),
-    linear-gradient(125deg, transparent 34%, rgba(255, 255, 255, 0.34) 42%, transparent 50%);
+    radial-gradient(120% 56% at 50% -10%, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.06) 36%, transparent 62%),
+    linear-gradient(125deg, transparent 32%, rgba(255, 255, 255, 0.14) 41%, transparent 50%);
 }
 
 /* Outer chamfered bevel + chromatic RGB prism along corners */
@@ -400,7 +293,7 @@
   inset: 0;
   border-radius: inherit;
   padding: 1.8px;
-  z-index: 3;
+  z-index: 2;
   pointer-events: none;
   background: conic-gradient(
     from 210deg at 50% 50%,
@@ -428,11 +321,11 @@
   inset: 5px;
   border-radius: calc(var(--gl-r, 26px) - 5px);
   padding: 1px;
-  z-index: 3;
+  z-index: 2;
   pointer-events: none;
   background: linear-gradient(
     165deg,
-    rgba(255, 255, 255, 0.36) 0%,
+    rgba(255, 255, 255, 0.34) 0%,
     transparent 30%,
     transparent 68%,
     var(--gl-bevel-bounce) 100%
@@ -445,7 +338,7 @@
 
 .gl-glass-inner {
   position: relative;
-  z-index: 4;
+  z-index: 3;
 }
 
 /* Small interactive glass capsule / button */
@@ -459,7 +352,6 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  text-shadow: var(--gl-text-shadow);
   transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
   -webkit-tap-highlight-color: transparent;
 }
@@ -469,7 +361,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   6. TOP ROW: BACK (<) + LOCATION PILL + SCENES BUTTON
+   5. TOP ROW: BACK (<) + LOCATION PILL + SCENES BUTTON
    -------------------------------------------------------------------------- */
 .gl-top-bar {
   display: grid;
@@ -497,8 +389,6 @@
   font-size: 14px;
   font-weight: 800;
   letter-spacing: -0.1px;
-  color: var(--gl-text);
-  text-shadow: var(--gl-text-shadow);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -515,15 +405,15 @@
 
 .gl-scenes-btn {
   --gl-r: 999px;
-  padding: 0 13px;
+  padding: 0 12px;
   height: 38px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1px;
 }
 
 /* --------------------------------------------------------------------------
-   7. HERO FORECAST CARD (EXACT APK CLONE WITH 3D GLASS SONAR TABLE)
+   6. HERO FORECAST CARD (EXACT APK CLONE WITH 3D GLASS SONAR TABLE)
    -------------------------------------------------------------------------- */
 .gl-hero-card {
   --gl-r: 28px;
@@ -537,7 +427,7 @@
   font-weight: 900;
   letter-spacing: -0.25px;
   color: var(--gl-text);
-  text-shadow: var(--gl-text-shadow);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 
 .gl-sonar-stage {
@@ -580,18 +470,16 @@
 }
 
 .gl-window-pill {
-  --gl-r: 20px;
-  border-radius: var(--gl-r);
+  --gl-r: 999px;
   padding: 10px 14px;
   display: flex;
   align-items: center;
   gap: 10px;
   background: var(--gl-well-bg);
-  border: 1px solid var(--gl-well-border);
   box-shadow:
-    inset 0 1px 0 0 var(--gl-bevel-hi),
-    inset 0 -1.5px 3px 0 var(--gl-bevel-lo),
-    0 4px 10px -4px var(--gl-shadow);
+    inset 0 1.5px 0 0 var(--gl-bevel-hi),
+    inset 0 -2px 4px 0 var(--gl-bevel-lo),
+    0 1px 0 0 var(--gl-slab-lip-1);
 }
 
 .gl-window-ico {
@@ -612,7 +500,6 @@
   font-size: 13.5px;
   font-weight: 800;
   color: var(--gl-text);
-  text-shadow: var(--gl-text-shadow);
   line-height: 1.2;
 }
 
@@ -624,7 +511,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   8. HORIZONTAL FISH PILLS STRIP (ROUNDED CAPSULES)
+   7. HORIZONTAL FISH PILLS STRIP
    -------------------------------------------------------------------------- */
 .gl-fish-strip {
   display: flex;
@@ -640,15 +527,13 @@
 
 .gl-fish-pill {
   --gl-r: 999px;
-  border-radius: var(--gl-r);
   flex: 0 0 auto;
   padding: 8px 16px;
   min-height: 44px;
   font-size: 14px;
   font-weight: 800;
   color: var(--gl-text);
-  background: var(--gl-pill-bg);
-  border: 1px solid var(--gl-pill-border);
+  background: var(--gl-body);
   box-shadow:
     inset 0 1.5px 0 0 var(--gl-bevel-hi),
     inset 0 -1.5px 2px 0 var(--gl-bevel-lo),
@@ -665,9 +550,7 @@
 
 .gl-fish-pill.is-active {
   background: var(--gl-active-pill-bg);
-  border-color: var(--gl-active-pill-border);
   color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   box-shadow:
     inset 0 1.5px 0 0 var(--gl-active-pill-border),
     inset 0 -2px 4px 0 rgba(0, 0, 0, 0.30),
@@ -676,10 +559,10 @@
 }
 
 /* --------------------------------------------------------------------------
-   9. 4-TAB SEGMENTED BAR
+   8. 4-TAB SEGMENTED BAR
    -------------------------------------------------------------------------- */
 .gl-tabs-bar {
-  --gl-r: 20px;
+  --gl-r: 18px;
   padding: 5px;
 }
 
@@ -691,7 +574,7 @@
 
 .gl-tab-btn {
   min-height: 40px;
-  border-radius: 15px;
+  border-radius: 13px;
   font-size: 13.5px;
   font-weight: 800;
   color: var(--gl-text-soft);
@@ -709,7 +592,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   10. HOURLY WAVE CHART CARD
+   9. HOURLY WAVE CHART CARD
    -------------------------------------------------------------------------- */
 .gl-chart-card {
   --gl-r: 26px;
@@ -718,16 +601,13 @@
 
 .gl-chart-meta-pill {
   --gl-r: 999px;
-  border-radius: var(--gl-r);
   display: inline-flex;
   align-items: center;
   padding: 6px 14px;
   font-size: 13px;
   font-weight: 800;
   color: var(--gl-text);
-  text-shadow: var(--gl-text-shadow);
   background: var(--gl-well-bg);
-  border: 1px solid var(--gl-well-border);
   box-shadow:
     inset 0 1px 0 0 var(--gl-bevel-hi),
     inset 0 -1px 0 0 var(--gl-bevel-bounce);
@@ -738,7 +618,6 @@
   font-size: 13.5px;
   font-weight: 800;
   color: var(--gl-accent-strong);
-  text-shadow: var(--gl-text-shadow);
 }
 
 .gl-chart-canvas {
@@ -748,7 +627,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   11. FIXED BOTTOM 5-TAB APK NAVIGATION BAR
+   10. FIXED BOTTOM 5-TAB APK NAVIGATION BAR
    -------------------------------------------------------------------------- */
 .gl-bottom-nav {
   position: fixed;
@@ -772,7 +651,6 @@
   border: 0;
   background: transparent;
   color: var(--gl-text-muted);
-  text-shadow: var(--gl-text-shadow);
   font-family: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -799,15 +677,13 @@
 }
 
 /* --------------------------------------------------------------------------
-   12. COMPACT SCENE / THEME / MATERIAL DRAWER (DENSE FROSTED SHEET)
+   11. COMPACT SCENE / THEME / MATERIAL DRAWER (OPENED VIA "Сцены")
    -------------------------------------------------------------------------- */
 .gl-drawer-backdrop {
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: rgba(2, 8, 18, 0.58);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(2, 8, 18, 0.52);
   display: none;
   align-items: flex-end;
   justify-content: center;
@@ -823,9 +699,6 @@
   width: 100%;
   max-width: 440px;
   padding: 16px 14px calc(env(safe-area-inset-bottom, 0px) + 14px);
-  background: var(--gl-drawer-bg);
-  backdrop-filter: blur(26px) saturate(160%);
-  -webkit-backdrop-filter: blur(26px) saturate(160%);
 }
 
 .gl-drawer-head {
@@ -864,15 +737,15 @@
 }
 
 .gl-chip {
-  min-height: 40px;
-  border-radius: 14px;
-  border: 1px solid var(--gl-chip-border);
-  background: var(--gl-chip-bg);
+  min-height: 38px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--gl-text);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  padding: 4px 10px;
+  padding: 4px 8px;
   cursor: pointer;
 }
 
@@ -884,10 +757,9 @@
 }
 
 /* --------------------------------------------------------------------------
-   13. FULL TACTILE MATTE DISABLE ([data-gl-glass="0"])
+   12. FULL TACTILE MATTE DISABLE ([data-gl-glass="0"])
    -------------------------------------------------------------------------- */
 .gl-lab-overlay[data-gl-glass="0"] .gl-refract-bg,
-.gl-lab-overlay[data-gl-glass="0"] .gl-glass-scrim,
 .gl-lab-overlay[data-gl-glass="0"] .gl-glass-sheen,
 .gl-lab-overlay[data-gl-glass="0"] .gl-glass::before,
 .gl-lab-overlay[data-gl-glass="0"] .gl-glass::after {
@@ -902,16 +774,12 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
 }
 
-.gl-lab-overlay[data-gl-glass="0"][data-gl-theme="contrast"] .gl-glass,
-.gl-lab-overlay[data-gl-glass="0"][data-gl-theme="contrast"] .gl-window-pill,
-.gl-lab-overlay[data-gl-glass="0"][data-gl-theme="contrast"] .gl-fish-pill {
-  background: #0b111d;
-  border-color: rgba(251, 191, 36, 0.28);
-}
-
 .gl-lab-overlay[data-gl-glass="0"][data-gl-theme="light"] .gl-glass,
 .gl-lab-overlay[data-gl-glass="0"][data-gl-theme="light"] .gl-window-pill,
-.gl-lab-overlay[data-gl-glass="0"][data-gl-theme="light"] .gl-fish-pill {
-  background: #e8f0f9;
+.gl-lab-overlay[data-gl-glass="0"][data-gl-theme="light"] .gl-fish-pill,
+.gl-lab-overlay[data-gl-glass="0"][data-gl-scene="winter_day"] .gl-glass,
+.gl-lab-overlay[data-gl-glass="0"][data-gl-scene="winter_day"] .gl-window-pill,
+.gl-lab-overlay[data-gl-glass="0"][data-gl-scene="winter_day"] .gl-fish-pill {
+  background: #e6eef7;
   border-color: rgba(15, 34, 56, 0.18);
 }
