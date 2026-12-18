@@ -15,12 +15,14 @@ import {
   escapeHtml,
   showToast,
   openModal,
+  closeModal,
   downloadFileCrossPlatform,
   ACTIVE_POLICY_VERSION_DEFAULT,
   ACTIVE_APP_VERSION_DEFAULT,
   getRemotePolicyFromClientEnv,
   DEFAULT_POLICY_SECTIONS
 } from '../../ui/components.js?v=2.9.2-r286';
+import { openGlassLabScreen } from '../../ui/glass-lab-screen.js';
 import {
   OWNER_BOUND_FISHER_ID,
   OWNER_SECONDARY_FISHER_ID,
@@ -944,7 +946,29 @@ export function renderProfileVipSlot(slotEl, ident, vipSnap = null) {
   const isGrace = status === 'grace_7d';
   const isReserved = status === 'expired_reserved_30d';
   const isVipActive = Boolean(vip && vip.isVip && !isGrace);
-  const hasBeta = Boolean(vip?.betaAccess || vip?.betaPermanent || _host.isCurrentUserBetaTester(store.getState()));
+  const hasBeta = Boolean(
+    vip?.betaAccess ||
+    vip?.betaPermanent ||
+    vip?.isOwner ||
+    ident?.isOwner ||
+    _host.isCurrentUserBetaTester(store.getState()) ||
+    (typeof localStorage !== 'undefined' && localStorage.getItem('klev_pro_beta_tester_granted_v1') === '1')
+  );
+  if (hasBeta && typeof localStorage !== 'undefined') {
+    try { localStorage.setItem('klev_pro_beta_tester_granted_v1', '1'); } catch (_e) {}
+  }
+  const glassLabProfileBtnHtml = hasBeta ? `
+      <button type="button" class="btn btn-sm btn-accent" id="openGlassLabFromProfileBtn" style="width:100%;min-height:42px;font-weight:800;justify-content:space-between;padding:8px 12px;">
+        <span>Glass Lab • 3D Liquid Glass</span>
+        <span class="pill" style="font-size:10.5px;padding:2px 8px;border:1px solid var(--border);">БЕТА-ТЕСТ</span>
+      </button>
+    ` : '';
+  const bindGlassLabBtn = () => {
+    slotEl.querySelector('#openGlassLabFromProfileBtn')?.addEventListener('click', () => {
+      closeModal();
+      openGlassLabScreen();
+    });
+  };
   const usedToday = Number(vip?.usedToday ?? 0);
   const dailyLimit = Number(vip?.dailyLimit ?? (isVipActive ? 30 : 3));
 
@@ -970,8 +994,10 @@ export function renderProfileVipSlot(slotEl, ident, vipSnap = null) {
       <button type="button" class="btn btn-sm" id="profileVipRenewBtn" style="width:100%;min-height:38px;font-weight:800;justify-content:center;border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.14);color:#fde68a;">
         Продлить VIP
       </button>
+      ${glassLabProfileBtnHtml}
     `;
     slotEl.querySelector('#profileVipRenewBtn')?.addEventListener('click', () => openVipRequestModal(vip));
+    bindGlassLabBtn();
     return;
   }
 
@@ -994,9 +1020,11 @@ export function renderProfileVipSlot(slotEl, ident, vipSnap = null) {
           Получить мои данные (30 дн.)
         </button>
       </div>
+      ${glassLabProfileBtnHtml}
     `;
     slotEl.querySelector('#profileVipRenewBtn')?.addEventListener('click', () => openVipRequestModal(vip));
     slotEl.querySelector('#profileVipExportBtn')?.addEventListener('click', () => exportUserServerDataToFile(vip.activeFisherId || ident.fisherId));
+    bindGlassLabBtn();
     return;
   }
 
@@ -1010,8 +1038,10 @@ export function renderProfileVipSlot(slotEl, ident, vipSnap = null) {
     <button type="button" class="btn btn-sm" id="profileVipApplyBtn" style="width:100%;min-height:38px;font-weight:800;justify-content:center;border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.14);color:#fde68a;">
       Оформить VIP
     </button>
+    ${glassLabProfileBtnHtml}
   `;
   slotEl.querySelector('#profileVipApplyBtn')?.addEventListener('click', () => openVipRequestModal(vip));
+  bindGlassLabBtn();
 }
 
 export async function exportUserServerDataToFile(fisherIdRaw = '') {

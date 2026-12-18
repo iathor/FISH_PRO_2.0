@@ -37,6 +37,17 @@ export function openAppParamsModal(onBackToHub = null) {
     bodyEl.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:10px;font-size:var(--fs-sm);">
         ${renderSettingsZoneTabsHtml('app')}
+        ${(isUserAdmin(s) || isCurrentUserBetaTester(s) || (typeof localStorage !== 'undefined' && localStorage.getItem('klev_pro_beta_tester_granted_v1') === '1')) ? `
+          <div class="card" style="background:var(--card);padding:10px 12px;border:1.5px solid var(--accent);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">GLASS LAB • 3D LIQUID GLASS</div>
+              <div style="font-size:12px;color:var(--muted);">Экспериментальный стенд стекла (только бета-тест)</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-accent" id="openGlassLabFromSystemBtn" style="min-height:40px;font-weight:800;flex-shrink:0;">
+              Открыть стенд
+            </button>
+          </div>
+        ` : ''}
         <div class="card" style="background:var(--card);padding:10px 12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
           <label style="display:block;font-weight:800;font-size:var(--fs-xs);color:var(--accent);">РЕЖИМ ПРОГНОЗА И УРОВЕНЬ ДЕТАЛИЗАЦИИ</label>
           <div id="onbModeContainer" class="modal-grid-3">
@@ -232,6 +243,10 @@ export function openAppParamsModal(onBackToHub = null) {
       </div>
     `;
     bindSettingsZoneTabs(bodyEl);
+    bodyEl.querySelector('#openGlassLabFromSystemBtn')?.addEventListener('click', () => {
+      closeModal();
+      openGlassLabScreen();
+    });
     bodyEl.querySelector('#settingsOpenSysLocationBtn')?.addEventListener('click', () => {
       if (typeof window !== 'undefined' && typeof window.__KLEV_REQ_ROUTE_PERMS__ === 'function') {
         window.__KLEV_REQ_ROUTE_PERMS__('gps', () => openAppParamsModal(onBackToHub));

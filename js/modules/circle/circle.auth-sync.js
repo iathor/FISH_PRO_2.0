@@ -1866,7 +1866,7 @@ export function openAuthAndBackupModal(onBackToHub = null) {
             openModal('Регистрация, Вход и Постоянный ID', '<div id="authModalMount"></div>', (bEl) => {
               renderAuthBody(bEl);
               executeAuthLoginOrRegister(rawLogin, rawPin, chosenRegOverride);
-            }, true, { onBack: backFn });
+            }, true, { onBack: backFn, centered: false });
           }
         });
         return;
@@ -1946,7 +1946,7 @@ export function openAuthAndBackupModal(onBackToHub = null) {
                 if (lInp) lInp.value = rawLogin;
                 if (pInp) pInp.value = rawPin;
                 proceedWithAgreementAndAuth(rawLogin, rawPin, autoRegCode);
-              }, true, { onBack: backFn });
+              }, true, { onBack: backFn, centered: false });
             });
             (cFooter?.querySelector('#regConfirmChangeBtn') || cBody.querySelector('#regConfirmChangeBtn'))?.addEventListener('click', () => {
               openModal('Регистрация, Вход и Постоянный ID', '<div id="authModalMount"></div>', (bEl) => {
@@ -1961,7 +1961,7 @@ export function openAuthAndBackupModal(onBackToHub = null) {
                   rSel.style.boxShadow = '0 0 0 2px var(--accent)';
                 }
                 showToast(' Выберите ваш регион в выпадающем списке или нажмите « Точка на карте»', 'info');
-              }, true, { onBack: backFn });
+              }, true, { onBack: backFn, centered: false });
             });
           }, true, { footerHtml: regFooterHtml });
           return;
@@ -2013,5 +2013,5 @@ export function openAuthAndBackupModal(onBackToHub = null) {
       };
       window.addEventListener('klev:vip-id-migrated', onVipMigrated);
     }
-  }, true, { onBack: backFn });
+  }, true, { onBack: backFn, centered: false });
 }
