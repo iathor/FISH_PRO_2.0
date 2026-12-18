@@ -49,7 +49,12 @@
   --gl-accent-glow: rgba(245, 185, 66, 0.45);
   --gl-dot-live: #10b981;
 
-  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.14) 0%, rgba(18, 36, 58, 0.12) 48%, rgba(6, 14, 28, 0.24) 100%);
+  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.12) 0%, rgba(12, 26, 46, 0.10) 48%, rgba(4, 12, 24, 0.22) 100%);
+  --gl-scrim: linear-gradient(180deg, rgba(6, 14, 28, 0.44) 0%, rgba(6, 14, 28, 0.50) 100%);
+  --gl-drawer-scrim: rgba(7, 16, 30, 0.80);
+  --gl-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
+  --gl-chip-bg: rgba(12, 24, 42, 0.52);
+  --gl-chip-border: rgba(255, 255, 255, 0.24);
   --gl-refract-filter: brightness(1.06) saturate(1.65) contrast(1.06);
   --gl-bevel-hi: rgba(255, 255, 255, 0.90);
   --gl-bevel-mid: rgba(180, 224, 255, 0.48);
@@ -130,7 +135,12 @@
   --gl-accent-strong: #0369a1;
   --gl-accent-soft: rgba(2, 132, 199, 0.16);
   --gl-accent-glow: rgba(2, 132, 199, 0.30);
-  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(226, 242, 255, 0.20) 50%, rgba(190, 220, 246, 0.28) 100%);
+  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.34) 0%, rgba(226, 242, 255, 0.18) 50%, rgba(190, 220, 246, 0.26) 100%);
+  --gl-scrim: linear-gradient(180deg, rgba(242, 248, 255, 0.64) 0%, rgba(226, 240, 252, 0.70) 100%);
+  --gl-drawer-scrim: rgba(236, 244, 252, 0.88);
+  --gl-text-shadow: 0 1px 1px rgba(255, 255, 255, 0.70);
+  --gl-chip-bg: rgba(255, 255, 255, 0.68);
+  --gl-chip-border: rgba(15, 42, 74, 0.24);
   --gl-refract-filter: brightness(1.06) saturate(1.45) contrast(1.02);
   --gl-bevel-hi: rgba(255, 255, 255, 0.98);
   --gl-bevel-mid: rgba(96, 165, 250, 0.55);
@@ -172,7 +182,12 @@
   --gl-text: #0f2238;
   --gl-text-soft: rgba(16, 38, 62, 0.90);
   --gl-text-muted: rgba(38, 66, 98, 0.82);
-  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.44) 0%, rgba(226, 240, 252, 0.26) 50%, rgba(190, 218, 242, 0.34) 100%);
+  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.40) 0%, rgba(226, 240, 252, 0.22) 50%, rgba(190, 218, 242, 0.30) 100%);
+  --gl-scrim: linear-gradient(180deg, rgba(244, 249, 255, 0.66) 0%, rgba(228, 240, 252, 0.72) 100%);
+  --gl-drawer-scrim: rgba(238, 245, 253, 0.88);
+  --gl-text-shadow: 0 1px 1px rgba(255, 255, 255, 0.72);
+  --gl-chip-bg: rgba(255, 255, 255, 0.72);
+  --gl-chip-border: rgba(15, 42, 74, 0.24);
   --gl-bevel-hi: rgba(255, 255, 255, 0.98);
   --gl-bevel-lo: rgba(15, 42, 74, 0.34);
   --gl-shadow: rgba(15, 38, 68, 0.22);
@@ -180,10 +195,18 @@
 }
 
 .gl-lab-overlay[data-gl-theme="contrast"] {
+  --gl-text: #ffffff;
+  --gl-text-soft: rgba(244, 248, 255, 0.96);
+  --gl-text-muted: rgba(218, 232, 248, 0.88);
   --gl-accent: #fbbf24;
   --gl-accent-strong: #fde047;
   --gl-accent-glow: rgba(251, 191, 36, 0.52);
   --gl-sonar-frame: #d4a64a;
+  --gl-scrim: linear-gradient(180deg, rgba(4, 10, 20, 0.58) 0%, rgba(4, 10, 20, 0.66) 100%);
+  --gl-drawer-scrim: rgba(4, 10, 20, 0.86);
+  --gl-text-shadow: 0 1px 3px rgba(0, 0, 0, 0.88);
+  --gl-chip-bg: rgba(8, 16, 30, 0.68);
+  --gl-chip-border: rgba(253, 224, 71, 0.36);
 }
 
 /* --------------------------------------------------------------------------
@@ -268,7 +291,7 @@
   background-repeat: no-repeat;
   background-size: 100vw 100vh;
   background-position: 0 0;
-  filter: var(--gl-refract-filter) blur(1.4px);
+  filter: var(--gl-refract-filter) blur(0.9px);
   transform: translateZ(0);
   overflow: hidden;
   opacity: 0.94;
@@ -282,8 +305,31 @@
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(120% 56% at 50% -10%, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.06) 36%, transparent 62%),
-    linear-gradient(125deg, transparent 32%, rgba(255, 255, 255, 0.14) 41%, transparent 50%);
+    radial-gradient(120% 54% at 50% -10%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.05) 34%, transparent 58%),
+    linear-gradient(125deg, transparent 32%, rgba(255, 255, 255, 0.12) 41%, transparent 50%);
+}
+
+/* Inner readable reading zone inset 8px from raw refracted bevel rim */
+.gl-glass-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: calc(var(--gl-r, 26px) - 8px);
+  background: var(--gl-scrim);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+.gl-loc-pill .gl-glass-sheen::after,
+.gl-icon-btn .gl-glass-sheen::after,
+.gl-scenes-btn .gl-glass-sheen::after {
+  inset: 3px;
+  border-radius: 999px;
+}
+
+.gl-tabs-bar .gl-glass-sheen::after,
+.gl-bottom-nav .gl-glass-sheen::after {
+  inset: 4px;
+  border-radius: calc(var(--gl-r, 24px) - 4px);
 }
 
 /* Outer chamfered bevel + chromatic RGB prism along corners */
@@ -417,7 +463,7 @@
    -------------------------------------------------------------------------- */
 .gl-hero-card {
   --gl-r: 28px;
-  padding: 16px 14px 14px;
+  padding: 14px 6px 12px;
 }
 
 .gl-hero-title {
@@ -433,8 +479,8 @@
 .gl-sonar-stage {
   position: relative;
   width: 100%;
-  height: 224px;
-  margin: 6px 0 8px;
+  height: 248px;
+  margin: 2px 0 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -467,15 +513,18 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  padding: 0 8px;
 }
 
 .gl-window-pill {
   --gl-r: 999px;
+  border-radius: 999px;
   padding: 10px 14px;
   display: flex;
   align-items: center;
   gap: 10px;
-  background: var(--gl-well-bg);
+  background: var(--gl-scrim);
+  text-shadow: var(--gl-text-shadow);
   box-shadow:
     inset 0 1.5px 0 0 var(--gl-bevel-hi),
     inset 0 -2px 4px 0 var(--gl-bevel-lo),
@@ -527,13 +576,15 @@
 
 .gl-fish-pill {
   --gl-r: 999px;
+  border-radius: 999px;
   flex: 0 0 auto;
   padding: 8px 16px;
   min-height: 44px;
   font-size: 14px;
   font-weight: 800;
   color: var(--gl-text);
-  background: var(--gl-body);
+  text-shadow: var(--gl-text-shadow);
+  background: var(--gl-scrim);
   box-shadow:
     inset 0 1.5px 0 0 var(--gl-bevel-hi),
     inset 0 -1.5px 2px 0 var(--gl-bevel-lo),
@@ -578,6 +629,7 @@
   font-size: 13.5px;
   font-weight: 800;
   color: var(--gl-text-soft);
+  text-shadow: var(--gl-text-shadow);
   background: transparent;
   padding: 0 4px;
 }
@@ -650,7 +702,8 @@
 .gl-nav-item {
   border: 0;
   background: transparent;
-  color: var(--gl-text-muted);
+  color: var(--gl-text-soft);
+  text-shadow: var(--gl-text-shadow);
   font-family: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -698,7 +751,11 @@
   --gl-r: 26px;
   width: 100%;
   max-width: 440px;
+  background: var(--gl-drawer-scrim);
   padding: 16px 14px calc(env(safe-area-inset-bottom, 0px) + 14px);
+}
+.gl-drawer-sheet .gl-glass-sheen::after {
+  background: transparent;
 }
 
 .gl-drawer-head {
@@ -739,8 +796,8 @@
 .gl-chip {
   min-height: 38px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--gl-chip-border);
+  background: var(--gl-chip-bg);
   color: var(--gl-text);
   font-family: inherit;
   font-size: 12px;
@@ -782,4 +839,21 @@
 .gl-lab-overlay[data-gl-glass="0"][data-gl-scene="winter_day"] .gl-fish-pill {
   background: #e6eef7;
   border-color: rgba(15, 34, 56, 0.18);
+}
+
+.gl-lab-overlay[data-gl-theme="light"] .gl-hero-title,
+.gl-lab-overlay[data-gl-scene="winter_day"]:not([data-gl-theme="contrast"]) .gl-hero-title {
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.80);
+}
+.gl-lab-overlay[data-gl-theme="light"] .gl-window-time,
+.gl-lab-overlay[data-gl-theme="light"] .gl-sun-row,
+.gl-lab-overlay[data-gl-theme="light"] .gl-tab-btn.is-active,
+.gl-lab-overlay[data-gl-theme="light"] .gl-nav-item.is-active {
+  color: #0369a1;
+}
+.gl-lab-overlay .gl-loc-pill,
+.gl-lab-overlay .gl-scenes-btn,
+.gl-lab-overlay .gl-chart-meta-pill,
+.gl-lab-overlay .gl-sun-row {
+  text-shadow: var(--gl-text-shadow);
 }

@@ -249,7 +249,7 @@ function buildMarkup() {
           <div class="gl-glass-inner">
             <h1 class="gl-hero-title" id="glHeroTitle">Прогноз клёва • Щука</h1>
             <div class="gl-sonar-stage">
-              <canvas class="gl-sonar-canvas" id="glSonarCanvas" width="760" height="448"></canvas>
+              <canvas class="gl-sonar-canvas" id="glSonarCanvas" width="800" height="496"></canvas>
               <div class="gl-sonar-pct" id="glSonarPct">43%</div>
             </div>
             <div class="gl-windows-grid">
@@ -340,7 +340,7 @@ function buildMarkup() {
         <div class="gl-glass-sheen"></div>
         <div class="gl-glass-inner">
           <div class="gl-drawer-head">
-            <span class="gl-drawer-title">Glass Lab r361 • Стенд</span>
+            <span class="gl-drawer-title">Glass Lab r364 • Стенд</span>
             <button type="button" class="gl-chip" id="glCloseDrawerBtn">Закрыть</button>
           </div>
           <div class="gl-drawer-section-lbl">Фоновая сцена (6 сред)</div>
@@ -385,13 +385,13 @@ function drawSonarTable() {
   const gridColor = getCssVar('--gl-sonar-grid', 'rgba(245, 198, 110, 0.24)');
   const sweepColor = getCssVar('--gl-sonar-sweep', 'rgba(245, 192, 82, 0.40)');
 
-  // Outer translucent perspective slab trapezoid
-  const topY = 98;
-  const botY = 398;
-  const topHalf = 228;
-  const botHalf = 342;
+  // Outer translucent perspective slab trapezoid (wide edge-to-edge like APK ref)
+  const topY = 104;
+  const botY = 446;
+  const topHalf = 290;
+  const botHalf = 386;
   const cx = w * 0.5;
-  const thickness = 26;
+  const thickness = 34;
 
   // Extruded front glass thickness edge
   ctx.beginPath();
@@ -423,8 +423,17 @@ function drawSonarTable() {
   deckGrad.addColorStop(1, 'rgba(6, 14, 28, 0.34)');
   ctx.fillStyle = deckGrad;
   ctx.fill();
+  // Thick double metallic-glass chamfer frame
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+  ctx.lineWidth = 14;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
   ctx.strokeStyle = frameColor;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 6;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.lineWidth = 1.8;
   ctx.stroke();
 
   // Clip interior grid, sweep and foreground fish
@@ -454,7 +463,7 @@ function drawSonarTable() {
   }
 
   // Concentric radar ellipses
-  const rcy = 246;
+  const rcy = 276;
   [0.34, 0.62, 0.90].forEach(k => {
     ctx.beginPath();
     ctx.ellipse(cx, rcy, 250 * k, 118 * k, 0, 0, Math.PI * 2);
@@ -485,10 +494,10 @@ function drawSonarTable() {
 
   // Foreground-only fish blips (strictly in lower half, zero behind the percentage number!)
   const fishBlips = [
-    { x: cx - 140, y: 314 },
-    { x: cx - 42, y: 342 },
-    { x: cx + 112, y: 318 },
-    { x: cx + 190, y: 298 }
+    { x: cx - 176, y: 348 },
+    { x: cx - 54, y: 382 },
+    { x: cx + 130, y: 356 },
+    { x: cx + 228, y: 332 }
   ];
   fishBlips.forEach(p => {
     ctx.beginPath();
