@@ -114,7 +114,7 @@ test('r356: Compact rectangular 3D sonar table layout, clipping, and pure 2D Can
   // 1. Mobile UI layout & bleed clipping
   assert.ok(mobileUi.includes('id="bentoSwipeHeroCard"'), '#bentoSwipeHeroCard must exist');
   assert.ok(mobileUi.includes('overflow:hidden;'), '#bentoSwipeHeroCard must set overflow:hidden');
-  assert.ok(mobileUi.includes('width:100%;height:164px;margin:-2px 0;'), 'Sonar stage must have sculpted 3D 164px height with clean horizontal framing');
+  assert.ok(mobileUi.includes('width:100%;height:184px;margin:-6px 0 -4px;'), 'Sonar stage must have sculpted 3D 164px height with clean horizontal framing');
   assert.ok(mobileUi.includes('klev-wave-glow-outer') && mobileUi.includes('03:00') && mobileUi.includes('21:00'), 'Hourly chart must render soft dual glow and 3-hour ticks 00:00..24:00');
   assert.ok(sonarJs.includes('_drawCornerArmorBracket') && sonarJs.includes('_drawGlowingScoreArc'), 'Sonar must render sculpted 3D corner armor brackets and smooth glowing score arc');
   assert.ok(!mobileUi.includes('id="bentoHeroSonarCanvas" width="472" height="472"'), 'Old 472x472 circular canvas must be replaced on mobile');
@@ -210,4 +210,16 @@ test('r357: Inactive fish pills contrast/glass fix and amber-gold contrast wave 
   assert.ok(appCore.includes('#bentoFishHorizStrip .w-chip:not(.active)'), 'app-core.css must style inactive fish pills explicitly');
   assert.ok(compCss.includes('#bentoFishHorizStrip .w-chip:not(.active)'), 'components.css must style inactive fish pills explicitly');
   assert.ok(!appCore.includes('width: calc(100% + 28px) !important;'), 'Tablet/landscape sonar stage must not overflow horizontally by 28px');
+});
+
+test('r358: Larger translucent 3D glass sonar, foreground-only fish, zero canvas caption, and GPU-composited fish pills', () => {
+  const appCore = fs.readFileSync(path.join(ROOT, 'css/app-core.css'), 'utf8');
+  const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
+  const mobileUi = fs.readFileSync(path.join(ROOT, 'js/modules/forecast/forecast.mobile-ui.js'), 'utf8');
+  const sonarJs = fs.readFileSync(path.join(ROOT, 'js/modules/forecast/forecast.sonar.js'), 'utf8');
+  assert.ok(appCore.includes('backdrop-filter: blur(12px) saturate(160%) !important;') && appCore.includes('transform: translate3d(0, 0, 0) !important;'), 'app-core.css must restore GPU compositing + blur on top-level fish pills');
+  assert.ok(compCss.includes('backdrop-filter: blur(12px) saturate(160%) !important;'), 'components.css must restore GPU compositing + blur on top-level fish pills');
+  assert.ok(mobileUi.includes('opacity:0.99;font-weight:700;color:inherit;'), 'mobile-ui.js fish chip name span must have stacking layer');
+  assert.ok(sonarJs.includes('table3d_r358_'), 'sonar.js must use r358 translucent 3D glass cache key');
+  assert.ok(sonarJs.includes('foregroundSlots'), 'sonar.js must place all fish targets in foreground slots');
 });

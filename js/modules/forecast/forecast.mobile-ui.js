@@ -547,9 +547,9 @@ export function renderMobileRedesignForecast(container) {
           <div class="bento-card fc-hero-box" id="bentoSwipeHeroCard" style="padding:10px 14px 10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;text-align:center;height:auto;overflow:hidden;">
             <div style="font-size:15.5px;font-weight:900;letter-spacing:-0.2px;width:100%;margin-bottom:0;line-height:1.15;">Прогноз клёва • ${fish.name}</div>
 
-            <!-- Компактный скульптурный 3D-сонарный стол (760x340 Canvas с перспективной проекцией, угловыми накладками и 3D-цифрами) -->
-            <div class="bento-hero-sonar-stage bento-hero-sonar-3d-stage" id="bentoHeroSonarStage" style="position:relative;width:100%;height:164px;margin:-2px 0;display:flex;align-items:center;justify-content:center;overflow:hidden;">
-              <canvas id="bentoHeroSonarCanvas" width="760" height="340" style="width:100%;height:164px;display:block;"></canvas>
+            <!-- Крупный скульптурный 3D-сонарный стол (760x380 Retina Canvas с прозрачным 3D Liquid Glass, угловыми накладками и 3D-цифрами) -->
+            <div class="bento-hero-sonar-stage bento-hero-sonar-3d-stage" id="bentoHeroSonarStage" style="position:relative;width:100%;height:184px;margin:-6px 0 -4px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+              <canvas id="bentoHeroSonarCanvas" width="760" height="380" style="width:100%;height:184px;display:block;"></canvas>
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none;">
                 <span id="bentoHeroSonarPctVal" style="opacity:0;position:absolute;pointer-events:none;font-size:34px;font-weight:900;letter-spacing:-1.2px;line-height:1;font-variant-numeric:tabular-nums;"><span id="bentoHeroSonarPctText">${activeHeroScore}%</span></span>
                 <span id="bentoHeroSonarModeSub" style="opacity:0;position:absolute;pointer-events:none;font-size:12px;font-weight:800;letter-spacing:0.2px;color:var(--muted);line-height:1.1;white-space:nowrap;">Средний пик</span>
@@ -581,9 +581,9 @@ export function renderMobileRedesignForecast(container) {
           <!-- Горизонтальная лента выбора рыбы (пользовательские PNG из assets/fish/*.png через IMG_SEARCH_DIRS) -->
           <div class="chip-scroll-row bento-top-species-strip species-strip-wrap" id="bentoFishHorizStrip" style="padding:2px 2px 4px;">
             ${speciesStripList.map(item => `
-              <button type="button" class="fish-chip w-chip ${item.fish.id === fish.id ? 'active' : ''}" data-novice-pick-fish="${item.fish.id}" style="padding:6px 12px;min-height:44px;display:inline-flex;align-items:center;gap:7px;flex-shrink:0;white-space:nowrap;border-radius:999px;">
+              <button type="button" class="fish-chip w-chip ${item.fish.id === fish.id ? 'active' : ''}" data-novice-pick-fish="${item.fish.id}" style="position:relative;z-index:1;transform:translate3d(0,0,0);padding:6px 12px;min-height:44px;display:inline-flex;align-items:center;gap:7px;flex-shrink:0;white-space:nowrap;border-radius:999px;">
                 <span style="width:28px;height:16px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${renderFishVisual(item.fish)}</span>
-                <span style="color:inherit;">${item.fish.name}</span>
+                <span style="position:relative;z-index:1;display:inline-block;opacity:0.99;font-weight:700;color:inherit;">${item.fish.name}</span>
                 <span style="font-size:12px;opacity:0.88;font-weight:800;color:inherit;">${item.scDay}%</span>
               </button>
             `).join('')}

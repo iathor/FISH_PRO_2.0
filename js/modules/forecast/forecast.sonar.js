@@ -70,14 +70,30 @@ let _heroSonarModeTone = 'default';
 
 function _rebuildHeroSonarBlips(scorePct) {
   const sc = Math.max(0, Math.min(100, Number(scorePct) || 50));
-  const count = Math.max(4, Math.min(14, Math.round((sc / 100) * 13)));
+  // Все цели-рыбы строго в переднем полушарии и нижних флангах (uy >= 0.04, центр uy >= 0.20),
+  // чтобы ни одна рыба и ни одна вертикальная стойка не попадали за парящие 3D-цифры
+  const foregroundSlots = [
+    { ux: -0.26, uy: 0.44, dir: 1, size: 1.18 },
+    { ux: 0.28, uy: 0.40, dir: -1, size: 1.14 },
+    { ux: -0.56, uy: 0.14, dir: 1, size: 1.04 },
+    { ux: 0.56, uy: 0.12, dir: -1, size: 1.06 },
+    { ux: -0.04, uy: 0.64, dir: 1, size: 1.22 },
+    { ux: -0.46, uy: 0.36, dir: 1, size: 1.02 },
+    { ux: 0.48, uy: 0.34, dir: -1, size: 1.04 },
+    { ux: 0.14, uy: 0.56, dir: -1, size: 1.10 },
+    { ux: -0.62, uy: 0.28, dir: 1, size: 0.96 },
+    { ux: 0.62, uy: 0.26, dir: -1, size: 0.98 },
+    { ux: -0.34, uy: 0.62, dir: 1, size: 1.05 },
+    { ux: 0.36, uy: 0.60, dir: -1, size: 1.05 },
+  ];
+  const count = Math.max(4, Math.min(foregroundSlots.length, Math.round((sc / 100) * 11) + 1));
   const arr = [];
   for (let i = 0; i < count; i++) {
-    const ang = ((i * 137.5 + 18) % 360) * (Math.PI / 180);
-    const dist = 0.24 + ((i * 0.618) % 1) * 0.52;
+    const slot = foregroundSlots[i];
+    const ang = Math.atan2(slot.uy, slot.ux);
+    const dist = Math.hypot(slot.ux, slot.uy);
     const depthM = (2.2 + ((i * 2.1) % 7.4)).toFixed(1);
-    const dir = i % 2 === 0 ? 1 : -1;
-    arr.push({ ang, dist, depthM, dir, size: i % 3 === 0 ? 1.18 : 0.94 });
+    arr.push({ ux: slot.ux, uy: slot.uy, ang, dist, depthM, dir: slot.dir, size: slot.size });
   }
   _heroSonarBlips = arr;
 }
@@ -212,13 +228,13 @@ function _createTableProjector(w, h) {
   const aspect = w / Math.max(1, h);
   const isWide = aspect > 1.35;
   const cx = w * 0.5;
-  // Горизонтальный отступ ~8-10 CSS px внутри холста, чтобы корпус и угловые скобы не обрезались
-  const padX = isWide ? Math.max(18, Math.round(w * 0.028)) : Math.max(16, Math.round(w * 0.04));
-  const botHalfW = isWide ? (w * 0.5 - padX) : (w * 0.44);
-  const topHalfW = isWide ? Math.round(botHalfW * 0.72) : Math.round(w * 0.30);
-  const topY = isWide ? h * 0.34 : h * 0.42;
-  const botY = isWide ? h * 0.855 : h * 0.79;
-  const bevelDepth = Math.max(11, Math.round(isWide ? h * 0.056 : h * 0.032));
+  // Крупный масштаб 3D-стола (~97% ширины карточки без обрезания угловых накладок)
+  const padX = isWide ? Math.max(8, Math.round(w * 0.012)) : Math.max(14, Math.round(w * 0.035));
+  const botHalfW = isWide ? Math.min(w * 0.485, w * 0.5 - padX) : (w * 0.44);
+  const topHalfW = isWide ? Math.round(w * 0.39) : Math.round(w * 0.31);
+  const topY = isWide ? h * 0.22 : h * 0.38;
+  const botY = isWide ? h * 0.88 : h * 0.81;
+  const bevelDepth = Math.max(12, Math.round(isWide ? h * 0.058 : h * 0.034));
   const cornerR = isWide ? Math.round(h * 0.046) : Math.round(h * 0.032);
   const wellScale = 0.90;
 
@@ -322,48 +338,45 @@ function _getThemePalette(theme) {
     return {
       isLight: true,
       isContrast: false,
-      underGlow: 'rgba(37, 99, 235, 0.18)',
-      contactShadow: 'rgba(15, 23, 42, 0.18)',
-      frameTopStops: ['#e2effc', '#c7dff7', '#a6cbe9'],
-      frameOuterRim: 'rgba(255, 255, 255, 0.92)',
-      bevelStops: ['#93c5fd', '#60a5fa', '#3b82f6'],
-      bevelMidHighlight: 'rgba(255, 255, 255, 0.52)',
-      bevelBottomLine: 'rgba(30, 64, 175, 0.44)',
-      bracketTopStops: ['#f8fbff', '#dbeafe', '#93c5fd'],
-      bracketSideFill: '#60a5fa',
-      bracketHighlight: 'rgba(255, 255, 255, 0.96)',
-      bracketSeam: 'rgba(30, 58, 138, 0.30)',
-      wellLipDark: 'rgba(30, 58, 138, 0.28)',
-      wellLipBright: 'rgba(255, 255, 255, 0.85)',
-      surfaceStops: ['rgba(226, 242, 255, 0.96)', 'rgba(202, 230, 252, 0.97)', 'rgba(178, 218, 248, 0.98)'],
-      sheenTop: 'rgba(255, 255, 255, 0.52)',
-      sheenMid: 'rgba(255, 255, 255, 0.08)',
-      wellInnerShadow: 'rgba(15, 23, 42, 0.14)',
-      gridLine: 'rgba(2, 132, 199, 0.16)',
-      gridAxis: 'rgba(37, 99, 235, 0.26)',
-      ringLine: 'rgba(2, 132, 199, 0.24)',
-      tickStroke: 'rgba(2, 132, 199, 0.34)',
-      frontLipHighlight: 'rgba(255, 255, 255, 0.94)',
-      trackInactive: 'rgba(15, 23, 42, 0.10)',
+      underGlow: 'rgba(37, 99, 235, 0.20)',
+      contactShadow: 'rgba(15, 23, 42, 0.14)',
+      frameTopStops: ['rgba(235, 246, 255, 0.64)', 'rgba(202, 228, 252, 0.54)', 'rgba(170, 208, 245, 0.62)'],
+      frameOuterRim: 'rgba(255, 255, 255, 0.96)',
+      bevelStops: ['rgba(147, 197, 253, 0.60)', 'rgba(96, 165, 250, 0.56)', 'rgba(59, 130, 246, 0.66)'],
+      bevelMidHighlight: 'rgba(255, 255, 255, 0.68)',
+      bevelBottomLine: 'rgba(30, 64, 175, 0.42)',
+      bracketTopStops: ['rgba(248, 252, 255, 0.68)', 'rgba(219, 234, 254, 0.58)', 'rgba(147, 197, 253, 0.66)'],
+      bracketSideFill: 'rgba(96, 165, 250, 0.60)',
+      bracketHighlight: 'rgba(255, 255, 255, 0.98)',
+      bracketSeam: 'rgba(30, 58, 138, 0.28)',
+      wellLipDark: 'rgba(30, 58, 138, 0.26)',
+      wellLipBright: 'rgba(255, 255, 255, 0.92)',
+      surfaceStops: ['rgba(232, 246, 255, 0.24)', 'rgba(210, 236, 255, 0.34)', 'rgba(186, 224, 252, 0.42)'],
+      sheenTop: 'rgba(255, 255, 255, 0.46)',
+      sheenMid: 'rgba(255, 255, 255, 0.12)',
+      glassBand: 'rgba(255, 255, 255, 0.28)',
+      wellInnerShadow: 'rgba(15, 23, 42, 0.12)',
+      gridLine: 'rgba(2, 132, 199, 0.24)',
+      gridAxis: 'rgba(37, 99, 235, 0.36)',
+      ringLine: 'rgba(2, 132, 199, 0.34)',
+      tickStroke: 'rgba(2, 132, 199, 0.44)',
+      frontLipHighlight: 'rgba(255, 255, 255, 0.96)',
+      trackInactive: 'rgba(15, 23, 42, 0.14)',
       sweepRgb: '2, 132, 199',
-      sweepLead: 'rgba(37, 99, 235, 0.92)',
-      hubGlow: 'rgba(2, 132, 199, 0.55)',
+      sweepLead: 'rgba(37, 99, 235, 0.94)',
+      hubGlow: 'rgba(2, 132, 199, 0.62)',
       pulseRgb: '37, 99, 235',
       fishRgb: '2, 132, 199',
       beaconCore: '#ffffff',
-      beaconHalo: 'rgba(37, 99, 235, 0.85)',
-      holoConeStops: ['rgba(56, 189, 248, 0.20)', 'rgba(37, 99, 235, 0.02)'],
-      holoRayColor: 'rgba(2, 132, 199, 0.14)',
+      beaconHalo: 'rgba(37, 99, 235, 0.88)',
+      holoConeStops: ['rgba(56, 189, 248, 0.24)', 'rgba(37, 99, 235, 0.02)'],
+      holoRayColor: 'rgba(2, 132, 199, 0.16)',
       digitDepthColors: ['#bfdbfe', '#93c5fd', '#7dd3fc', '#38bdf8', '#0ea5e9', '#0284c7', '#1d4ed8', '#1e3a8a'],
       digitFaceStops: ['#0f172a', '#1e3a8a', '#1d4ed8'],
       digitStroke: 'rgba(15, 23, 42, 0.45)',
-      digitSpecular: 'rgba(255, 255, 255, 0.70)',
-      digitReflection: 'rgba(30, 58, 138, 0.15)',
-      digitShadow: 'rgba(15, 23, 42, 0.22)',
-      captionTextDefault: '#0f172a',
-      captionTextScrub: '#0369a1',
-      captionTextPinned: '#b45309',
-      captionShadow: 'rgba(255, 255, 255, 0.92)',
+      digitSpecular: 'rgba(255, 255, 255, 0.72)',
+      digitReflection: 'rgba(30, 58, 138, 0.16)',
+      digitShadow: 'rgba(15, 23, 42, 0.24)',
       domPctColor: '#0F172A',
     };
   }
@@ -371,96 +384,90 @@ function _getThemePalette(theme) {
     return {
       isLight: false,
       isContrast: true,
-      underGlow: 'rgba(245, 158, 11, 0.30)',
-      contactShadow: 'rgba(0, 0, 0, 0.58)',
-      frameTopStops: ['#473415', '#2a1f0d', '#1c150a'],
-      frameOuterRim: 'rgba(253, 224, 71, 0.58)',
-      bevelStops: ['#3d2b0e', '#855814', '#221707'],
-      bevelMidHighlight: 'rgba(254, 243, 199, 0.42)',
-      bevelBottomLine: 'rgba(251, 191, 36, 0.36)',
-      bracketTopStops: ['#785216', '#4a320d', '#291b07'],
-      bracketSideFill: '#241706',
-      bracketHighlight: 'rgba(254, 243, 199, 0.88)',
-      bracketSeam: 'rgba(0, 0, 0, 0.68)',
-      wellLipDark: 'rgba(0, 0, 0, 0.72)',
-      wellLipBright: 'rgba(251, 191, 36, 0.48)',
-      surfaceStops: ['rgba(24, 21, 18, 0.97)', 'rgba(15, 14, 15, 0.98)', 'rgba(8, 8, 11, 0.99)'],
-      sheenTop: 'rgba(251, 191, 36, 0.14)',
-      sheenMid: 'rgba(251, 191, 36, 0.02)',
-      wellInnerShadow: 'rgba(0, 0, 0, 0.55)',
-      gridLine: 'rgba(245, 158, 11, 0.16)',
-      gridAxis: 'rgba(251, 191, 36, 0.28)',
-      ringLine: 'rgba(245, 158, 11, 0.24)',
-      tickStroke: 'rgba(251, 191, 36, 0.36)',
-      frontLipHighlight: 'rgba(254, 243, 199, 0.90)',
-      trackInactive: 'rgba(251, 191, 36, 0.13)',
+      underGlow: 'rgba(245, 158, 11, 0.34)',
+      contactShadow: 'rgba(0, 0, 0, 0.42)',
+      frameTopStops: ['rgba(94, 66, 22, 0.62)', 'rgba(52, 36, 14, 0.52)', 'rgba(30, 21, 9, 0.64)'],
+      frameOuterRim: 'rgba(253, 224, 71, 0.78)',
+      bevelStops: ['rgba(74, 50, 14, 0.58)', 'rgba(152, 102, 22, 0.64)', 'rgba(40, 26, 8, 0.66)'],
+      bevelMidHighlight: 'rgba(254, 243, 199, 0.56)',
+      bevelBottomLine: 'rgba(251, 191, 36, 0.46)',
+      bracketTopStops: ['rgba(148, 98, 24, 0.66)', 'rgba(88, 58, 16, 0.56)', 'rgba(48, 32, 10, 0.66)'],
+      bracketSideFill: 'rgba(42, 26, 8, 0.62)',
+      bracketHighlight: 'rgba(254, 243, 199, 0.95)',
+      bracketSeam: 'rgba(0, 0, 0, 0.54)',
+      wellLipDark: 'rgba(0, 0, 0, 0.58)',
+      wellLipBright: 'rgba(251, 191, 36, 0.62)',
+      surfaceStops: ['rgba(28, 24, 18, 0.26)', 'rgba(16, 15, 14, 0.35)', 'rgba(10, 10, 12, 0.44)'],
+      sheenTop: 'rgba(254, 243, 199, 0.18)',
+      sheenMid: 'rgba(251, 191, 36, 0.05)',
+      glassBand: 'rgba(254, 243, 199, 0.11)',
+      wellInnerShadow: 'rgba(0, 0, 0, 0.36)',
+      gridLine: 'rgba(251, 191, 36, 0.22)',
+      gridAxis: 'rgba(253, 224, 71, 0.38)',
+      ringLine: 'rgba(251, 191, 36, 0.32)',
+      tickStroke: 'rgba(253, 224, 71, 0.48)',
+      frontLipHighlight: 'rgba(254, 243, 199, 0.94)',
+      trackInactive: 'rgba(251, 191, 36, 0.16)',
       sweepRgb: '245, 158, 11',
-      sweepLead: 'rgba(254, 240, 138, 0.96)',
-      hubGlow: 'rgba(251, 191, 36, 0.72)',
+      sweepLead: 'rgba(254, 240, 138, 0.98)',
+      hubGlow: 'rgba(251, 191, 36, 0.78)',
       pulseRgb: '251, 191, 36',
-      fishRgb: '251, 191, 36',
+      fishRgb: '253, 224, 71',
       beaconCore: '#fffbeb',
-      beaconHalo: 'rgba(251, 191, 36, 0.94)',
-      holoConeStops: ['rgba(245, 158, 11, 0.24)', 'rgba(245, 158, 11, 0.01)'],
-      holoRayColor: 'rgba(253, 224, 71, 0.16)',
+      beaconHalo: 'rgba(251, 191, 36, 0.96)',
+      holoConeStops: ['rgba(245, 158, 11, 0.26)', 'rgba(245, 158, 11, 0.01)'],
+      holoRayColor: 'rgba(253, 224, 71, 0.18)',
       digitDepthColors: ['#1f0d02', '#331504', '#4a1e05', '#632908', '#7c360c', '#9a440e', '#b85710', '#d97706'],
       digitFaceStops: ['#fffbeb', '#fde68a', '#fbbf24'],
       digitStroke: 'rgba(120, 53, 15, 0.58)',
-      digitSpecular: 'rgba(255, 251, 235, 0.95)',
-      digitReflection: 'rgba(251, 191, 36, 0.22)',
-      digitShadow: 'rgba(0, 0, 0, 0.58)',
-      captionTextDefault: '#fef3c7',
-      captionTextScrub: '#fde047',
-      captionTextPinned: '#fbbf24',
-      captionShadow: 'rgba(0, 0, 0, 0.92)',
+      digitSpecular: 'rgba(255, 251, 235, 0.96)',
+      digitReflection: 'rgba(251, 191, 36, 0.24)',
+      digitShadow: 'rgba(0, 0, 0, 0.54)',
       domPctColor: '#FBBF24',
     };
   }
   return {
     isLight: false,
     isContrast: false,
-    underGlow: 'rgba(0, 229, 255, 0.25)',
-    contactShadow: 'rgba(2, 8, 20, 0.56)',
-    frameTopStops: ['#1c4366', '#102944', '#091a2f'],
-    frameOuterRim: 'rgba(125, 211, 252, 0.56)',
-    bevelStops: ['#0d3152', '#1d5b86', '#071a2e'],
-    bevelMidHighlight: 'rgba(186, 230, 253, 0.36)',
-    bevelBottomLine: 'rgba(0, 229, 255, 0.34)',
-    bracketTopStops: ['#2a5d85', '#173b5c', '#0b223a'],
-    bracketSideFill: '#07192c',
-    bracketHighlight: 'rgba(186, 230, 253, 0.90)',
-    bracketSeam: 'rgba(2, 10, 22, 0.72)',
-    wellLipDark: 'rgba(2, 10, 22, 0.74)',
-    wellLipBright: 'rgba(56, 189, 248, 0.44)',
-    surfaceStops: ['rgba(9, 30, 54, 0.96)', 'rgba(6, 21, 40, 0.97)', 'rgba(3, 13, 27, 0.99)'],
-    sheenTop: 'rgba(125, 211, 252, 0.14)',
-    sheenMid: 'rgba(56, 189, 248, 0.02)',
-    wellInnerShadow: 'rgba(1, 8, 18, 0.54)',
-    gridLine: 'rgba(56, 189, 248, 0.15)',
-    gridAxis: 'rgba(0, 229, 255, 0.26)',
-    ringLine: 'rgba(56, 189, 248, 0.22)',
-    tickStroke: 'rgba(56, 189, 248, 0.34)',
-    frontLipHighlight: 'rgba(186, 230, 253, 0.92)',
-    trackInactive: 'rgba(148, 163, 184, 0.14)',
+    underGlow: 'rgba(0, 229, 255, 0.28)',
+    contactShadow: 'rgba(2, 8, 20, 0.42)',
+    frameTopStops: ['rgba(36, 82, 124, 0.60)', 'rgba(20, 50, 82, 0.50)', 'rgba(10, 28, 52, 0.62)'],
+    frameOuterRim: 'rgba(165, 243, 252, 0.78)',
+    bevelStops: ['rgba(16, 56, 92, 0.58)', 'rgba(38, 112, 162, 0.62)', 'rgba(10, 30, 52, 0.66)'],
+    bevelMidHighlight: 'rgba(224, 247, 255, 0.52)',
+    bevelBottomLine: 'rgba(0, 229, 255, 0.44)',
+    bracketTopStops: ['rgba(52, 112, 158, 0.66)', 'rgba(28, 68, 106, 0.56)', 'rgba(14, 38, 66, 0.66)'],
+    bracketSideFill: 'rgba(10, 30, 54, 0.62)',
+    bracketHighlight: 'rgba(224, 247, 255, 0.96)',
+    bracketSeam: 'rgba(2, 10, 22, 0.56)',
+    wellLipDark: 'rgba(2, 10, 22, 0.58)',
+    wellLipBright: 'rgba(125, 211, 252, 0.60)',
+    surfaceStops: ['rgba(12, 36, 64, 0.26)', 'rgba(8, 24, 46, 0.34)', 'rgba(4, 15, 32, 0.43)'],
+    sheenTop: 'rgba(186, 230, 253, 0.22)',
+    sheenMid: 'rgba(56, 189, 248, 0.05)',
+    glassBand: 'rgba(224, 247, 255, 0.12)',
+    wellInnerShadow: 'rgba(1, 8, 18, 0.36)',
+    gridLine: 'rgba(56, 189, 248, 0.22)',
+    gridAxis: 'rgba(0, 229, 255, 0.36)',
+    ringLine: 'rgba(56, 189, 248, 0.30)',
+    tickStroke: 'rgba(125, 211, 252, 0.46)',
+    frontLipHighlight: 'rgba(224, 247, 255, 0.95)',
+    trackInactive: 'rgba(148, 163, 184, 0.16)',
     sweepRgb: '0, 229, 255',
-    sweepLead: 'rgba(165, 243, 252, 0.96)',
-    hubGlow: 'rgba(0, 229, 255, 0.70)',
+    sweepLead: 'rgba(207, 250, 254, 0.98)',
+    hubGlow: 'rgba(0, 229, 255, 0.78)',
     pulseRgb: '56, 189, 248',
-    fishRgb: '56, 189, 248',
+    fishRgb: '125, 211, 252',
     beaconCore: '#ffffff',
-    beaconHalo: 'rgba(0, 229, 255, 0.94)',
-    holoConeStops: ['rgba(0, 229, 255, 0.22)', 'rgba(14, 165, 233, 0.01)'],
-    holoRayColor: 'rgba(125, 211, 252, 0.15)',
+    beaconHalo: 'rgba(0, 229, 255, 0.96)',
+    holoConeStops: ['rgba(0, 229, 255, 0.24)', 'rgba(14, 165, 233, 0.01)'],
+    holoRayColor: 'rgba(165, 243, 252, 0.17)',
     digitDepthColors: ['#041526', '#062038', '#082c4d', '#0a3a63', '#0b4a7a', '#035c91', '#0273ab', '#0ea5e9'],
     digitFaceStops: ['#ffffff', '#e0f2fe', '#7dd3fc'],
     digitStroke: 'rgba(7, 41, 71, 0.56)',
-    digitSpecular: 'rgba(255, 255, 255, 0.95)',
-    digitReflection: 'rgba(125, 211, 252, 0.20)',
-    digitShadow: 'rgba(2, 12, 27, 0.56)',
-    captionTextDefault: '#e2e8f0',
-    captionTextScrub: '#7dd3fc',
-    captionTextPinned: '#fde047',
-    captionShadow: 'rgba(2, 10, 24, 0.92)',
+    digitSpecular: 'rgba(255, 255, 255, 0.96)',
+    digitReflection: 'rgba(125, 211, 252, 0.22)',
+    digitShadow: 'rgba(2, 12, 27, 0.54)',
     domPctColor: '#F8FAFC',
   };
 }
@@ -621,7 +628,7 @@ function _drawCornerArmorBracket(ctx, proj, cornerId, pal) {
 }
 
 function _ensureHeroSonarStaticDial(w, h, theme) {
-  const key = `${w}x${h}_table3d_r357_${theme}`;
+  const key = `${w}x${h}_table3d_r358_${theme}`;
   if (_heroSonarStaticCanvas && _heroSonarStaticKey === key) {
     return _heroSonarStaticCanvas;
   }
@@ -751,12 +758,19 @@ function _ensureHeroSonarStaticDial(w, h, theme) {
   ctx.fillStyle = surfGrad;
   ctx.fillRect(0, proj.topY - 6, w, (proj.botY - proj.topY) + 18);
 
-  // Мягкий стеклянный блик по диагонали колодца
+  // Мягкий стеклянный блик и диагональная световая полоса Liquid Glass по поверхности экрана
   const sheenGrad = ctx.createLinearGradient(proj.wfl.x, proj.wfl.y, proj.wnr.x, proj.wnr.y);
   sheenGrad.addColorStop(0, pal.sheenTop);
   sheenGrad.addColorStop(0.42, pal.sheenMid);
   sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = sheenGrad;
+  ctx.fillRect(0, proj.topY - 6, w, (proj.botY - proj.topY) + 18);
+
+  const bandGrad = ctx.createLinearGradient(proj.wfl.x, proj.wfl.y, proj.wnr.x, proj.wnr.y);
+  bandGrad.addColorStop(0.18, 'rgba(255, 255, 255, 0)');
+  bandGrad.addColorStop(0.32, pal.glassBand);
+  bandGrad.addColorStop(0.44, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = bandGrad;
   ctx.fillRect(0, proj.topY - 6, w, (proj.botY - proj.topY) + 18);
 
   // Внутренняя тень по верхнему краю колодца для глубины посадки стекла
@@ -1014,10 +1028,10 @@ function _drawSweepBeam(ctx, proj, sweepAngle, pal) {
 /**
  * Парящие 3D-цифры процента клёва с голографическими лучами и чистой безрамочной подписью статуса.
  */
-function _drawFloating3DDigitsAndCaption(ctx, proj, scoreText, modeText, modeTone, pal) {
-  const fontSize = proj.isWide ? Math.round(proj.h * 0.36) : Math.round(proj.h * 0.225);
+function _drawFloating3DDigitsAndCaption(ctx, proj, scoreText, _modeText, _modeTone, pal) {
+  const fontSize = proj.isWide ? Math.round(proj.h * 0.345) : Math.round(proj.h * 0.225);
   const digitX = proj.cx;
-  const digitY = proj.isWide ? proj.h * 0.375 : proj.h * 0.405;
+  const digitY = proj.isWide ? proj.h * 0.255 : proj.h * 0.36;
   const fontSpec = `900 ${fontSize}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
 
   // 1. Восходящий голографический конус и тонкие лучи проекции от центра стола к цифрам
@@ -1095,22 +1109,6 @@ function _drawFloating3DDigitsAndCaption(ctx, proj, scoreText, modeText, modeTon
   ctx.strokeText(scoreText, digitX, digitY - 0.8);
   ctx.restore();
   ctx.restore();
-
-  // 3. Чистая безрамочная подпись статуса прямо под 3D-цифрами (без тёмной плашки)
-  const subFontSize = proj.isWide ? Math.round(proj.h * 0.084) : Math.round(proj.h * 0.056);
-  const captionY = digitY + fontSize * 0.50 + subFontSize * 0.68;
-  ctx.save();
-  ctx.font = `800 ${subFontSize}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.shadowColor = pal.captionShadow;
-  ctx.shadowBlur = pal.isLight ? 8 : 10;
-  ctx.shadowOffsetY = pal.isLight ? 0 : 2;
-  ctx.fillStyle = modeTone === 'pinned'
-    ? pal.captionTextPinned
-    : (modeTone === 'scrub' ? pal.captionTextScrub : pal.captionTextDefault);
-  ctx.fillText(modeText, digitX, captionY);
-  ctx.restore();
 }
 
 export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
@@ -1172,7 +1170,7 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
       return;
     }
     const w = canvas.width || 760;
-    const h = canvas.height || 340;
+    const h = canvas.height || 380;
     const theme = document.documentElement.getAttribute('data-theme') || 'dark';
     const pal = _getThemePalette(theme);
     const proj = _createTableProjector(w, h);
@@ -1228,8 +1226,8 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
     _drawSweepBeam(ctx, proj, _heroSonarSweepAngle, pal);
 
     // 2d. Мягкое зеркальное отражение 3D-цифр на стеклянной поверхности прямо под ними
-    const reflFontSize = proj.isWide ? Math.round(h * 0.34) : Math.round(h * 0.215);
-    const reflY = proj.isWide ? proj.center.y + h * 0.055 : proj.center.y + h * 0.045;
+    const reflFontSize = proj.isWide ? Math.round(h * 0.32) : Math.round(h * 0.215);
+    const reflY = proj.isWide ? proj.center.y - h * 0.04 : proj.center.y + h * 0.02;
     ctx.save();
     ctx.translate(proj.cx, reflY);
     ctx.scale(1, -0.40);
@@ -1244,13 +1242,15 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
     const appearScale = _heroSonarReloadStartMs > 0 ? Math.max(0.15, buildProgress) : 1;
     for (let i = 0; i < _heroSonarBlips.length; i++) {
       const b = _heroSonarBlips[i];
-      const radNorm = b.dist * 0.76 * (0.4 + 0.6 * appearScale);
-      const pt = proj.projectWellPoint(Math.cos(b.ang) * radNorm, Math.sin(b.ang) * radNorm);
+      const posScale = 0.55 + 0.45 * appearScale;
+      const ux = (Number.isFinite(b.ux) ? b.ux : Math.cos(b.ang) * b.dist * 0.76) * posScale;
+      const uy = (Number.isFinite(b.uy) ? b.uy : Math.sin(b.ang) * b.dist * 0.76) * posScale;
+      const pt = proj.projectWellPoint(ux, uy);
       let diff = (_heroSonarSweepAngle - b.ang) % (Math.PI * 2);
       if (diff < 0) diff += Math.PI * 2;
-      const glow = diff < 1.55 ? (1 - diff / 1.55) : 0.18;
-      const fishAlpha = Math.min(0.98, (0.34 + glow * 0.64) * appearScale);
-      const sz = b.size * pt.scale * (proj.isWide ? 1.12 : 0.88);
+      const glow = diff < 1.65 ? (1 - diff / 1.65) : 0.26;
+      const fishAlpha = Math.min(0.98, (0.42 + glow * 0.56) * appearScale);
+      const sz = b.size * pt.scale * (proj.isWide ? 1.16 : 0.90);
       const dir = b.dir || 1;
 
       ctx.save();
@@ -1278,7 +1278,7 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
       ctx.fill();
       ctx.restore();
 
-      if (glow > 0.16) {
+      if (glow >= 0.22) {
         activeFishBeacons.push({ x: pt.x, y: pt.y, glow, scale: pt.scale, size: b.size });
       }
     }
