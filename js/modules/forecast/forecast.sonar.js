@@ -112,7 +112,8 @@ function _rebuildHeroSonarBlips(scorePct) {
       depthM,
       dir,
       size,
-      wasLit: false
+      wasLit: false,
+      visible: false
     });
   }
   _heroSonarBlips = arr;
@@ -1268,7 +1269,8 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
       const pt = proj.projectWellPoint(ux, uy);
       let diff = (_heroSonarSweepAngle - b.ang) % (Math.PI * 2);
       if (diff < 0) diff += Math.PI * 2;
-      if (diff < 0.85) {
+      if (diff < 0.35) {
+        b.visible = true;
         b.wasLit = true;
       } else if (b.wasLit && diff > 4.2) {
         const nextPos = _sampleRandomSonarFishPos(_heroSonarBlips);
@@ -1279,9 +1281,12 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
         b.dir = Math.random() >= 0.5 ? 1 : -1;
         b.size = 0.88 + Math.random() * 0.34;
         b.wasLit = false;
+        b.visible = false;
       }
-      const glow = diff < 2.2 ? (1 - diff / 2.2) : 0.14;
-      const fishAlpha = Math.min(0.98, (0.28 + glow * 0.70) * appearScale);
+      if (!b.visible) continue;
+      const glow = diff < 4.2 ? Math.max(0, 1 - diff / 4.2) : 0;
+      const fishAlpha = Math.min(0.98, glow * 0.96 * appearScale);
+      if (fishAlpha <= 0.02) continue;
       const sz = b.size * pt.scale * (proj.isWide ? 1.16 : 0.90);
       const dir = b.dir || 1;
 

@@ -650,12 +650,10 @@ function alignRefractLayers() {
   }
 
   _overlayEl.querySelectorAll('.gl-refract-bg').forEach(el => {
-    const parent = el.parentElement;
-    if (!parent) return;
-    const rect = parent.getBoundingClientRect();
     el.style.backgroundImage = _resolvedPhotoUrl ? `url("${_resolvedPhotoUrl}")` : 'none';
-    el.style.backgroundSize = `${vw}px ${vh}px`;
-    el.style.backgroundPosition = `${-rect.left}px ${-rect.top}px`;
+    el.style.backgroundSize = 'cover';
+    el.style.backgroundPosition = 'center center';
+    el.style.backgroundAttachment = 'fixed';
 
     const lens = el.getAttribute('data-gl-lens');
     const filterPrefix = lens === 'hero' ? 'url(#glLensHero) ' : (lens === 'chart' ? 'url(#glLensChart) ' : 'url(#glLensBar) ');
@@ -824,14 +822,13 @@ export function openGlassLabScreen() {
     btn.addEventListener('click', () => applyFish(btn.getAttribute('data-gl-fish')));
   });
 
-  _scrollHandler = () => scheduleAlign();
+  _scrollHandler = null;
   _resizeHandler = () => scheduleAlign();
   _keyHandler = (e) => {
     if (e.key === 'Escape') closeGlassLabScreen();
   };
   _popHandler = () => closeGlassLabScreen();
 
-  el.querySelector('#glApkScroll')?.addEventListener('scroll', _scrollHandler, { passive: true });
   window.addEventListener('resize', _resizeHandler);
   window.addEventListener('keydown', _keyHandler);
   window.addEventListener('popstate', _popHandler);

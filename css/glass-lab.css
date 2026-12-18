@@ -289,10 +289,10 @@
   z-index: 0;
   pointer-events: none;
   background-repeat: no-repeat;
-  background-size: 100vw 100vh;
-  background-position: 0 0;
+  background-size: cover;
+  background-position: center center;
+  background-attachment: fixed;
   filter: var(--gl-refract-filter) blur(0.9px);
-  transform: translateZ(0);
   overflow: hidden;
   opacity: 0.94;
 }

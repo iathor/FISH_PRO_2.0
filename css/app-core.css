@@ -6921,51 +6921,161 @@ html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarSt
   overflow: hidden !important;
 }
 
-/* Two-zone optical 3D Liquid Glass across main UI (strictly disabled in Tactile Matte) */
+/* r366: Real Multi-Layer 3D Liquid Glass across main UI (conic Fresnel bevel + meniscus + two-zone scrim)
+   Strictly disabled in Tactile Matte (html[data-liquid-glass="0"]). */
 html:not([data-liquid-glass="0"]) .card,
 html:not([data-liquid-glass="0"]) .bento-card,
 html:not([data-liquid-glass="0"]) .hero-forecast-card,
 html:not([data-liquid-glass="0"]) .bento-hero-card {
   position: relative;
-  backdrop-filter: blur(12px) saturate(165%) contrast(1.04);
-  -webkit-backdrop-filter: blur(12px) saturate(165%) contrast(1.04);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.12) 0%, rgba(10, 22, 40, 0.44) 48%, rgba(4, 12, 26, 0.56) 100%) !important;
+  isolation: isolate;
+  backdrop-filter: blur(14px) saturate(170%) contrast(1.06);
+  -webkit-backdrop-filter: blur(14px) saturate(170%) contrast(1.06);
+  background:
+    radial-gradient(120% 54% at 50% -10%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 34%, transparent 58%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.14) 0%, rgba(8, 20, 38, 0.48) 46%, rgba(4, 12, 26, 0.62) 100%) !important;
   box-shadow:
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.62),
-    inset 1px 0 0 0 rgba(186, 228, 255, 0.34),
-    inset 0 -2px 4px 0 rgba(2, 8, 18, 0.68),
-    inset 0 -1px 0 0 rgba(245, 185, 66, 0.32),
-    0 2px 0 0 rgba(4, 12, 26, 0.72),
-    0 14px 30px -10px rgba(0, 4, 14, 0.58) !important;
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.72),
+    inset 1px 0 0 0 rgba(186, 228, 255, 0.40),
+    inset 0 -2px 4px 0 rgba(2, 8, 18, 0.72),
+    inset 0 -1px 0 0 rgba(245, 185, 66, 0.36),
+    0 1.5px 0 0 rgba(220, 242, 255, 0.22),
+    0 3px 0 0 rgba(4, 12, 26, 0.78),
+    0 16px 34px -10px rgba(0, 4, 14, 0.62) !important;
+}
+
+/* Outer chamfered Fresnel bevel + chromatic prism rim */
+html:not([data-liquid-glass="0"]) .card::before,
+html:not([data-liquid-glass="0"]) .bento-card::before,
+html:not([data-liquid-glass="0"]) .hero-forecast-card::before,
+html:not([data-liquid-glass="0"]) .bento-hero-card::before,
+html:not([data-liquid-glass="0"]) .bottom-nav::before,
+html:not([data-liquid-glass="0"]) .mobile-nav-bar::before,
+html:not([data-liquid-glass="0"]) .bento-tabs::before,
+html:not([data-liquid-glass="0"]) .seg-tabs::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.6px;
+  z-index: 2;
+  pointer-events: none;
+  background: conic-gradient(
+    from 210deg at 50% 50%,
+    rgba(4, 12, 26, 0.72) 0deg,
+    rgba(180, 224, 255, 0.52) 54deg,
+    rgba(255, 255, 255, 0.92) 104deg,
+    rgba(255, 255, 255, 0.92) 144deg,
+    rgba(56, 189, 248, 0.42) 174deg,
+    rgba(4, 12, 26, 0.72) 218deg,
+    rgba(4, 12, 26, 0.72) 256deg,
+    rgba(245, 185, 66, 0.30) 294deg,
+    rgba(245, 185, 66, 0.46) 330deg,
+    rgba(4, 12, 26, 0.72) 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+/* Inner recessed meniscus highlight for 3D optical thickness */
+html:not([data-liquid-glass="0"]) .card::after,
+html:not([data-liquid-glass="0"]) .bento-card::after,
+html:not([data-liquid-glass="0"]) .hero-forecast-card::after,
+html:not([data-liquid-glass="0"]) .bento-hero-card::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: calc(var(--radius, 22px) - 5px);
+  padding: 1px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    transparent 30%,
+    transparent 68%,
+    rgba(245, 185, 66, 0.36) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
 }
 
 html:not([data-liquid-glass="0"])[data-theme="contrast"] .card,
 html:not([data-liquid-glass="0"])[data-theme="contrast"] .bento-card,
 html:not([data-liquid-glass="0"])[data-theme="contrast"] .hero-forecast-card,
 html:not([data-liquid-glass="0"])[data-theme="contrast"] .bento-hero-card {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.10) 0%, rgba(5, 12, 24, 0.60) 50%, rgba(2, 8, 18, 0.72) 100%) !important;
+  background:
+    radial-gradient(120% 54% at 50% -10%, rgba(255, 255, 255, 0.16) 0%, transparent 56%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.10) 0%, rgba(4, 10, 22, 0.64) 50%, rgba(2, 8, 18, 0.78) 100%) !important;
 }
 
 html:not([data-liquid-glass="0"])[data-theme="light"] .card,
 html:not([data-liquid-glass="0"])[data-theme="light"] .bento-card,
 html:not([data-liquid-glass="0"])[data-theme="light"] .hero-forecast-card,
 html:not([data-liquid-glass="0"])[data-theme="light"] .bento-hero-card {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.72) 0%, rgba(232, 242, 252, 0.66) 55%, rgba(206, 226, 246, 0.72) 100%) !important;
+  background:
+    radial-gradient(120% 54% at 50% -10%, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0.18) 38%, transparent 62%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.76) 0%, rgba(230, 242, 252, 0.68) 55%, rgba(204, 224, 244, 0.76) 100%) !important;
   box-shadow:
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.96),
-    inset 0 -2px 4px 0 rgba(15, 42, 74, 0.22),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.98),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.72),
+    inset 0 -2px 4px 0 rgba(15, 42, 74, 0.24),
     0 2px 0 0 rgba(15, 42, 74, 0.18),
-    0 12px 26px -10px rgba(15, 38, 68, 0.22) !important;
+    0 14px 28px -10px rgba(15, 38, 68, 0.24) !important;
+}
+
+html:not([data-liquid-glass="0"])[data-theme="light"] .card::before,
+html:not([data-liquid-glass="0"])[data-theme="light"] .bento-card::before,
+html:not([data-liquid-glass="0"])[data-theme="light"] .hero-forecast-card::before,
+html:not([data-liquid-glass="0"])[data-theme="light"] .bento-hero-card::before,
+html:not([data-liquid-glass="0"])[data-theme="light"] .bottom-nav::before,
+html:not([data-liquid-glass="0"])[data-theme="light"] .mobile-nav-bar::before,
+html:not([data-liquid-glass="0"])[data-theme="light"] .bento-tabs::before,
+html:not([data-liquid-glass="0"])[data-theme="light"] .seg-tabs::before {
+  background: conic-gradient(
+    from 210deg at 50% 50%,
+    rgba(15, 42, 74, 0.34) 0deg,
+    rgba(96, 165, 250, 0.55) 54deg,
+    rgba(255, 255, 255, 0.98) 104deg,
+    rgba(255, 255, 255, 0.98) 144deg,
+    rgba(14, 165, 233, 0.45) 174deg,
+    rgba(15, 42, 74, 0.34) 218deg,
+    rgba(15, 42, 74, 0.34) 256deg,
+    rgba(56, 189, 248, 0.36) 294deg,
+    rgba(14, 165, 233, 0.44) 330deg,
+    rgba(15, 42, 74, 0.34) 360deg
+  );
 }
 
 html:not([data-liquid-glass="0"]) .bottom-nav,
 html:not([data-liquid-glass="0"]) .mobile-nav-bar,
 html:not([data-liquid-glass="0"]) .bento-tabs,
 html:not([data-liquid-glass="0"]) .seg-tabs {
-  backdrop-filter: blur(14px) saturate(170%);
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  position: relative;
+  backdrop-filter: blur(16px) saturate(175%);
+  -webkit-backdrop-filter: blur(16px) saturate(175%);
   box-shadow:
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.65),
-    inset 0 -2px 4px 0 rgba(2, 8, 18, 0.64),
-    0 10px 24px -8px rgba(0, 4, 14, 0.56);
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.72),
+    inset 0 -2px 4px 0 rgba(2, 8, 18, 0.66),
+    0 12px 26px -8px rgba(0, 4, 14, 0.60);
+}
+
+html[data-liquid-glass="0"] .card::before,
+html[data-liquid-glass="0"] .card::after,
+html[data-liquid-glass="0"] .bento-card::before,
+html[data-liquid-glass="0"] .bento-card::after,
+html[data-liquid-glass="0"] .hero-forecast-card::before,
+html[data-liquid-glass="0"] .hero-forecast-card::after,
+html[data-liquid-glass="0"] .bento-hero-card::before,
+html[data-liquid-glass="0"] .bento-hero-card::after,
+html[data-liquid-glass="0"] .bottom-nav::before,
+html[data-liquid-glass="0"] .mobile-nav-bar::before,
+html[data-liquid-glass="0"] .bento-tabs::before,
+html[data-liquid-glass="0"] .seg-tabs::before {
+  display: none !important;
+  content: none !important;
 }
