@@ -291,7 +291,6 @@
   background-repeat: no-repeat;
   background-size: cover;
   background-position: center center;
-  background-attachment: fixed;
   filter: var(--gl-refract-filter) blur(0.9px);
   overflow: hidden;
   opacity: 0.94;

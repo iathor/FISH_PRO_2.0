@@ -110,7 +110,6 @@ export function isStandaloneMode() {
 }
 export function isAppInstalledOrShortcutPresent() {
   if (isStandaloneMode()) {
-    try { localStorage.setItem(PWA_INSTALLED_KEY, '1'); } catch (e) {}
     return true;
   }
   try {
@@ -126,22 +125,21 @@ export function markAppInstalled(installed = true) {
   try {
     if (installed) {
       localStorage.setItem(PWA_INSTALLED_KEY, '1');
-      document.documentElement.setAttribute('data-pwa-installed', '1');
     } else {
       localStorage.removeItem(PWA_INSTALLED_KEY);
-      document.documentElement.removeAttribute('data-pwa-installed');
     }
   } catch (e) {}
   syncInstallButtons();
   registerBackgroundChatSyncTasks();
 }
 export function syncInstallButtons() {
-  const installed = isAppInstalledOrShortcutPresent() || isApkOrTmaContainer();
-  if (installed) {
+  const isLiveStandalone = isStandaloneMode();
+  if (isLiveStandalone) {
     document.documentElement.setAttribute('data-pwa-installed', '1');
   } else {
     document.documentElement.removeAttribute('data-pwa-installed');
   }
+  const installed = isLiveStandalone || isAppInstalledOrShortcutPresent();
   document.querySelectorAll('[data-install-app], #installAppBtn, #onbInstallAppBtn').forEach(btn => {
     if (installed) {
       btn.style.display = 'none';
@@ -219,7 +217,8 @@ export async function installShortcut() {
     return;
   }
   const ua = (navigator.userAgent || '').toLowerCase();
-  if (/iphone|ipad|ipod/.test(ua)) {
+  const isIosOrIpadOs = /iphone|ipad|ipod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIosOrIpadOs) {
     showInstallModal('1. Нажмите кнопку <b>«Поделиться»</b> (квадрат со стрелкой внизу экрана Safari).<br>2. Выберите пункт <b>«На экран "Домой"»</b> <svg class=\"k-ico\" viewBox=\"0 0 24 24\" fill=\"none\"><path d=\"M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z\" fill=\"rgba(251,191,36,0.32)\" stroke=\"#fbbf24\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg> <b>«Добавить»</b>.');
   } else if (/yabrowser/.test(ua)) {
     showInstallModal('1. Нажмите меню <b>«⋮»</b> или <b>«≡»</b> на панели Яндекс Браузера.<br>2. Выберите <b>«Добавить ярлык на телефон»</b>.');
@@ -233,6 +232,11 @@ export function initPwa() {
     document.documentElement.setAttribute('data-pwa-installed', '1');
     syncInstallButtons();
     return;
+  }
+  if (!isApkOrTmaContainer() && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    try {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+    } catch (_e) {}
   }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();

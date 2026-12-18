@@ -117,7 +117,6 @@ export async function openFullServerWebConsoleModal() {
       rootEl.addEventListener('touchstart', onInteract, true);
       rootEl.addEventListener('touchmove', onInteract, true);
       rootEl.addEventListener('wheel', onInteract, true);
-      rootEl.addEventListener('scroll', onScrollCapture, true);
     }
   };
   const captureWcScrollSnapshot = (rootEl) => {
@@ -952,7 +951,7 @@ export function renderProfileVipSlot(slotEl, ident, vipSnap = null) {
     vip?.isOwner ||
     ident?.isOwner ||
     _host.isCurrentUserBetaTester(store.getState()) ||
-    (typeof localStorage !== 'undefined' && localStorage.getItem('klev_pro_beta_tester_granted_v1') === '1')
+    (() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('klev_pro_beta_tester_granted_v1') === '1'; } catch (_e) { return false; } })()
   );
   if (hasBeta && typeof localStorage !== 'undefined') {
     try { localStorage.setItem('klev_pro_beta_tester_granted_v1', '1'); } catch (_e) {}

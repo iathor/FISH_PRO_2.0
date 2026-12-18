@@ -260,7 +260,7 @@ export function buildProfileCloudSnapshot(stateObj = null) {
     tgLinkedId: ident.tgLinkedId || up.tgLinkedId || '',
     tgUsername: ident.tgUsername || up.tgUsername || '',
     pinHash: up.pinHash || '',
-    geminiApiKey: (up.ownerUnlocked || ident.isOwner) ? (up.geminiApiKey || (typeof localStorage !== 'undefined' ? (localStorage.getItem('klev_gemini_api_key_v2') || '') : '')) : '',
+    geminiApiKey: (up.ownerUnlocked || ident.isOwner) ? (up.geminiApiKey || (() => { try { return typeof localStorage !== 'undefined' ? (localStorage.getItem('klev_gemini_api_key_v2') || '') : ''; } catch (_e) { return ''; } })()) : '',
     ownerUnlocked: Boolean(up.ownerUnlocked || ident.isOwner),
     adminShowAllCrews: up.adminShowAllCrews !== false,
     adminWhitelist: Array.isArray(up.adminWhitelist) ? up.adminWhitelist : [],
@@ -1003,9 +1003,8 @@ export async function checkAndEnforcePolicyVersionOnStartup() {
       }
     });
     setInterval(() => {
-      if (!isAdminContourActive()) {
-        syncRemotePolicyFromServer(true).catch(() => {});
-      }
+      if ((typeof document !== 'undefined' && document.hidden) || isAdminContourActive()) return;
+      syncRemotePolicyFromServer(true).catch(() => {});
     }, 150000);
   }
 }

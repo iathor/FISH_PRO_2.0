@@ -352,8 +352,10 @@ function applyTheme(themeMode, showNotificationToast = false) {
     }
   }
 }
+let _autoThemeBound = false;
 function initAutoThemeListeners() {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || _autoThemeBound) return;
+  _autoThemeBound = true;
   try {
     if (window.matchMedia) {
       const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -384,6 +386,7 @@ function initAutoThemeListeners() {
     }
   } catch (e) {}
   setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return;
     if ((store.getState().theme || 'auto') === 'auto') {
       applyTheme('auto', false);
     }
@@ -1182,8 +1185,13 @@ function syncDesktopWebLayoutMode(reRenderModules = false) {
 function bootstrapApp() {
   window.__KLEV_BOOTSTRAPPED__ = true;
   syncDesktopWebLayoutMode(false);
+  let _desktopWebResizeTimer = null;
   window.addEventListener('resize', () => {
-    syncDesktopWebLayoutMode(true);
+    if (_desktopWebResizeTimer) clearTimeout(_desktopWebResizeTimer);
+    _desktopWebResizeTimer = setTimeout(() => {
+      _desktopWebResizeTimer = null;
+      syncDesktopWebLayoutMode(true);
+    }, 120);
   }, { passive: true });
   syncSystemFontScaleCompensation();
   initScrollCompactMenus();

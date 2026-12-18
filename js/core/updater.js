@@ -1128,7 +1128,8 @@ export async function checkForReleaseUpdate({ manual = false } = {}) {
   const inApk = isInsideAndroidApk();
   const versionCheckData = await fetchServerVersionCheckEndpoint().catch(() => null);
   const activeBroadcast = versionCheckData?.broadcast || _lastCheckedServerBroadcast || null;
-  const dismissedBroadcastId = (typeof localStorage !== 'undefined') ? localStorage.getItem(DISMISSED_BROADCAST_ID_KEY) : null;
+  let dismissedBroadcastId = null;
+  try { dismissedBroadcastId = (typeof localStorage !== 'undefined') ? localStorage.getItem(DISMISSED_BROADCAST_ID_KEY) : null; } catch (_e) {}
 
   // 1. ВНУТРИ ANDROID APK
   if (inApk) {
@@ -1151,7 +1152,8 @@ export async function checkForReleaseUpdate({ manual = false } = {}) {
     );
 
     const targetRevKey = `${apkManifest.version}_r${extractBuildRevisionNumber(apkManifest) || APP_BUILD_NUMBER}`;
-    const dismissedVer = (typeof localStorage !== 'undefined') ? localStorage.getItem('klev_pro_dismissed_ver') : null;
+    let dismissedVer = null;
+    try { dismissedVer = (typeof localStorage !== 'undefined') ? localStorage.getItem('klev_pro_dismissed_ver') : null; } catch (_e) {}
 
     if (isApkStrictlyHigher || hasUnreadBroadcastForApk) {
       pendingReleaseInfo = apkManifest;
@@ -1189,8 +1191,14 @@ export async function checkForReleaseUpdate({ manual = false } = {}) {
   const installedBuildNum = prevRecord?.buildNumber || resolveLegacyBuildNumber(prevRecord?.version, prevRecord?.revision) || APP_BUILD_NUMBER;
   const serverBuildNum = extractBuildRevisionNumber(serverInfo) || APP_BUILD_NUMBER;
   const targetRevKey = `${serverInfo.version}_r${serverBuildNum}`;
-  const lastCacheSyncedKey = (typeof localStorage !== 'undefined') ? localStorage.getItem(WEB_CACHE_SYNCED_VER_KEY) : null;
-  const dismissedRev = (typeof localStorage !== 'undefined') ? localStorage.getItem('klev_pro_dismissed_rev') : null;
+  let lastCacheSyncedKey = null;
+  let dismissedRev = null;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      lastCacheSyncedKey = localStorage.getItem(WEB_CACHE_SYNCED_VER_KEY);
+      dismissedRev = localStorage.getItem('klev_pro_dismissed_rev');
+    }
+  } catch (_e) {}
 
   const broadcastTargetBuild = Number(activeBroadcast?.targetBuildNumber) || serverBuildNum;
   const hasUnreadBroadcast = Boolean(
@@ -1364,6 +1372,7 @@ export function initReleaseUpdater() {
   }
   if (typeof window !== 'undefined') {
     setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       checkForReleaseUpdate({ manual: false }).catch(() => {});
     }, 20 * 60 * 1000);
   }

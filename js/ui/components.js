@@ -469,11 +469,19 @@ export function closeModal() {
   }
   const backdrop = document.getElementById('appModalBackdrop');
   if (backdrop) {
+    const dynBodyEl = backdrop.querySelector('#modalDynamicBody');
+    if (dynBodyEl && dynBodyEl._klevPinnedMo) {
+      try { dynBodyEl._klevPinnedMo.disconnect(); } catch (_) {}
+      dynBodyEl._klevPinnedMo = null;
+    }
     backdrop.classList.remove('open');
     backdrop.classList.remove('active');
   }
   popModalStack('app-modal');
   syncGlobalOverlayScrollLock();
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+    try { window.dispatchEvent(new CustomEvent('klev:modal-closed')); } catch (_) {}
+  }
 }
 /**
  * Универсальное модальное окно подтверждения удаления (для Супер-Админа, Журнала уловов, Чатов, Карты и Круга).

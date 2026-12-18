@@ -75,6 +75,7 @@ public class NavService extends Service {
     private static final ExecutorService BG_EXECUTOR = Executors.newSingleThreadExecutor();
     private static Handler bgHandler;
     private static final AtomicBoolean NET_CB_REGISTERED = new AtomicBoolean(false);
+    private static volatile ConnectivityManager.NetworkCallback registeredNetCallback = null;
     private static volatile TextToSpeech bgSosTts;
     private static volatile long lastNetPollTriggerTs = 0L;
 
@@ -103,7 +104,10 @@ public class NavService extends Service {
         if (appCtx == null || !NET_CB_REGISTERED.compareAndSet(false, true)) return;
         try {
             ConnectivityManager cm = (ConnectivityManager) appCtx.getSystemService(Context.CONNECTIVITY_SERVICE);
-            if (cm == null) return;
+            if (cm == null) {
+                NET_CB_REGISTERED.set(false);
+                return;
+            }
             ConnectivityManager.NetworkCallback cb = new ConnectivityManager.NetworkCallback() {
                 @Override
                 public void onAvailable(Network network) {
@@ -121,6 +125,7 @@ public class NavService extends Service {
                     .build();
                 cm.registerNetworkCallback(req, cb);
             }
+            registeredNetCallback = cb;
         } catch (Exception ignored) {
             NET_CB_REGISTERED.set(false);
         }
@@ -811,10 +816,90 @@ public class NavService extends Service {
         ensureBackgroundChatPoller(this);
     }
 
+    private static void cleanupBackgroundResources(Context ctx) {
+        try {
+            if (bgHandler != null) {
+                bgHandler.removeCallbacksAndMessages(null);
+            }
+        } catch (Exception ignored) {}
+        POLLER_STARTED.set(false);
+        try {
+            ConnectivityManager.NetworkCallback cb = registeredNetCallback;
+            registeredNetCallback = null;
+            if (cb != null && ctx != null) {
+                ConnectivityManager cm = (ConnectivityManager) ctx.getApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+                if (cm != null) {
+                    cm.unregisterNetworkCallback(cb);
+                }
+            }
+        } catch (Exception ignored) {}
+        NET_CB_REGISTERED.set(false);
+        try {
+            TextToSpeech tts = bgSosTts;
+            bgSosTts = null;
+            if (tts != null) {
+                tts.stop();
+                tts.shutdown();
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void startBgGuardForeground() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && nm.getNotificationChannel(CHANNEL_BG_GUARD) == null) {
+                NotificationChannel ch = new NotificationChannel(CHANNEL_BG_GUARD, "Клёв ПРО • Фоновый мониторинг SOS", NotificationManager.IMPORTANCE_LOW);
+                ch.setShowBadge(false);
+                nm.createNotificationChannel(ch);
+            }
+        }
+        Intent openIntent = new Intent(this, MainActivity.class);
+        openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            piFlags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        PendingIntent pi = PendingIntent.getActivity(this, 2001, openIntent, piFlags);
+        Notification.Builder nb = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            ? new Notification.Builder(this, CHANNEL_BG_GUARD)
+            : new Notification.Builder(this);
+        nb.setContentTitle("Клёв ПРО 2.0 • мониторинг SOS и чатов")
+            .setContentText("Фоновая служба активна для приёма экстренных сигналов")
+            .setOngoing(true)
+            .setContentIntent(pi);
+        applySmallNotificationIcon(nb);
+        Notification n = nb.build();
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(2001, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            } else {
+                startForeground(2001, n);
+            }
+        } catch (SecurityException | IllegalStateException e) {
+            stopSelf();
+        }
+    }
+
     @Override
     public int onStartCommand(Intent i, int flags, int id) {
-        String action = i != null ? i.getAction() : null;
+        if (i == null) {
+            boolean bgMonitorEnabled = false;
+            try {
+                SharedPreferences prefs = getSharedPreferences(BG_CHAT_PREFS, Context.MODE_PRIVATE);
+                bgMonitorEnabled = prefs.getBoolean("bg_monitor_enabled", false);
+            } catch (Exception ignored) {}
+            if (!bgMonitorEnabled) {
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+            ensureBackgroundChatPoller(this);
+            startBgGuardForeground();
+            return START_STICKY;
+        }
+
+        String action = i.getAction();
         if (ACTION_STOP_BG_GUARD.equals(action)) {
+            cleanupBackgroundResources(this);
             try {
                 stopForeground(true);
             } catch (Exception ignored) {}
@@ -825,43 +910,24 @@ public class NavService extends Service {
         ensureBackgroundChatPoller(this);
 
         if (ACTION_START_BG_GUARD.equals(action)) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null && nm.getNotificationChannel(CHANNEL_BG_GUARD) == null) {
-                    NotificationChannel ch = new NotificationChannel(CHANNEL_BG_GUARD, "Клёв ПРО • Фоновый мониторинг SOS", NotificationManager.IMPORTANCE_LOW);
-                    ch.setShowBadge(false);
-                    nm.createNotificationChannel(ch);
-                }
-            }
-            Intent openIntent = new Intent(this, MainActivity.class);
-            openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                piFlags |= PendingIntent.FLAG_IMMUTABLE;
-            }
-            PendingIntent pi = PendingIntent.getActivity(this, 2001, openIntent, piFlags);
-            Notification.Builder nb = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                ? new Notification.Builder(this, CHANNEL_BG_GUARD)
-                : new Notification.Builder(this);
-            nb.setContentTitle("Клёв ПРО 2.0 • мониторинг SOS и чатов")
-                .setContentText("Фоновая служба активна для приёма экстренных сигналов")
-                .setOngoing(true)
-                .setContentIntent(pi);
-            applySmallNotificationIcon(nb);
-            Notification n = nb.build();
-            try {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    startForeground(2001, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-                } else {
-                    startForeground(2001, n);
-                }
-            } catch (SecurityException | IllegalStateException e) {
-                stopSelf();
-            }
+            startBgGuardForeground();
             return START_STICKY;
         }
 
-        Notification.Builder nbNav = (Build.VERSION.SDK_INT >= 26)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && nm.getNotificationChannel("klev_pro_nav") == null) {
+                NotificationChannel navCh = new NotificationChannel(
+                    "klev_pro_nav",
+                    "Навигация и ведение по маршруту в фоне",
+                    NotificationManager.IMPORTANCE_LOW
+                );
+                navCh.setShowBadge(false);
+                navCh.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                nm.createNotificationChannel(navCh);
+            }
+        }
+        Notification.Builder nbNav = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             ? new Notification.Builder(this, "klev_pro_nav")
             : new Notification.Builder(this);
         nbNav.setContentTitle("Клёв ПРО 2.0 • ведение по маршруту")
@@ -878,6 +944,12 @@ public class NavService extends Service {
             stopSelf();
         }
         return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        cleanupBackgroundResources(this);
+        super.onDestroy();
     }
 
     private static void speakSosAlertInBackground(final Context ctx, final String senderId) {

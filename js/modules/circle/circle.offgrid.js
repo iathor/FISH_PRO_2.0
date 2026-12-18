@@ -27,6 +27,7 @@ const ZT_REPLAY_LEDGER_KEY = 'klev_pro_zt_replay_v1';
 
 let _deadmanIntervalId = null;
 let _survivalStrobeIntervalId = null;
+let _offGridModalCloseListener = null;
 let _survivalSirenCtx = null;
 let _survivalSirenOsc = null;
 let _survivalSirenTimer = null;
@@ -555,6 +556,12 @@ export function openOffGridCommModal(initialTab = 'timer') {
   let activeTab = initialTab || 'timer';
   const ident = _host.getCurrentFisherIdentity(s);
 
+  function isOffGridModalOpen() {
+    if (typeof document === 'undefined') return false;
+    const backdrop = document.getElementById('appModalBackdrop');
+    return Boolean(backdrop && (backdrop.classList.contains('open') || backdrop.classList.contains('active')));
+  }
+
   function stopSurvivalHardware() {
     if (_survivalStrobeIntervalId) {
       clearInterval(_survivalStrobeIntervalId);
@@ -572,6 +579,14 @@ export function openOffGridCommModal(initialTab = 'timer') {
       try { _survivalSirenCtx.close(); } catch (_e) {}
       _survivalSirenCtx = null;
     }
+  }
+
+  function stopAllOffGridTimers() {
+    if (_deadmanIntervalId) {
+      clearInterval(_deadmanIntervalId);
+      _deadmanIntervalId = null;
+    }
+    stopSurvivalHardware();
   }
 
   function formatRemainingHms(deadlineMs) {
@@ -896,7 +911,7 @@ export function openOffGridCommModal(initialTab = 'timer') {
       if (_deadmanIntervalId) clearInterval(_deadmanIntervalId);
       _deadmanIntervalId = setInterval(() => {
         const cdEl = bodyEl.querySelector('#dmCountdownValue');
-        if (!cdEl) {
+        if (!cdEl || !isOffGridModalOpen()) {
           clearInterval(_deadmanIntervalId);
           _deadmanIntervalId = null;
           return;
@@ -1347,9 +1362,8 @@ export function openOffGridCommModal(initialTab = 'timer') {
         btn.textContent = 'Остановить световой стробоскоп SOS';
         morseIdx = 0;
         _survivalStrobeIntervalId = setInterval(() => {
-          if (! document.body.contains(box)) {
-            clearInterval(_survivalStrobeIntervalId);
-            _survivalStrobeIntervalId = null;
+          if (!document.body.contains(box) || !isOffGridModalOpen()) {
+            stopSurvivalHardware();
             return;
           }
           const on = morsePattern[morseIdx % morsePattern.length] === 1;
@@ -1380,7 +1394,10 @@ export function openOffGridCommModal(initialTab = 'timer') {
           _survivalSirenOsc.start();
           let high = true;
           _survivalSirenTimer = setInterval(() => {
-            if (!_survivalSirenOsc || !_survivalSirenCtx) return;
+            if (!_survivalSirenOsc || !_survivalSirenCtx || !isOffGridModalOpen()) {
+              stopSurvivalHardware();
+              return;
+            }
             high = !high;
             _survivalSirenOsc.frequency.setValueAtTime(high ? 3000 : 2400, _survivalSirenCtx.currentTime);
           }, 250);
@@ -1392,6 +1409,16 @@ export function openOffGridCommModal(initialTab = 'timer') {
     }
   }
 
+  if (typeof window !== 'undefined') {
+    if (_offGridModalCloseListener) {
+      window.removeEventListener('klev:modal-closed', _offGridModalCloseListener);
+    }
+    _offGridModalCloseListener = () => {
+      _offGridModalCloseListener = null;
+      stopAllOffGridTimers();
+    };
+    window.addEventListener('klev:modal-closed', _offGridModalCloseListener, { once: true });
+  }
   openModal(
     'SOS (Автономная связь)',
     '<div id="offGridModalRoot"></div>',

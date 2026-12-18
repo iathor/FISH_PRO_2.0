@@ -99,6 +99,12 @@ function syncAndroidAssetsWww() {
     'manifest.json',
     'version.json',
     'sw.js',
+    'icon-192.png',
+    'icon-512.png',
+    'apple-touch-icon.png',
+    'icon-admin-192.png',
+    'icon-admin-512.png',
+    'icon.svg',
     'css',
     'js',
     'assets'

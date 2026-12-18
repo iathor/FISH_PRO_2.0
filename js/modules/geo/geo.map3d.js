@@ -3552,17 +3552,33 @@ export function createMap3dController(adapter = {}) {
     return out;
   }
 
-  function _updateFlyoverFrame(nowTs) {
-    if (!_flyoverActive || !_map) return;
-    if (!_flyoverPaused) {
-      const dtSec = _flyoverLastFrameTs ? Math.min(0.08, Math.max(0.004, (nowTs - _flyoverLastFrameTs) / 1000)) : 0.016;
-      const baseKmPerSec = Math.min(0.45, Math.max(0.04, _flyoverTotalKm / 180));
-      _flyoverCurKm = Math.min(_flyoverTotalKm, _flyoverCurKm + dtSec * baseKmPerSec * _flyoverSpeedMult);
-      _applyFlyoverCameraAt(_flyoverCurKm, dtSec, false);
-      if (_flyoverCurKm >= _flyoverTotalKm) {
-        _flyoverPaused = true;
-        _updateFlyoverHudUi(null);
+  function _onFlyoverVisibilityChange() {
+    if (typeof document === 'undefined') return;
+    if (document.hidden) {
+      if (_flyoverRafId) {
+        cancelAnimationFrame(_flyoverRafId);
+        _flyoverRafId = 0;
       }
+    } else if (_flyoverActive && !_flyoverPaused && !_flyoverRafId) {
+      _flyoverLastFrameTs = performance.now();
+      _flyoverRafId = requestAnimationFrame(_updateFlyoverFrame);
+    }
+  }
+
+  function _updateFlyoverFrame(nowTs) {
+    if (!_flyoverActive || !_map || _flyoverPaused || (typeof document !== 'undefined' && document.hidden)) {
+      _flyoverRafId = 0;
+      return;
+    }
+    const dtSec = _flyoverLastFrameTs ? Math.min(0.08, Math.max(0.004, (nowTs - _flyoverLastFrameTs) / 1000)) : 0.016;
+    const baseKmPerSec = Math.min(0.45, Math.max(0.04, _flyoverTotalKm / 180));
+    _flyoverCurKm = Math.min(_flyoverTotalKm, _flyoverCurKm + dtSec * baseKmPerSec * _flyoverSpeedMult);
+    _applyFlyoverCameraAt(_flyoverCurKm, dtSec, false);
+    if (_flyoverCurKm >= _flyoverTotalKm) {
+      _flyoverPaused = true;
+      _updateFlyoverHudUi(null);
+      _flyoverRafId = 0;
+      return;
     }
     _flyoverLastFrameTs = nowTs;
     _flyoverRafId = requestAnimationFrame(_updateFlyoverFrame);
@@ -3694,8 +3710,17 @@ export function createMap3dController(adapter = {}) {
     } catch (_ep) {}
     if (_flyoverHudEl) _flyoverHudEl.classList.add('is-visible');
     _applyFlyoverCameraAt(0, 0.016, true);
-    if (_flyoverRafId) cancelAnimationFrame(_flyoverRafId);
-    _flyoverRafId = requestAnimationFrame(_updateFlyoverFrame);
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', _onFlyoverVisibilityChange);
+      document.addEventListener('visibilitychange', _onFlyoverVisibilityChange);
+    }
+    if (_flyoverRafId) {
+      cancelAnimationFrame(_flyoverRafId);
+      _flyoverRafId = 0;
+    }
+    if (typeof document === 'undefined' || !document.hidden) {
+      _flyoverRafId = requestAnimationFrame(_updateFlyoverFrame);
+    }
     return true;
   }
 
@@ -3710,6 +3735,9 @@ export function createMap3dController(adapter = {}) {
     _flyoverSlipName = '';
     _flyoverSmoothLat = NaN;
     _flyoverSmoothLon = NaN;
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', _onFlyoverVisibilityChange);
+    }
     if (_flyoverRafId) {
       cancelAnimationFrame(_flyoverRafId);
       _flyoverRafId = 0;
@@ -3745,6 +3773,14 @@ export function createMap3dController(adapter = {}) {
     }
     _flyoverLastFrameTs = performance.now();
     _updateFlyoverHudUi(null);
+    if (_flyoverPaused) {
+      if (_flyoverRafId) {
+        cancelAnimationFrame(_flyoverRafId);
+        _flyoverRafId = 0;
+      }
+    } else if (!_flyoverRafId && (typeof document === 'undefined' || !document.hidden)) {
+      _flyoverRafId = requestAnimationFrame(_updateFlyoverFrame);
+    }
   }
 
   function setFlyoverSpeed(mult) {

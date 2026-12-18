@@ -14,8 +14,7 @@ body {
   overflow-x: clip;
   padding-top: var(--header-h, 112px);
   padding-bottom: 94px !important;
-  background: var(--bg-grad, var(--bg)) !important;
-  background-attachment: fixed !important;
+  background: var(--bg);
 }
 
 .bottom-nav {
@@ -39,7 +38,6 @@ body {
   vertical-align: -0.18em;
   flex-shrink: 0;
   overflow: visible;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 
 /* ==========================================================================
@@ -900,7 +898,6 @@ body {
 .fish-strip-dock-wrap {
   width: 100%;
   min-width: 0;
-  will-change: height, transform;
   transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1), height 0.12s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1095,8 +1092,6 @@ body {
   border-radius: 22px;
   padding: 5px 6px !important;
   box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.42), inset 0 -2px 5px rgba(0, 0, 0, 0.55), 0 8px 26px rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   display: grid !important;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
@@ -2278,7 +2273,6 @@ html[data-liquid-glass="1"][data-theme="contrast"] .map-single-pill.active,
   display: flex;
   width: 300%;
   transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
 }
 
 .klev-arc-duo-page {
@@ -2435,7 +2429,6 @@ body:has(#appModalBackdrop.open) .klev-arc-edge-handle {
     inset 0 1.5px 2px rgba(255, 255, 255, 0.48),
     inset 0 -1.5px 3px var(--accent-glow);
   opacity: 0;
-  will-change: left, right, transform;
   transition:
     left 0.32s cubic-bezier(0.22, 1, 0.36, 1),
     right 0.32s cubic-bezier(0.22, 1, 0.36, 1),
@@ -2549,7 +2542,6 @@ body:has(#appModalBackdrop.open) .klev-arc-edge-handle {
 /* П. 11: Мягкое припрятывание верхнего и нижнего меню при прокрутке без тяжёлого пересчёта геометрии */
 .app-header,
 .bottom-nav {
-  will-change: transform, opacity;
   transition:
     transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.24s ease !important;

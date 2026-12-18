@@ -3,26 +3,27 @@
  * @description Service Worker для PWA «Клёв ПРО 2.0: Круг» (Ревизия 2.9.2 r268).
  */
 
-const CACHE_VERSION = 'klev-pro-v2.9.3-r366';
+const CACHE_VERSION = 'klev-pro-v2.9.3-r368';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 const CORE_ASSETS = [
   './',
   './index.html',
+  './kp-control-89.html',
+  './privacy.html',
   './manifest.json',
-  './version.json',
   './policy-version.json',
-  './manifest.json?v=2.9.3-r366',
-  './icon-192.png?v=2.9.3-r366',
-  './apple-touch-icon.png?v=2.9.3-r366',
-  './css/tokens.css?v=2.9.3-r366',
-  './css/base.css?v=2.9.3-r366',
-  './css/components.css?v=2.9.3-r366',
-  './css/desktop-liquid-glass.css?v=2.9.3-r366',
-  './css/layout.css?v=2.9.3-r366',
-  './css/app-core.css?v=2.9.3-r366',
-  './css/glass-lab.css?v=2.9.3-r366',
-  './app-runtime.js?v=2.9.3-r366'
+  './manifest.json?v=2.9.3-r368',
+  './icon-192.png?v=2.9.3-r368',
+  './apple-touch-icon.png?v=2.9.3-r368',
+  './css/tokens.css?v=2.9.3-r368',
+  './css/base.css?v=2.9.3-r368',
+  './css/components.css?v=2.9.3-r368',
+  './css/desktop-liquid-glass.css?v=2.9.3-r368',
+  './css/layout.css?v=2.9.3-r368',
+  './css/app-core.css?v=2.9.3-r368',
+  './css/glass-lab.css?v=2.9.3-r368',
+  './app-runtime.js?v=2.9.3-r368'
 ];
 
 function isMapTileHostname(hostname = '') {
@@ -167,10 +168,13 @@ async function pollBackgroundChatNotifications(forceEvenIfFocused = false) {
       else if (cStr.startsWith('KP-') || cStr.startsWith('REG-')) boxesSet.add(`CREW_${cStr}`);
     }
     const boxesParam = Array.from(boxesSet).slice(0, 20).join(',');
-    const pollUrl = `${apiBase}/api/chat/poll?fid=${encodeURIComponent(fisherId)}&viewer=${encodeURIComponent(fisherId)}&region=${encodeURIComponent(regionCode)}&boxes=${encodeURIComponent(boxesParam)}&since=${encodeURIComponent(String(lastNotifiedTs))}&deviceId=${encodeURIComponent(st.deviceId || '')}&authTokenHash=${encodeURIComponent(st.authTokenHash || '')}`;
+    const pollUrl = `${apiBase}/api/chat/poll?fid=${encodeURIComponent(fisherId)}&viewer=${encodeURIComponent(fisherId)}&region=${encodeURIComponent(regionCode)}&boxes=${encodeURIComponent(boxesParam)}&since=${encodeURIComponent(String(lastNotifiedTs))}`;
+    const pollHeaders = { 'Accept': 'application/json' };
+    if (st.authTokenHash) pollHeaders['X-Auth-Token'] = String(st.authTokenHash);
+    if (st.deviceId) pollHeaders['X-Device-Id'] = String(st.deviceId);
     let res = await fetch(pollUrl, {
       method: 'GET',
-      headers: { 'Accept': 'application/json' },
+      headers: pollHeaders,
       cache: 'no-store'
     }).catch(() => null);
     if (!res || !res.ok) {
@@ -330,7 +334,7 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (Date.now() - _lastBgPollExecTs >= 45000 && !_bgPollInFlight) {
-    pollBackgroundChatNotifications(false).catch(() => {});
+    event.waitUntil(pollBackgroundChatNotifications(false).catch(() => {}));
   }
   if (req.method !== 'GET') return;
 
@@ -392,11 +396,11 @@ self.addEventListener('fetch', event => {
             caches.open(STATIC_CACHE).then(cache => cache.put(req, copy)).catch(() => {});
             return res;
           }
-          const cached = (await caches.match(req)) || (await caches.match(req));
+          const cached = (await caches.match(req)) || (await caches.match(req, { ignoreSearch: true }));
           return cached || res;
         })
         .catch(async () => {
-          const cached = (await caches.match(req)) || (await caches.match(req));
+          const cached = (await caches.match(req)) || (await caches.match(req, { ignoreSearch: true }));
           return cached || new Response('', { status: 503 });
         })
     );

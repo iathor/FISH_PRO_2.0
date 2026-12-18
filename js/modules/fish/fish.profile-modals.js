@@ -23,6 +23,14 @@ import { fetchWeather } from '../weather/weather.module.js?v=2.9.2-r286';
 import { checkForReleaseUpdate, isAndroidWebsiteVisitor, isRuStoreBuild, getCachedApkManifest, triggerApkFileDownload } from '../../core/updater.js?v=2.9.2-r286';
 import { REGIONAL_SIGNATURE_SPECIES, escapeHtml } from './fish.catalog.js?v=2.9.2-r286';
 
+function _hasLocalBetaGrantFlag() {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem('klev_pro_beta_tester_granted_v1') === '1';
+  } catch (_e) {
+    return false;
+  }
+}
+
 /**
  * Зона 3: « Параметры приложения и Тема оформления» (отдельно от рыб, снастей и логина/пароля)
  */
@@ -37,7 +45,7 @@ export function openAppParamsModal(onBackToHub = null) {
     bodyEl.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:10px;font-size:var(--fs-sm);">
         ${renderSettingsZoneTabsHtml('app')}
-        ${(isUserAdmin(s) || isCurrentUserBetaTester(s) || (typeof localStorage !== 'undefined' && localStorage.getItem('klev_pro_beta_tester_granted_v1') === '1')) ? `
+        ${(isUserAdmin(s) || isCurrentUserBetaTester(s) || _hasLocalBetaGrantFlag()) ? `
           <div class="card" style="background:var(--card);padding:10px 12px;border:1.5px solid var(--accent);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
             <div style="min-width:0;flex:1;">
               <div style="font-weight:800;font-size:var(--fs-xs);color:var(--accent);">GLASS LAB • 3D LIQUID GLASS</div>
@@ -900,7 +908,7 @@ export function openProfileHubModal() {
         <div class="settings-hub-card-arrow">›</div>
       </button>
       <!-- ЗОНА 4: ФАЗА 2 И 3 (ДОСТУПНО АДМИНУ И УЧАСТНИКАМ БЕТА-ТЕСТА) -->
-      ${(adminMode || isCurrentUserBetaTester(s) || (typeof localStorage !== 'undefined' && localStorage.getItem('klev_pro_beta_tester_granted_v1') === '1')) ? `
+      ${(adminMode || isCurrentUserBetaTester(s) || _hasLocalBetaGrantFlag()) ? `
       <button type="button" class="settings-hub-card" data-open-hub-zone="offgrid" id="hubZoneOffGridBtn" style="border-color:var(--accent);">
         <div class="settings-hub-card-icon"><svg class="k-ico" viewBox="0 0 24 24" fill="none"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5M19.1 4.9C23 8.8 23 15.2 19.1 19.1" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#ef4444"/></svg></div>
         <div class="settings-hub-card-body">
@@ -976,7 +984,7 @@ export function openProfileHubModal() {
       const canOpenGlassLab = Boolean(
         adminMode ||
         isCurrentUserBetaTester(s) ||
-        (typeof localStorage !== 'undefined' && localStorage.getItem('klev_pro_beta_tester_granted_v1') === '1')
+        _hasLocalBetaGrantFlag()
       );
       if (!canOpenGlassLab) return;
       if (typeof closeModal === 'function') closeModal();
@@ -1010,7 +1018,7 @@ export function openOnboardingModal(isEditMode = false, initialZone = '') {
   }
   if (initialZone === 'offgrid') {
     const st = store.getState();
-    const hasBetaAccess = Boolean(isUserAdmin(st) || isCurrentUserBetaTester(st) || (typeof localStorage !== 'undefined' && localStorage.getItem('klev_pro_beta_tester_granted_v1') === '1'));
+    const hasBetaAccess = Boolean(isUserAdmin(st) || isCurrentUserBetaTester(st) || _hasLocalBetaGrantFlag());
     if (!hasBetaAccess) {
       showToast('Раздел «Фаза 2 и 3» доступен участникам бета-тестирования.');
       return;

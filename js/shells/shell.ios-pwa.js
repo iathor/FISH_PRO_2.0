@@ -68,13 +68,25 @@ export function initIosPwaShell() {
 
     if (!isIosDevice()) return false;
 
-    document.addEventListener('touchmove', (e) => {
-      if (!e || !e.touches || e.touches.length !== 1) return;
-      const target = e.target;
-      if (target && typeof target.closest === 'function' && target.closest('#klevArcMapStage') && !target.closest('.klev-arc-expanded-plaque, .klev-arc-popover, .modal-box')) {
-        if (e.cancelable) e.preventDefault();
-      }
-    }, { passive: false });
+    const bindArcMapStageTouchGuard = (stageEl) => {
+      const stage = stageEl || document.getElementById('klevArcMapStage');
+      if (!stage || stage._klevIosTouchGuardBound) return;
+      stage._klevIosTouchGuardBound = true;
+      stage.addEventListener('touchmove', (e) => {
+        if (!e || !e.touches || e.touches.length !== 1) return;
+        const target = e.target;
+        if (target && typeof target.closest === 'function' && !target.closest('.klev-arc-expanded-plaque, .klev-arc-popover, .modal-box')) {
+          if (e.cancelable) e.preventDefault();
+        }
+      }, { passive: false });
+    };
+
+    bindArcMapStageTouchGuard();
+    document.addEventListener('touchstart', (e) => {
+      const target = e && e.target;
+      const stage = target && typeof target.closest === 'function' ? target.closest('#klevArcMapStage') : null;
+      if (stage) bindArcMapStageTouchGuard(stage);
+    }, { passive: true });
 
     document.addEventListener('touchstart', unlockIosSpeechSynthesis, { once: true, passive: true });
     showIosStandaloneHintIfNeeded();

@@ -396,6 +396,7 @@ async function _decryptWorkerE2EResponse(e2eRespStr, respKeyHex) {
     const iv = _b64UrlToBytes(parts[1]);
     const cipherBytes = _b64UrlToBytes(parts[2]);
     const keyBytes = _hexToBytes(respKeyHex);
+    if (typeof crypto === 'undefined' || !crypto.subtle) throw new Error('WebCrypto AES-GCM unavailable');
     const aesKey = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt']);
     const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, cipherBytes);
     const decoded = JSON.parse(new TextDecoder().decode(plainBuf));

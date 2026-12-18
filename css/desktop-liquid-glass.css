@@ -124,6 +124,7 @@ html[data-admin-contour="1"] #klevDesktopBackdropStage {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   z-index: 0 !important;
   pointer-events: none;
   overflow: hidden;
@@ -193,45 +194,21 @@ html[data-arc-map-active="1"]:not([data-liquid-glass="0"]):not([data-theme="cont
   background: transparent !important;
 }
 
-html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .card,
-html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .bento-card {
-  background: linear-gradient(155deg, rgba(14, 28, 50, 0.52) 0%, rgba(9, 19, 36, 0.46) 55%, rgba(6, 14, 28, 0.54) 100%) !important;
-  border-color: rgba(125, 211, 252, 0.34) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow:
-    0 12px 28px -8px rgba(2, 6, 23, 0.46),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.28),
-    inset 0 -1px 1px rgba(56, 189, 248, 0.14) !important;
-}
-
-html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .glass-panel,
+/* r368: Day row cards keep lightweight glass fill; top-level .card/.bento-card/.glass-panel are styled by app-core.css r368 3D Liquid Glass */
 html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .klev-day-row-card,
 html:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .day-card {
-  background: linear-gradient(155deg, rgba(18, 36, 64, 0.58) 0%, rgba(10, 22, 42, 0.52) 100%) !important;
-  border-color: rgba(125, 211, 252, 0.30) !important;
+  background: linear-gradient(155deg, rgba(18, 36, 64, 0.58) 0%, rgba(10, 22, 42, 0.52) 100%);
+  border-color: rgba(125, 211, 252, 0.30);
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   opacity: 1 !important;
   visibility: visible !important;
 }
 
-html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .card,
-html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .bento-card {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.66) 0%, rgba(236, 245, 255, 0.58) 100%) !important;
-  border-color: rgba(2, 132, 199, 0.32) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow:
-    0 10px 24px -6px rgba(15, 23, 42, 0.14),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.82) !important;
-}
-
-html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .glass-panel,
 html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .klev-day-row-card,
 html[data-theme="light"]:not([data-desktop-web="1"]):not([data-liquid-glass="0"]):not([data-theme="contrast"]) .day-card {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(241, 245, 249, 0.64) 100%) !important;
-  border-color: rgba(2, 132, 199, 0.26) !important;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(241, 245, 249, 0.64) 100%);
+  border-color: rgba(2, 132, 199, 0.26);
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   opacity: 1 !important;
@@ -265,7 +242,8 @@ html[data-desktop-web="1"]:not([data-admin-contour="1"]) body {
   padding-right: 20px !important;
   padding-bottom: 32px !important;
   min-height: 100vh;
-  overflow-x: hidden;
+  min-height: 100dvh;
+  overflow-x: clip;
   transition: padding-left 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -276,7 +254,8 @@ html[data-admin-contour="1"] body {
   padding-right: 12px !important;
   padding-bottom: 32px !important;
   min-height: 100vh;
-  overflow-x: hidden;
+  min-height: 100dvh;
+  overflow-x: clip;
 }
 
 html[data-admin-contour="1"] .app-header {
@@ -1326,7 +1305,7 @@ html, body, main#app, #secCalendar, .klev-cal-35-layout, .klev-cal-35-main-col, 
 html:not([data-desktop-web="1"]) body,
 html:not([data-desktop-web="1"]) main#app,
 html:not([data-desktop-web="1"]) #secCalendar {
-  overflow-x: hidden !important;
+  overflow-x: clip !important;
 }
 
 .klev-cal-35-zone-dot {
@@ -1404,73 +1383,52 @@ html[data-admin-contour="1"][data-theme="contrast"] #klevDesktopBackdropStage .k
     linear-gradient(180deg, rgba(6, 10, 18, 0.28) 0%, rgba(6, 10, 18, 0.14) 45%, rgba(4, 8, 16, 0.54) 100%) !important;
 }
 
-/* Карточки Liquid Glass v3 (ios_bubble) на Мобильном контуре и Десктопе в Тёмной теме */
-html[data-liquid-glass="1"] .bento-card,
-html[data-liquid-glass="1"] .card,
-html[data-liquid-glass="1"] .glass-panel,
-html[data-liquid-glass="1"] .klev-day-row-card,
-html[data-liquid-glass="1"] .day-card,
+/* r368: Legacy r287 flat overrides scoped off .card/.bento-card so app-core.css r368 3D Liquid Glass wins cleanly across all contours and themes */
 html:not([data-liquid-glass="0"]) .bento-card,
-html:not([data-liquid-glass="0"]) .card,
-html:not([data-liquid-glass="0"]) .glass-panel,
-html:not([data-liquid-glass="0"]) .klev-day-row-card,
-html:not([data-liquid-glass="0"]) .day-card {
+html:not([data-liquid-glass="0"]) .card {
+  border-radius: var(--lg-radius, 24px);
+}
+
+html[data-desktop-web="1"]:not([data-liquid-glass="0"]) .klev-day-row-card,
+html[data-desktop-web="1"]:not([data-liquid-glass="0"]) .day-card,
+html[data-desktop-web="1"]:not([data-liquid-glass="0"]) .glass-panel {
   background:
     radial-gradient(130% 85% at 50% 0%, rgba(255, 255, 255, 0.18) 0%, rgba(148, 226, 255, 0.05) 42%, transparent 72%),
-    linear-gradient(155deg, rgba(14, 28, 52, var(--lg-card-opacity, 0.14)) 0%, rgba(14, 28, 52, 0.22) 100%) !important;
-  border: 1px solid rgba(148, 226, 255, 0.52) !important;
-  border-radius: var(--lg-radius, 24px) !important;
+    linear-gradient(155deg, rgba(14, 28, 52, var(--lg-card-opacity, 0.14)) 0%, rgba(14, 28, 52, 0.22) 100%);
+  border-radius: var(--lg-radius, 24px);
   box-shadow:
     0 14px 32px -10px rgba(2, 6, 23, 0.52),
     inset 0 0 var(--lg-depth, 32px) rgba(255, 255, 255, 0.10),
     inset 0 1.5px 2px rgba(255, 255, 255, var(--lg-rim-alpha, 0.76)),
-    inset 0 -1.5px 3px rgba(56, 189, 248, 0.24) !important;
+    inset 0 -1.5px 3px rgba(56, 189, 248, 0.24);
 }
 
-/* Карточки Liquid Glass v3 (ios_bubble) в Контрастной теме */
-html[data-theme="contrast"][data-liquid-glass="1"] .bento-card,
-html[data-theme="contrast"][data-liquid-glass="1"] .card,
-html[data-theme="contrast"][data-liquid-glass="1"] .glass-panel,
-html[data-theme="contrast"][data-liquid-glass="1"] .klev-day-row-card,
-html[data-theme="contrast"][data-liquid-glass="1"] .day-card,
-html[data-theme="contrast"]:not([data-liquid-glass="0"]) .bento-card,
-html[data-theme="contrast"]:not([data-liquid-glass="0"]) .card,
-html[data-theme="contrast"]:not([data-liquid-glass="0"]) .glass-panel,
-html[data-theme="contrast"]:not([data-liquid-glass="0"]) .klev-day-row-card,
-html[data-theme="contrast"]:not([data-liquid-glass="0"]) .day-card {
+html[data-desktop-web="1"][data-theme="contrast"]:not([data-liquid-glass="0"]) .klev-day-row-card,
+html[data-desktop-web="1"][data-theme="contrast"]:not([data-liquid-glass="0"]) .day-card,
+html[data-desktop-web="1"][data-theme="contrast"]:not([data-liquid-glass="0"]) .glass-panel {
   background:
     radial-gradient(130% 85% at 50% 0%, rgba(255, 255, 255, 0.16) 0%, rgba(251, 191, 36, 0.05) 42%, transparent 72%),
-    linear-gradient(155deg, rgba(16, 24, 38, 0.16) 0%, rgba(16, 24, 38, 0.24) 100%) !important;
-  border: 1.5px solid rgba(251, 191, 36, 0.62) !important;
-  border-radius: var(--lg-radius, 24px) !important;
+    linear-gradient(155deg, rgba(16, 24, 38, 0.16) 0%, rgba(16, 24, 38, 0.24) 100%);
+  border-radius: var(--lg-radius, 24px);
   box-shadow:
     0 14px 32px -10px rgba(0, 0, 0, 0.68),
     inset 0 0 var(--lg-depth, 32px) rgba(255, 255, 255, 0.10),
     inset 0 1.5px 2px rgba(255, 255, 255, var(--lg-rim-alpha, 0.76)),
-    inset 0 -1.5px 3px rgba(251, 191, 36, 0.22) !important;
+    inset 0 -1.5px 3px rgba(251, 191, 36, 0.22);
 }
 
-/* Карточки Liquid Glass v3 (ios_bubble) в Светлой теме */
-html[data-theme="light"][data-liquid-glass="1"] .bento-card,
-html[data-theme="light"][data-liquid-glass="1"] .card,
-html[data-theme="light"][data-liquid-glass="1"] .glass-panel,
-html[data-theme="light"][data-liquid-glass="1"] .klev-day-row-card,
-html[data-theme="light"][data-liquid-glass="1"] .day-card,
-html[data-theme="light"]:not([data-liquid-glass="0"]) .bento-card,
-html[data-theme="light"]:not([data-liquid-glass="0"]) .card,
-html[data-theme="light"]:not([data-liquid-glass="0"]) .glass-panel,
-html[data-theme="light"]:not([data-liquid-glass="0"]) .klev-day-row-card,
-html[data-theme="light"]:not([data-liquid-glass="0"]) .day-card {
+html[data-desktop-web="1"][data-theme="light"]:not([data-liquid-glass="0"]) .klev-day-row-card,
+html[data-desktop-web="1"][data-theme="light"]:not([data-liquid-glass="0"]) .day-card,
+html[data-desktop-web="1"][data-theme="light"]:not([data-liquid-glass="0"]) .glass-panel {
   background:
     radial-gradient(130% 85% at 50% 0%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.35) 48%, transparent 75%),
-    linear-gradient(155deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.56) 100%) !important;
-  border: 1.5px solid rgba(2, 132, 199, 0.38) !important;
-  border-radius: var(--lg-radius, 24px) !important;
+    linear-gradient(155deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.56) 100%);
+  border-radius: var(--lg-radius, 24px);
   box-shadow:
     0 12px 28px -8px rgba(15, 23, 42, 0.16),
     inset 0 0 var(--lg-depth, 32px) rgba(255, 255, 255, 0.42),
     inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
-    inset 0 -1px 2px rgba(2, 132, 199, 0.16) !important;
+    inset 0 -1px 2px rgba(2, 132, 199, 0.16);
 }
 
 /* Кнопки Liquid Glass v3 (--lg-btn-opacity: 0.18, купольный блик topSpecularCaustic: true) */
@@ -1521,23 +1479,29 @@ html[data-theme="light"]:not([data-liquid-glass="0"]) .w-chip:not(.active) {
   color: #0f172a !important;
 }
 
-/* ecoSmartZeroIdleGpu: true для мобильного контура (защита текстур Android APK WebView в списке 10 дней) */
-html:not([data-desktop-web="1"]) .card,
-html:not([data-desktop-web="1"]) .bento-card,
-html:not([data-desktop-web="1"]) .glass-panel,
+/* ecoSmartZeroIdleGpu: true для мобильного контура (защита текстур Android APK WebView в списке 10 дней и вложенных контролах; верхние карточки сохраняют 3D Liquid Glass) */
 html:not([data-desktop-web="1"]) .klev-day-row-card,
-html:not([data-desktop-web="1"]) .day-card {
+html:not([data-desktop-web="1"]) .day-card,
+html:not([data-desktop-web="1"]) .card .btn,
+html:not([data-desktop-web="1"]) .bento-card .btn,
+html:not([data-desktop-web="1"]) .card .w-chip,
+html:not([data-desktop-web="1"]) .bento-card .w-chip {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-/* На Десктопе оставляем аппаратное преломление blur(var(--lg-blur, 16px)) saturate(190%) */
+/* r368: Desktop blur capped to blur(12px) saturate(165%) instead of legacy blur(var(--lg-blur, 16px)) saturate(190%) and excluded from nested cards */
 html[data-desktop-web="1"][data-liquid-glass="1"] .bento-card,
 html[data-desktop-web="1"][data-liquid-glass="1"] .card,
 html[data-desktop-web="1"]:not([data-liquid-glass="0"]) .bento-card,
 html[data-desktop-web="1"]:not([data-liquid-glass="0"]) .card {
-  backdrop-filter: blur(var(--lg-blur, 16px)) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(var(--lg-blur, 16px)) saturate(190%) !important;
+  backdrop-filter: blur(12px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(165%) !important;
+}
+html[data-desktop-web="1"]:not([data-liquid-glass="0"]) .card .card,
+html[data-desktop-web="1"]:not([data-liquid-glass="0"]) .bento-card .bento-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* Межблочный отступ --lg-gap: 16px */

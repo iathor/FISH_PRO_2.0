@@ -77,6 +77,8 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE_CHOOSER = 1002;
     private static final int REQ_CAMERA_CAPTURE = 1003;
     private static final int REQ_CAMERA_PERM = 1004;
+    private static final int REQ_WEB_GEO_PERM = 1005;
+    private static final int REQ_WEB_CAM_PERM = 1006;
     private static final int REQ_BG_LOCATION_ONLY = 5101;
     private static final int REQ_FG_BEFORE_BG_LOCATION = 5102;
     private static final String VIRTUAL_HOST = WebViewSecurityClient.VIRTUAL_HOST;
@@ -118,7 +120,7 @@ public class MainActivity extends Activity {
     private final float[] cMagVals = new float[3];
     private boolean hasAccelSample = false;
     private boolean hasMagSample = false;
-    private boolean compassWanted = true;
+    private boolean compassWanted = false;
     private boolean compassRegistered = false;
     private volatile float latestCompassHeadingDeg = -1f;
     private volatile float magDeclinationDeg = 0f;
@@ -302,6 +304,9 @@ public class MainActivity extends Activity {
     }
 
     private boolean pendingCameraLaunchAfterPerm = false;
+    private String pendingGeoOrigin = null;
+    private GeolocationPermissions.Callback pendingGeoCallback = null;
+    private PermissionRequest pendingWebPermRequest = null;
     private Uri pendingCameraPhotoUri = null;
     private volatile String pendingNotifActionJson = null;
     private long lastRootBackPressMs = 0L;
@@ -319,7 +324,7 @@ public class MainActivity extends Activity {
         private final Context ctx;
 
         public NativeBridge(Context ctx) {
-            this.ctx = ctx;
+            this.ctx = ctx.getApplicationContext();
         }
 
         @JavascriptInterface
@@ -628,7 +633,11 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void setCompassActive(final boolean on) {
-            compassWanted = on;
+            if (on) {
+                compassWanted = true;
+            } else {
+                compassWanted = false;
+            }
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     if (on) startCompassSensor(); else stopCompassSensor();
@@ -729,15 +738,15 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getAppVersion() {
-            return "2.9.3-r366";
+            return "2.9.3-r368";
         }
 
         @JavascriptInterface
-        public int getAppBuildNumber() { return 363; }
+        public int getAppBuildNumber() { return 365; }
 
         @JavascriptInterface
         public String getAppRevision() {
-            return "r366";
+            return "r368";
         }
 
         private boolean isTelegramUri(Uri uri) {
@@ -1016,15 +1025,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void triggerBackgroundPollNow() {
             try {
-                NavService.triggerBackgroundChatPollWithCallback(ctx.getApplicationContext(), new Runnable() {
+                final Context appCtx = ctx.getApplicationContext();
+                NavService.triggerBackgroundChatPollWithCallback(appCtx, new Runnable() {
                     @Override
                     public void run() {
-                        final String diagJson = NavService.getBackgroundPollDiagnosticsJson(ctx);
+                        final String diagJson = NavService.getBackgroundPollDiagnosticsJson(appCtx);
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
                                 try {
-                                    if (webView != null) {
+                                    if (!isFinishing() && !isDestroyed() && webView != null) {
                                         String safeJs = org.json.JSONObject.quote(diagJson != null ? diagJson : "{}");
                                         webView.evaluateJavascript("if(typeof window.__klevOnBgPollDiagUpdate==='function')window.__klevOnBgPollDiagUpdate(" + safeJs + ");", null);
                                     }
@@ -1342,17 +1352,17 @@ public class MainActivity extends Activity {
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         ws.setAllowContentAccess(true);
         ws.setCacheMode(WebSettings.LOAD_DEFAULT);
-        // Пользовательские данные защищены в Context.getFilesDir()/klev_appdata_vault; вызываем webView.clearCache(true) только при смене версии 293268
+        // Пользовательские данные защищены в Context.getFilesDir()/klev_appdata_vault; вызываем webView.clearCache(true) при смене BuildConfig.VERSION_CODE
         try {
             android.content.SharedPreferences cachePrefs = getSharedPreferences("klev_webview_cache_meta", Context.MODE_PRIVATE);
             int lastCleanedVersionCode = cachePrefs.getInt("last_cleaned_version_code", 0);
-            if (lastCleanedVersionCode != 293330) {
+            if (lastCleanedVersionCode != BuildConfig.VERSION_CODE) {
                 webView.clearCache(true);
-                cachePrefs.edit().putInt("last_cleaned_version_code", 293330).apply();
+                cachePrefs.edit().putInt("last_cleaned_version_code", BuildConfig.VERSION_CODE).apply();
             }
         } catch (Exception ignored) {}
         String baseUa = ws.getUserAgentString();
-        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.3-r366" + (BuildConfig.IS_RUSTORE_BUILD ? " RuStoreBuild/1" : ""));
+        ws.setUserAgentString((baseUa != null ? baseUa : "") + " KlevProAPK/2.9.3-r368" + (BuildConfig.IS_RUSTORE_BUILD ? " RuStoreBuild/1" : ""));
 
         NativeBridge nativeBridgeInstance = new NativeBridge(this);
         webView.addJavascriptInterface(nativeBridgeInstance, "AndroidBridge");
@@ -1399,19 +1409,33 @@ public class MainActivity extends Activity {
 
 
             @Override
-            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+            public boolean onRenderProcessGone(final WebView view, android.webkit.RenderProcessGoneDetail detail) {
                 boolean didCrash = (Build.VERSION.SDK_INT >= 26 && detail != null && detail.didCrash());
-                android.util.Log.w("KlevProWebView", "WebView render process gone (didCrash=" + didCrash + "), recovering safely");
-                try {
-                    if (view != null) {
-                        String reloadUrl = currentWebViewUrl;
-                        if (reloadUrl == null || reloadUrl.isEmpty()) {
-                            String entryHtml = getPackageName().contains("admin") ? "kp-control-89.html" : "index.html";
-                            reloadUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml;
+                android.util.Log.w("KlevProWebView", "WebView render process gone (didCrash=" + didCrash + "), recreating activity");
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            WebView deadView = webView != null ? webView : view;
+                            webView = null;
+                            if (deadView != null) {
+                                android.view.ViewParent parent = deadView.getParent();
+                                if (parent instanceof android.view.ViewGroup) {
+                                    ((android.view.ViewGroup) parent).removeView(deadView);
+                                }
+                                deadView.removeJavascriptInterface("AndroidBridge");
+                                deadView.removeJavascriptInterface("KlevAndroidNav");
+                                deadView.setWebViewClient(null);
+                                deadView.setWebChromeClient(null);
+                                deadView.removeAllViews();
+                                deadView.destroy();
+                            }
+                        } catch (Exception ignored) {}
+                        if (!isFinishing() && !isDestroyed()) {
+                            recreate();
                         }
-                        view.loadUrl(reloadUrl);
                     }
-                } catch (Exception ignored) {}
+                });
                 return true;
             }
             @Override
@@ -1550,9 +1574,18 @@ public class MainActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
+                        if (isFinishing() || isDestroyed()) {
+                            try { request.deny(); } catch (Exception ignored) {}
+                            return;
+                        }
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                             if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                                requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_PERMISSIONS);
+                                if (pendingWebPermRequest != null) {
+                                    try { pendingWebPermRequest.deny(); } catch (Exception ignored) {}
+                                }
+                                pendingWebPermRequest = request;
+                                requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_WEB_CAM_PERM);
+                                return;
                             }
                         }
                         try {
@@ -1570,8 +1603,16 @@ public class MainActivity extends Activity {
                     return;
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                        requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_PERMISSIONS);
+                    boolean hasFine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+                    boolean hasCoarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+                    if (!hasFine && !hasCoarse) {
+                        if (pendingGeoCallback != null && pendingGeoOrigin != null) {
+                            try { pendingGeoCallback.invoke(pendingGeoOrigin, false, false); } catch (Exception ignored) {}
+                        }
+                        pendingGeoOrigin = origin;
+                        pendingGeoCallback = callback;
+                        requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_WEB_GEO_PERM);
+                        return;
                     }
                 }
                 callback.invoke(origin, true, false);
@@ -1971,16 +2012,32 @@ public class MainActivity extends Activity {
         super.onPause();
         if (!isBgRouteTrackingActive) stopNativeLocationUpdates();
         try {
-            if (isBgRouteTrackingActive && webView != null) {
-                webView.resumeTimers();
+            if (webView != null) {
+                webView.onPause();
+                if (!isBgRouteTrackingActive) {
+                    webView.pauseTimers();
+                } else {
+                    webView.resumeTimers();
+                }
             }
         } catch (Exception ignored) {}
     }
 
     @Override
     protected void onDestroy() {
+        stopCompassSensor();
+        releaseNavAudioFocus();
         releaseNativeRouteWakeLock();
         cancelOngoingRouteNotification();
+        if (pendingGeoCallback != null) {
+            try { pendingGeoCallback.invoke(pendingGeoOrigin, false, false); } catch (Exception ignored) {}
+            pendingGeoCallback = null;
+            pendingGeoOrigin = null;
+        }
+        if (pendingWebPermRequest != null) {
+            try { pendingWebPermRequest.deny(); } catch (Exception ignored) {}
+            pendingWebPermRequest = null;
+        }
         try {
             if (nativeLocationManager != null && nativeLocationListener != null) {
                 nativeLocationManager.removeUpdates(nativeLocationListener);
@@ -2001,6 +2058,22 @@ public class MainActivity extends Activity {
                 getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
             } catch (Exception ignored) {}
         }
+        try {
+            if (webView != null) {
+                android.view.ViewParent parent = webView.getParent();
+                if (parent instanceof android.view.ViewGroup) {
+                    ((android.view.ViewGroup) parent).removeView(webView);
+                }
+                webView.stopLoading();
+                webView.removeJavascriptInterface("AndroidBridge");
+                webView.removeJavascriptInterface("KlevAndroidNav");
+                webView.setWebViewClient(null);
+                webView.setWebChromeClient(null);
+                webView.removeAllViews();
+                webView.destroy();
+                webView = null;
+            }
+        } catch (Exception ignored) {}
         super.onDestroy();
     }
 
@@ -2050,7 +2123,7 @@ public class MainActivity extends Activity {
             }
         }
         String entryHtml = getPackageName().contains("admin") ? "kp-control-89.html" : "index.html";
-        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.3_r366_" + System.currentTimeMillis();
+        String baseUrl = VIRTUAL_ORIGIN + "/assets/www/" + entryHtml + "?v=2.9.3_r368_" + System.currentTimeMillis();
         if (intent != null && intent.getData() != null) {
             Uri data = intent.getData();
             String q = data.getEncodedQuery();
@@ -2166,6 +2239,37 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         startNativeLocationUpdates();
+        if (requestCode == REQ_WEB_GEO_PERM || (requestCode == REQ_PERMISSIONS && pendingGeoCallback != null)) {
+            if (pendingGeoCallback != null) {
+                GeolocationPermissions.Callback cb = pendingGeoCallback;
+                String orig = pendingGeoOrigin;
+                pendingGeoCallback = null;
+                pendingGeoOrigin = null;
+                boolean locGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+                    || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+                try {
+                    cb.invoke(orig, locGranted, false);
+                } catch (Exception ignored) {}
+            }
+            if (requestCode == REQ_WEB_GEO_PERM) return;
+        }
+        if (requestCode == REQ_WEB_CAM_PERM || ((requestCode == REQ_CAMERA_PERM || requestCode == REQ_PERMISSIONS) && pendingWebPermRequest != null)) {
+            if (pendingWebPermRequest != null) {
+                PermissionRequest req = pendingWebPermRequest;
+                pendingWebPermRequest = null;
+                boolean camGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+                    || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                try {
+                    if (camGranted) {
+                        req.grant(req.getResources());
+                    } else {
+                        req.deny();
+                    }
+                } catch (Exception ignored) {}
+            }
+            if (requestCode == REQ_WEB_CAM_PERM) return;
+        }
         if (requestCode == 5102) {
             if (Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
                 // ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 5101);
@@ -2303,7 +2407,12 @@ public class MainActivity extends Activity {
                     if (value != null && value.contains("HANDLED")) {
                         return;
                     }
-                    if (webView != null && webView.canGoBack()) {
+                    String curUrl = (webView != null) ? webView.getUrl() : null;
+                    if (curUrl == null || curUrl.isEmpty()) {
+                        curUrl = currentWebViewUrl;
+                    }
+                    boolean isSpaOrigin = (curUrl != null && curUrl.startsWith("https://" + VIRTUAL_HOST));
+                    if (!isSpaOrigin && webView != null && webView.canGoBack()) {
                         webView.goBack();
                         return;
                     }

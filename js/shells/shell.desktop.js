@@ -69,10 +69,17 @@ function unmountAllDesktopChrome() {
     'klevDesktopSidebar',
     'klevDesktopTopBar',
     'desktopTopSearchDropdown',
-    'desktopChatContextMenu'
+    'desktopChatContextMenu',
+    'desktopMapWaterPassportPanel',
+    'desktopCalendarDateInspector'
   ]) {
     const el = document.getElementById(id);
     if (el) el.remove();
+  }
+  const mapBox = document.getElementById('mapBox');
+  if (mapBox) {
+    mapBox.style.filter = '';
+    mapBox.style.transform = '';
   }
   if (document.documentElement) {
     document.documentElement.classList.remove('desktop-sidebar-expanded');
@@ -811,8 +818,13 @@ export function initDesktopShell() {
     if (actBtn) actBtn.click();
   });
 
+  let _desktopResizeTimer = null;
   window.addEventListener('resize', () => {
-    syncDesktopLayout(false);
+    if (_desktopResizeTimer) clearTimeout(_desktopResizeTimer);
+    _desktopResizeTimer = setTimeout(() => {
+      _desktopResizeTimer = null;
+      syncDesktopLayout(false);
+    }, 120);
   }, { passive: true });
 }
 

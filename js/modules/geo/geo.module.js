@@ -1127,6 +1127,7 @@ function ensureNetworkTileRecoveryBound() {
     });
   }
   setInterval(() => {
+    if ((typeof document !== 'undefined' && document.hidden) || store.getState().route !== 'geo') return;
     triggerTileRecoveryIfNeeded(false);
   }, 2800);
 }
@@ -2922,9 +2923,19 @@ function renderMapOverlays(stateObj = null) {
   _syncMap3dIfActive(s);
 }
 if (typeof window !== "undefined") {
+  let _geoResizeTimer = null;
+  let _geoResizeRafId = 0;
   window.addEventListener("resize", () => {
-    if (mapInstance) mapInstance.invalidateSize();
-    if (_map3dCtrl && _map3dCtrl.isActive()) _map3dCtrl.resize();
+    if (_geoResizeTimer) clearTimeout(_geoResizeTimer);
+    _geoResizeTimer = setTimeout(() => {
+      _geoResizeTimer = null;
+      if (_geoResizeRafId) cancelAnimationFrame(_geoResizeRafId);
+      _geoResizeRafId = requestAnimationFrame(() => {
+        _geoResizeRafId = 0;
+        if (mapInstance) mapInstance.invalidateSize();
+        if (_map3dCtrl && _map3dCtrl.isActive()) _map3dCtrl.resize();
+      });
+    }, 100);
   }, { passive: true });
 }
 let _lastMapBoxW = 0;

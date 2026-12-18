@@ -38,6 +38,56 @@ export const KLEV_SCROLLABLE_INNER_SELECTOR = [
 
 const _modalStack = [];
 let _overlayLockBound = false;
+let _overlayTouchMoveBound = false;
+let _touchStartY = 0;
+let _touchStartX = 0;
+
+function _onOverlayTouchMove(e) {
+  if (!isAnyOverlayCurrentlyOpen()) return;
+  if (!e.touches || e.touches.length !== 1) return;
+
+  const target = e.target && e.target.nodeType === 1 ? e.target : null;
+  if (target && (target.tagName === 'INPUT' && target.type === 'range')) {
+    return;
+  }
+  if (target && target.closest && target.closest('#klevHybridSosTrack')) {
+    return;
+  }
+
+  const _dy = e.touches[0].clientY - _touchStartY;
+  const _dx = e.touches[0].clientX - _touchStartX;
+  void _dy;
+  void _dx;
+
+  let scrollEl = null;
+  let insideDialogBox = false;
+  let cur = target;
+  while (cur && cur !== document.body && cur !== document.documentElement) {
+    if (cur.matches && cur.matches(KLEV_SCROLLABLE_INNER_SELECTOR)) {
+      insideDialogBox = true;
+      if (cur.scrollHeight > cur.clientHeight + 2) {
+        scrollEl = cur;
+        break;
+      }
+    } else if (cur.scrollHeight > cur.clientHeight + 4 && typeof window.getComputedStyle === 'function') {
+      const oy = window.getComputedStyle(cur).overflowY;
+      if (oy === 'auto' || oy === 'scroll') {
+        scrollEl = cur;
+        insideDialogBox = true;
+        break;
+      }
+    }
+    cur = cur.parentElement;
+  }
+
+  if (scrollEl) {
+    return;
+  }
+
+  if (!insideDialogBox) {
+    if (e.cancelable) e.preventDefault();
+  }
+}
 
 /**
  * Проверяет, открыта ли в данный момент хотя бы одна модалка, шторка или лайтбокс.
@@ -115,6 +165,13 @@ export function syncGlobalOverlayScrollLock() {
       if (root && root.style && root.style.overflow === 'hidden') root.style.overflow = '';
       if (body && body.style && body.style.overflow === 'hidden') body.style.overflow = '';
     } catch (_e) {}
+  }
+  if (locked && !_overlayTouchMoveBound) {
+    _overlayTouchMoveBound = true;
+    document.addEventListener('touchmove', _onOverlayTouchMove, { passive: false });
+  } else if (!locked && _overlayTouchMoveBound) {
+    _overlayTouchMoveBound = false;
+    document.removeEventListener('touchmove', _onOverlayTouchMove);
   }
   return locked;
 }
@@ -213,61 +270,11 @@ export function bindGlobalOverlayScrollLock() {
   _overlayLockBound = true;
   window.__KLEV_OVERLAY_SCROLL_LOCK_BOUND__ = true;
 
-  let _touchStartY = 0;
-  let _touchStartX = 0;
-
   document.addEventListener('touchstart', (e) => {
     if (!e.touches || e.touches.length !== 1) return;
     _touchStartY = e.touches[0].clientY;
     _touchStartX = e.touches[0].clientX;
   }, { passive: true });
-
-  document.addEventListener('touchmove', (e) => {
-    if (!isAnyOverlayCurrentlyOpen()) return;
-    if (!e.touches || e.touches.length !== 1) return;
-
-    const target = e.target && e.target.nodeType === 1 ? e.target : null;
-    if (target && (target.tagName === 'INPUT' && target.type === 'range')) {
-      return;
-    }
-    if (target && target.closest && target.closest('#klevHybridSosTrack')) {
-      return;
-    }
-
-    const _dy = e.touches[0].clientY - _touchStartY;
-    const _dx = e.touches[0].clientX - _touchStartX;
-    void _dy;
-    void _dx;
-
-    let scrollEl = null;
-    let insideDialogBox = false;
-    let cur = target;
-    while (cur && cur !== document.body && cur !== document.documentElement) {
-      if (cur.matches && cur.matches(KLEV_SCROLLABLE_INNER_SELECTOR)) {
-        insideDialogBox = true;
-        if (cur.scrollHeight > cur.clientHeight + 2) {
-          scrollEl = cur;
-          break;
-        }
-      } else if (cur.scrollHeight > cur.clientHeight + 4 && typeof window.getComputedStyle === 'function') {
-        const oy = window.getComputedStyle(cur).overflowY;
-        if (oy === 'auto' || oy === 'scroll') {
-          scrollEl = cur;
-          insideDialogBox = true;
-          break;
-        }
-      }
-      cur = cur.parentElement;
-    }
-
-    if (scrollEl) {
-      return;
-    }
-
-    if (!insideDialogBox) {
-      if (e.cancelable) e.preventDefault();
-    }
-  }, { passive: false });
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
@@ -296,9 +303,7 @@ export function bindGlobalOverlayScrollLock() {
     const observer = new MutationObserver(scheduleOverlayScrollLockSync);
     observer.observe(document.body, {
       childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'style']
+      subtree: false
     });
     syncGlobalOverlayScrollLock();
   };

@@ -653,7 +653,6 @@ function alignRefractLayers() {
     el.style.backgroundImage = _resolvedPhotoUrl ? `url("${_resolvedPhotoUrl}")` : 'none';
     el.style.backgroundSize = 'cover';
     el.style.backgroundPosition = 'center center';
-    el.style.backgroundAttachment = 'fixed';
 
     const lens = el.getAttribute('data-gl-lens');
     const filterPrefix = lens === 'hero' ? 'url(#glLensHero) ' : (lens === 'chart' ? 'url(#glLensChart) ' : 'url(#glLensBar) ');
@@ -829,7 +828,7 @@ export function openGlassLabScreen() {
   };
   _popHandler = () => closeGlassLabScreen();
 
-  window.addEventListener('resize', _resizeHandler);
+  window.addEventListener('resize', _resizeHandler, { passive: true });
   window.addEventListener('keydown', _keyHandler);
   window.addEventListener('popstate', _popHandler);
   try { history.pushState({ klevGlassLab: true }, ''); } catch (_e) {}

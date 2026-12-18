@@ -805,25 +805,11 @@ function bindForecastEvents(container) {
     }
     _wavePtrDown = false;
     _waveScrubActive = false;
+    detachWaveTouchMove();
   };
 
-  container.addEventListener('touchstart', (e) => {
-    const waveCard = e.target && e.target.closest ? e.target.closest('#bentoWaveChartCard') : null;
-    if (!waveCard || !e.touches || !e.touches[0]) return;
-    _wavePtrDown = true;
-    _waveScrubActive = false;
-    _waveStartX = e.touches[0].clientX;
-    _waveStartY = e.touches[0].clientY;
-    if (_waveHoldTimer) clearTimeout(_waveHoldTimer);
-    _waveHoldTimer = setTimeout(() => {
-      if (_wavePtrDown) {
-        _waveScrubActive = true;
-        applyWaveScrubAtClientX(waveCard, _waveStartX);
-      }
-    }, 150);
-  }, { passive: true });
-
-  container.addEventListener('touchmove', (e) => {
+  let _waveTouchMoveTarget = null;
+  const onWaveTouchMove = (e) => {
     if (!_wavePtrDown || !e.touches || !e.touches[0]) return;
     const waveCard = container.querySelector('#bentoWaveChartCard');
     if (!waveCard) return;
@@ -847,7 +833,32 @@ function bindForecastEvents(container) {
       if (e.cancelable) e.preventDefault();
       applyWaveScrubAtClientX(waveCard, cx);
     }
-  }, { passive: false });
+  };
+  const detachWaveTouchMove = () => {
+    if (_waveTouchMoveTarget) {
+      _waveTouchMoveTarget.removeEventListener('touchmove', onWaveTouchMove);
+      _waveTouchMoveTarget = null;
+    }
+  };
+
+  container.addEventListener('touchstart', (e) => {
+    const waveCard = e.target && e.target.closest ? e.target.closest('#bentoWaveChartCard') : null;
+    if (!waveCard || !e.touches || !e.touches[0]) return;
+    detachWaveTouchMove();
+    _waveTouchMoveTarget = waveCard;
+    waveCard.addEventListener('touchmove', onWaveTouchMove, { passive: false });
+    _wavePtrDown = true;
+    _waveScrubActive = false;
+    _waveStartX = e.touches[0].clientX;
+    _waveStartY = e.touches[0].clientY;
+    if (_waveHoldTimer) clearTimeout(_waveHoldTimer);
+    _waveHoldTimer = setTimeout(() => {
+      if (_wavePtrDown) {
+        _waveScrubActive = true;
+        applyWaveScrubAtClientX(waveCard, _waveStartX);
+      }
+    }, 150);
+  }, { passive: true });
 
   const handleWaveTouchEnd = () => {
     if (!_wavePtrDown && !_waveScrubActive) return;

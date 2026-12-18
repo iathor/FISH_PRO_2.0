@@ -597,6 +597,7 @@ export function initRegionalBackdrops(storeInstance = null) {
 
   if (typeof window !== 'undefined' && !_ambientTimerId) {
     _ambientTimerId = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       updateRegionalBackdrop(getActiveState());
     }, 300000);
   }

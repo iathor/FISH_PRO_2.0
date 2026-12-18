@@ -300,7 +300,6 @@ export function bindAdminScrollAndTouchTracking(container) {
     container.addEventListener('touchstart', onInteract, true);
     container.addEventListener('touchmove', onInteract, true);
     container.addEventListener('wheel', onInteract, true);
-    container.addEventListener('scroll', onCaptureScroll, true);
   }
 }
 

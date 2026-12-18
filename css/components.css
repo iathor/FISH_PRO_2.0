@@ -284,12 +284,6 @@ input[type="checkbox"]:not(.klev-switch input), input[type="radio"] {
   object-fit: contain;
   display: block;
 }
-@media (hover: hover) and (min-width: 821px) {
-  .fish-visual-img,
-  .fish-visual-svg {
-    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
-  }
-}
 
 /* Ревизия 2.0.13 (Пункт 1a, 1b): Крупная витрина рыбы в модальном окне «Подробнее» и смещённые вниз названия */
 .fish-detail-header {
@@ -1262,6 +1256,7 @@ a:hover {
     0 12px 28px rgba(0, 0, 0, 0.65),
     inset 0 1.5px 1px rgba(255, 255, 255, 0.25);
   backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 [data-theme="light"] .toast {
   background: linear-gradient(160deg, #ffffff 0%, #e8f3fd 100%);
