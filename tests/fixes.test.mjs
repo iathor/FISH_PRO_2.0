@@ -81,8 +81,8 @@ test('3.3 Регулярка шлюз тайлов блокирует чужие
 
 test('3.4 & 4.8 Единый источник версии VERSION (2.9.0 r240) синхронизирован во всех файлах и ссылка на APK валидна', () => {
   assert.equal(verData.version, '2.9.3');
-  assert.equal(verData.revision, 'r350');
-  assert.equal(verData.versionCode, 293350);
+  assert.equal(verData.revision, 'r356');
+  assert.equal(verData.versionCode, 293356);
 
   const vJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const apkVJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'apk/apk-version.json'), 'utf8'));
@@ -381,7 +381,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
 
-  assert.equal(verJson.fullVersion, '2.9.3-r350', 'В VERSION должен быть fullVersion 2.9.2-r261');
+  assert.equal(verJson.fullVersion, '2.9.3-r356', 'В VERSION должен быть fullVersion 2.9.2-r261');
   assert.equal(rtSrc, bundleSrc, 'app-runtime.js и js/app.bundle.js должны быть идентичны');
   for (const sym of ['transform-origin:14px 27px;', 'fcWeatherRoadStormCard', 'fcWeatherHourlyWaveCard', '_klevTouchStart', '__KLEV_STARTUP_GPS_SYNCED__']) {
     assert.ok(rtSrc.includes(sym), `В скомпилированном app-runtime.js отсутствует ${sym}`);
@@ -390,7 +390,7 @@ test('6.6 Аудит r248: пересобранный app-runtime.js + app.bundl
   assert.ok(layoutCss.includes('img.leaflet-marker-icon') && idxHtml.includes('img.leaflet-marker-icon'), 'Синий дефолтный img.leaflet-marker-icon должен скрываться на мобильных через CSS');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(idxHtml), 'В index.html не должно быть transform: none для #mapBox');
   assert.ok(!/\.compass-bearing-active\s+#mapBox\s*\{[^}]*transform:\s*none/i.test(kpHtml), 'В kp-control-89.html не должно быть transform: none для #mapBox');
-  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.3-r350"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
+  assert.ok(gradle.includes('applicationId "ru.klevpro.app"') && gradle.includes('versionName "2.9.3-r356"'), 'В android/app/build.gradle должны быть ru.klevpro.app и 2.9.2-r259');
   assert.ok(stringsXml.includes('Клёв ПРО 2.0'), 'В strings.xml должно быть имя Клёв ПРО 2.0');
   assert.ok(mainJava.includes('compassWanted = true') && mainJava.includes('TYPE_MAGNETIC_FIELD'), 'В MainActivity.java должен быть включён компас с резервом TYPE_MAGNETIC_FIELD');
   assert.ok(wf.includes('/tmp/klev-android-user') && wf.includes('/tmp/klev-android-admin'), 'Workflow должен собирать User и Admin APK в изолированных директориях');
@@ -593,10 +593,10 @@ test('r255: закрытие всех 9 пунктов глубокой инсп
   assert.ok(adminJs.includes('setChatUiState') && adminJs.includes('setChatUiState({ isFullScreenChatOpen: false })'), 'В admin.module.js должен вызываться сеттер setChatUiState');
 
   // 3. Синхронизация buildNumber === 255 и getAppBuildNumber() -> 255
-  assert.equal(verJson.buildNumber, 347, 'buildNumber в version.json должен быть 342');
-  assert.equal(apkVerJson.buildNumber, 347, 'buildNumber в apk/apk-version.json должен быть 342');
-  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 347;') && configJs.includes('"buildNumber": 347'), 'В config.js должен быть APP_BUILD_NUMBER = 342');
-  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+347;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 307');
+  assert.equal(verJson.buildNumber, 353, 'buildNumber в version.json должен быть 342');
+  assert.equal(apkVerJson.buildNumber, 353, 'buildNumber в apk/apk-version.json должен быть 342');
+  assert.ok(configJs.includes('export const APP_BUILD_NUMBER = 353;') && configJs.includes('"buildNumber": 353'), 'В config.js должен быть APP_BUILD_NUMBER = 342');
+  assert.ok(/public\s+int\s+getAppBuildNumber\(\)\s*\{\s*return\s+353;\s*\}/.test(mainJava), 'В MainActivity.java getAppBuildNumber() должен возвращать 307');
   assert.ok(gatewayJava.includes('KlevPro/2.9.2'), 'В LocalGatewayClient.java должен быть User-Agent KlevPro/2.9.2');
 
   // 4. prevUserPos и remMeters <= 25 в geo.module.js
@@ -655,8 +655,8 @@ test('r257: проверка всех 5 пунктов BUGS (офлайн-ква
   const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8'));
   const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
   const idxHtml = readHtmlWithCoreCss('index.html');
-  const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
-  const scannerJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/scanner.js'), 'utf8');
+  const fishJs = ['fish.catalog.js','fish.profile-modals.js','fish.ui.js','fish.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
+  const scannerJs = ['scanner.vision.js','scanner.ai.js','scanner.ui.js','scanner.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
   const workerJs = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
 
   // Пункт 1: отсутствие klev-offline-pack-corner-label в renderOfflinePackPerimetersOnMap
@@ -753,7 +753,7 @@ test('r257: проверка всех 5 пунктов BUGS (офлайн-ква
 test('r259: защита ключей GEMINI_CONFIG_V2 / GEMINI_KEYS_VAULT_V2 в D1, порядок синхронизации в боте, каскад шлюзов и диагностика Vision ИИ', () => {
   const workerJs = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const botWorkerJs = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
-  const scannerJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/scanner.js'), 'utf8');
+  const scannerJs = ['scanner.vision.js','scanner.ai.js','scanner.ui.js','scanner.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
   const mainJava = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/ru/klevpro/app/MainActivity.java'), 'utf8');
   const wwwIdx = fs.readFileSync(path.join(ROOT, 'android/app/src/main/assets/www/index.html'), 'utf8');
   const wwwVer = JSON.parse(fs.readFileSync(path.join(ROOT, 'android/app/src/main/assets/www/version.json'), 'utf8'));
@@ -761,11 +761,11 @@ test('r259: защита ключей GEMINI_CONFIG_V2 / GEMINI_KEYS_VAULT_V2 в
 
   // Побайтовая идентичность корневого воркера и bot/cloudflare-worker-bot.js + синхронизация Android assets/www
   assert.equal(workerJs, botWorkerJs, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
-  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r350";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r346');
-  assert.ok(wwwIdx.includes('2.9.3-r350'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.fullVersion, '2.9.3-r350', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
-  assert.equal(wwwVer.buildNumber, 347, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 342');
-  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 347;') && wwwCfg.includes('2.9.3-r350'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.3-r346 (292)');
+  assert.ok(/public\s+String\s+getAppRevision\(\)\s*\{\s*return\s+"r356";\s*\}/.test(mainJava), 'В MainActivity.java getAppRevision() должен возвращать r346');
+  assert.ok(wwwIdx.includes('2.9.3-r356'), 'В android/app/src/main/assets/www/index.html должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.fullVersion, '2.9.3-r356', 'В android/app/src/main/assets/www/version.json должна быть версия 2.9.2-r259');
+  assert.equal(wwwVer.buildNumber, 353, 'В android/app/src/main/assets/www/version.json buildNumber должен быть 342');
+  assert.ok(wwwCfg.includes('export const APP_BUILD_NUMBER = 353;') && wwwCfg.includes('2.9.3-r356'), 'В android/app/src/main/assets/www/js/core/config.js должна быть версия 2.9.3-r346 (292)');
 
   // 1. Защита и восстановление всех 3 слотов apiKeys в applyParsedGeminiConfigToStore, syncFreshGeminiConfigFromD1 и persistSystemMeta
   assert.ok(
@@ -895,8 +895,8 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
   const basinsJs = fs.readFileSync(path.join(ROOT, 'js/data/basins.js'), 'utf8');
 
   assert.ok(mainJava.includes('webView.clearCache(true);'), 'В MainActivity.java должен вызываться webView.clearCache(true) для сброса HTTP/JS-байткод кэша WebView');
-  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r350_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r350_clean');
-  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r350_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r350_clean');
+  assert.ok(idxHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r356_clean';"), 'В index.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r356_clean');
+  assert.ok(kpHtml.includes("var MIGRATION_KEY = 'klev_pro_migrated_v293_r356_clean';"), 'В kp-control-89.html должен быть обновлен MIGRATION_KEY до klev_pro_migrated_v293_r356_clean');
   assert.ok(wfYml.includes('find . -maxdepth 1 -type f -name "FISH_PRO_2.0*.zip"'), 'В build-android-apk.yml должна работать динамическая распаковка любых архивов FISH_PRO_2.0*.zip');
   assert.ok(storeJs.includes('const validSavedFish = FISH_DB.some(') && storeJs.includes('const initPinnedDays ='), 'В store.js должны быть защитные проверки сохраненного состояния');
   assert.ok(basinsJs.includes("filter(item => item && typeof item === 'object'"), 'В basins.js должна быть фильтрация некорректных элементов в rankSpeciesWithUserPriority');
@@ -920,13 +920,13 @@ test('r259 со сбросом кэша: синхронизация всех 5 �
 test('r260: закрытие всех 9 пунктов FISHING/BUGS (замок вращения карты, авто-зум GPS Z17, плавный 60 FPS компас, Журнал с мультифильтрами и кнопкой Резервная копия, блокировка фонового скролла, тумблеры .klev-switch, пиксельное центрирование заставки iOS, автоскролл 10 дней прогноза и sticky лента дат в Погоде)', async () => {
   const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8'));
   const compassJs = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.compass.js'), 'utf8');
-  const logJs = fs.readFileSync(path.join(ROOT, 'js/modules/log/log.module.js'), 'utf8');
+  const logJs = ['log.data.js','log.wizard.js','log.ui.js','log.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/log/' + fn), 'utf8')).join('\n');
   const fcJs = ['forecast.math.js','forecast.tackle.js','forecast.sonar.js','forecast.desktop-ui.js','forecast.mobile-ui.js','forecast.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/forecast/' + fn), 'utf8')).join('\n');
-  const wxJs = fs.readFileSync(path.join(ROOT, 'js/modules/weather/weather.module.js'), 'utf8');
+  const wxJs = ['weather.hydro.js','weather.api.js','weather.ui.js','weather.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/weather/' + fn), 'utf8')).join('\n');
   const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
   const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
   const idxHtml = readHtmlWithCoreCss('index.html');
-  const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
+  const fishJs = ['fish.catalog.js','fish.profile-modals.js','fish.ui.js','fish.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.relay-chat-ui.js'), 'utf8');
 
   // Пункт 1: Замок вращения карты при 2-пальцевом зуме/сдвиге
@@ -1346,7 +1346,7 @@ test('r262: Фаза 2 модернизации — реактивный пла�
 
   // Проверка интеграции в store.js, log.module.js, circle.chat.js и components.js
   const storeJs = fs.readFileSync(path.join(ROOT, 'js/core/store.js'), 'utf8');
-  const logJs = fs.readFileSync(path.join(ROOT, 'js/modules/log/log.module.js'), 'utf8');
+  const logJs = ['log.data.js','log.wizard.js','log.ui.js','log.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/log/' + fn), 'utf8')).join('\n');
   const chatJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.chat.js'), 'utf8');
   const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
   assert.ok(storeJs.includes('subscribeBatched') && storeJs.includes('flushBatchedSubscribers'), 'В store.js должна быть пакетная подписка subscribeBatched');
@@ -1367,11 +1367,11 @@ test('r262: Фаза 2 модернизации — реактивный пла�
 test('r263: Фаза 3 модернизации — LRU-кэш офлайн-тайлов, идемпотентная очередь синхронизации sync-queue, пакетный загрузчик полной базы РФ в Cloudflare D1 в один прогон и валидация KLEV_PRO_D1_DATABASE_FULL.json', async () => {
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
   const verRoot = JSON.parse(fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8'));
-  assert.equal(verJson.fullVersion, '2.9.3-r350');
-  assert.equal(verJson.versionCode, 293350);
-  assert.equal(verJson.buildNumber, 347);
-  assert.equal(verRoot.fullVersion, '2.9.3-r350');
-  assert.equal(verRoot.versionCode, 293350);
+  assert.equal(verJson.fullVersion, '2.9.3-r356');
+  assert.equal(verJson.versionCode, 293356);
+  assert.equal(verJson.buildNumber, 353);
+  assert.equal(verRoot.fullVersion, '2.9.3-r356');
+  assert.equal(verRoot.versionCode, 293356);
 
   function loadEsmModule(relPath, cache = new Map()) {
     const absPath = path.resolve(ROOT, relPath);
@@ -1766,10 +1766,10 @@ test('r265 & r267: Сохранение 100% UI-полировки FISH_PRO_2.0_
   const idxHtml = readHtmlWithCoreCss('index.html');
   const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8'));
   const fcJs = ['forecast.math.js','forecast.tackle.js','forecast.sonar.js','forecast.desktop-ui.js','forecast.mobile-ui.js','forecast.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/forecast/' + fn), 'utf8')).join('\n');
-  const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
-  const scJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/scanner.js'), 'utf8');
-  const logJs = fs.readFileSync(path.join(ROOT, 'js/modules/log/log.module.js'), 'utf8');
-  const wxJs = fs.readFileSync(path.join(ROOT, 'js/modules/weather/weather.module.js'), 'utf8');
+  const fishJs = ['fish.catalog.js','fish.profile-modals.js','fish.ui.js','fish.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
+  const scJs = ['scanner.vision.js','scanner.ai.js','scanner.ui.js','scanner.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
+  const logJs = ['log.data.js','log.wizard.js','log.ui.js','log.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/log/' + fn), 'utf8')).join('\n');
+  const wxJs = ['weather.hydro.js','weather.api.js','weather.ui.js','weather.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/weather/' + fn), 'utf8')).join('\n');
   const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
   const rtJs = fs.readFileSync(path.join(ROOT, 'app-runtime.js'), 'utf8');
   const workerJs = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
@@ -1922,7 +1922,7 @@ test('r267: Пункт 1 (Система контроля версий/реви�
   assert.ok(diff263.releases.every(r => r.buildNumber > 263), 'Для r263 должны выдаваться только релизы новее r263');
   assert.ok(diff263.releases.some(r => r.buildNumber === 267) && diff263.releases.some(r => r.buildNumber === 266), 'Для r263 должны присутствовать r266 и r267');
 
-  const diff267 = relNotesMod.getDifferentialReleaseNotes('2.9.2', 'r350');
+  const diff267 = relNotesMod.getDifferentialReleaseNotes('2.9.2', 'r356');
   assert.strictEqual(diff267.isOutdated, false, 'Для актуальной версии 2.9.2 r267 обновление не требуется');
   assert.ok(diff267.releases.length <= 1, 'Для актуальной версии возвращается не более текущего релиза');
 
@@ -1965,7 +1965,7 @@ test('r268 (Subtest 36): Полная готовность к модерации
   const secJava = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/ru/klevpro/app/WebViewSecurityClient.java'), 'utf8');
   const wfYml = fs.readFileSync(path.join(ROOT, '.github/workflows/build-android-apk.yml'), 'utf8');
   const updaterJs = fs.readFileSync(path.join(ROOT, 'js/core/updater.js'), 'utf8');
-  const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
+  const fishJs = ['fish.catalog.js','fish.profile-modals.js','fish.ui.js','fish.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
   const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8'));
   const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8');
@@ -1984,9 +1984,9 @@ test('r268 (Subtest 36): Полная готовность к модерации
   assert.ok(
     gradleSrc.includes('buildConfigField "boolean", "IS_RUSTORE_BUILD"') &&
     gradleSrc.includes('project.hasProperty("rustoreBuild")') &&
-    gradleSrc.includes('293350') &&
-    gradleSrc.includes('versionName "2.9.3-r350"'),
-    'В android/app/build.gradle должны быть IS_RUSTORE_BUILD, 293350 и 2.9.3-r350'
+    gradleSrc.includes('293356') &&
+    gradleSrc.includes('versionName "2.9.3-r356"'),
+    'В android/app/build.gradle должны быть IS_RUSTORE_BUILD, 293356 и 2.9.3-r356'
   );
   assert.ok(
     mainJava.includes('public boolean isRuStoreBuild()') &&
@@ -2208,7 +2208,7 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
   const relNotesJs = fs.readFileSync(path.join(ROOT, 'js/data/release-notes.js'), 'utf8');
   const chatJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.chat.js'), 'utf8');
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.auth-sync.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.relay-chat-ui.js'), 'utf8');
-  const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
+  const fishJs = ['fish.catalog.js','fish.profile-modals.js','fish.ui.js','fish.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
   const adminJs = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8'));
   const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
@@ -2218,14 +2218,14 @@ test('r269 (Subtest 37): Пункты 1, 2, 3 (удержание сообщен
   const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const botWorkerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
 
-  // 0. Проверка синхронизации версий r269 (293350) и побайтовой идентичности воркеров
-  assert.equal(verJson.revision, 'r350');
-  assert.equal(verJson.buildNumber, 347);
-  assert.equal(verJson.versionCode, 293350);
-  assert.equal(verFileJson.revision, 'r350');
-  assert.equal(apkVerJson.revision, 'r350');
-  assert.ok(cfgJs.includes("APP_REVISION = 'r350'") && cfgJs.includes('APP_VERSION_CODE = 293350'));
-  assert.ok(relNotesJs.includes("revision: 'r350'") || relNotesJs.includes('2.9.3'));
+  // 0. Проверка синхронизации версий r269 (293356) и побайтовой идентичности воркеров
+  assert.equal(verJson.revision, 'r356');
+  assert.equal(verJson.buildNumber, 353);
+  assert.equal(verJson.versionCode, 293356);
+  assert.equal(verFileJson.revision, 'r356');
+  assert.equal(apkVerJson.revision, 'r356');
+  assert.ok(cfgJs.includes("APP_REVISION = 'r356'") && cfgJs.includes('APP_VERSION_CODE = 293356'));
+  assert.ok(relNotesJs.includes("revision: 'r356'") || relNotesJs.includes('2.9.3'));
   assert.equal(workerSrc, botWorkerSrc, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть побайтово идентичны');
 
   // 1. Пункт 1: Модерация чатов, удержание сообщения, двусторонняя блокировка, Экипаж из ЛС и панель санкций в Админке
@@ -2457,8 +2457,8 @@ test('r273 (Subtest 39): проверка всех 16 пунктов релиз�
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.share-points.js'), 'utf8');
   const forecastJs = ['forecast.math.js','forecast.tackle.js','forecast.sonar.js','forecast.desktop-ui.js','forecast.mobile-ui.js','forecast.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/forecast/' + fn), 'utf8')).join('\n');
   const geoJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8'));
-  const logJs = fs.readFileSync(path.join(ROOT, 'js/modules/log/log.module.js'), 'utf8');
-  const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
+  const logJs = ['log.data.js','log.wizard.js','log.ui.js','log.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/log/' + fn), 'utf8')).join('\n');
+  const fishJs = ['fish.catalog.js','fish.profile-modals.js','fish.ui.js','fish.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
   const compJs = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
   const watersJs = fs.readFileSync(path.join(ROOT, 'js/data/russia-waters.js'), 'utf8');
   const appJs = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
@@ -2587,7 +2587,7 @@ test('r287 (Subtest 40): полная отрисовка графика 00:00-24
 
 test('r287 (Subtest 42): Вариант Б на радаре (Средний пик / Час ЧЧ:00), защита цикла холста _heroSonarBoundCanvas, устранение автоскролла в Админке (data-adm-scroll-box / data-wc-scroll-box) и десктопная вёрстка рыб', () => {
   const fcJs = ['forecast.math.js','forecast.tackle.js','forecast.sonar.js','forecast.desktop-ui.js','forecast.mobile-ui.js','forecast.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/forecast/' + fn), 'utf8')).join('\n');
-  const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
+  const fishJs = ['fish.catalog.js','fish.profile-modals.js','fish.ui.js','fish.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
   const admJs = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   const cirJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.vip-admin-bridge.js'), 'utf8');
   const compCss = fs.readFileSync(path.join(ROOT, 'css/components.css'), 'utf8');
@@ -2692,11 +2692,11 @@ test('r287 (Subtest 44): Модернизация Десктоп-интерфе�
 
   // 5. Вкладки 2–7 в нативных модулях + отдельное окно Glassmorphism Login (Zero-PII без email и без Забыл пароль) + 35-ячеечный Календарь
   const geoModJs = (fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.smart-router.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.mobile-ui.js'), 'utf8'));
-  const weatherModJs = fs.readFileSync(path.join(ROOT, 'js/modules/weather/weather.module.js'), 'utf8');
-  const fishModJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
+  const weatherModJs = ['weather.hydro.js','weather.api.js','weather.ui.js','weather.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/weather/' + fn), 'utf8')).join('\n');
+  const fishModJs = ['fish.catalog.js','fish.profile-modals.js','fish.ui.js','fish.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
   const calModJs = fs.readFileSync(path.join(ROOT, 'js/modules/calendar/calendar.module.js'), 'utf8');
   const circleModJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.auth-sync.js'), 'utf8');
-  const logModJs = fs.readFileSync(path.join(ROOT, 'js/modules/log/log.module.js'), 'utf8');
+  const logModJs = ['log.data.js','log.wizard.js','log.ui.js','log.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/log/' + fn), 'utf8')).join('\n');
 
   assert.ok(geoModJs.includes('map-layer-switcher') && geoModJs.includes('Схема 3D') && geoModJs.includes('Гибрид Яндекс') && geoModJs.includes('Ночь') && geoModJs.includes('desktopMapWaterPassportPanel'), 'На вкладке Карта в geo.module.js должны быть переключатель 3 слоёв и Паспорт водоёма');
   assert.ok(weatherModJs.includes('klev-weather-top-capsules-4') && weatherModJs.includes('weather5DayBarographCard') && weatherModJs.includes('weatherThermoclineCard'), 'Во вкладке Погода должны быть 4 верхние капсулы, 5-суточный барограф и карточка Термоклина');
@@ -2709,8 +2709,8 @@ test('r287 (Subtest 44): Модернизация Десктоп-интерфе�
 
 test('r287 (Subtest 45): Внедрение KlevPRO_LiquidGlass_v3 (ios_bubble, pill_drop, ecoSmartZeroIdleGpu), фон природы в Контрастной теме, подсветка выбранного дня в Календаре и светлая тема инспектора, удаление дублирующих кнопок Назад, чистая сетка 35 дней и обновлённый блок Профиля', () => {
   const cssGlass = fs.readFileSync(path.join(ROOT, 'css/desktop-liquid-glass.css'), 'utf8');
-  const fishJs = fs.readFileSync(path.join(ROOT, 'js/modules/fish/fish.module.js'), 'utf8');
-  const weatherJs = fs.readFileSync(path.join(ROOT, 'js/modules/weather/weather.module.js'), 'utf8');
+  const fishJs = ['fish.catalog.js','fish.profile-modals.js','fish.ui.js','fish.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
+  const weatherJs = ['weather.hydro.js','weather.api.js','weather.ui.js','weather.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/weather/' + fn), 'utf8')).join('\n');
   const calJs = fs.readFileSync(path.join(ROOT, 'js/modules/calendar/calendar.module.js'), 'utf8');
   const circleJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.auth-sync.js'), 'utf8');
 
@@ -2797,7 +2797,7 @@ test('r292 (Subtest 46): Комплексные исправления VIP/D1, �
   const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const botWorkerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const circleSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.module.js'), 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.auth-sync.js'), 'utf8');
-  const scannerSrc = fs.readFileSync(path.join(ROOT, 'js/modules/fish/scanner.js'), 'utf8');
+  const scannerSrc = ['scanner.vision.js','scanner.ai.js','scanner.ui.js','scanner.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
   const adminSrc = ['admin.security-d1.js','admin.ugc.js','admin.ui.js','admin.events.js','admin.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/admin/' + fn), 'utf8')).join('\n');
   const configSrc = fs.readFileSync(path.join(ROOT, 'js/core/config.js'), 'utf8');
   const updaterSrc = fs.readFileSync(path.join(ROOT, 'js/core/updater.js'), 'utf8');
@@ -2828,18 +2828,18 @@ test('r292 (Subtest 46): Комплексные исправления VIP/D1, �
 
   // Block 4: Versioning, Updater, APK Guardrails & GPS in TMA
   assert.ok(configSrc.includes("APP_VERSION = '2.9.3'"), 'APP_VERSION в config.js должен быть 2.9.3');
-  assert.ok(configSrc.includes("APP_DISPLAY_VERSION = 'v2.9.3 r350'"), 'APP_DISPLAY_VERSION в config.js должен быть v2.9.3 r350');
+  assert.ok(configSrc.includes("APP_DISPLAY_VERSION = 'v2.9.3 r356'"), 'APP_DISPLAY_VERSION в config.js должен быть v2.9.3 r356');
   assert.ok(updaterSrc.includes('isNewerOrEqualKey'), 'updater.js должен защищать klev_pro_dismissed_rev от отката');
   assert.ok(geoSrc.includes('GEO_DENIED_LS_KEY') && geoSrc.includes('_hasSavedUserLocation'), 'geo.module.js должен защищать TMA от повторного запроса GPS');
   assert.equal(vJson.apkUrl, 'https://klevpro.ru/apk/klev-pro.apk', 'apkUrl в version.json должен оставаться klev-pro.apk');
   assert.equal(vJson.apkFileName, 'klev-pro.apk', 'apkFileName должен совпадать с файлом из GitHub Actions');
   assert.equal(vJson.adminApkFileName, 'klev-pro-admin.apk', 'adminApkFileName должен совпадать с файлом из GitHub Actions');
-  assert.equal(apkVJson.versionCode, 293350, 'apk/apk-version.json должен иметь versionCode 293350');
+  assert.equal(apkVJson.versionCode, 293356, 'apk/apk-version.json должен иметь versionCode 293356');
   assert.ok(applySrc.includes("'klev-pro-rustore.apk'"), 'apply-fixes.mjs expectedSet должен защищать klev-pro-rustore.apk');
 
   // Offline Taiga Mode: re-anchor cached 10-day forecast to real calendar today
   const storageSrc = fs.readFileSync(path.join(ROOT, 'js/core/storage.js'), 'utf8');
-  const weatherSrc = fs.readFileSync(path.join(ROOT, 'js/modules/weather/weather.module.js'), 'utf8');
+  const weatherSrc = ['weather.hydro.js','weather.api.js','weather.ui.js','weather.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/weather/' + fn), 'utf8')).join('\n');
   assert.ok(storageSrc.includes('_reanchorDaysMapToToday('), 'В storage.js должен быть пересчёт кэша погоды на реальную дату _reanchorDaysMapToToday');
   assert.ok(weatherSrc.includes('cached.days.length >= 3'), 'В weather.module.js офлайн-кэш должен принимать частичный остаток дней (>= 3)');
 });
@@ -3103,7 +3103,7 @@ test('r301: антимерцание 3D-маршрута (2D Canvas + signature 
   const botWorkerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-bot.js'), 'utf8');
   const privacyHtml = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
   const policyVer = JSON.parse(fs.readFileSync(path.join(ROOT, 'policy-version.json'), 'utf8'));
-  const scannerSrc = fs.readFileSync(path.join(ROOT, 'js/modules/fish/scanner.js'), 'utf8');
+  const scannerSrc = ['scanner.vision.js','scanner.ai.js','scanner.ui.js','scanner.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/fish/' + fn), 'utf8')).join('\n');
   const compSrc = fs.readFileSync(path.join(ROOT, 'js/ui/components.js'), 'utf8');
   const appSrc = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
 
@@ -3129,7 +3129,7 @@ test('r301: антимерцание 3D-маршрута (2D Canvas + signature 
   assert.ok(!/api\.codetabs\.com|corsproxy\.io|thingproxy\.freeboard\.io|cors-anywhere\.com/.test(workerSrc), 'В cloudflare-worker-bot.js не должно остаться 4 публичных прокси');
   assert.ok(workerSrc.includes('api.proxyapi.ru'), 'api.proxyapi.ru должен быть сохранён');
   assert.strictEqual(workerSrc, botWorkerSrc, 'cloudflare-worker-bot.js и bot/cloudflare-worker-bot.js должны быть идентичны');
-  assert.strictEqual(policyVer.appRevision, 'r350', 'policy-version.json должен быть синхронизирован с r301');
+  assert.strictEqual(policyVer.appRevision, 'r356', 'policy-version.json должен быть синхронизирован с r301');
   assert.strictEqual(policyVer.buildNumber, 307, 'policy-version.json buildNumber должен быть 307');
   assert.ok(privacyHtml.includes('v2.9.3 r301'), 'privacy.html должен быть обновлён до v2.9.3 r301');
   assert.ok(scannerSrc.includes('без лиц и документов'), 'scanner.js должен содержать подсказку без лиц и документов');
@@ -3447,8 +3447,8 @@ test('r314: 3D-точки 1:1 с 2D (включая уловы), fitBounds кл�
   const map3d = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.map3d.js'), 'utf8');
   const verJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
 
-  assert.equal(verJson.revision, 'r350');
-  assert.equal(verJson.versionCode, 293350);
+  assert.equal(verJson.revision, 'r356');
+  assert.equal(verJson.versionCode, 293356);
 
   // 1. 3D-точки строятся строго из prepareOverlayMarkerLists (включая s.catches и дедупликацию)
   assert.ok(
@@ -3677,7 +3677,7 @@ test('r320: векторный граф малых рек без срезани�
   assert.ok(gridSrc.includes('const rad = G.cellM >= 35') && gridSrc.includes('maxCells = 220000'), 'На грубой сетке узкие реки должны штамповаться строго в 1 клетку с повышенным maxCells');
   assert.ok(ovSrc.includes('const coordSpotIndex = new Map();') && ovSrc.includes('const isRealCoord ='), 'geo.overlays.js должен строго валидировать координаты уловов и схлопывать дубли по координатам без потери точек');
   assert.ok(workerSrc.includes('if (merged.size === 0 && usersRegistryStore.size > 0)'), 'Воркер должен автоматически переносить существующих пользователей в пустую unique_installs');
-  assert.ok(rnSrc.includes("revision: 'r350'") && rnSrc.includes('v2.9.3 r350'), 'release-notes.js должен быть обновлён до v2.9.3 r350');
+  assert.ok(rnSrc.includes("revision: 'r356'") && rnSrc.includes('v2.9.3 r356'), 'release-notes.js должен быть обновлён до v2.9.3 r356');
 });
 
 test('r341: единая дедупликация уведомлений (foreground suppression + seenPacketIds), имена отправителей в фоне, монохромная иконка ic_stat_klev и бейдж чатов unreadChats', () => {
@@ -3740,7 +3740,7 @@ test('r349 P3: 5 key modals use sticky Thumb Zone footerHtml and bind actions on
   const geoSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.module.js'), 'utf8');
   const shareSrc = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.share-points.js'), 'utf8');
   const tracksSrc = fs.readFileSync(path.join(ROOT, 'js/modules/geo/geo.phase3-tracks.js'), 'utf8');
-  const logSrc = fs.readFileSync(path.join(ROOT, 'js/modules/log/log.module.js'), 'utf8');
+  const logSrc = ['log.data.js','log.wizard.js','log.ui.js','log.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/log/' + fn), 'utf8')).join('\n');
 
   assert.ok(geoSrc.includes("footerEl?.querySelector('#saveSpotConfirmModalBtn')"), 'geo.module.js must bind #saveSpotConfirmModalBtn via footerEl');
   assert.ok(shareSrc.includes("footerEl?.querySelector('#thematicSpotSaveConfirmBtn')"), 'circle.share-points.js must bind #thematicSpotSaveConfirmBtn via footerEl');
@@ -3829,10 +3829,81 @@ test('r350 UX/UI hotfix: translucent liquid-glass inner panels/buttons/inputs, 2
   assert.ok(css.includes('[style*="background:var(--panel)"]'), 'must override inline var(--panel) boxes in liquid-glass');
   assert.ok(css.includes('html[data-liquid-glass="1"] .btn:not(.btn-accent)'), 'must unify lightweight glass .btn');
 
-  const logJs = fs.readFileSync(path.join(ROOT, 'js/modules/log/log.module.js'), 'utf8');
+  const logJs = ['log.data.js','log.wizard.js','log.ui.js','log.module.js'].map(fn => fs.readFileSync(path.join(ROOT, 'js/modules/log/' + fn), 'utf8')).join('\n');
   assert.ok(logJs.includes('function resolveCatchPhotoSrc('), 'log.module.js must define resolveCatchPhotoSrc');
   assert.ok(logJs.includes('grid-template-columns:repeat(3,minmax(0,1fr))'), 'log.module.js must use 3-column grid for journal tabs');
 
   const authJs = fs.readFileSync(path.join(ROOT, 'js/modules/circle/circle.auth-sync.js'), 'utf8');
   assert.ok(authJs.includes("photoDataUrl: prev.photoDataUrl || c.photoDataUrl || ''"), 'circle.auth-sync.js must preserve photoDataUrl during catch merge');
+});
+
+test('r352 P2 decomposition: weather.module.js and log.module.js split into 4 submodules each (< 150 lines coordinators, 100% re-exports)', () => {
+  const wxDir = path.join(ROOT, 'js/modules/weather');
+  const wxCoord = fs.readFileSync(path.join(wxDir, 'weather.module.js'), 'utf8');
+  assert.ok(wxCoord.split('\n').length < 150, `weather.module.js coordinator must be < 150 lines (got ${wxCoord.split('\n').length})`);
+  for (const [fn, minLines] of [['weather.hydro.js', 500], ['weather.api.js', 500], ['weather.ui.js', 500]]) {
+    const cnt = fs.readFileSync(path.join(wxDir, fn), 'utf8').split('\n').length;
+    assert.ok(cnt >= minLines, `${fn} must have >= ${minLines} lines (got ${cnt})`);
+  }
+  for (const sym of [
+    'METEOINFO_RU_STATIONS', 'findNearestMeteoinfoStations', 'MeteoInfoRuParsers',
+    'computeMoon', 'computeWaterTempSeries', 'evaluateDayIce', 'computeIceSafetyIndex',
+    'recalculateIceForWaterType', 'isWaveForecastRelevantForContext', 'computeHourlyWaveSeries',
+    'evaluateRoadAndWeatherHazards', 'buildFallback', 'normalizeOpenMeteo', 'normalizeMetNo',
+    'fetchWeather', 'getWeatherState', 'subscribeWeather', 'render', 'init', 'destroy', 'weatherModule'
+  ]) {
+    assert.ok(wxCoord.includes(sym), `weather.module.js must export ${sym}`);
+  }
+
+  const logDir = path.join(ROOT, 'js/modules/log');
+  const logCoord = fs.readFileSync(path.join(logDir, 'log.module.js'), 'utf8');
+  assert.ok(logCoord.split('\n').length < 150, `log.module.js coordinator must be < 150 lines (got ${logCoord.split('\n').length})`);
+  for (const [fn, minLines] of [['log.data.js', 500], ['log.wizard.js', 450], ['log.ui.js', 700]]) {
+    const cnt = fs.readFileSync(path.join(logDir, fn), 'utf8').split('\n').length;
+    assert.ok(cnt >= minLines, `${fn} must have >= ${minLines} lines (got ${cnt})`);
+  }
+  for (const sym of [
+    'openCatchPhotoViewerModal', 'cleanCatchDateLabel', 'getBiologicalMaxWeightKg',
+    'computeDataUrlFingerprint', 'sanitizeCatchPhotoAndComputeHash', 'resolveDayWeatherForDate',
+    'logCatch', 'markCatchForDeletion', 'restoreCatchFromTrash', 'deleteCatch',
+    'getCatches', 'logBlankTrip', 'getPersonalStats', 'openCatchWizard',
+    'renderLog', 'render', 'init', 'destroy', 'logModule',
+    '__KLEV_OPEN_CATCH_WIZARD__', '__KLEV_RENDER_LOG__'
+  ]) {
+    assert.ok(logCoord.includes(sym), `log.module.js must export/wire ${sym}`);
+  }
+});
+
+test('r353 P2 decomposition: fish.module.js and scanner.js split into 4 submodules each (< 150 / < 80 lines coordinators, 100% re-exports)', () => {
+  const fishDir = path.join(ROOT, 'js/modules/fish');
+  const fishCoord = fs.readFileSync(path.join(fishDir, 'fish.module.js'), 'utf8');
+  assert.ok(fishCoord.split('\n').length < 150, `fish.module.js coordinator must be < 150 lines (got ${fishCoord.split('\n').length})`);
+  for (const [fn, minLines] of [['fish.catalog.js', 300], ['fish.profile-modals.js', 700], ['fish.ui.js', 250]]) {
+    const cnt = fs.readFileSync(path.join(fishDir, fn), 'utf8').split('\n').length;
+    assert.ok(cnt >= minLines, `${fn} must have >= ${minLines} lines (got ${cnt})`);
+  }
+  for (const sym of [
+    'normalizeSearchText', 'matchesFishQuery', 'pickBestDefaultFish', 'getFilteredFishList',
+    'openFishDetail', 'openFavoritesEditorModal', 'openAppParamsModal', 'openFishingPrefsModal',
+    'openProfileHubModal', 'openOnboardingModal', 'renderFishStrip', 'render', 'init', 'destroy', 'fishModule'
+  ]) {
+    assert.ok(fishCoord.includes(sym), `fish.module.js must export ${sym}`);
+  }
+
+  const scanCoord = fs.readFileSync(path.join(fishDir, 'scanner.js'), 'utf8');
+  assert.ok(scanCoord.split('\n').length < 80, `scanner.js facade must be < 80 lines (got ${scanCoord.split('\n').length})`);
+  for (const [fn, minLines] of [['scanner.vision.js', 500], ['scanner.ai.js', 700], ['scanner.ui.js', 400]]) {
+    const cnt = fs.readFileSync(path.join(fishDir, fn), 'utf8').split('\n').length;
+    assert.ok(cnt >= minLines, `${fn} must have >= ${minLines} lines (got ${cnt})`);
+  }
+  for (const sym of [
+    'estimateWeightByLengthAndSpecies', 'formatWeightHuman', 'getDefaultTypicalLengthCm',
+    'requestAppCameraAndPhotoAccess', 'hammingDistanceHex64', 'extractPhotoVisualFeatures',
+    'matchSpeciesInAtlas', 'parseGeminiFishResponse', 'getScannerAuthContext',
+    'getStoredGeminiApiKey', 'saveStoredGeminiApiKey', 'ensureGeminiKeySyncedFromServer',
+    'getLocalGeminiQuotaState', 'notifyServerGeminiUsage', 'incrementLocalGeminiQuotaUsed',
+    'callGeminiClientSmart', 'analyzeFishPhotoHybrid', 'openFishPhotoScannerModal'
+  ]) {
+    assert.ok(scanCoord.includes(sym), `scanner.js must export ${sym}`);
+  }
 });

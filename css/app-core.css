@@ -64,6 +64,16 @@
 
   --shadow-card: 0 6px 20px 0 rgba(0, 0, 0, 0.40), 0 0 14px rgba(0, 229, 255, 0.05);
   --shadow-header: 0 4px 18px 0 rgba(0, 0, 0, 0.48);
+
+  /* r356: Unified Volumetric 3D Liquid Glass tokens (dark default) */
+  --glass-bg: linear-gradient(155deg, rgba(14, 34, 60, 0.44) 0%, rgba(10, 25, 44, 0.36) 55%, rgba(8, 22, 40, 0.46) 100%);
+  --glass-bg-inner: linear-gradient(160deg, rgba(22, 46, 78, 0.42) 0%, rgba(10, 25, 44, 0.48) 100%);
+  --glass-rim-top: rgba(224, 247, 255, 0.42);
+  --glass-rim-bot: rgba(0, 229, 255, 0.28);
+  --glass-border-grad: rgba(125, 224, 255, 0.32);
+  --glass-shadow-inset: inset 0 1.5px 1px rgba(224, 247, 255, 0.38), inset 0 -1.5px 3px rgba(0, 229, 255, 0.16), inset 0 -6px 14px rgba(2, 10, 24, 0.28);
+  --glass-shadow-drop: 0 10px 28px rgba(2, 8, 20, 0.42), 0 2px 6px rgba(0, 229, 255, 0.08);
+  --glass-backdrop-filter: blur(16px) saturate(175%) brightness(1.06);
 }
 
 [data-theme="light"] {
@@ -115,6 +125,16 @@
 
   --shadow-card: 0 6px 18px 0 rgba(20, 45, 76, 0.08);
   --shadow-header: 0 3px 14px 0 rgba(20, 45, 76, 0.10);
+
+  /* r356: Unified Volumetric 3D Liquid Glass tokens (light) */
+  --glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.62) 0%, rgba(240, 249, 255, 0.48) 55%, rgba(228, 243, 255, 0.56) 100%);
+  --glass-bg-inner: linear-gradient(160deg, rgba(255, 255, 255, 0.66) 0%, rgba(232, 245, 255, 0.52) 100%);
+  --glass-rim-top: rgba(255, 255, 255, 0.92);
+  --glass-rim-bot: rgba(37, 99, 235, 0.24);
+  --glass-border-grad: rgba(56, 189, 248, 0.36);
+  --glass-shadow-inset: inset 0 1.5px 1px rgba(255, 255, 255, 0.92), inset 0 -1.5px 2px rgba(37, 99, 235, 0.12), inset 0 -5px 12px rgba(14, 65, 116, 0.06);
+  --glass-shadow-drop: 0 10px 26px rgba(15, 38, 64, 0.12), 0 2px 6px rgba(37, 99, 235, 0.08);
+  --glass-backdrop-filter: blur(16px) saturate(175%) brightness(1.02);
 }
 
 [data-theme="contrast"] {
@@ -167,6 +187,16 @@
 
   --shadow-card: 0 6px 18px rgba(0, 0, 0, 0.50);
   --shadow-header: 0 3px 14px rgba(0, 0, 0, 0.60);
+
+  /* r356: Unified Volumetric 3D Liquid Glass tokens (contrast) */
+  --glass-bg: linear-gradient(155deg, rgba(22, 30, 46, 0.48) 0%, rgba(16, 22, 34, 0.38) 55%, rgba(14, 20, 32, 0.50) 100%);
+  --glass-bg-inner: linear-gradient(160deg, rgba(28, 38, 56, 0.46) 0%, rgba(16, 22, 34, 0.54) 100%);
+  --glass-rim-top: rgba(255, 252, 240, 0.34);
+  --glass-rim-bot: rgba(245, 158, 11, 0.36);
+  --glass-border-grad: rgba(251, 191, 36, 0.30);
+  --glass-shadow-inset: inset 0 1.5px 1px rgba(255, 252, 240, 0.30), inset 0 -1.5px 3px rgba(245, 158, 11, 0.24), inset 0 -6px 14px rgba(0, 0, 0, 0.34);
+  --glass-shadow-drop: 0 10px 28px rgba(0, 0, 0, 0.50), 0 2px 8px rgba(245, 158, 11, 0.12);
+  --glass-backdrop-filter: blur(16px) saturate(175%) brightness(1.06);
 }
 
 * {
@@ -2471,10 +2501,13 @@ span.klev-switch input {
     grid-row: 2 / 3 !important;
     width: 100% !important;
   }
-  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarStage,
-  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarCanvas {
-    width: 204px !important;
-    height: 204px !important;
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarStage.bento-hero-sonar-3d-stage {
+    width: calc(100% + 28px) !important;
+    height: 146px !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarStage.bento-hero-sonar-3d-stage #bentoHeroSonarCanvas {
+    width: 100% !important;
+    height: 146px !important;
   }
 }
 @media (min-width: 768px) {
@@ -5395,16 +5428,23 @@ html:not([data-desktop-web="1"]) .klev-arc-edge-handle::after {
   flex-shrink: 0;
 }
 
-/* Point 4: Liquid Glass Dosing — remove nested backdrop-filter from mass-rendered cards and inner buttons while preserving blur on top-level floating bars/modals/popovers */
-html:not([data-desktop-web="1"]) .card,
-html:not([data-desktop-web="1"]) .bento-card,
+/* Point 4 (r356): Liquid Glass Dosing — keep live blur on top-level cards/panels on mobile/APK; disable nested backdrop-filter only on mass-rendered inner elements for 60 FPS scrolling */
 html:not([data-desktop-web="1"]) .fish-card,
-html:not([data-desktop-web="1"]) .glass-panel,
 html:not([data-desktop-web="1"]) .card .btn,
 html:not([data-desktop-web="1"]) .bento-card .btn,
 html:not([data-desktop-web="1"]) .card .w-chip,
 html:not([data-desktop-web="1"]) .bento-card .w-chip,
-html:not([data-desktop-web="1"]) .klev-arc-glass .btn {
+html:not([data-desktop-web="1"]) .klev-arc-glass .btn,
+html:not([data-desktop-web="1"]) .card .bento-metric-tile,
+html:not([data-desktop-web="1"]) .bento-card .bento-metric-tile,
+html:not([data-desktop-web="1"]) .card .input,
+html:not([data-desktop-web="1"]) .bento-card .input,
+html:not([data-desktop-web="1"]) .card select,
+html:not([data-desktop-web="1"]) .bento-card select,
+html:not([data-desktop-web="1"]) .card textarea,
+html:not([data-desktop-web="1"]) .bento-card textarea,
+html:not([data-desktop-web="1"]) .card .glass-panel,
+html:not([data-desktop-web="1"]) .bento-card .glass-panel {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -6511,76 +6551,213 @@ body.klev-overlay-scroll-locked {
 .klev-arc-expanded-plaque.p83-list-open {
   max-height: 62dvh;
 }
-/* r350: Единый лёгкий полупрозрачный стеклянный стиль (dark / light / contrast) для внутренних плашек, инпутов и кнопок */
+/* r350: Единый лёгкий полупрозрачный стеклянный стиль (dark / light / contrast) для внутренних плашек, инпутов и кнопок (обновлено под токены r356 3D Liquid Glass без двойного blur) */
+/* r356: Unified Volumetric 3D Liquid Glass for all top-level containers across dark / contrast / light */
+html[data-liquid-glass="1"] .card,
+html[data-liquid-glass="1"][data-theme] .card,
+html[data-liquid-glass="1"] .bento-card,
+html[data-liquid-glass="1"][data-theme] .bento-card,
+html[data-liquid-glass="1"] .glass-panel,
+html[data-liquid-glass="1"][data-theme] .glass-panel,
+html[data-liquid-glass="1"] .app-header,
+html[data-liquid-glass="1"][data-theme] .app-header,
+html[data-liquid-glass="1"] .modal-box,
+html[data-liquid-glass="1"][data-theme] .modal-box,
+html[data-liquid-glass="1"] .compact-menu-popover,
+html[data-liquid-glass="1"][data-theme] .compact-menu-popover,
+html[data-liquid-glass="1"] .klev-arc-expanded-plaque,
+html[data-liquid-glass="1"][data-theme] .klev-arc-expanded-plaque,
+html[data-liquid-glass="1"] .map-floating-card,
+html[data-liquid-glass="1"][data-theme] .map-floating-card,
+html[data-liquid-glass="1"] .leaflet-popup-content-wrapper,
+html[data-liquid-glass="1"][data-theme] .leaflet-popup-content-wrapper,
+html[data-liquid-glass="1"] .klev-map-popover,
+html[data-liquid-glass="1"][data-theme] .klev-map-popover,
+html[data-liquid-glass="1"] .geo-hud-bar,
+html[data-liquid-glass="1"][data-theme] .geo-hud-bar,
+html[data-liquid-glass="1"] .klev-spot-mini-card,
+html[data-liquid-glass="1"][data-theme] .klev-spot-mini-card,
+html[data-liquid-glass="1"] .klev-popover-menu,
+html[data-liquid-glass="1"][data-theme] .klev-popover-menu,
+html[data-liquid-glass="1"] .admin-card,
+html[data-liquid-glass="1"][data-theme] .admin-card,
+html[data-liquid-glass="1"] .adm-card,
+html[data-liquid-glass="1"][data-theme] .adm-card,
+html[data-liquid-glass="1"] .adm-panel,
+html[data-liquid-glass="1"][data-theme] .adm-panel {
+  background: var(--glass-bg) !important;
+  backdrop-filter: var(--glass-backdrop-filter) !important;
+  -webkit-backdrop-filter: var(--glass-backdrop-filter) !important;
+  border: 1px solid var(--glass-border-grad) !important;
+  border-top-color: var(--glass-rim-top) !important;
+  border-bottom-color: var(--glass-rim-bot) !important;
+  box-shadow: var(--glass-shadow-inset), var(--glass-shadow-drop) !important;
+}
+
+html[data-liquid-glass="1"][data-theme]:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav,
+html[data-liquid-glass="1"]:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav,
+html[data-liquid-glass="1"] .bottom-nav {
+  background: var(--glass-bg) !important;
+  backdrop-filter: var(--glass-backdrop-filter) !important;
+  -webkit-backdrop-filter: var(--glass-backdrop-filter) !important;
+  border-top: 1px solid var(--glass-rim-top) !important;
+  box-shadow: var(--glass-shadow-inset), var(--glass-shadow-drop) !important;
+}
+
+/* Nested and mass-rendered inner elements: 3D inner glass volume without double blur */
 html[data-liquid-glass="1"] .bento-metric-tile,
+html[data-liquid-glass="1"][data-theme] .bento-metric-tile,
 html[data-liquid-glass="1"] [style*="background:var(--panel)"]:not(.modal-box):not(.modal-footer):not(.weather-sticky-header):not(.compact-menu-popover):not(.klev-select-sheet),
 html[data-liquid-glass="1"] [style*="background: var(--panel)"]:not(.modal-box):not(.modal-footer):not(.weather-sticky-header):not(.compact-menu-popover):not(.klev-select-sheet),
-html[data-liquid-glass="1"] .circle-chats-hub-bar {
-  background: linear-gradient(160deg, rgba(28, 52, 84, 0.36) 0%, rgba(12, 26, 46, 0.44) 100%) !important;
-  backdrop-filter: blur(10px) saturate(145%) !important;
-  -webkit-backdrop-filter: blur(10px) saturate(145%) !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16), 0 4px 12px rgba(0, 0, 0, 0.16) !important;
-}
-html[data-liquid-glass="1"][data-theme="light"] .bento-metric-tile,
-html[data-liquid-glass="1"][data-theme="light"] [style*="background:var(--panel)"]:not(.modal-box):not(.modal-footer):not(.weather-sticky-header):not(.compact-menu-popover):not(.klev-select-sheet),
-html[data-liquid-glass="1"][data-theme="light"] [style*="background: var(--panel)"]:not(.modal-box):not(.modal-footer):not(.weather-sticky-header):not(.compact-menu-popover):not(.klev-select-sheet),
-html[data-liquid-glass="1"][data-theme="light"] .circle-chats-hub-bar {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.56) 0%, rgba(230, 243, 255, 0.42) 100%) !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 4px 12px rgba(20, 45, 76, 0.08) !important;
-}
-html[data-liquid-glass="1"][data-theme="contrast"] .bento-metric-tile,
-html[data-liquid-glass="1"][data-theme="contrast"] [style*="background:var(--panel)"]:not(.modal-box):not(.modal-footer):not(.weather-sticky-header):not(.compact-menu-popover):not(.klev-select-sheet),
-html[data-liquid-glass="1"][data-theme="contrast"] [style*="background: var(--panel)"]:not(.modal-box):not(.modal-footer):not(.weather-sticky-header):not(.compact-menu-popover):not(.klev-select-sheet),
-html[data-liquid-glass="1"][data-theme="contrast"] .circle-chats-hub-bar {
-  background: linear-gradient(160deg, rgba(30, 42, 62, 0.48) 0%, rgba(16, 24, 38, 0.56) 100%) !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.14), 0 4px 12px rgba(0, 0, 0, 0.24) !important;
+html[data-liquid-glass="1"] .circle-chats-hub-bar,
+html[data-liquid-glass="1"][data-theme] .circle-chats-hub-bar,
+html[data-liquid-glass="1"] .fish-card,
+html[data-liquid-glass="1"][data-theme] .fish-card,
+html[data-liquid-glass="1"] .w-chip:not(.active),
+html[data-liquid-glass="1"][data-theme] .w-chip:not(.active),
+html[data-liquid-glass="1"] .card .glass-panel,
+html[data-liquid-glass="1"][data-theme] .card .glass-panel,
+html[data-liquid-glass="1"] .bento-card .glass-panel,
+html[data-liquid-glass="1"][data-theme] .bento-card .glass-panel {
+  background: var(--glass-bg-inner) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--glass-border-grad) !important;
+  border-top-color: var(--glass-rim-top) !important;
+  border-bottom-color: var(--glass-rim-bot) !important;
+  box-shadow: var(--glass-shadow-inset), var(--glass-shadow-drop) !important;
 }
 
 html[data-liquid-glass="1"] .input,
+html[data-liquid-glass="1"][data-theme] .input,
 html[data-liquid-glass="1"] select,
-html[data-liquid-glass="1"] textarea {
-  background: linear-gradient(180deg, rgba(8, 18, 34, 0.48) 0%, rgba(14, 30, 52, 0.42) 100%) !important;
-  backdrop-filter: blur(10px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
-}
-html[data-liquid-glass="1"][data-theme="light"] .input,
-html[data-liquid-glass="1"][data-theme="light"] select,
-html[data-liquid-glass="1"][data-theme="light"] textarea {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(235, 245, 255, 0.52) 100%) !important;
-}
-html[data-liquid-glass="1"][data-theme="contrast"] .input,
-html[data-liquid-glass="1"][data-theme="contrast"] select,
-html[data-liquid-glass="1"][data-theme="contrast"] textarea {
-  background: linear-gradient(180deg, rgba(15, 23, 36, 0.56) 0%, rgba(23, 34, 52, 0.48) 100%) !important;
+html[data-liquid-glass="1"][data-theme] select,
+html[data-liquid-glass="1"] textarea,
+html[data-liquid-glass="1"][data-theme] textarea {
+  background: var(--glass-bg-inner) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1.5px solid var(--glass-border-grad) !important;
+  border-top-color: var(--glass-rim-top) !important;
+  border-bottom-color: var(--glass-rim-bot) !important;
+  box-shadow: var(--glass-shadow-inset) !important;
 }
 
-html[data-liquid-glass="1"] .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn) {
-  background:
-    radial-gradient(120% 80% at 30% 8%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 58%),
-    linear-gradient(155deg, rgba(40, 74, 118, 0.44) 0%, rgba(16, 33, 58, 0.54) 100%) !important;
-  border: 1.5px solid rgba(148, 226, 255, 0.38) !important;
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.36),
-    inset 0 -1.5px 3px rgba(0, 0, 0, 0.24),
-    0 4px 12px rgba(2, 8, 20, 0.26) !important;
+html[data-liquid-glass="1"] .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn),
+html[data-liquid-glass="1"][data-theme] .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn) {
+  background: var(--glass-bg-inner) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--glass-border-grad) !important;
+  border-top-color: var(--glass-rim-top) !important;
+  border-bottom-color: var(--glass-rim-bot) !important;
+  box-shadow: var(--glass-shadow-inset), var(--glass-shadow-drop) !important;
 }
-html[data-liquid-glass="1"][data-theme="light"] .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn) {
-  background:
-    radial-gradient(120% 80% at 30% 8%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 60%),
-    linear-gradient(155deg, rgba(255, 255, 255, 0.58) 0%, rgba(226, 242, 255, 0.48) 100%) !important;
-  border-color: rgba(56, 189, 248, 0.40) !important;
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
-    inset 0 -1px 2px rgba(2, 132, 199, 0.10),
-    0 4px 12px rgba(15, 38, 64, 0.10) !important;
+
+/* ==========================================================================
+   r356: Full Matte Tactile Disable when html[data-liquid-glass="0"]
+   ========================================================================== */
+html[data-liquid-glass="0"] .card,
+html[data-liquid-glass="0"][data-theme] .card,
+html[data-liquid-glass="0"] .bento-card,
+html[data-liquid-glass="0"][data-theme] .bento-card,
+html[data-liquid-glass="0"] .glass-panel,
+html[data-liquid-glass="0"][data-theme] .glass-panel,
+html[data-liquid-glass="0"] .klev-arc-expanded-plaque,
+html[data-liquid-glass="0"][data-theme] .klev-arc-expanded-plaque,
+html[data-liquid-glass="0"] .map-floating-card,
+html[data-liquid-glass="0"][data-theme] .map-floating-card,
+html[data-liquid-glass="0"] .klev-map-popover,
+html[data-liquid-glass="0"][data-theme] .klev-map-popover,
+html[data-liquid-glass="0"] .geo-hud-bar,
+html[data-liquid-glass="0"][data-theme] .geo-hud-bar,
+html[data-liquid-glass="0"] .klev-spot-mini-card,
+html[data-liquid-glass="0"][data-theme] .klev-spot-mini-card,
+html[data-liquid-glass="0"] .admin-card,
+html[data-liquid-glass="0"][data-theme] .admin-card,
+html[data-liquid-glass="0"] .adm-card,
+html[data-liquid-glass="0"][data-theme] .adm-card,
+html[data-liquid-glass="0"] .adm-panel,
+html[data-liquid-glass="0"][data-theme] .adm-panel {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow-card) !important;
 }
-html[data-liquid-glass="1"][data-theme="contrast"] .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn) {
-  background:
-    radial-gradient(120% 80% at 30% 8%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 58%),
-    linear-gradient(155deg, rgba(36, 48, 70, 0.56) 0%, rgba(18, 26, 40, 0.64) 100%) !important;
-  border: 1.5px solid rgba(245, 158, 11, 0.36) !important;
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.24),
-    inset 0 -1.5px 3px rgba(0, 0, 0, 0.30),
-    0 4px 12px rgba(0, 0, 0, 0.30) !important;
+
+html[data-liquid-glass="0"] .app-header,
+html[data-liquid-glass="0"][data-theme] .app-header,
+html[data-liquid-glass="0"] .modal-box,
+html[data-liquid-glass="0"][data-theme] .modal-box,
+html[data-liquid-glass="0"] .compact-menu-popover,
+html[data-liquid-glass="0"][data-theme] .compact-menu-popover,
+html[data-liquid-glass="0"] .leaflet-popup-content-wrapper,
+html[data-liquid-glass="0"][data-theme] .leaflet-popup-content-wrapper,
+html[data-liquid-glass="0"] .klev-popover-menu,
+html[data-liquid-glass="0"][data-theme] .klev-popover-menu {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--panel) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow-header) !important;
+}
+
+html[data-liquid-glass="0"][data-theme]:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav,
+html[data-liquid-glass="0"]:not([data-desktop-web="1"]):not([data-admin-contour="1"]) .bottom-nav,
+html[data-liquid-glass="0"] .bottom-nav {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--panel) !important;
+  border-top: 1px solid var(--border) !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.25) !important;
+}
+
+html[data-liquid-glass="0"] .fish-card,
+html[data-liquid-glass="0"][data-theme] .fish-card,
+html[data-liquid-glass="0"] .bento-metric-tile,
+html[data-liquid-glass="0"][data-theme] .bento-metric-tile,
+html[data-liquid-glass="0"] .w-chip:not(.active),
+html[data-liquid-glass="0"][data-theme] .w-chip:not(.active),
+html[data-liquid-glass="0"] .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn),
+html[data-liquid-glass="0"][data-theme] .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn),
+html[data-liquid-glass="0"] .card .glass-panel,
+html[data-liquid-glass="0"][data-theme] .card .glass-panel,
+html[data-liquid-glass="0"] .bento-card .glass-panel,
+html[data-liquid-glass="0"][data-theme] .bento-card .glass-panel,
+html[data-liquid-glass="0"] .circle-chats-hub-bar,
+html[data-liquid-glass="0"][data-theme] .circle-chats-hub-bar,
+html[data-liquid-glass="0"] [style*="background:var(--panel)"]:not(.modal-box):not(.modal-footer):not(.weather-sticky-header):not(.compact-menu-popover):not(.klev-select-sheet),
+html[data-liquid-glass="0"] [style*="background: var(--panel)"]:not(.modal-box):not(.modal-footer):not(.weather-sticky-header):not(.compact-menu-popover):not(.klev-select-sheet) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: none !important;
+}
+
+html[data-liquid-glass="0"] .input,
+html[data-liquid-glass="0"][data-theme] .input,
+html[data-liquid-glass="0"] .select,
+html[data-liquid-glass="0"][data-theme] .select,
+html[data-liquid-glass="0"] select,
+html[data-liquid-glass="0"][data-theme] select,
+html[data-liquid-glass="0"] textarea,
+html[data-liquid-glass="0"][data-theme] textarea {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--input-bg) !important;
+  border: 1.5px solid var(--border) !important;
+  box-shadow: none !important;
+}
+
+html[data-liquid-glass="0"] .btn,
+html[data-liquid-glass="0"][data-theme] .btn,
+html[data-liquid-glass="0"] .w-chip,
+html[data-liquid-glass="0"][data-theme] .w-chip {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }

@@ -41,6 +41,7 @@ import {
   getHeroSonarScrubOverrideScore,
   getLastSonarContextKey,
   setLastSonarContextKey,
+  setHeroSonarScrubScore,
   initOrUpdateHeroSonarCanvas
 } from './forecast.sonar.js?v=2.9.2-r286';
 import { renderArchiveDayLogger } from './forecast.desktop-ui.js?v=2.9.2-r286';
@@ -128,6 +129,10 @@ export function updateMobileSelectedHourInPlace(container) {
         if (dotEl) {
           dotEl.style.left = `${pt.xPct}%`;
           dotEl.style.top = `${pt.yPct}%`;
+        }
+        const pinnedH = getPinnedHourIdx();
+        if (getHeroSonarScrubOverrideScore() !== null || pinnedH === selH) {
+          setHeroSonarScrubScore(pt.sc, selH, pinnedH === selH);
         }
       }
     }
@@ -515,30 +520,30 @@ export function renderMobileRedesignForecast(container) {
       <div class="klev-fc-mobile-bento-grid">
         <!-- ЛЕВАЯ КОЛОНКА: Центрированная Hero-карточка с Живым Радаром-Сонаром -->
         <div class="klev-fc-bento-hero-col" style="display:flex;flex-direction:column;gap:10px;min-width:0;">
-          <div class="bento-card fc-hero-box" id="bentoSwipeHeroCard" style="padding:12px 14px 13px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;text-align:center;height:auto;">
-            <div style="font-size:16.5px;font-weight:900;letter-spacing:-0.2px;width:100%;margin-bottom:4px;">Прогноз клёва • ${fish.name}</div>
+          <div class="bento-card fc-hero-box" id="bentoSwipeHeroCard" style="padding:10px 14px 10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;text-align:center;height:auto;overflow:hidden;">
+            <div style="font-size:15.5px;font-weight:900;letter-spacing:-0.2px;width:100%;margin-bottom:0;line-height:1.15;">Прогноз клёва • ${fish.name}</div>
 
-            <!-- Живой сонарный радар 236x236px (без ссылки над сонаром; в центре только процент клёва и мягкая полупрозрачная градиентная шкала) -->
-            <div class="bento-hero-sonar-stage" id="bentoHeroSonarStage" style="position:relative;width:236px;height:236px;display:flex;align-items:center;justify-content:center;margin:2px auto 10px;">
-              <canvas id="bentoHeroSonarCanvas" width="472" height="472" style="width:236px;height:236px;display:block;border-radius:50%;"></canvas>
+            <!-- Компактный прямоугольный 3D-сонарный стол (760x304 Canvas с перспективной проекцией и 3D-цифрами) -->
+            <div class="bento-hero-sonar-stage bento-hero-sonar-3d-stage" id="bentoHeroSonarStage" style="position:relative;width:calc(100% + 28px);height:146px;margin:-4px -14px -4px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+              <canvas id="bentoHeroSonarCanvas" width="760" height="304" style="width:100%;height:146px;display:block;"></canvas>
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none;">
-                <span id="bentoHeroSonarPctVal" style="font-size:34px;font-weight:900;letter-spacing:-1.2px;line-height:1;font-variant-numeric:tabular-nums;"><span id="bentoHeroSonarPctText">${activeHeroScore}%</span></span>
-                <span id="bentoHeroSonarModeSub" style="font-size:12px;font-weight:800;letter-spacing:0.2px;color:var(--muted);line-height:1.1;white-space:nowrap;">Средний пик</span>
+                <span id="bentoHeroSonarPctVal" style="opacity:0;position:absolute;pointer-events:none;font-size:34px;font-weight:900;letter-spacing:-1.2px;line-height:1;font-variant-numeric:tabular-nums;"><span id="bentoHeroSonarPctText">${activeHeroScore}%</span></span>
+                <span id="bentoHeroSonarModeSub" style="opacity:0;position:absolute;pointer-events:none;font-size:12px;font-weight:800;letter-spacing:0.2px;color:var(--muted);line-height:1.1;white-space:nowrap;">Средний пик</span>
               </div>
             </div>
 
             <!-- Две компактные капсулы окон активности: Утро и Вечер -->
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;">
-              <div class="glass-panel" style="display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:14px;text-align:left;">
-                <svg class="k-svg" style="width:20px;height:20px;color:var(--accent);flex-shrink:0;"><use href="#ui-sunrise"></use></svg>
-                <div style="display:flex;flex-direction:column;line-height:1.25;min-width:0;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;">
+              <div class="glass-panel" style="display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:12px;text-align:left;">
+                <svg class="k-svg" style="width:18px;height:18px;color:var(--accent);flex-shrink:0;"><use href="#ui-sunrise"></use></svg>
+                <div style="display:flex;flex-direction:column;line-height:1.2;min-width:0;">
                   <span style="font-size:12px;font-weight:700;color:var(--text);">Утро (${mPt.sc}%)</span>
                   <span style="font-size:12px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;">${mWinStart}–${mWinEnd}</span>
                 </div>
               </div>
-              <div class="glass-panel" style="display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:14px;text-align:left;">
-                <svg class="k-svg" style="width:20px;height:20px;color:var(--accent);flex-shrink:0;"><use href="#ui-moon"></use></svg>
-                <div style="display:flex;flex-direction:column;line-height:1.25;min-width:0;">
+              <div class="glass-panel" style="display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:12px;text-align:left;">
+                <svg class="k-svg" style="width:18px;height:18px;color:var(--accent);flex-shrink:0;"><use href="#ui-moon"></use></svg>
+                <div style="display:flex;flex-direction:column;line-height:1.2;min-width:0;">
                   <span style="font-size:12px;font-weight:700;color:var(--text);">Вечер (${ePt.sc}%)</span>
                   <span style="font-size:12px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;">${eWinStart}–${eWinEnd}</span>
                 </div>
