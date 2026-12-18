@@ -387,14 +387,38 @@ export function renderMobileRedesignForecast(container) {
     const y = Math.round((padT + (1 - norm) * plotH) * 10) / 10;
     return { x, y, sc, hr: idx };
   });
+  const baseLineY = svgH - 6;
+  const nPts = pts.length;
+  const secants = [];
+  for (let i = 0; i < nPts - 1; i++) {
+    const dx = Math.max(0.1, pts[i + 1].x - pts[i].x);
+    secants.push((pts[i + 1].y - pts[i].y) / dx);
+  }
+  const tangents = new Array(nPts).fill(0);
+  tangents[0] = secants[0] || 0;
+  tangents[nPts - 1] = secants[nPts - 2] || 0;
+  for (let i = 1; i < nPts - 1; i++) {
+    const d0 = secants[i - 1];
+    const d1 = secants[i];
+    if (d0 * d1 <= 0) {
+      tangents[i] = 0;
+    } else {
+      const avg = (d0 + d1) * 0.5;
+      const lim = 3 * Math.min(Math.abs(d0), Math.abs(d1));
+      tangents[i] = Math.max(-lim, Math.min(lim, avg));
+    }
+  }
   let wavePathD = 'M ' + pts[0].x + ' ' + pts[0].y;
-  for (let i = 0; i < pts.length - 1; i++) {
+  for (let i = 0; i < nPts - 1; i++) {
     const p0 = pts[i];
     const p1 = pts[i + 1];
-    const cx = Math.round(((p0.x + p1.x) / 2) * 10) / 10;
-    wavePathD += ' C ' + cx + ' ' + p0.y + ', ' + cx + ' ' + p1.y + ', ' + p1.x + ' ' + p1.y;
+    const dx = p1.x - p0.x;
+    const cp1x = Math.round((p0.x + dx / 3) * 10) / 10;
+    const cp1y = Math.round(Math.max(padT, Math.min(baseLineY, p0.y + (tangents[i] * dx) / 3)) * 10) / 10;
+    const cp2x = Math.round((p1.x - dx / 3) * 10) / 10;
+    const cp2y = Math.round(Math.max(padT, Math.min(baseLineY, p1.y - (tangents[i + 1] * dx) / 3)) * 10) / 10;
+    wavePathD += ' C ' + cp1x + ' ' + cp1y + ', ' + cp2x + ' ' + cp2y + ', ' + p1.x + ' ' + p1.y;
   }
-  const baseLineY = svgH - 6;
   const waveAreaD = wavePathD + ' L ' + pts[pts.length - 1].x + ' ' + baseLineY + ' L ' + pts[0].x + ' ' + baseLineY + ' Z';
   const mPt = pts[morningPeakHr] || pts[7];
   const ePt = pts[eveningPeakHr] || pts[17];
@@ -523,9 +547,9 @@ export function renderMobileRedesignForecast(container) {
           <div class="bento-card fc-hero-box" id="bentoSwipeHeroCard" style="padding:10px 14px 10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;text-align:center;height:auto;overflow:hidden;">
             <div style="font-size:15.5px;font-weight:900;letter-spacing:-0.2px;width:100%;margin-bottom:0;line-height:1.15;">Прогноз клёва • ${fish.name}</div>
 
-            <!-- Компактный прямоугольный 3D-сонарный стол (760x304 Canvas с перспективной проекцией и 3D-цифрами) -->
-            <div class="bento-hero-sonar-stage bento-hero-sonar-3d-stage" id="bentoHeroSonarStage" style="position:relative;width:calc(100% + 28px);height:146px;margin:-4px -14px -4px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
-              <canvas id="bentoHeroSonarCanvas" width="760" height="304" style="width:100%;height:146px;display:block;"></canvas>
+            <!-- Компактный скульптурный 3D-сонарный стол (760x340 Canvas с перспективной проекцией, угловыми накладками и 3D-цифрами) -->
+            <div class="bento-hero-sonar-stage bento-hero-sonar-3d-stage" id="bentoHeroSonarStage" style="position:relative;width:100%;height:164px;margin:-2px 0;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+              <canvas id="bentoHeroSonarCanvas" width="760" height="340" style="width:100%;height:164px;display:block;"></canvas>
               <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none;">
                 <span id="bentoHeroSonarPctVal" style="opacity:0;position:absolute;pointer-events:none;font-size:34px;font-weight:900;letter-spacing:-1.2px;line-height:1;font-variant-numeric:tabular-nums;"><span id="bentoHeroSonarPctText">${activeHeroScore}%</span></span>
                 <span id="bentoHeroSonarModeSub" style="opacity:0;position:absolute;pointer-events:none;font-size:12px;font-weight:800;letter-spacing:0.2px;color:var(--muted);line-height:1.1;white-space:nowrap;">Средний пик</span>
@@ -558,9 +582,9 @@ export function renderMobileRedesignForecast(container) {
           <div class="chip-scroll-row bento-top-species-strip species-strip-wrap" id="bentoFishHorizStrip" style="padding:2px 2px 4px;">
             ${speciesStripList.map(item => `
               <button type="button" class="fish-chip w-chip ${item.fish.id === fish.id ? 'active' : ''}" data-novice-pick-fish="${item.fish.id}" style="padding:6px 12px;min-height:44px;display:inline-flex;align-items:center;gap:7px;flex-shrink:0;white-space:nowrap;border-radius:999px;">
-                <span style="width:28px;height:16px;display:inline-flex;align-items:center;justify-content:center;">${renderFishVisual(item.fish)}</span>
-                <span>${item.fish.name}</span>
-                <span style="font-size:12px;opacity:0.88;font-weight:800;">${item.scDay}%</span>
+                <span style="width:28px;height:16px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${renderFishVisual(item.fish)}</span>
+                <span style="color:inherit;">${item.fish.name}</span>
+                <span style="font-size:12px;opacity:0.88;font-weight:800;color:inherit;">${item.scDay}%</span>
               </button>
             `).join('')}
           </div>
@@ -594,30 +618,32 @@ export function renderMobileRedesignForecast(container) {
                     </linearGradient>
                   </defs>
                   <g stroke="currentColor" stroke-opacity="0.10" stroke-width="1">
-                    <line x1="${padL}" y1="14" x2="${padL}" y2="${baseLineY}"/>
-                    <line x1="${padL + plotW * 0.166}" y1="14" x2="${padL + plotW * 0.166}" y2="${baseLineY}"/>
-                    <line x1="${padL + plotW * 0.333}" y1="14" x2="${padL + plotW * 0.333}" y2="${baseLineY}"/>
-                    <line x1="${padL + plotW * 0.5}" y1="14" x2="${padL + plotW * 0.5}" y2="${baseLineY}"/>
-                    <line x1="${padL + plotW * 0.666}" y1="14" x2="${padL + plotW * 0.666}" y2="${baseLineY}"/>
-                    <line x1="${padL + plotW * 0.833}" y1="14" x2="${padL + plotW * 0.833}" y2="${baseLineY}"/>
-                    <line x1="${svgW - padR}" y1="14" x2="${svgW - padR}" y2="${baseLineY}"/>
+                    ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => {
+                      const gx = Math.round((padL + (k / 8) * plotW) * 10) / 10;
+                      return `<line x1="${gx}" y1="14" x2="${gx}" y2="${baseLineY}"/>`;
+                    }).join('')}
+                    <line x1="${padL}" y1="${baseLineY}" x2="${svgW - padR}" y2="${baseLineY}" stroke-opacity="0.22"/>
                   </g>
                   <path id="bentoWaveAreaPath" class="klev-wave-area-anim" d="${waveAreaD}" fill="url(#bentoWaveFill)"/>
-                  <path id="bentoWaveStrokePath" class="klev-wave-stroke-anim" d="${wavePathD}" fill="none" stroke="var(--accent)" stroke-width="2.8" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+                  <path class="klev-wave-glow-outer" d="${wavePathD}" fill="none" stroke="var(--accent)" stroke-width="6.5" opacity="0.22" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="klev-wave-glow-inner" d="${wavePathD}" fill="none" stroke="var(--accent)" stroke-width="3.8" opacity="0.38" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path id="bentoWaveStrokePath" class="klev-wave-stroke-anim" d="${wavePathD}" fill="none" stroke="var(--accent)" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
                 <div class="bento-scrub-cursor-line" id="bentoScrubCursorLine" style="display:block;opacity:0.85;left:${((selPt.x / svgW) * 100).toFixed(1)}%;"></div>
                 <div class="bento-scrub-cursor-dot" id="bentoScrubCursorDot" style="display:block;opacity:1;left:${((selPt.x / svgW) * 100).toFixed(1)}%;top:${((selPt.y / svgH) * 100).toFixed(1)}%;"></div>
                 <div class="bento-scrub-hud-badge" id="bentoScrubHudBadge" style="left:50%;"></div>
               </div>
 
-              <div class="hourly-time-axis" style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--muted);margin-top:6px;">
-                <span data-scrub-hour="0" style="cursor:pointer;">00:00</span>
-                <span data-scrub-hour="4" style="cursor:pointer;">04:00</span>
-                <span data-scrub-hour="8" style="cursor:pointer;">08:00</span>
-                <span data-scrub-hour="12" style="cursor:pointer;">12:00</span>
-                <span data-scrub-hour="16" style="cursor:pointer;">16:00</span>
-                <span data-scrub-hour="20" style="cursor:pointer;">20:00</span>
-                <span data-scrub-hour="23" style="cursor:pointer;">24:00</span>
+              <div class="hourly-time-axis" style="display:flex;justify-content:space-between;align-items:center;font-size:clamp(10px,2.7vw,10.5px);font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:6px;gap:2px;">
+                <span data-scrub-hour="0" style="cursor:pointer;white-space:nowrap;">00:00</span>
+                <span data-scrub-hour="3" style="cursor:pointer;white-space:nowrap;">03:00</span>
+                <span data-scrub-hour="6" style="cursor:pointer;white-space:nowrap;">06:00</span>
+                <span data-scrub-hour="9" style="cursor:pointer;white-space:nowrap;">09:00</span>
+                <span data-scrub-hour="12" style="cursor:pointer;white-space:nowrap;">12:00</span>
+                <span data-scrub-hour="15" style="cursor:pointer;white-space:nowrap;">15:00</span>
+                <span data-scrub-hour="18" style="cursor:pointer;white-space:nowrap;">18:00</span>
+                <span data-scrub-hour="21" style="cursor:pointer;white-space:nowrap;">21:00</span>
+                <span data-scrub-hour="23" style="cursor:pointer;white-space:nowrap;">24:00</span>
               </div>
               <div id="bentoChartScrubLiveRow" style="display:none;justify-content:space-between;align-items:center;padding:5px 8px;margin-top:5px;border-radius:14px;background:var(--accent-soft-bg);border:1px solid var(--accent);font-size:12px;font-weight:800;color:var(--text);flex-wrap:wrap;gap:6px;"></div>
             </div>

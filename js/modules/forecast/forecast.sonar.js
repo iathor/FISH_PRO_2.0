@@ -1,6 +1,6 @@
 /**
  * @file forecast.sonar.js
- * @description Интерактивный 3D-сонарный стол клёва (Pure 2D Canvas, перспективная проекция, scrub по графику и Pin-Hour).
+ * @description Интерактивный 3D-сонарный стол клёва (Pure 2D Canvas, перспективная проекция, скульптурный корпус с угловыми накладками, scrub по графику и Pin-Hour).
  */
 import { store } from '../../core/store.js?v=2.9.2-r286';
 import { flashHighlightElement } from '../../ui/components.js?v=2.9.2-r286';
@@ -49,8 +49,8 @@ export function _scrollForecastToTopAndHighlight() {
 let _heroSonarAnimId = null;
 let _heroSonarBoundCanvas = null;
 let _heroSonarClearTimerId = null;
-let _heroSonarSweepAngle = 0;
-let _heroSonarPulsePhase = 0;
+let _heroSonarSweepAngle = 0.55;
+let _heroSonarPulsePhase = 0.25;
 let _heroSonarTargetScore = 75;
 let _heroSonarBlips = [];
 let _heroSonarStaticCanvas = null;
@@ -70,13 +70,14 @@ let _heroSonarModeTone = 'default';
 
 function _rebuildHeroSonarBlips(scorePct) {
   const sc = Math.max(0, Math.min(100, Number(scorePct) || 50));
-  const count = Math.max(3, Math.min(14, Math.round((sc / 100) * 13)));
+  const count = Math.max(4, Math.min(14, Math.round((sc / 100) * 13)));
   const arr = [];
   for (let i = 0; i < count; i++) {
-    const ang = ((i * 137.5 + 24) % 360) * (Math.PI / 180);
-    const dist = 0.24 + ((i * 0.618) % 1) * 0.54;
+    const ang = ((i * 137.5 + 18) % 360) * (Math.PI / 180);
+    const dist = 0.24 + ((i * 0.618) % 1) * 0.52;
     const depthM = (2.2 + ((i * 2.1) % 7.4)).toFixed(1);
-    arr.push({ ang, dist, depthM, size: i % 3 === 0 ? 1.15 : 0.92 });
+    const dir = i % 2 === 0 ? 1 : -1;
+    arr.push({ ang, dist, depthM, dir, size: i % 3 === 0 ? 1.18 : 0.94 });
   }
   _heroSonarBlips = arr;
 }
@@ -204,22 +205,25 @@ export function clearHeroSonarScrubScore(forceUnpin = false) {
 }
 
 /**
- * Создаёт перспективный проектор для наклонного 3D-стола (~55 градусов).
- * Адаптируется к любым размерам холста (760x304 на мобильном и 472x472 на десктопе).
+ * Создаёт перспективный проектор для наклонного скульптурного 3D-стола (~55 градусов)
+ * с горизонтальными отступами (breathing room) и утопленным стеклянным колодцем экрана.
  */
 function _createTableProjector(w, h) {
   const aspect = w / Math.max(1, h);
   const isWide = aspect > 1.35;
   const cx = w * 0.5;
-  const topY = isWide ? h * 0.36 : h * 0.44;
-  const botY = isWide ? h * 0.90 : h * 0.80;
-  const topHalfW = isWide ? w * 0.34 : w * 0.30;
-  const botHalfW = isWide ? w * 0.53 : w * 0.44;
-  const bevelDepth = Math.max(8, Math.round(isWide ? h * 0.036 : h * 0.022));
-  const cornerR = isWide ? Math.round(h * 0.045) : Math.round(h * 0.032);
+  // Горизонтальный отступ ~8-10 CSS px внутри холста, чтобы корпус и угловые скобы не обрезались
+  const padX = isWide ? Math.max(18, Math.round(w * 0.028)) : Math.max(16, Math.round(w * 0.04));
+  const botHalfW = isWide ? (w * 0.5 - padX) : (w * 0.44);
+  const topHalfW = isWide ? Math.round(botHalfW * 0.72) : Math.round(w * 0.30);
+  const topY = isWide ? h * 0.34 : h * 0.42;
+  const botY = isWide ? h * 0.855 : h * 0.79;
+  const bevelDepth = Math.max(11, Math.round(isWide ? h * 0.056 : h * 0.032));
+  const cornerR = isWide ? Math.round(h * 0.046) : Math.round(h * 0.032);
+  const wellScale = 0.90;
 
   // Перспективное сокращение глубины (наклон ~55 deg)
-  const zFar = 1.68;
+  const zFar = 1.66;
   const zNear = 1.0;
   const invFar = 1 / zFar;
   const invSpan = (1 / zNear) - invFar;
@@ -235,43 +239,60 @@ function _createTableProjector(w, h) {
     return { x, y, scale, t };
   }
 
+  function projectWellPoint(nx, ny) {
+    return projectTablePoint(nx * wellScale, ny * wellScale);
+  }
+
   const fl = projectTablePoint(-1, -1);
   const fr = projectTablePoint(1, -1);
   const nr = projectTablePoint(1, 1);
   const nl = projectTablePoint(-1, 1);
+
+  const wfl = projectWellPoint(-1, -1);
+  const wfr = projectWellPoint(1, -1);
+  const wnr = projectWellPoint(1, 1);
+  const wnl = projectWellPoint(-1, 1);
   const center = projectTablePoint(0, 0);
 
-  function defineTablePath(ctx, offsetY = 0) {
-    const r = cornerR;
-    const dxLeft = nl.x - fl.x;
-    const dyLeft = nl.y - fl.y;
+  function _defineQuadPath(ctx, pFL, pFR, pNR, pNL, r, offsetY = 0) {
+    const dxLeft = pNL.x - pFL.x;
+    const dyLeft = pNL.y - pFL.y;
     const lenLeft = Math.hypot(dxLeft, dyLeft) || 1;
     const uxL = (dxLeft / lenLeft) * r;
     const uyL = (dyLeft / lenLeft) * r;
 
-    const dxRight = nr.x - fr.x;
-    const dyRight = nr.y - fr.y;
+    const dxRight = pNR.x - pFR.x;
+    const dyRight = pNR.y - pFR.y;
     const lenRight = Math.hypot(dxRight, dyRight) || 1;
     const uxR = (dxRight / lenRight) * r;
     const uyR = (dyRight / lenRight) * r;
 
     ctx.beginPath();
-    ctx.moveTo(fl.x + r, fl.y + offsetY);
-    ctx.lineTo(fr.x - r, fr.y + offsetY);
-    ctx.quadraticCurveTo(fr.x, fr.y + offsetY, fr.x + uxR, fr.y + uyR + offsetY);
-    ctx.lineTo(nr.x - uxR, nr.y - uyR + offsetY);
-    ctx.quadraticCurveTo(nr.x, nr.y + offsetY, nr.x - r, nr.y + offsetY);
-    ctx.lineTo(nl.x + r, nl.y + offsetY);
-    ctx.quadraticCurveTo(nl.x, nl.y + offsetY, nl.x - uxL, nl.y - uyL + offsetY);
-    ctx.lineTo(fl.x + uxL, fl.y + uyL + offsetY);
-    ctx.quadraticCurveTo(fl.x, fl.y + offsetY, fl.x + r, fl.y + offsetY);
+    ctx.moveTo(pFL.x + r, pFL.y + offsetY);
+    ctx.lineTo(pFR.x - r, pFR.y + offsetY);
+    ctx.quadraticCurveTo(pFR.x, pFR.y + offsetY, pFR.x + uxR, pFR.y + uyR + offsetY);
+    ctx.lineTo(pNR.x - uxR, pNR.y - uyR + offsetY);
+    ctx.quadraticCurveTo(pNR.x, pNR.y + offsetY, pNR.x - r, pNR.y + offsetY);
+    ctx.lineTo(pNL.x + r, pNL.y + offsetY);
+    ctx.quadraticCurveTo(pNL.x, pNL.y + offsetY, pNL.x - uxL, pNL.y - uyL + offsetY);
+    ctx.lineTo(pFL.x + uxL, pFL.y + uyL + offsetY);
+    ctx.quadraticCurveTo(pFL.x, pFL.y + offsetY, pFL.x + r, pFL.y + offsetY);
     ctx.closePath();
+  }
+
+  function defineTablePath(ctx, offsetY = 0) {
+    _defineQuadPath(ctx, fl, fr, nr, nl, cornerR, offsetY);
+  }
+
+  function defineWellPath(ctx, offsetY = 0) {
+    _defineQuadPath(ctx, wfl, wfr, wnr, wnl, Math.max(6, Math.round(cornerR * 0.72)), offsetY);
   }
 
   return {
     w,
     h,
     cx,
+    padX,
     isWide,
     topY,
     botY,
@@ -279,13 +300,20 @@ function _createTableProjector(w, h) {
     botHalfW,
     bevelDepth,
     cornerR,
+    wellScale,
     fl,
     fr,
     nr,
     nl,
+    wfl,
+    wfr,
+    wnr,
+    wnl,
     center,
     projectTablePoint,
+    projectWellPoint,
     defineTablePath,
+    defineWellPath,
   };
 }
 
@@ -294,36 +322,48 @@ function _getThemePalette(theme) {
     return {
       isLight: true,
       isContrast: false,
-      underGlow: 'rgba(37, 99, 235, 0.16)',
-      bevelStops: ['#bfdbfe', '#60a5fa', '#2563eb'],
-      bevelBottomLine: 'rgba(30, 64, 175, 0.42)',
-      surfaceStops: ['rgba(232, 245, 255, 0.94)', 'rgba(209, 234, 252, 0.95)', 'rgba(186, 224, 250, 0.97)'],
-      sheenTop: 'rgba(255, 255, 255, 0.56)',
+      underGlow: 'rgba(37, 99, 235, 0.18)',
+      contactShadow: 'rgba(15, 23, 42, 0.18)',
+      frameTopStops: ['#e2effc', '#c7dff7', '#a6cbe9'],
+      frameOuterRim: 'rgba(255, 255, 255, 0.92)',
+      bevelStops: ['#93c5fd', '#60a5fa', '#3b82f6'],
+      bevelMidHighlight: 'rgba(255, 255, 255, 0.52)',
+      bevelBottomLine: 'rgba(30, 64, 175, 0.44)',
+      bracketTopStops: ['#f8fbff', '#dbeafe', '#93c5fd'],
+      bracketSideFill: '#60a5fa',
+      bracketHighlight: 'rgba(255, 255, 255, 0.96)',
+      bracketSeam: 'rgba(30, 58, 138, 0.30)',
+      wellLipDark: 'rgba(30, 58, 138, 0.28)',
+      wellLipBright: 'rgba(255, 255, 255, 0.85)',
+      surfaceStops: ['rgba(226, 242, 255, 0.96)', 'rgba(202, 230, 252, 0.97)', 'rgba(178, 218, 248, 0.98)'],
+      sheenTop: 'rgba(255, 255, 255, 0.52)',
       sheenMid: 'rgba(255, 255, 255, 0.08)',
-      gridLine: 'rgba(2, 132, 199, 0.20)',
-      gridAxis: 'rgba(37, 99, 235, 0.30)',
-      ringLine: 'rgba(2, 132, 199, 0.28)',
-      rimStroke: 'rgba(2, 132, 199, 0.62)',
-      frontLipHighlight: 'rgba(255, 255, 255, 0.92)',
+      wellInnerShadow: 'rgba(15, 23, 42, 0.14)',
+      gridLine: 'rgba(2, 132, 199, 0.16)',
+      gridAxis: 'rgba(37, 99, 235, 0.26)',
+      ringLine: 'rgba(2, 132, 199, 0.24)',
+      tickStroke: 'rgba(2, 132, 199, 0.34)',
+      frontLipHighlight: 'rgba(255, 255, 255, 0.94)',
       trackInactive: 'rgba(15, 23, 42, 0.10)',
       sweepRgb: '2, 132, 199',
-      sweepLead: 'rgba(37, 99, 235, 0.90)',
+      sweepLead: 'rgba(37, 99, 235, 0.92)',
+      hubGlow: 'rgba(2, 132, 199, 0.55)',
       pulseRgb: '37, 99, 235',
       fishRgb: '2, 132, 199',
       beaconCore: '#ffffff',
       beaconHalo: 'rgba(37, 99, 235, 0.85)',
-      holoConeStops: ['rgba(56, 189, 248, 0.18)', 'rgba(37, 99, 235, 0.03)'],
-      digitDepthColors: ['#93c5fd', '#7dd3fc', '#38bdf8', '#0ea5e9', '#0284c7', '#1d4ed8', '#1e3a8a'],
+      holoConeStops: ['rgba(56, 189, 248, 0.20)', 'rgba(37, 99, 235, 0.02)'],
+      holoRayColor: 'rgba(2, 132, 199, 0.14)',
+      digitDepthColors: ['#bfdbfe', '#93c5fd', '#7dd3fc', '#38bdf8', '#0ea5e9', '#0284c7', '#1d4ed8', '#1e3a8a'],
       digitFaceStops: ['#0f172a', '#1e3a8a', '#1d4ed8'],
       digitStroke: 'rgba(15, 23, 42, 0.45)',
-      digitSpecular: 'rgba(255, 255, 255, 0.62)',
-      digitReflection: 'rgba(30, 58, 138, 0.16)',
-      digitShadow: 'rgba(15, 23, 42, 0.24)',
-      pillBg: 'rgba(241, 248, 255, 0.88)',
-      pillBorder: 'rgba(2, 132, 199, 0.34)',
-      pillTextDefault: '#0f172a',
-      pillTextScrub: '#0369a1',
-      pillTextPinned: '#b45309',
+      digitSpecular: 'rgba(255, 255, 255, 0.70)',
+      digitReflection: 'rgba(30, 58, 138, 0.15)',
+      digitShadow: 'rgba(15, 23, 42, 0.22)',
+      captionTextDefault: '#0f172a',
+      captionTextScrub: '#0369a1',
+      captionTextPinned: '#b45309',
+      captionShadow: 'rgba(255, 255, 255, 0.92)',
       domPctColor: '#0F172A',
     };
   }
@@ -331,72 +371,96 @@ function _getThemePalette(theme) {
     return {
       isLight: false,
       isContrast: true,
-      underGlow: 'rgba(245, 158, 11, 0.26)',
-      bevelStops: ['#3a2b10', '#785012', '#1b1409'],
-      bevelBottomLine: 'rgba(251, 191, 36, 0.34)',
-      surfaceStops: ['rgba(26, 25, 28, 0.94)', 'rgba(16, 16, 20, 0.96)', 'rgba(9, 10, 14, 0.98)'],
+      underGlow: 'rgba(245, 158, 11, 0.30)',
+      contactShadow: 'rgba(0, 0, 0, 0.58)',
+      frameTopStops: ['#473415', '#2a1f0d', '#1c150a'],
+      frameOuterRim: 'rgba(253, 224, 71, 0.58)',
+      bevelStops: ['#3d2b0e', '#855814', '#221707'],
+      bevelMidHighlight: 'rgba(254, 243, 199, 0.42)',
+      bevelBottomLine: 'rgba(251, 191, 36, 0.36)',
+      bracketTopStops: ['#785216', '#4a320d', '#291b07'],
+      bracketSideFill: '#241706',
+      bracketHighlight: 'rgba(254, 243, 199, 0.88)',
+      bracketSeam: 'rgba(0, 0, 0, 0.68)',
+      wellLipDark: 'rgba(0, 0, 0, 0.72)',
+      wellLipBright: 'rgba(251, 191, 36, 0.48)',
+      surfaceStops: ['rgba(24, 21, 18, 0.97)', 'rgba(15, 14, 15, 0.98)', 'rgba(8, 8, 11, 0.99)'],
       sheenTop: 'rgba(251, 191, 36, 0.14)',
       sheenMid: 'rgba(251, 191, 36, 0.02)',
-      gridLine: 'rgba(245, 158, 11, 0.20)',
-      gridAxis: 'rgba(251, 191, 36, 0.32)',
-      ringLine: 'rgba(245, 158, 11, 0.28)',
-      rimStroke: 'rgba(251, 191, 36, 0.72)',
-      frontLipHighlight: 'rgba(254, 243, 199, 0.88)',
-      trackInactive: 'rgba(251, 191, 36, 0.14)',
+      wellInnerShadow: 'rgba(0, 0, 0, 0.55)',
+      gridLine: 'rgba(245, 158, 11, 0.16)',
+      gridAxis: 'rgba(251, 191, 36, 0.28)',
+      ringLine: 'rgba(245, 158, 11, 0.24)',
+      tickStroke: 'rgba(251, 191, 36, 0.36)',
+      frontLipHighlight: 'rgba(254, 243, 199, 0.90)',
+      trackInactive: 'rgba(251, 191, 36, 0.13)',
       sweepRgb: '245, 158, 11',
-      sweepLead: 'rgba(253, 224, 71, 0.95)',
+      sweepLead: 'rgba(254, 240, 138, 0.96)',
+      hubGlow: 'rgba(251, 191, 36, 0.72)',
       pulseRgb: '251, 191, 36',
       fishRgb: '251, 191, 36',
       beaconCore: '#fffbeb',
-      beaconHalo: 'rgba(251, 191, 36, 0.92)',
-      holoConeStops: ['rgba(245, 158, 11, 0.22)', 'rgba(245, 158, 11, 0.01)'],
-      digitDepthColors: ['#291303', '#451a03', '#5c2406', '#78350f', '#92400e', '#b45309', '#d97706'],
+      beaconHalo: 'rgba(251, 191, 36, 0.94)',
+      holoConeStops: ['rgba(245, 158, 11, 0.24)', 'rgba(245, 158, 11, 0.01)'],
+      holoRayColor: 'rgba(253, 224, 71, 0.16)',
+      digitDepthColors: ['#1f0d02', '#331504', '#4a1e05', '#632908', '#7c360c', '#9a440e', '#b85710', '#d97706'],
       digitFaceStops: ['#fffbeb', '#fde68a', '#fbbf24'],
-      digitStroke: 'rgba(120, 53, 15, 0.55)',
-      digitSpecular: 'rgba(255, 251, 235, 0.92)',
+      digitStroke: 'rgba(120, 53, 15, 0.58)',
+      digitSpecular: 'rgba(255, 251, 235, 0.95)',
       digitReflection: 'rgba(251, 191, 36, 0.22)',
-      digitShadow: 'rgba(0, 0, 0, 0.52)',
-      pillBg: 'rgba(14, 14, 18, 0.84)',
-      pillBorder: 'rgba(251, 191, 36, 0.46)',
-      pillTextDefault: '#fde68a',
-      pillTextScrub: '#fbbf24',
-      pillTextPinned: '#fef08a',
+      digitShadow: 'rgba(0, 0, 0, 0.58)',
+      captionTextDefault: '#fef3c7',
+      captionTextScrub: '#fde047',
+      captionTextPinned: '#fbbf24',
+      captionShadow: 'rgba(0, 0, 0, 0.92)',
       domPctColor: '#FBBF24',
     };
   }
   return {
     isLight: false,
     isContrast: false,
-    underGlow: 'rgba(0, 229, 255, 0.22)',
-    bevelStops: ['#0d3254', '#16527c', '#071b31'],
-    bevelBottomLine: 'rgba(0, 229, 255, 0.30)',
-    surfaceStops: ['rgba(10, 34, 60, 0.91)', 'rgba(7, 23, 44, 0.94)', 'rgba(4, 15, 30, 0.97)'],
-    sheenTop: 'rgba(125, 211, 252, 0.16)',
+    underGlow: 'rgba(0, 229, 255, 0.25)',
+    contactShadow: 'rgba(2, 8, 20, 0.56)',
+    frameTopStops: ['#1c4366', '#102944', '#091a2f'],
+    frameOuterRim: 'rgba(125, 211, 252, 0.56)',
+    bevelStops: ['#0d3152', '#1d5b86', '#071a2e'],
+    bevelMidHighlight: 'rgba(186, 230, 253, 0.36)',
+    bevelBottomLine: 'rgba(0, 229, 255, 0.34)',
+    bracketTopStops: ['#2a5d85', '#173b5c', '#0b223a'],
+    bracketSideFill: '#07192c',
+    bracketHighlight: 'rgba(186, 230, 253, 0.90)',
+    bracketSeam: 'rgba(2, 10, 22, 0.72)',
+    wellLipDark: 'rgba(2, 10, 22, 0.74)',
+    wellLipBright: 'rgba(56, 189, 248, 0.44)',
+    surfaceStops: ['rgba(9, 30, 54, 0.96)', 'rgba(6, 21, 40, 0.97)', 'rgba(3, 13, 27, 0.99)'],
+    sheenTop: 'rgba(125, 211, 252, 0.14)',
     sheenMid: 'rgba(56, 189, 248, 0.02)',
-    gridLine: 'rgba(56, 189, 248, 0.19)',
-    gridAxis: 'rgba(0, 229, 255, 0.30)',
-    ringLine: 'rgba(56, 189, 248, 0.26)',
-    rimStroke: 'rgba(56, 189, 248, 0.65)',
+    wellInnerShadow: 'rgba(1, 8, 18, 0.54)',
+    gridLine: 'rgba(56, 189, 248, 0.15)',
+    gridAxis: 'rgba(0, 229, 255, 0.26)',
+    ringLine: 'rgba(56, 189, 248, 0.22)',
+    tickStroke: 'rgba(56, 189, 248, 0.34)',
     frontLipHighlight: 'rgba(186, 230, 253, 0.92)',
-    trackInactive: 'rgba(148, 163, 184, 0.15)',
+    trackInactive: 'rgba(148, 163, 184, 0.14)',
     sweepRgb: '0, 229, 255',
-    sweepLead: 'rgba(165, 243, 252, 0.95)',
+    sweepLead: 'rgba(165, 243, 252, 0.96)',
+    hubGlow: 'rgba(0, 229, 255, 0.70)',
     pulseRgb: '56, 189, 248',
     fishRgb: '56, 189, 248',
     beaconCore: '#ffffff',
-    beaconHalo: 'rgba(0, 229, 255, 0.92)',
-    holoConeStops: ['rgba(0, 229, 255, 0.20)', 'rgba(14, 165, 233, 0.01)'],
-    digitDepthColors: ['#061d33', '#082947', '#0a365c', '#0c4673', '#03598a', '#0270a8', '#0ea5e9'],
+    beaconHalo: 'rgba(0, 229, 255, 0.94)',
+    holoConeStops: ['rgba(0, 229, 255, 0.22)', 'rgba(14, 165, 233, 0.01)'],
+    holoRayColor: 'rgba(125, 211, 252, 0.15)',
+    digitDepthColors: ['#041526', '#062038', '#082c4d', '#0a3a63', '#0b4a7a', '#035c91', '#0273ab', '#0ea5e9'],
     digitFaceStops: ['#ffffff', '#e0f2fe', '#7dd3fc'],
-    digitStroke: 'rgba(7, 41, 71, 0.55)',
-    digitSpecular: 'rgba(255, 255, 255, 0.94)',
+    digitStroke: 'rgba(7, 41, 71, 0.56)',
+    digitSpecular: 'rgba(255, 255, 255, 0.95)',
     digitReflection: 'rgba(125, 211, 252, 0.20)',
-    digitShadow: 'rgba(2, 12, 27, 0.52)',
-    pillBg: 'rgba(6, 20, 38, 0.80)',
-    pillBorder: 'rgba(56, 189, 248, 0.40)',
-    pillTextDefault: '#cbd5e1',
-    pillTextScrub: '#38bdf8',
-    pillTextPinned: '#fbbf24',
+    digitShadow: 'rgba(2, 12, 27, 0.56)',
+    captionTextDefault: '#e2e8f0',
+    captionTextScrub: '#7dd3fc',
+    captionTextPinned: '#fde047',
+    captionShadow: 'rgba(2, 10, 24, 0.92)',
     domPctColor: '#F8FAFC',
   };
 }
@@ -406,28 +470,36 @@ function _getScoreThresholdColors(scorePct, theme) {
   if (sc < 25) {
     return {
       primary: '#ef4444',
-      bright: '#f87171',
-      glow: 'rgba(239, 68, 68, 0.55)',
+      bright: '#fb7185',
+      glow: 'rgba(239, 68, 68, 0.58)',
+      gradStart: '#dc2626',
+      gradEnd: '#fb7185',
     };
   }
   if (sc < 50) {
     return {
       primary: '#f59e0b',
       bright: '#fbbf24',
-      glow: 'rgba(245, 158, 11, 0.55)',
+      glow: 'rgba(245, 158, 11, 0.58)',
+      gradStart: '#d97706',
+      gradEnd: '#fde047',
     };
   }
   if (sc < 70) {
     return {
-      primary: theme === 'light' ? '#0284c7' : '#0ea5e9',
-      bright: theme === 'light' ? '#38bdf8' : '#00e5ff',
-      glow: 'rgba(14, 165, 233, 0.55)',
+      primary: theme === 'light' ? '#65a30d' : '#84cc16',
+      bright: theme === 'light' ? '#84cc16' : '#bef264',
+      glow: theme === 'light' ? 'rgba(101, 163, 13, 0.52)' : 'rgba(163, 230, 53, 0.58)',
+      gradStart: theme === 'light' ? '#d97706' : '#eab308',
+      gradEnd: theme === 'light' ? '#16a34a' : '#34d399',
     };
   }
   return {
     primary: '#10b981',
-    bright: '#34d399',
-    glow: 'rgba(16, 185, 129, 0.58)',
+    bright: '#2dd4bf',
+    glow: 'rgba(16, 185, 129, 0.62)',
+    gradStart: '#10b981',
+    gradEnd: '#22d3ee',
   };
 }
 
@@ -435,15 +507,121 @@ function _traceProjectedRing(ctx, proj, radiusNorm, segments = 64) {
   ctx.beginPath();
   for (let i = 0; i <= segments; i++) {
     const a = (i / segments) * Math.PI * 2;
-    const pt = proj.projectTablePoint(Math.cos(a) * radiusNorm, Math.sin(a) * radiusNorm);
+    const pt = proj.projectWellPoint(Math.cos(a) * radiusNorm, Math.sin(a) * radiusNorm);
     if (i === 0) ctx.moveTo(pt.x, pt.y);
     else ctx.lineTo(pt.x, pt.y);
   }
   ctx.closePath();
 }
 
+/**
+ * Рисует ступенчатую угловую L-образную накладку корпуса (armor bracket) в перспективе стола.
+ */
+function _drawCornerArmorBracket(ctx, proj, cornerId, pal) {
+  const sx = cornerId === 'fl' || cornerId === 'nl' ? -1 : 1;
+  const sy = cornerId === 'fl' || cornerId === 'fr' ? -1 : 1;
+  const isNear = sy > 0;
+  const armX = isNear ? 0.34 : 0.38;
+  const armY = isNear ? 0.38 : 0.34;
+  const thickX = 0.115;
+  const thickY = 0.135;
+  const outX = 1.015;
+  const outY = 1.015;
+  const cham = 0.05;
+
+  // Полигон L-образной угловой пластины со скошенным внешним углом
+  const normPts = [
+    [sx * (outX - armX), sy * outY],
+    [sx * (outX - cham), sy * outY],
+    [sx * outX, sy * (outY - cham)],
+    [sx * outX, sy * (outY - armY)],
+    [sx * (outX - thickX), sy * (outY - armY)],
+    [sx * (outX - thickX), sy * (outY - thickY)],
+    [sx * (outX - armX), sy * (outY - thickY)],
+  ];
+
+  const liftY = isNear ? -3.0 : -2.0;
+  const stepH = isNear ? Math.max(4.5, proj.bevelDepth * 0.34) : Math.max(3.0, proj.bevelDepth * 0.22);
+
+  const topPts = normPts.map(([nx, ny]) => {
+    const p = proj.projectTablePoint(nx, ny);
+    return { x: p.x, y: p.y + liftY };
+  });
+
+  // 1. Тень-шов под угловой накладкой на основном корпусе
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i < topPts.length; i++) {
+    const p = topPts[i];
+    if (i === 0) ctx.moveTo(p.x, p.y + stepH + 1.5);
+    else ctx.lineTo(p.x, p.y + stepH + 1.5);
+  }
+  ctx.closePath();
+  ctx.fillStyle = pal.bracketSeam;
+  ctx.fill();
+
+  // 2. Боковая толщина приподнятой пластины (экструзия вниз)
+  ctx.beginPath();
+  for (let i = 0; i < topPts.length; i++) {
+    const p = topPts[i];
+    if (i === 0) ctx.moveTo(p.x, p.y + stepH);
+    else ctx.lineTo(p.x, p.y + stepH);
+  }
+  ctx.closePath();
+  ctx.fillStyle = pal.bracketSideFill;
+  ctx.fill();
+
+  // Соединяем видимые внешние грани с нижней кромкой накладки
+  for (let i = 0; i < 3; i++) {
+    const a = topPts[i];
+    const b = topPts[i + 1];
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.lineTo(b.x, b.y + stepH);
+    ctx.lineTo(a.x, a.y + stepH);
+    ctx.closePath();
+    ctx.fillStyle = pal.bracketSideFill;
+    ctx.fill();
+  }
+
+  // 3. Верхняя грань угловой металлической накладки
+  const minY = Math.min(...topPts.map((p) => p.y));
+  const maxY = Math.max(...topPts.map((p) => p.y));
+  const grad = ctx.createLinearGradient(topPts[0].x, minY, topPts[3].x, maxY);
+  grad.addColorStop(0, pal.bracketTopStops[0]);
+  grad.addColorStop(0.55, pal.bracketTopStops[1]);
+  grad.addColorStop(1, pal.bracketTopStops[2]);
+
+  ctx.beginPath();
+  for (let i = 0; i < topPts.length; i++) {
+    const p = topPts[i];
+    if (i === 0) ctx.moveTo(p.x, p.y);
+    else ctx.lineTo(p.x, p.y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = pal.bracketSeam;
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+
+  // 4. Чёткий металлический блик по верхнему гребню угловой скобы
+  ctx.beginPath();
+  ctx.moveTo(topPts[0].x, topPts[0].y + 0.6);
+  ctx.lineTo(topPts[1].x, topPts[1].y + 0.6);
+  ctx.lineTo(topPts[2].x, topPts[2].y + 0.6);
+  ctx.lineTo(topPts[3].x, topPts[3].y + 0.6);
+  ctx.strokeStyle = pal.bracketHighlight;
+  ctx.lineWidth = isNear ? 1.8 : 1.3;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.restore();
+}
+
 function _ensureHeroSonarStaticDial(w, h, theme) {
-  const key = `${w}x${h}_table3d_${theme}`;
+  const key = `${w}x${h}_table3d_r357_${theme}`;
   if (_heroSonarStaticCanvas && _heroSonarStaticKey === key) {
     return _heroSonarStaticCanvas;
   }
@@ -461,26 +639,36 @@ function _ensureHeroSonarStaticDial(w, h, theme) {
 
   ctx.clearRect(0, 0, w, h);
 
-  // 1. Мягкое подсвечивание под передней гранью 3D-стола
-  const glowY = proj.botY + proj.bevelDepth * 0.7;
+  // 1. Мягкое тематическое подсвечивание и контактная тень под передним бортом 3D-стола
+  const glowY = proj.botY + proj.bevelDepth * 0.85;
   const underGrad = ctx.createRadialGradient(
-    proj.cx, glowY, proj.botHalfW * 0.12,
-    proj.cx, glowY, proj.botHalfW * 1.02
+    proj.cx, glowY, proj.botHalfW * 0.08,
+    proj.cx, glowY, proj.botHalfW * 1.04
   );
   underGrad.addColorStop(0, pal.underGlow);
+  underGrad.addColorStop(0.65, pal.underGlow);
   underGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.save();
-  ctx.scale(1, 0.24);
+  ctx.scale(1, 0.22);
   ctx.beginPath();
-  ctx.arc(proj.cx, glowY / 0.24, proj.botHalfW * 1.0, 0, Math.PI * 2);
+  ctx.arc(proj.cx, glowY / 0.22, proj.botHalfW * 1.02, 0, Math.PI * 2);
   ctx.fillStyle = underGrad;
   ctx.fill();
   ctx.restore();
 
-  // 2. Объёмная 3D-толщина передней и боковых граней стола (экструдированная фаска)
+  // Контактная тень корпуса для эффекта парения
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(proj.cx, proj.botY + proj.bevelDepth + 3, proj.botHalfW * 0.94, Math.max(5, proj.bevelDepth * 0.45), 0, 0, Math.PI * 2);
+  ctx.fillStyle = pal.contactShadow;
+  ctx.fill();
+  ctx.restore();
+
+  // 2. Объёмная 3D-толщина передней и боковых граней корпуса (скульптурная фаска)
   const bevelGrad = ctx.createLinearGradient(proj.nl.x, proj.botY, proj.nr.x, proj.botY + proj.bevelDepth);
   bevelGrad.addColorStop(0, pal.bevelStops[0]);
-  bevelGrad.addColorStop(0.5, pal.bevelStops[1]);
+  bevelGrad.addColorStop(0.32, pal.bevelStops[1]);
+  bevelGrad.addColorStop(0.68, pal.bevelStops[1]);
   bevelGrad.addColorStop(1, pal.bevelStops[2]);
 
   ctx.save();
@@ -488,10 +676,10 @@ function _ensureHeroSonarStaticDial(w, h, theme) {
   ctx.fillStyle = bevelGrad;
   ctx.fill();
   ctx.strokeStyle = pal.bevelBottomLine;
-  ctx.lineWidth = 1.4;
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Боковые вертикальные соединительные грани между верхним стеклом и нижней фаской
+  // Левая и правая наклонные торцевые стенки корпуса
   ctx.beginPath();
   ctx.moveTo(proj.fl.x, proj.fl.y);
   ctx.lineTo(proj.nl.x, proj.nl.y);
@@ -509,180 +697,279 @@ function _ensureHeroSonarStaticDial(w, h, theme) {
   ctx.closePath();
   ctx.fillStyle = pal.bevelStops[2];
   ctx.fill();
+
+  // Горизонтальная шлифованная световая полоса вдоль передней юбки корпуса
+  const midLipY = proj.botY + proj.bevelDepth * 0.52;
+  const midLipGrad = ctx.createLinearGradient(proj.nl.x, midLipY, proj.nr.x, midLipY);
+  midLipGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+  midLipGrad.addColorStop(0.20, pal.bevelMidHighlight);
+  midLipGrad.addColorStop(0.50, pal.bevelMidHighlight);
+  midLipGrad.addColorStop(0.80, pal.bevelMidHighlight);
+  midLipGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.beginPath();
+  ctx.moveTo(proj.nl.x + proj.cornerR * 0.8, midLipY);
+  ctx.lineTo(proj.nr.x - proj.cornerR * 0.8, midLipY);
+  ctx.strokeStyle = midLipGrad;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
   ctx.restore();
 
-  // 3. Стеклянная поверхность стола (строго внутри defineTablePath clip)
+  // 3. Верхняя скошенная металлическая рама корпуса (outer chamfer frame)
   ctx.save();
   proj.defineTablePath(ctx, 0);
+  const frameGrad = ctx.createLinearGradient(proj.cx, proj.topY, proj.cx, proj.botY);
+  frameGrad.addColorStop(0, pal.frameTopStops[0]);
+  frameGrad.addColorStop(0.55, pal.frameTopStops[1]);
+  frameGrad.addColorStop(1, pal.frameTopStops[2]);
+  ctx.fillStyle = frameGrad;
+  ctx.fill();
+  ctx.strokeStyle = pal.frameOuterRim;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.restore();
+
+  // 4. Утопленный внутренний колодец экрана (recessed glass screen well)
+  ctx.save();
+  proj.defineWellPath(ctx, -1.5);
+  ctx.strokeStyle = pal.wellLipDark;
+  ctx.lineWidth = 3.0;
+  ctx.stroke();
+  proj.defineWellPath(ctx, 1.2);
+  ctx.strokeStyle = pal.wellLipBright;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  proj.defineWellPath(ctx, 0);
   ctx.clip();
 
-  const surfGrad = ctx.createLinearGradient(proj.cx, proj.topY, proj.cx, proj.botY);
+  const surfGrad = ctx.createLinearGradient(proj.cx, proj.wfl.y, proj.cx, proj.wnl.y);
   surfGrad.addColorStop(0, pal.surfaceStops[0]);
-  surfGrad.addColorStop(0.52, pal.surfaceStops[1]);
+  surfGrad.addColorStop(0.50, pal.surfaceStops[1]);
   surfGrad.addColorStop(1, pal.surfaceStops[2]);
   ctx.fillStyle = surfGrad;
-  ctx.fillRect(0, proj.topY - 4, w, (proj.botY - proj.topY) + 12);
+  ctx.fillRect(0, proj.topY - 6, w, (proj.botY - proj.topY) + 18);
 
-  // Мягкий стеклянный блик по диагонали
-  const sheenGrad = ctx.createLinearGradient(proj.fl.x, proj.topY, proj.nr.x, proj.botY);
+  // Мягкий стеклянный блик по диагонали колодца
+  const sheenGrad = ctx.createLinearGradient(proj.wfl.x, proj.wfl.y, proj.wnr.x, proj.wnr.y);
   sheenGrad.addColorStop(0, pal.sheenTop);
-  sheenGrad.addColorStop(0.45, pal.sheenMid);
+  sheenGrad.addColorStop(0.42, pal.sheenMid);
   sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = sheenGrad;
-  ctx.fillRect(0, proj.topY - 4, w, (proj.botY - proj.topY) + 12);
+  ctx.fillRect(0, proj.topY - 6, w, (proj.botY - proj.topY) + 18);
 
-  // 3a. Перспективная сетка (линии, сходящиеся к точке схода, и горизонтальные ряды)
-  ctx.strokeStyle = pal.gridLine;
-  ctx.lineWidth = 1.1;
+  // Внутренняя тень по верхнему краю колодца для глубины посадки стекла
+  const wellTopShadow = ctx.createLinearGradient(proj.cx, proj.wfl.y, proj.cx, proj.wfl.y + (proj.wnl.y - proj.wfl.y) * 0.20);
+  wellTopShadow.addColorStop(0, pal.wellInnerShadow);
+  wellTopShadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = wellTopShadow;
+  ctx.fillRect(0, proj.wfl.y - 2, w, (proj.wnl.y - proj.wfl.y) * 0.24);
+
+  // 4a. Перспективная сетка внутри стеклянного колодца
   const cols = [-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8];
   for (let i = 0; i < cols.length; i++) {
     const nx = cols[i];
-    const p0 = proj.projectTablePoint(nx, -1);
-    const p1 = proj.projectTablePoint(nx, 1);
+    const p0 = proj.projectWellPoint(nx, -1);
+    const p1 = proj.projectWellPoint(nx, 1);
     ctx.beginPath();
     ctx.moveTo(p0.x, p0.y);
     ctx.lineTo(p1.x, p1.y);
     ctx.strokeStyle = nx === 0 ? pal.gridAxis : pal.gridLine;
-    ctx.lineWidth = nx === 0 ? 1.4 : 1.0;
+    ctx.lineWidth = nx === 0 ? 1.3 : 0.9;
     ctx.stroke();
   }
 
   const rows = [-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75];
   for (let i = 0; i < rows.length; i++) {
     const ny = rows[i];
-    const p0 = proj.projectTablePoint(-1, ny);
-    const p1 = proj.projectTablePoint(1, ny);
+    const p0 = proj.projectWellPoint(-1, ny);
+    const p1 = proj.projectWellPoint(1, ny);
     ctx.beginPath();
     ctx.moveTo(p0.x, p0.y);
     ctx.lineTo(p1.x, p1.y);
     ctx.strokeStyle = ny === 0 ? pal.gridAxis : pal.gridLine;
-    ctx.lineWidth = ny === 0 ? 1.4 : 1.0;
+    ctx.lineWidth = ny === 0 ? 1.3 : 0.9;
     ctx.stroke();
   }
 
-  // 3b. Радиальные лучи компаса из центра стола
+  // 4b. Радиальные лучи компаса из центра
   ctx.strokeStyle = pal.gridLine;
-  ctx.lineWidth = 1.0;
+  ctx.lineWidth = 0.9;
   for (let k = 0; k < 8; k++) {
     const a = (k * Math.PI) / 4;
-    const pEnd = proj.projectTablePoint(Math.cos(a) * 0.94, Math.sin(a) * 0.94);
+    const pEnd = proj.projectWellPoint(Math.cos(a) * 0.92, Math.sin(a) * 0.92);
     ctx.beginPath();
     ctx.moveTo(proj.center.x, proj.center.y);
     ctx.lineTo(pEnd.x, pEnd.y);
     ctx.stroke();
   }
 
-  // 3c. Концентрические перспективные кольца-эллипсы на наклонной плоскости
-  const ringRadii = [0.24, 0.48, 0.70, 0.92];
+  // 4c. Концентрические перспективные кольца-эллипсы
+  const ringRadii = [0.24, 0.48, 0.70, 0.91];
   for (let rIdx = 0; rIdx < ringRadii.length; rIdx++) {
     _traceProjectedRing(ctx, proj, ringRadii[rIdx], 64);
     ctx.strokeStyle = pal.ringLine;
-    ctx.lineWidth = rIdx === ringRadii.length - 1 ? 1.6 : 1.2;
+    ctx.lineWidth = rIdx === ringRadii.length - 1 ? 1.4 : 1.05;
     ctx.stroke();
   }
 
-  // Центральная точка-излучатель на стекле
+  // 4d. Тонкие градусные насечки по внешнему периметру сонара (36 делений)
+  ctx.strokeStyle = pal.tickStroke;
+  for (let tIdx = 0; tIdx < 36; tIdx++) {
+    const a = (tIdx / 36) * Math.PI * 2;
+    const isMajor = tIdx % 3 === 0;
+    const r0 = isMajor ? 0.855 : 0.878;
+    const r1 = 0.918;
+    const p0 = proj.projectWellPoint(Math.cos(a) * r0, Math.sin(a) * r0);
+    const p1 = proj.projectWellPoint(Math.cos(a) * r1, Math.sin(a) * r1);
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.lineWidth = isMajor ? 1.4 : 0.9;
+    ctx.stroke();
+  }
+
+  // Центральный излучатель сонара
   ctx.beginPath();
-  ctx.ellipse(proj.center.x, proj.center.y, proj.isWide ? 10 : 7, proj.isWide ? 4.5 : 3.2, 0, 0, Math.PI * 2);
+  ctx.ellipse(proj.center.x, proj.center.y, proj.isWide ? 11 : 7, proj.isWide ? 4.8 : 3.2, 0, 0, Math.PI * 2);
   ctx.fillStyle = pal.gridAxis;
   ctx.fill();
 
   ctx.restore();
 
-  // 4. Яркий зеркальный ободок верхней грани стола и передней кромки
+  // 5. Спекулярный блик по передней кромке рамы
   ctx.save();
-  proj.defineTablePath(ctx, 0);
-  ctx.strokeStyle = pal.rimStroke;
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
-
-  // Спекулярный блик по переднему ребру
   const lipGrad = ctx.createLinearGradient(proj.nl.x, proj.botY, proj.nr.x, proj.botY);
   lipGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-  lipGrad.addColorStop(0.22, pal.frontLipHighlight);
+  lipGrad.addColorStop(0.24, pal.frontLipHighlight);
   lipGrad.addColorStop(0.5, pal.frontLipHighlight);
-  lipGrad.addColorStop(0.78, pal.frontLipHighlight);
+  lipGrad.addColorStop(0.76, pal.frontLipHighlight);
   lipGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.beginPath();
   ctx.moveTo(proj.nl.x + proj.cornerR, proj.botY);
   ctx.lineTo(proj.nr.x - proj.cornerR, proj.botY);
   ctx.strokeStyle = lipGrad;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.2;
   ctx.stroke();
   ctx.restore();
+
+  // 6. Четыре ступенчатые угловые броненакладки (top-left, top-right, bottom-left, bottom-right)
+  _drawCornerArmorBracket(ctx, proj, 'fl', pal);
+  _drawCornerArmorBracket(ctx, proj, 'fr', pal);
+  _drawCornerArmorBracket(ctx, proj, 'nl', pal);
+  _drawCornerArmorBracket(ctx, proj, 'nr', pal);
 
   return off;
 }
 
-function _drawSegmentedScoreArc(ctx, proj, scorePct, theme, pal) {
-  const totalSegments = 40;
-  const activeCount = Math.round((Math.max(0, Math.min(100, scorePct)) / 100) * totalSegments);
-  const scoreCol = _getScoreThresholdColors(scorePct, theme);
-  const rInner = 0.80;
-  const rOuter = 0.89;
+/**
+ * Плавная светящаяся градиентная дуга процента клёва по периметру сонарного кольца
+ * с мягким внешним свечением и ярким лидирующим наконечником.
+ */
+function _drawGlowingScoreArc(ctx, proj, scorePct, theme, pal) {
+  const pct = Math.max(0, Math.min(100, Number(scorePct) || 0));
+  const scoreCol = _getScoreThresholdColors(pct, theme);
+  const rArc = 0.815;
   const startBase = -Math.PI / 2;
-  const segStep = (Math.PI * 2) / totalSegments;
-  const segGap = segStep * 0.24;
 
-  for (let i = 0; i < totalSegments; i++) {
-    const a0 = startBase + i * segStep + segGap * 0.5;
-    const a1 = startBase + (i + 1) * segStep - segGap * 0.5;
-    const p0i = proj.projectTablePoint(Math.cos(a0) * rInner, Math.sin(a0) * rInner);
-    const p1i = proj.projectTablePoint(Math.cos(a1) * rInner, Math.sin(a1) * rInner);
-    const p1o = proj.projectTablePoint(Math.cos(a1) * rOuter, Math.sin(a1) * rOuter);
-    const p0o = proj.projectTablePoint(Math.cos(a0) * rOuter, Math.sin(a0) * rOuter);
+  // Неактивный кольцевой трек
+  _traceProjectedRing(ctx, proj, rArc, 72);
+  ctx.strokeStyle = pal.trackInactive;
+  ctx.lineWidth = proj.isWide ? 6.0 : 4.6;
+  ctx.stroke();
 
-    ctx.beginPath();
-    ctx.moveTo(p0i.x, p0i.y);
-    ctx.lineTo(p1i.x, p1i.y);
-    ctx.lineTo(p1o.x, p1o.y);
-    ctx.lineTo(p0o.x, p0o.y);
-    ctx.closePath();
+  if (pct <= 0.5) return;
 
-    if (i < activeCount) {
-      const isLead = i >= activeCount - 2;
-      ctx.fillStyle = isLead ? scoreCol.bright : scoreCol.primary;
-      if (isLead) {
-        ctx.save();
-        ctx.shadowColor = scoreCol.glow;
-        ctx.shadowBlur = 10;
-        ctx.fill();
-        ctx.restore();
-      } else {
-        ctx.fill();
-      }
-    } else {
-      ctx.fillStyle = pal.trackInactive;
-      ctx.fill();
-    }
+  const totalSteps = Math.max(12, Math.round((pct / 100) * 76));
+  const spanRad = (pct / 100) * Math.PI * 2;
+  const arcPts = [];
+  for (let i = 0; i <= totalSteps; i++) {
+    const a = startBase + (i / totalSteps) * spanRad;
+    arcPts.push(proj.projectWellPoint(Math.cos(a) * rArc, Math.sin(a) * rArc));
   }
+
+  const traceArc = () => {
+    ctx.beginPath();
+    for (let i = 0; i < arcPts.length; i++) {
+      if (i === 0) ctx.moveTo(arcPts[i].x, arcPts[i].y);
+      else ctx.lineTo(arcPts[i].x, arcPts[i].y);
+    }
+  };
+
+  const arcGrad = ctx.createLinearGradient(proj.wfl.x, proj.wfl.y, proj.wnr.x, proj.wnr.y);
+  arcGrad.addColorStop(0, scoreCol.gradStart || scoreCol.primary);
+  arcGrad.addColorStop(0.55, scoreCol.primary);
+  arcGrad.addColorStop(1, scoreCol.gradEnd || scoreCol.bright);
+
+  // Многослойное свечение (мягкий ореол + чёткое светящееся ядро)
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  traceArc();
+  ctx.strokeStyle = scoreCol.glow;
+  ctx.lineWidth = proj.isWide ? 11.5 : 8.5;
+  ctx.globalAlpha = pal.isLight ? 0.28 : 0.36;
+  ctx.stroke();
+
+  traceArc();
+  ctx.strokeStyle = arcGrad;
+  ctx.lineWidth = proj.isWide ? 5.6 : 4.2;
+  ctx.globalAlpha = 0.96;
+  ctx.stroke();
+
+  traceArc();
+  ctx.strokeStyle = scoreCol.bright;
+  ctx.lineWidth = proj.isWide ? 2.1 : 1.6;
+  ctx.globalAlpha = 0.85;
+  ctx.stroke();
+
+  // Светящаяся лидирующая точка-комета на конце дуги
+  const tip = arcPts[arcPts.length - 1];
+  if (tip) {
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.arc(tip.x, tip.y, proj.isWide ? 4.4 : 3.4, 0, Math.PI * 2);
+    ctx.fillStyle = pal.beaconCore;
+    ctx.shadowColor = scoreCol.glow;
+    ctx.shadowBlur = 12;
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function _drawPulseWaves(ctx, proj, pulsePhase, pal) {
   for (let wIdx = 0; wIdx < 2; wIdx++) {
     const p = (pulsePhase + wIdx * 0.5) % 1;
-    const r = 0.06 + p * 0.84;
-    const alpha = Math.pow(1 - p, 1.55) * (pal.isLight ? 0.34 : 0.44);
+    const r = 0.06 + p * 0.80;
+    const alpha = Math.pow(1 - p, 1.55) * (pal.isLight ? 0.30 : 0.40);
     if (alpha <= 0.01) continue;
     _traceProjectedRing(ctx, proj, r, 56);
     ctx.strokeStyle = `rgba(${pal.pulseRgb}, ${alpha.toFixed(3)})`;
-    ctx.lineWidth = 2.0 * (1 - p * 0.45);
+    ctx.lineWidth = 1.8 * (1 - p * 0.45);
     ctx.stroke();
   }
 }
 
+/**
+ * Широкий полупрозрачный сектор луча сонара (~46 deg) с плавным шлейфом и яркой кромкой.
+ */
 function _drawSweepBeam(ctx, proj, sweepAngle, pal) {
-  const sweepSteps = 12;
-  const sweepSpan = 0.72;
-  const rBeam = 0.79;
+  const sweepSteps = 20;
+  const sweepSpan = 0.80; // ~45.8 deg
+  const rBeam = 0.785;
+
   for (let s = 0; s < sweepSteps; s++) {
     const frac0 = s / sweepSteps;
     const frac1 = (s + 1) / sweepSteps;
     const a0 = sweepAngle - frac0 * sweepSpan;
     const a1 = sweepAngle - frac1 * sweepSpan;
-    const alpha = (1 - frac0) * (pal.isLight ? 0.20 : 0.28);
-    const p0 = proj.projectTablePoint(Math.cos(a0) * rBeam, Math.sin(a0) * rBeam);
-    const p1 = proj.projectTablePoint(Math.cos(a1) * rBeam, Math.sin(a1) * rBeam);
+    const falloff = Math.pow(1 - frac0, 1.35);
+    const alpha = falloff * (pal.isLight ? 0.24 : 0.34);
+    const p0 = proj.projectWellPoint(Math.cos(a0) * rBeam, Math.sin(a0) * rBeam);
+    const p1 = proj.projectWellPoint(Math.cos(a1) * rBeam, Math.sin(a1) * rBeam);
+
     ctx.beginPath();
     ctx.moveTo(proj.center.x, proj.center.y);
     ctx.lineTo(p0.x, p0.y);
@@ -692,24 +979,50 @@ function _drawSweepBeam(ctx, proj, sweepAngle, pal) {
     ctx.fill();
   }
 
-  const pLead = proj.projectTablePoint(Math.cos(sweepAngle) * rBeam, Math.sin(sweepAngle) * rBeam);
+  // Мягкий ореол и чёткий лидирующий луч
+  const pLead = proj.projectWellPoint(Math.cos(sweepAngle) * rBeam, Math.sin(sweepAngle) * rBeam);
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(proj.center.x, proj.center.y);
+  ctx.lineTo(pLead.x, pLead.y);
+  ctx.strokeStyle = `rgba(${pal.sweepRgb}, ${pal.isLight ? 0.30 : 0.42})`;
+  ctx.lineWidth = 6.0;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
   ctx.beginPath();
   ctx.moveTo(proj.center.x, proj.center.y);
   ctx.lineTo(pLead.x, pLead.y);
   ctx.strokeStyle = pal.sweepLead;
   ctx.lineWidth = 2.4;
   ctx.stroke();
+
+  // Свечение центрального хаба излучателя
+  const hubGrad = ctx.createRadialGradient(
+    proj.center.x, proj.center.y, 1,
+    proj.center.x, proj.center.y, proj.isWide ? 22 : 14
+  );
+  hubGrad.addColorStop(0, pal.hubGlow);
+  hubGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = hubGrad;
+  ctx.beginPath();
+  ctx.ellipse(proj.center.x, proj.center.y, proj.isWide ? 22 : 14, proj.isWide ? 10 : 6.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
-function _drawFloating3DDigitsAndPill(ctx, proj, scoreText, modeText, modeTone, pal) {
-  const fontSize = proj.isWide ? Math.round(proj.h * 0.335) : Math.round(proj.h * 0.215);
+/**
+ * Парящие 3D-цифры процента клёва с голографическими лучами и чистой безрамочной подписью статуса.
+ */
+function _drawFloating3DDigitsAndCaption(ctx, proj, scoreText, modeText, modeTone, pal) {
+  const fontSize = proj.isWide ? Math.round(proj.h * 0.36) : Math.round(proj.h * 0.225);
   const digitX = proj.cx;
-  const digitY = proj.isWide ? proj.h * 0.435 : proj.h * 0.435;
+  const digitY = proj.isWide ? proj.h * 0.375 : proj.h * 0.405;
   const fontSpec = `900 ${fontSize}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
 
-  // 1. Восходящий голографический конус проекции от центра стола к цифрам
-  const coneTopHalfW = Math.min(proj.w * 0.24, fontSize * 1.45);
-  const coneBotHalfW = proj.isWide ? proj.w * 0.14 : proj.w * 0.17;
+  // 1. Восходящий голографический конус и тонкие лучи проекции от центра стола к цифрам
+  const coneTopHalfW = Math.min(proj.w * 0.25, fontSize * 1.48);
+  const coneBotHalfW = proj.isWide ? proj.w * 0.13 : proj.w * 0.16;
   const coneGrad = ctx.createLinearGradient(digitX, proj.center.y, digitX, digitY - fontSize * 0.55);
   coneGrad.addColorStop(0, pal.holoConeStops[0]);
   coneGrad.addColorStop(1, pal.holoConeStops[1]);
@@ -722,16 +1035,28 @@ function _drawFloating3DDigitsAndPill(ctx, proj, scoreText, modeText, modeTone, 
   ctx.closePath();
   ctx.fillStyle = coneGrad;
   ctx.fill();
+
+  // Деликатные восходящие световые лучи голограммы
+  ctx.strokeStyle = pal.holoRayColor;
+  ctx.lineWidth = 1.2;
+  const rayOffsets = [-0.72, -0.34, 0, 0.34, 0.72];
+  for (let i = 0; i < rayOffsets.length; i++) {
+    const k = rayOffsets[i];
+    ctx.beginPath();
+    ctx.moveTo(proj.center.x + k * coneBotHalfW * 0.75, proj.center.y);
+    ctx.lineTo(digitX + k * coneTopHalfW * 0.85, digitY - fontSize * 0.42);
+    ctx.stroke();
+  }
   ctx.restore();
 
-  // 2. Многослойная 3D-экструзия цифр (7 слоёв глубины + лицевой градиент + верхний блик)
+  // 2. Многослойная 3D-экструзия цифр (8 слоёв глубины + лицевой градиент + верхний блик)
   ctx.save();
   ctx.font = fontSpec;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  const depthLayers = 7;
-  const stepX = proj.isWide ? 0.45 : 0.35;
+  const depthLayers = 8;
+  const stepX = proj.isWide ? 0.42 : 0.34;
   const stepY = proj.isWide ? 1.45 : 1.15;
 
   for (let layer = depthLayers; layer >= 1; layer--) {
@@ -740,8 +1065,8 @@ function _drawFloating3DDigitsAndPill(ctx, proj, scoreText, modeText, modeTone, 
     ctx.save();
     if (layer === depthLayers) {
       ctx.shadowColor = pal.digitShadow;
-      ctx.shadowBlur = proj.isWide ? 16 : 12;
-      ctx.shadowOffsetY = 6;
+      ctx.shadowBlur = proj.isWide ? 18 : 13;
+      ctx.shadowOffsetY = 7;
     }
     ctx.fillStyle = pal.digitDepthColors[depthLayers - layer] || pal.digitDepthColors[0];
     ctx.fillText(scoreText, ox, oy);
@@ -751,7 +1076,7 @@ function _drawFloating3DDigitsAndPill(ctx, proj, scoreText, modeText, modeTone, 
   // Лицевая грань цифр
   const faceGrad = ctx.createLinearGradient(digitX, digitY - fontSize * 0.52, digitX, digitY + fontSize * 0.48);
   faceGrad.addColorStop(0, pal.digitFaceStops[0]);
-  faceGrad.addColorStop(0.55, pal.digitFaceStops[1]);
+  faceGrad.addColorStop(0.54, pal.digitFaceStops[1]);
   faceGrad.addColorStop(1, pal.digitFaceStops[2]);
   ctx.fillStyle = faceGrad;
   ctx.fillText(scoreText, digitX, digitY);
@@ -763,49 +1088,28 @@ function _drawFloating3DDigitsAndPill(ctx, proj, scoreText, modeText, modeTone, 
   // Верхний спекулярный блик по контуру цифр
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, digitY - fontSize * 0.6, proj.w, fontSize * 0.34);
+  ctx.rect(0, digitY - fontSize * 0.62, proj.w, fontSize * 0.34);
   ctx.clip();
   ctx.strokeStyle = pal.digitSpecular;
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.7;
   ctx.strokeText(scoreText, digitX, digitY - 0.8);
   ctx.restore();
   ctx.restore();
 
-  // 3. Чёткая статусная подпись прямо под 3D-цифрами
-  const subFontSize = proj.isWide ? Math.round(proj.h * 0.082) : Math.round(proj.h * 0.056);
-  const pillY = digitY + fontSize * 0.54 + subFontSize * 0.62;
+  // 3. Чистая безрамочная подпись статуса прямо под 3D-цифрами (без тёмной плашки)
+  const subFontSize = proj.isWide ? Math.round(proj.h * 0.084) : Math.round(proj.h * 0.056);
+  const captionY = digitY + fontSize * 0.50 + subFontSize * 0.68;
   ctx.save();
   ctx.font = `800 ${subFontSize}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const textW = ctx.measureText(modeText).width;
-  const padX = proj.isWide ? 18 : 14;
-  const pillW = textW + padX * 2;
-  const pillH = Math.round(subFontSize * 1.62);
-  const pillX = digitX - pillW * 0.5;
-  const pillTop = pillY - pillH * 0.5;
-  const rad = pillH * 0.5;
-
-  ctx.beginPath();
-  ctx.moveTo(pillX + rad, pillTop);
-  ctx.lineTo(pillX + pillW - rad, pillTop);
-  ctx.quadraticCurveTo(pillX + pillW, pillTop, pillX + pillW, pillTop + rad);
-  ctx.quadraticCurveTo(pillX + pillW, pillTop + pillH, pillX + pillW - rad, pillTop + pillH);
-  ctx.lineTo(pillX + rad, pillTop + pillH);
-  ctx.quadraticCurveTo(pillX, pillTop + pillH, pillX, pillTop + rad);
-  ctx.quadraticCurveTo(pillX, pillTop, pillX + rad, pillTop);
-  ctx.closePath();
-
-  ctx.fillStyle = pal.pillBg;
-  ctx.fill();
-  ctx.strokeStyle = modeTone === 'pinned' ? 'rgba(251, 191, 36, 0.72)' : pal.pillBorder;
-  ctx.lineWidth = 1.3;
-  ctx.stroke();
-
+  ctx.shadowColor = pal.captionShadow;
+  ctx.shadowBlur = pal.isLight ? 8 : 10;
+  ctx.shadowOffsetY = pal.isLight ? 0 : 2;
   ctx.fillStyle = modeTone === 'pinned'
-    ? pal.pillTextPinned
-    : (modeTone === 'scrub' ? pal.pillTextScrub : pal.pillTextDefault);
-  ctx.fillText(modeText, digitX, pillY + 0.5);
+    ? pal.captionTextPinned
+    : (modeTone === 'scrub' ? pal.captionTextScrub : pal.captionTextDefault);
+  ctx.fillText(modeText, digitX, captionY);
   ctx.restore();
 }
 
@@ -868,7 +1172,7 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
       return;
     }
     const w = canvas.width || 760;
-    const h = canvas.height || 304;
+    const h = canvas.height || 340;
     const theme = document.documentElement.getAttribute('data-theme') || 'dark';
     const pal = _getThemePalette(theme);
     const proj = _createTableProjector(w, h);
@@ -903,32 +1207,32 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
     _heroSonarSweepAngle = (_heroSonarSweepAngle + dtSec * 1.25 * speedBoost) % (Math.PI * 2);
     _heroSonarPulsePhase = (_heroSonarPulsePhase + dtSec * 0.42 * speedBoost) % 1;
 
-    // 1. Очищаем холст и рисуем закэшированный 3D-стол
+    // 1. Очищаем холст и рисуем закэшированный скульптурный 3D-стол с угловыми накладками
     const staticDial = _ensureHeroSonarStaticDial(w, h, theme);
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(staticDial, 0, 0);
 
-    // 2. Все плоскостные элементы сонара строго внутри клиппинга стеклянной поверхности стола
+    // 2. Все плоскостные элементы сонара строго внутри клиппинга утопленного стеклянного колодца
     const activeFishBeacons = [];
     ctx.save();
-    proj.defineTablePath(ctx, 0);
+    proj.defineWellPath(ctx, 0);
     ctx.clip();
 
-    // 2a. Сегментированная дуга процента клёва по периметру стола (цвета по порогам)
-    _drawSegmentedScoreArc(ctx, proj, activeDrawScore, theme, pal);
+    // 2a. Плавная светящаяся дуга процента клёва по периметру сонара
+    _drawGlowingScoreArc(ctx, proj, activeDrawScore, theme, pal);
 
-    // 2b. Расходящиеся концентрические импульсные волны из центра стола
+    // 2b. Расходящиеся концентрические импульсные волны из центра
     _drawPulseWaves(ctx, proj, _heroSonarPulsePhase, pal);
 
-    // 2c. Вращающийся луч сонара с полупрозрачным шлейфом на наклонной плоскости
+    // 2c. Широкий полупрозрачный луч сонара на наклонной плоскости
     _drawSweepBeam(ctx, proj, _heroSonarSweepAngle, pal);
 
-    // 2d. Мягкое зеркальное отражение цифр на стеклянной поверхности стола
-    const reflFontSize = proj.isWide ? Math.round(h * 0.335) : Math.round(h * 0.215);
-    const reflY = proj.isWide ? proj.center.y + h * 0.08 : proj.center.y + h * 0.05;
+    // 2d. Мягкое зеркальное отражение 3D-цифр на стеклянной поверхности прямо под ними
+    const reflFontSize = proj.isWide ? Math.round(h * 0.34) : Math.round(h * 0.215);
+    const reflY = proj.isWide ? proj.center.y + h * 0.055 : proj.center.y + h * 0.045;
     ctx.save();
     ctx.translate(proj.cx, reflY);
-    ctx.scale(1, -0.42);
+    ctx.scale(1, -0.40);
     ctx.font = `900 ${reflFontSize}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -936,55 +1240,61 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
     ctx.fillText(scoreText, 0, 0);
     ctx.restore();
 
-    // 2e. Цели-рыбы на наклонной плоскости стола
+    // 2e. Чёткие светящиеся силуэты рыб на наклонной плоскости стола
     const appearScale = _heroSonarReloadStartMs > 0 ? Math.max(0.15, buildProgress) : 1;
     for (let i = 0; i < _heroSonarBlips.length; i++) {
       const b = _heroSonarBlips[i];
-      const radNorm = b.dist * 0.78 * (0.4 + 0.6 * appearScale);
-      const pt = proj.projectTablePoint(Math.cos(b.ang) * radNorm, Math.sin(b.ang) * radNorm);
+      const radNorm = b.dist * 0.76 * (0.4 + 0.6 * appearScale);
+      const pt = proj.projectWellPoint(Math.cos(b.ang) * radNorm, Math.sin(b.ang) * radNorm);
       let diff = (_heroSonarSweepAngle - b.ang) % (Math.PI * 2);
       if (diff < 0) diff += Math.PI * 2;
-      const glow = diff < 1.35 ? (1 - diff / 1.35) : 0.14;
-      const fishAlpha = Math.min(0.95, (0.28 + glow * 0.67) * appearScale);
-      const sz = b.size * pt.scale * (proj.isWide ? 1.05 : 0.85);
+      const glow = diff < 1.55 ? (1 - diff / 1.55) : 0.18;
+      const fishAlpha = Math.min(0.98, (0.34 + glow * 0.64) * appearScale);
+      const sz = b.size * pt.scale * (proj.isWide ? 1.12 : 0.88);
+      const dir = b.dir || 1;
 
       ctx.save();
       ctx.translate(pt.x, pt.y);
+
+      // Эллиптический пинг-контур вокруг цели на стекле
       ctx.beginPath();
-      ctx.ellipse(0, 0, 12 * sz, 5.2 * sz, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(${pal.fishRgb}, ${(fishAlpha * 0.55).toFixed(2)})`;
+      ctx.ellipse(0, 0, 12.5 * sz, 5.2 * sz, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${pal.fishRgb}, ${(fishAlpha * 0.52).toFixed(2)})`;
       ctx.lineWidth = 1.25;
       ctx.stroke();
 
+      // Силуэт рыбы (обтекаемое тело + раздвоенный хвост)
+      ctx.scale(dir, 1);
       ctx.fillStyle = `rgba(${pal.fishRgb}, ${fishAlpha.toFixed(2)})`;
       ctx.beginPath();
-      ctx.ellipse(-1.4 * sz, 0, 5.6 * sz, 2.2 * sz, 0, 0, Math.PI * 2);
+      ctx.ellipse(-1.5 * sz, 0, 6.2 * sz, 2.5 * sz, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(3.6 * sz, 0);
-      ctx.lineTo(7.4 * sz, -2.4 * sz);
-      ctx.lineTo(7.4 * sz, 2.4 * sz);
+      ctx.moveTo(3.8 * sz, 0);
+      ctx.lineTo(8.2 * sz, -2.9 * sz);
+      ctx.lineTo(6.8 * sz, 0);
+      ctx.lineTo(8.2 * sz, 2.9 * sz);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
 
-      if (glow > 0.18) {
+      if (glow > 0.16) {
         activeFishBeacons.push({ x: pt.x, y: pt.y, glow, scale: pt.scale, size: b.size });
       }
     }
 
     ctx.restore();
 
-    // 3. Голографические вертикальные стойки-маячки, поднимающиеся над столом при проходе луча
+    // 3. Вертикальные голографические стойки-маячки с кольцевым ореолом, поднимающиеся от рыб
     for (let i = 0; i < activeFishBeacons.length; i++) {
       const fb = activeFishBeacons[i];
-      const stemH = Math.min(fb.y - 10, (12 + 24 * fb.glow) * fb.size * fb.scale);
+      const stemH = Math.min(fb.y - 12, (14 + 28 * fb.glow) * fb.size * fb.scale);
       if (stemH <= 3) continue;
       const tipY = fb.y - stemH;
 
       const stemGrad = ctx.createLinearGradient(fb.x, fb.y, fb.x, tipY);
-      stemGrad.addColorStop(0, `rgba(${pal.fishRgb}, 0.08)`);
-      stemGrad.addColorStop(1, `rgba(${pal.fishRgb}, ${(0.45 + 0.5 * fb.glow).toFixed(2)})`);
+      stemGrad.addColorStop(0, `rgba(${pal.fishRgb}, 0.12)`);
+      stemGrad.addColorStop(1, `rgba(${pal.fishRgb}, ${(0.50 + 0.48 * fb.glow).toFixed(2)})`);
 
       ctx.save();
       ctx.beginPath();
@@ -994,17 +1304,26 @@ export function initOrUpdateHeroSonarCanvas(scorePct, forceReloadAnim = false) {
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
+      // Тонкое кольцевое гало вокруг вершины маячка
+      const haloR = (4.8 + 2.4 * fb.glow) * fb.scale;
       ctx.beginPath();
-      ctx.arc(fb.x, tipY, (2.4 + 1.8 * fb.glow) * fb.scale, 0, Math.PI * 2);
+      ctx.arc(fb.x, tipY, haloR, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${pal.fishRgb}, ${(0.35 + 0.45 * fb.glow).toFixed(2)})`;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // Яркое ядро маячка
+      ctx.beginPath();
+      ctx.arc(fb.x, tipY, (2.3 + 1.6 * fb.glow) * fb.scale, 0, Math.PI * 2);
       ctx.fillStyle = pal.beaconCore;
       ctx.shadowColor = pal.beaconHalo;
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 11;
       ctx.fill();
       ctx.restore();
     }
 
-    // 4. Парящие 3D-цифры процента клёва и статусная подпись над столом
-    _drawFloating3DDigitsAndPill(ctx, proj, scoreText, _heroSonarModeText, _heroSonarModeTone, pal);
+    // 4. Парящие 3D-цифры процента клёва и чистая безрамочная статусная подпись над столом
+    _drawFloating3DDigitsAndCaption(ctx, proj, scoreText, _heroSonarModeText, _heroSonarModeTone, pal);
 
     // Синхронизируем скрытые DOM-узлы для скринридеров и автотестов
     _setHeroSonarPctNodesText(scoreText, pal.domPctColor);

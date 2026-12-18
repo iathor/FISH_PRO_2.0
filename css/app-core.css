@@ -65,14 +65,14 @@
   --shadow-card: 0 6px 20px 0 rgba(0, 0, 0, 0.40), 0 0 14px rgba(0, 229, 255, 0.05);
   --shadow-header: 0 4px 18px 0 rgba(0, 0, 0, 0.48);
 
-  /* r356: Unified Volumetric 3D Liquid Glass tokens (dark default) */
+  /* r356 / r357: Unified Volumetric 3D Liquid Glass tokens (dark default) */
   --glass-bg: linear-gradient(155deg, rgba(14, 34, 60, 0.44) 0%, rgba(10, 25, 44, 0.36) 55%, rgba(8, 22, 40, 0.46) 100%);
-  --glass-bg-inner: linear-gradient(160deg, rgba(22, 46, 78, 0.42) 0%, rgba(10, 25, 44, 0.48) 100%);
-  --glass-rim-top: rgba(224, 247, 255, 0.42);
-  --glass-rim-bot: rgba(0, 229, 255, 0.28);
-  --glass-border-grad: rgba(125, 224, 255, 0.32);
-  --glass-shadow-inset: inset 0 1.5px 1px rgba(224, 247, 255, 0.38), inset 0 -1.5px 3px rgba(0, 229, 255, 0.16), inset 0 -6px 14px rgba(2, 10, 24, 0.28);
-  --glass-shadow-drop: 0 10px 28px rgba(2, 8, 20, 0.42), 0 2px 6px rgba(0, 229, 255, 0.08);
+  --glass-bg-inner: linear-gradient(160deg, rgba(22, 46, 78, 0.46) 0%, rgba(10, 25, 44, 0.52) 100%);
+  --glass-rim-top: rgba(232, 250, 255, 0.50);
+  --glass-rim-bot: rgba(0, 229, 255, 0.34);
+  --glass-border-grad: rgba(125, 224, 255, 0.34);
+  --glass-shadow-inset: inset 0 1.5px 1.5px rgba(232, 250, 255, 0.50), inset 0 -1.5px 3.5px rgba(0, 229, 255, 0.24), inset 0 -8px 16px rgba(2, 10, 24, 0.32);
+  --glass-shadow-drop: 0 10px 28px rgba(2, 8, 20, 0.42), 0 2px 6px rgba(0, 229, 255, 0.10);
   --glass-backdrop-filter: blur(16px) saturate(175%) brightness(1.06);
 }
 
@@ -100,9 +100,9 @@
   --gauge-track: #dbe7f3;
   --gauge-start: #3b82f6;
   --gauge-end: #10b981;
-  --wave-stroke: #2e75b6;
-  --wave-fill-top: rgba(59, 130, 246, 0.34);
-  --wave-fill-bot: rgba(59, 130, 246, 0.03);
+  --wave-stroke: #2563eb;
+  --wave-fill-top: rgba(37, 99, 235, 0.30);
+  --wave-fill-bot: rgba(37, 99, 235, 0.02);
   --bento-hero-border: #c2daf0;
   --bento-chart-border: #c2daf0;
   --bento-radar-border: #b8d4ee;
@@ -126,14 +126,14 @@
   --shadow-card: 0 6px 18px 0 rgba(20, 45, 76, 0.08);
   --shadow-header: 0 3px 14px 0 rgba(20, 45, 76, 0.10);
 
-  /* r356: Unified Volumetric 3D Liquid Glass tokens (light) */
+  /* r356 / r357: Unified Volumetric 3D Liquid Glass tokens (light) */
   --glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.62) 0%, rgba(240, 249, 255, 0.48) 55%, rgba(228, 243, 255, 0.56) 100%);
-  --glass-bg-inner: linear-gradient(160deg, rgba(255, 255, 255, 0.66) 0%, rgba(232, 245, 255, 0.52) 100%);
-  --glass-rim-top: rgba(255, 255, 255, 0.92);
-  --glass-rim-bot: rgba(37, 99, 235, 0.24);
-  --glass-border-grad: rgba(56, 189, 248, 0.36);
-  --glass-shadow-inset: inset 0 1.5px 1px rgba(255, 255, 255, 0.92), inset 0 -1.5px 2px rgba(37, 99, 235, 0.12), inset 0 -5px 12px rgba(14, 65, 116, 0.06);
-  --glass-shadow-drop: 0 10px 26px rgba(15, 38, 64, 0.12), 0 2px 6px rgba(37, 99, 235, 0.08);
+  --glass-bg-inner: linear-gradient(160deg, rgba(255, 255, 255, 0.70) 0%, rgba(232, 245, 255, 0.56) 100%);
+  --glass-rim-top: rgba(255, 255, 255, 0.96);
+  --glass-rim-bot: rgba(37, 99, 235, 0.30);
+  --glass-border-grad: rgba(56, 189, 248, 0.38);
+  --glass-shadow-inset: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.96), inset 0 -1.5px 3px rgba(37, 99, 235, 0.18), inset 0 -6px 14px rgba(14, 65, 116, 0.08);
+  --glass-shadow-drop: 0 10px 26px rgba(15, 38, 64, 0.12), 0 2px 6px rgba(37, 99, 235, 0.10);
   --glass-backdrop-filter: blur(16px) saturate(175%) brightness(1.02);
 }
 
@@ -162,9 +162,9 @@
   --gauge-track: rgba(148, 163, 184, 0.22);
   --gauge-start: #f59e0b;
   --gauge-end: #10b981;
-  --wave-stroke: #34d399;
-  --wave-fill-top: rgba(16, 185, 129, 0.30);
-  --wave-fill-bot: rgba(245, 158, 11, 0.03);
+  --wave-stroke: #fbbf24;
+  --wave-fill-top: rgba(245, 158, 11, 0.34);
+  --wave-fill-bot: rgba(245, 158, 11, 0.01);
   --bento-hero-border: rgba(245, 158, 11, 0.36);
   --bento-chart-border: rgba(16, 185, 129, 0.34);
   --bento-radar-border: rgba(245, 158, 11, 0.34);
@@ -188,14 +188,14 @@
   --shadow-card: 0 6px 18px rgba(0, 0, 0, 0.50);
   --shadow-header: 0 3px 14px rgba(0, 0, 0, 0.60);
 
-  /* r356: Unified Volumetric 3D Liquid Glass tokens (contrast) */
+  /* r356 / r357: Unified Volumetric 3D Liquid Glass tokens (contrast) */
   --glass-bg: linear-gradient(155deg, rgba(22, 30, 46, 0.48) 0%, rgba(16, 22, 34, 0.38) 55%, rgba(14, 20, 32, 0.50) 100%);
-  --glass-bg-inner: linear-gradient(160deg, rgba(28, 38, 56, 0.46) 0%, rgba(16, 22, 34, 0.54) 100%);
-  --glass-rim-top: rgba(255, 252, 240, 0.34);
-  --glass-rim-bot: rgba(245, 158, 11, 0.36);
-  --glass-border-grad: rgba(251, 191, 36, 0.30);
-  --glass-shadow-inset: inset 0 1.5px 1px rgba(255, 252, 240, 0.30), inset 0 -1.5px 3px rgba(245, 158, 11, 0.24), inset 0 -6px 14px rgba(0, 0, 0, 0.34);
-  --glass-shadow-drop: 0 10px 28px rgba(0, 0, 0, 0.50), 0 2px 8px rgba(245, 158, 11, 0.12);
+  --glass-bg-inner: linear-gradient(160deg, rgba(28, 38, 56, 0.52) 0%, rgba(15, 21, 33, 0.58) 100%);
+  --glass-rim-top: rgba(255, 252, 240, 0.44);
+  --glass-rim-bot: rgba(245, 158, 11, 0.44);
+  --glass-border-grad: rgba(251, 191, 36, 0.34);
+  --glass-shadow-inset: inset 0 1.5px 1.5px rgba(255, 252, 240, 0.44), inset 0 -1.5px 3.5px rgba(245, 158, 11, 0.32), inset 0 -8px 16px rgba(0, 0, 0, 0.38);
+  --glass-shadow-drop: 0 10px 28px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(245, 158, 11, 0.14);
   --glass-backdrop-filter: blur(16px) saturate(175%) brightness(1.06);
 }
 
@@ -2502,12 +2502,12 @@ span.klev-switch input {
     width: 100% !important;
   }
   html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarStage.bento-hero-sonar-3d-stage {
-    width: calc(100% + 28px) !important;
-    height: 146px !important;
+    width: 100% !important;
+    height: 164px !important;
   }
   html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarStage.bento-hero-sonar-3d-stage #bentoHeroSonarCanvas {
     width: 100% !important;
-    height: 146px !important;
+    height: 164px !important;
   }
 }
 @media (min-width: 768px) {
@@ -4637,26 +4637,41 @@ html[data-mobile-guest="1"] .geo-full-only-inline {
   top: 4px;
   bottom: 4px;
   width: 2px;
-  background: linear-gradient(180deg, #fbbf24 0%, #10b981 55%, rgba(56, 189, 248, 0.4) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, var(--accent) 22%, #fef08a 55%, var(--accent) 88%, rgba(255, 255, 255, 0.30) 100%);
   transform: translateX(-50%);
   pointer-events: none;
   z-index: 6;
   display: none;
-  box-shadow: 0 0 10px rgba(251, 191, 36, 0.75);
+  box-shadow: 0 0 10px var(--accent-glow), 0 0 4px var(--accent);
+}
+
+[data-theme="dark"] .bento-scrub-cursor-line {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, var(--accent) 22%, #e0f7ff 55%, var(--accent) 88%, rgba(255, 255, 255, 0.30) 100%);
+}
+
+[data-theme="light"] .bento-scrub-cursor-line {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.18) 0%, #2563eb 24%, #93c5fd 55%, #2563eb 88%, rgba(37, 99, 235, 0.24) 100%);
+  box-shadow: 0 0 8px rgba(37, 99, 235, 0.42), 0 0 3px rgba(37, 99, 235, 0.65);
 }
 
 .bento-scrub-cursor-dot {
   position: absolute;
-  width: 13px;
-  height: 13px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: #fbbf24;
-  border: 2.5px solid #ffffff;
+  background: var(--accent);
+  border: 2px solid #ffffff;
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 7;
   display: none;
-  box-shadow: 0 0 12px rgba(251, 191, 36, 0.95);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+[data-theme="light"] .bento-scrub-cursor-dot {
+  background: #2563eb;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 8px rgba(37, 99, 235, 0.55);
 }
 
 .bento-scrub-hud-badge {
@@ -6458,6 +6473,14 @@ span.klev-switch input {
     width: 204px !important;
     height: 204px !important;
   }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarStage.bento-hero-sonar-3d-stage {
+    width: 100% !important;
+    height: 164px !important;
+  }
+  html:not([data-desktop-web="1"]):not([data-admin-contour="1"]) #bentoHeroSonarStage.bento-hero-sonar-3d-stage #bentoHeroSonarCanvas {
+    width: 100% !important;
+    height: 164px !important;
+  }
 }
 @media (min-width: 768px) {
   #app.app-main {
@@ -6551,14 +6574,19 @@ body.klev-overlay-scroll-locked {
 .klev-arc-expanded-plaque.p83-list-open {
   max-height: 62dvh;
 }
-/* r350: Единый лёгкий полупрозрачный стеклянный стиль (dark / light / contrast) для внутренних плашек, инпутов и кнопок (обновлено под токены r356 3D Liquid Glass без двойного blur) */
-/* r356: Unified Volumetric 3D Liquid Glass for all top-level containers across dark / contrast / light */
+/* r350: Единый лёгкий полупрозрачный стеклянный стиль (dark / light / contrast) для внутренних плашек, инпутов и кнопок (обновлено под токены r356 / r357 3D Liquid Glass без двойного blur) */
+/* r356 / r357: Unified Volumetric 3D Liquid Glass for all top-level containers across dark / contrast / light */
 html[data-liquid-glass="1"] .card,
 html[data-liquid-glass="1"][data-theme] .card,
+html[data-liquid-glass="1"][data-theme] body .card,
+html[data-liquid-glass="1"][data-theme] body #app .card,
 html[data-liquid-glass="1"] .bento-card,
 html[data-liquid-glass="1"][data-theme] .bento-card,
+html[data-liquid-glass="1"][data-theme] body .bento-card,
+html[data-liquid-glass="1"][data-theme] body #app .bento-card,
 html[data-liquid-glass="1"] .glass-panel,
 html[data-liquid-glass="1"][data-theme] .glass-panel,
+html[data-liquid-glass="1"][data-theme] body .glass-panel,
 html[data-liquid-glass="1"] .app-header,
 html[data-liquid-glass="1"][data-theme] .app-header,
 html[data-liquid-glass="1"] .modal-box,
@@ -6613,12 +6641,12 @@ html[data-liquid-glass="1"] .circle-chats-hub-bar,
 html[data-liquid-glass="1"][data-theme] .circle-chats-hub-bar,
 html[data-liquid-glass="1"] .fish-card,
 html[data-liquid-glass="1"][data-theme] .fish-card,
-html[data-liquid-glass="1"] .w-chip:not(.active),
-html[data-liquid-glass="1"][data-theme] .w-chip:not(.active),
 html[data-liquid-glass="1"] .card .glass-panel,
 html[data-liquid-glass="1"][data-theme] .card .glass-panel,
+html[data-liquid-glass="1"][data-theme] body #app .card .glass-panel,
 html[data-liquid-glass="1"] .bento-card .glass-panel,
-html[data-liquid-glass="1"][data-theme] .bento-card .glass-panel {
+html[data-liquid-glass="1"][data-theme] .bento-card .glass-panel,
+html[data-liquid-glass="1"][data-theme] body #app .bento-card .glass-panel {
   background: var(--glass-bg-inner) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -6644,7 +6672,8 @@ html[data-liquid-glass="1"][data-theme] textarea {
 }
 
 html[data-liquid-glass="1"] .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn),
-html[data-liquid-glass="1"][data-theme] .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn) {
+html[data-liquid-glass="1"][data-theme] .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn),
+html[data-liquid-glass="1"][data-theme] body .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn) {
   background: var(--glass-bg-inner) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -6654,15 +6683,76 @@ html[data-liquid-glass="1"][data-theme] .btn:not(.btn-accent):not(.btn-good):not
   box-shadow: var(--glass-shadow-inset), var(--glass-shadow-drop) !important;
 }
 
+/* r357: Theme-aware 3D glass capsules for inactive .w-chip and #bentoFishHorizStrip fish pills */
+html[data-liquid-glass="1"][data-theme="dark"] .w-chip:not(.active),
+html[data-liquid-glass="1"][data-theme="dark"] body .w-chip:not(.active),
+html[data-liquid-glass="1"][data-theme="dark"] body .fish-chip.w-chip:not(.active),
+html[data-liquid-glass="1"][data-theme="dark"] #bentoFishHorizStrip .w-chip:not(.active),
+html[data-liquid-glass="1"][data-theme="dark"] #bentoFishHorizStrip .fish-chip.w-chip:not(.active),
+html[data-liquid-glass="1"]:not([data-theme]) body .w-chip:not(.active),
+html[data-liquid-glass="1"]:not([data-theme]) #bentoFishHorizStrip .w-chip:not(.active) {
+  background: linear-gradient(160deg, rgba(22, 46, 78, 0.72) 0%, rgba(9, 22, 42, 0.84) 100%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.42) !important;
+  box-shadow: inset 0 1.5px 1.5px rgba(224, 247, 255, 0.36), inset 0 -1.5px 3px rgba(56, 189, 248, 0.22), 0 6px 16px rgba(2, 8, 20, 0.44) !important;
+  color: #f8fafc !important;
+}
+html[data-liquid-glass="1"][data-theme="dark"] body .fish-chip.w-chip:not(.active) > span,
+html[data-liquid-glass="1"][data-theme="dark"] #bentoFishHorizStrip .w-chip:not(.active) > span,
+html[data-liquid-glass="1"]:not([data-theme]) body .fish-chip.w-chip:not(.active) > span,
+html[data-liquid-glass="1"]:not([data-theme]) #bentoFishHorizStrip .w-chip:not(.active) > span {
+  color: #f8fafc !important;
+}
+
+html[data-liquid-glass="1"][data-theme="contrast"] .w-chip:not(.active),
+html[data-liquid-glass="1"][data-theme="contrast"] body .w-chip:not(.active),
+html[data-liquid-glass="1"][data-theme="contrast"] body .fish-chip.w-chip:not(.active),
+html[data-liquid-glass="1"][data-theme="contrast"] #bentoFishHorizStrip .w-chip:not(.active),
+html[data-liquid-glass="1"][data-theme="contrast"] #bentoFishHorizStrip .fish-chip.w-chip:not(.active) {
+  background: linear-gradient(160deg, rgba(28, 38, 56, 0.78) 0%, rgba(12, 18, 30, 0.88) 100%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1.5px solid rgba(245, 158, 11, 0.44) !important;
+  box-shadow: inset 0 1.5px 1.5px rgba(255, 252, 240, 0.34), inset 0 -1.5px 3px rgba(245, 158, 11, 0.22), 0 6px 16px rgba(0, 0, 0, 0.45) !important;
+  color: #f8fafc !important;
+}
+html[data-liquid-glass="1"][data-theme="contrast"] body .fish-chip.w-chip:not(.active) > span,
+html[data-liquid-glass="1"][data-theme="contrast"] #bentoFishHorizStrip .w-chip:not(.active) > span {
+  color: #f8fafc !important;
+}
+
+html[data-liquid-glass="1"][data-theme="light"] .w-chip:not(.active),
+html[data-liquid-glass="1"][data-theme="light"] body .w-chip:not(.active),
+html[data-liquid-glass="1"][data-theme="light"] body .fish-chip.w-chip:not(.active),
+html[data-liquid-glass="1"][data-theme="light"] #bentoFishHorizStrip .w-chip:not(.active),
+html[data-liquid-glass="1"][data-theme="light"] #bentoFishHorizStrip .fish-chip.w-chip:not(.active) {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.88) 0%, rgba(228, 242, 255, 0.78) 100%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1.5px solid rgba(37, 99, 235, 0.34) !important;
+  box-shadow: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.96), inset 0 -1.5px 2.5px rgba(37, 99, 235, 0.16), 0 5px 14px rgba(15, 38, 64, 0.12) !important;
+  color: #0f172a !important;
+}
+html[data-liquid-glass="1"][data-theme="light"] body .fish-chip.w-chip:not(.active) > span,
+html[data-liquid-glass="1"][data-theme="light"] #bentoFishHorizStrip .w-chip:not(.active) > span {
+  color: #0f172a !important;
+}
+
 /* ==========================================================================
-   r356: Full Matte Tactile Disable when html[data-liquid-glass="0"]
+   r356 / r357: Full Matte Tactile Disable when html[data-liquid-glass="0"]
    ========================================================================== */
 html[data-liquid-glass="0"] .card,
 html[data-liquid-glass="0"][data-theme] .card,
+html[data-liquid-glass="0"][data-theme] body .card,
+html[data-liquid-glass="0"][data-theme] body #app .card,
 html[data-liquid-glass="0"] .bento-card,
 html[data-liquid-glass="0"][data-theme] .bento-card,
+html[data-liquid-glass="0"][data-theme] body .bento-card,
+html[data-liquid-glass="0"][data-theme] body #app .bento-card,
 html[data-liquid-glass="0"] .glass-panel,
 html[data-liquid-glass="0"][data-theme] .glass-panel,
+html[data-liquid-glass="0"][data-theme] body .glass-panel,
 html[data-liquid-glass="0"] .klev-arc-expanded-plaque,
 html[data-liquid-glass="0"][data-theme] .klev-arc-expanded-plaque,
 html[data-liquid-glass="0"] .map-floating-card,
@@ -6722,12 +6812,19 @@ html[data-liquid-glass="0"] .bento-metric-tile,
 html[data-liquid-glass="0"][data-theme] .bento-metric-tile,
 html[data-liquid-glass="0"] .w-chip:not(.active),
 html[data-liquid-glass="0"][data-theme] .w-chip:not(.active),
+html[data-liquid-glass="0"][data-theme] body .w-chip:not(.active),
+html[data-liquid-glass="0"][data-theme] body .fish-chip.w-chip:not(.active),
+html[data-liquid-glass="0"] #bentoFishHorizStrip .w-chip:not(.active),
+html[data-liquid-glass="0"] #bentoFishHorizStrip .fish-chip.w-chip:not(.active),
 html[data-liquid-glass="0"] .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn),
 html[data-liquid-glass="0"][data-theme] .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn),
+html[data-liquid-glass="0"][data-theme] body .btn:not(.btn-accent):not(.btn-good):not(.btn-danger):not(.btn-warn),
 html[data-liquid-glass="0"] .card .glass-panel,
 html[data-liquid-glass="0"][data-theme] .card .glass-panel,
+html[data-liquid-glass="0"][data-theme] body #app .card .glass-panel,
 html[data-liquid-glass="0"] .bento-card .glass-panel,
 html[data-liquid-glass="0"][data-theme] .bento-card .glass-panel,
+html[data-liquid-glass="0"][data-theme] body #app .bento-card .glass-panel,
 html[data-liquid-glass="0"] .circle-chats-hub-bar,
 html[data-liquid-glass="0"][data-theme] .circle-chats-hub-bar,
 html[data-liquid-glass="0"] [style*="background:var(--panel)"]:not(.modal-box):not(.modal-footer):not(.weather-sticky-header):not(.compact-menu-popover):not(.klev-select-sheet),
@@ -6736,7 +6833,13 @@ html[data-liquid-glass="0"] [style*="background: var(--panel)"]:not(.modal-box):
   -webkit-backdrop-filter: none !important;
   background: var(--card) !important;
   border: 1px solid var(--border) !important;
+  color: var(--text) !important;
   box-shadow: none !important;
+}
+
+html[data-liquid-glass="0"][data-theme] body .fish-chip.w-chip:not(.active) > span,
+html[data-liquid-glass="0"] #bentoFishHorizStrip .w-chip:not(.active) > span {
+  color: var(--text) !important;
 }
 
 html[data-liquid-glass="0"] .input,
